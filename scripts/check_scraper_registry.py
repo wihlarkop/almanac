@@ -81,17 +81,17 @@ def main() -> int:
     elif not REGISTRY.exists() or json.loads(REGISTRY.read_text(encoding="utf-8")) != expected:
         raise SystemExit("scraper/providers.json is stale; run python scripts/check_scraper_registry.py --write")
 
+    runnable = custom | simple
     workflow = workflow_ids()
     if "--write-workflow" in sys.argv:
         text = WORKFLOW.read_text(encoding="utf-8")
         prefix, suffix = text.split("        options:\n", 1)
         _, tail = suffix.split("\n\nconcurrency:", 1)
         choices = "        options:\n          - all\n" + "".join(
-            f"          - {provider}\n" for provider in sorted(providers)
+            f"          - {provider}\n" for provider in sorted(runnable)
         )
         WORKFLOW.write_text(prefix + choices + "\nconcurrency:" + tail, encoding="utf-8")
         workflow = workflow_ids()
-    runnable = custom | simple
     if workflow != runnable | {"all"}:
         raise SystemExit(
             f"workflow provider options mismatch: missing={sorted((runnable | {'all'}) - workflow)}, "
