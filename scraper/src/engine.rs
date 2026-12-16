@@ -691,6 +691,34 @@ mod tests {
         assert_eq!(receipt.fetches[0].outcome, FetchOutcome::Fetched);
     }
 
+    #[tokio::test]
+    async fn interrupted_chunked_body_is_not_parsed_as_success() {
+        use tokio::io::AsyncWriteExt;
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let addr = listener.local_addr().unwrap();
+        let server = tokio::spawn(async move {
+            let (mut stream, _) = listener.accept().await.unwrap();
+            stream
+                .write_all(b"HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\nConnection: close\r\n\r\n4\r\nGOOD\r\n5\r\npart")
+                .await
+                .unwrap();
+        });
+        let mut limits = CrawlLimits::default();
+        limits.allow_private_hosts = true;
+        let receipt = run_spider_receipt(
+            FixtureSpider {
+                url: format!("http://{addr}/"),
+            },
+            limits,
+        )
+        .await
+        .unwrap();
+        server.await.unwrap();
+        assert_eq!(receipt.status, RunStatus::Failed);
+        assert_eq!(receipt.fetches[0].outcome, FetchOutcome::NetworkError);
+        assert!(receipt.models.is_empty());
+    }
+
     #[test]
     fn parses_retry_after_seconds_and_http_date() {
         assert_eq!(parse_retry_after("17"), Some(17));
