@@ -11,6 +11,12 @@ pub enum DiffResult {
         old_output: Option<f64>,
         kind: PriceChangeKind,
     },
+    /// A numeric observation exists, but its price state or dimensions do not
+    /// support a safe comparison with the catalog value.
+    UnverifiedPrice {
+        id: String,
+        reason: String,
+    },
     /// An active catalog entry for this provider was not found in the current scrape.
     /// This may mean the model was removed from docs (possibly deprecated upstream).
     MissingFromDocs {
@@ -93,10 +99,37 @@ pub fn diff(scraped: &[ScrapedModel], catalog: &HashMap<String, CatalogEntry>) -
                     });
                     continue;
                 }
+                let has_observed_price = model.input_price.is_some()
+                    || model.output_price.is_some()
+                    || !model.input_price_candidates.is_empty();
                 let comparable = model.price_currency.as_deref() == Some("USD")
                     && model.price_unit.as_deref() == Some("per_million_tokens")
                     && entry.effective_pricing_state() == PricingState::Published
-                    && entry.pricing.as_ref().and_then(|p| p.currency.as_deref()) == Some("USD");
+                    && entry.pricing.as_ref().and_then(|p| p.currency.as_deref()) == Some("USD")
+                    && entry
+                        .pricing
+                        .as_ref()
+                        .is_some_and(|p| p.per_minute.is_none() && p.per_million_chars.is_none());
+                if has_observed_price && !comparable {
+                    results.push(DiffResult::UnverifiedPrice {
+                        id: model.id.clone(),
+                        reason: if model.price_currency.as_deref() != Some("USD")
+                            || entry.pricing.as_ref().and_then(|p| p.currency.as_deref())
+                                != Some("USD")
+                        {
+                            "price currency is missing or differs; comparison deferred".into()
+                        } else if model.price_unit.as_deref() != Some("per_million_tokens")
+                            || entry.pricing.as_ref().is_some_and(|p| {
+                                p.per_minute.is_some() || p.per_million_chars.is_some()
+                            })
+                        {
+                            "price unit is missing or differs; comparison deferred".into()
+                        } else {
+                            "catalog pricing state is not published; comparison deferred".into()
+                        },
+                    });
+                    continue;
+                }
                 let input_changed = comparable && input_drifted(model, entry.input_price());
                 let output_changed =
                     comparable && differs_price(model.output_price, entry.output_price());
@@ -256,21 +289,33 @@ mod tests {
     }
 
     #[test]
-    fn price_drift_on_inferred_stub_is_enrichable() {
-        // A stub with placeholder 0/0 pricing that now has a real scraped price.
-        let catalog = catalog_of(vec![catalog_entry(
-            "kimi",
-            "inferred",
-            Some(0.0),
-            Some(0.0),
-        )]);
+    fn legacy_zero_price_stub_is_reported_as_unverified() {
+        let mut legacy = catalog_entry("kimi", "inferred", Some(0.0), Some(0.0));
+        legacy.pricing_state = None;
+        let catalog = catalog_of(vec![legacy]);
         let results = diff(&[scraped("kimi", Some(0.95), Some(4.00))], &catalog);
         match results.as_slice() {
-            [DiffResult::PriceChanged { kind, .. }] => {
-                assert_eq!(*kind, PriceChangeKind::Enrich);
-            }
-            other => panic!("expected one Enrich PriceChanged, got {other:?}"),
+            [DiffResult::UnverifiedPrice { id, .. }] => assert_eq!(id, "kimi"),
+            other => panic!("expected unverified legacy pricing, got {other:?}"),
         }
+    }
+
+    #[test]
+    fn non_usd_and_non_token_observations_are_reported_as_unverified() {
+        let catalog = catalog_of(vec![catalog_entry("kimi", "official", Some(0.95), None)]);
+        let mut observation = scraped("kimi", Some(1.0), None);
+        observation.price_currency = Some("EUR".into());
+        assert!(matches!(
+            diff(&[observation], &catalog).as_slice(),
+            [DiffResult::UnverifiedPrice { .. }]
+        ));
+
+        let mut observation = scraped("kimi", Some(1.0), None);
+        observation.price_unit = Some("per_minute".into());
+        assert!(matches!(
+            diff(&[observation], &catalog).as_slice(),
+            [DiffResult::UnverifiedPrice { .. }]
+        ));
     }
 
     #[test]

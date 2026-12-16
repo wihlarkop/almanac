@@ -45,3 +45,58 @@ fn writer_output_validates_loads_and_diffs_on_the_next_run() {
         "the next run must not rediscover the written candidate"
     );
 }
+
+#[test]
+fn loader_normalizes_legacy_and_explicit_pricing_states() {
+    use almanac_scraper::catalog::PricingState;
+
+    let root = tempfile::tempdir().unwrap();
+    let provider_dir = root.path().join("models/example-provider");
+    fs::create_dir_all(&provider_dir).unwrap();
+    let fixtures = [
+        (
+            "positive",
+            "pricing: { currency: USD, input: 1.25 }",
+            PricingState::Published,
+        ),
+        (
+            "legacy-zero",
+            "pricing: { currency: USD, input: 0, output: 0 }",
+            PricingState::Unknown,
+        ),
+        ("null", "pricing: null", PricingState::Unknown),
+        ("omitted", "", PricingState::Unknown),
+        (
+            "unknown",
+            "pricing: null\npricing_state: unknown",
+            PricingState::Unknown,
+        ),
+        (
+            "free",
+            "pricing: { currency: USD, input: 0, output: 0 }\npricing_state: free",
+            PricingState::Free,
+        ),
+        (
+            "not-published",
+            "pricing: null\npricing_state: not_published",
+            PricingState::NotPublished,
+        ),
+        (
+            "not-applicable",
+            "pricing: null\npricing_state: not_applicable",
+            PricingState::NotApplicable,
+        ),
+    ];
+    for (id, fields, _) in fixtures {
+        fs::write(
+            provider_dir.join(format!("{id}.yaml")),
+            format!("id: {id}\nprovider: example-provider\n{fields}\n"),
+        )
+        .unwrap();
+    }
+
+    let loaded = load_catalog(&root.path().join("models")).unwrap();
+    for (id, _, expected) in fixtures {
+        assert_eq!(loaded[id].effective_pricing_state(), expected, "{id}");
+    }
+}

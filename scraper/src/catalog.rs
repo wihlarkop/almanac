@@ -183,4 +183,53 @@ mod tests {
             assert_eq!(parsed.input_price(), None);
         }
     }
+
+    #[test]
+    fn pricing_state_normalization_matches_api_legacy_semantics() {
+        let cases = [
+            (
+                "pricing: { currency: USD, input: 1.25 }",
+                None,
+                PricingState::Published,
+            ),
+            (
+                "pricing: { currency: USD, input: 0, output: 0 }",
+                None,
+                PricingState::Unknown,
+            ),
+            ("pricing: null", None, PricingState::Unknown),
+            ("", None, PricingState::Unknown),
+            (
+                "pricing: null\npricing_state: unknown",
+                Some(PricingState::Unknown),
+                PricingState::Unknown,
+            ),
+            (
+                "pricing: { currency: USD, input: 0, output: 0 }\npricing_state: free",
+                Some(PricingState::Free),
+                PricingState::Free,
+            ),
+            (
+                "pricing: null\npricing_state: not_published",
+                Some(PricingState::NotPublished),
+                PricingState::NotPublished,
+            ),
+            (
+                "pricing: null\npricing_state: not_applicable",
+                Some(PricingState::NotApplicable),
+                PricingState::NotApplicable,
+            ),
+        ];
+
+        for (fields, expected_explicit, expected_effective) in cases {
+            let yaml = format!("id: m\nprovider: p\n{fields}\n");
+            let parsed: CatalogEntry = serde_yaml::from_str(&yaml).unwrap();
+            assert_eq!(parsed.pricing_state, expected_explicit, "{fields}");
+            assert_eq!(
+                parsed.effective_pricing_state(),
+                expected_effective,
+                "{fields}"
+            );
+        }
+    }
 }
