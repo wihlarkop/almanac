@@ -28,33 +28,48 @@ impl RegistrationKind {
     }
 }
 
-/// Custom-spider provider IDs in sequential execution order.
-pub const CUSTOM_PROVIDER_IDS: &[&str] = &[
-    "anthropic",
-    "google",
-    "mistral",
-    "openai",
-    "cohere",
-    "deepseek",
-    "xai",
-    "alibaba",
-    "moonshot",
-    "meta",
-    "perplexity",
-    "elevenlabs",
-    "luma",
-    "leonardo",
-    "voyageai",
-    "zai",
-    "microsoft",
-    "inception",
-    "xiaomi",
-    "bytedance",
-    "cartesia",
-    "heygen",
-    "ideogram",
-    "deepgram",
-];
+macro_rules! custom_spiders {
+    ($($id:literal => $spider:expr),* $(,)?) => {
+        /// Custom-spider provider IDs in sequential execution order.
+        pub const CUSTOM_PROVIDER_IDS: &[&str] = &[$($id),*];
+
+        async fn run_custom_spider(id: &str, limits: &CrawlLimits) -> Option<Result<RunReceipt>> {
+            match id {
+                $(
+                    $id => Some(run_spider_receipt($spider, limits.clone()).await),
+                )*
+                _ => None,
+            }
+        }
+    };
+}
+
+custom_spiders!(
+    "anthropic" => AnthropicSpider,
+    "google" => GoogleSpider,
+    "mistral" => MistralSpider,
+    "openai" => OpenAiSpider,
+    "cohere" => CohereSpider,
+    "deepseek" => DeepSeekSpider,
+    "xai" => XaiSpider,
+    "alibaba" => AlibabaSpider,
+    "moonshot" => MoonshotSpider,
+    "meta" => MetaSpider,
+    "perplexity" => PerplexitySpider,
+    "elevenlabs" => ElevenLabsSpider,
+    "luma" => LumaSpider,
+    "leonardo" => LeonardoSpider,
+    "voyageai" => VoyageAiSpider,
+    "zai" => ZaiSpider,
+    "microsoft" => MicrosoftSpider,
+    "inception" => InceptionSpider,
+    "xiaomi" => XiaomiSpider,
+    "bytedance" => ByteDanceSpider,
+    "cartesia" => CartesiaSpider,
+    "heygen" => HeyGenSpider,
+    "ideogram" => IdeogramSpider,
+    "deepgram" => DeepgramSpider,
+);
 
 /// Simple providers: scraped with a single public docs URL, no custom logic.
 /// Model IDs are extracted from <code> elements via the generic heuristic.
@@ -179,46 +194,22 @@ pub fn registered_providers() -> impl Iterator<Item = (&'static str, &'static st
 }
 
 pub async fn run_registered_spider(id: &str, limits: CrawlLimits) -> Option<Result<RunReceipt>> {
-    match id {
-        "anthropic" => Some(run_spider_receipt(AnthropicSpider, limits).await),
-        "google" => Some(run_spider_receipt(GoogleSpider, limits).await),
-        "mistral" => Some(run_spider_receipt(MistralSpider, limits).await),
-        "openai" => Some(run_spider_receipt(OpenAiSpider, limits).await),
-        "cohere" => Some(run_spider_receipt(CohereSpider, limits).await),
-        "deepseek" => Some(run_spider_receipt(DeepSeekSpider, limits).await),
-        "xai" => Some(run_spider_receipt(XaiSpider, limits).await),
-        "alibaba" => Some(run_spider_receipt(AlibabaSpider, limits).await),
-        "moonshot" => Some(run_spider_receipt(MoonshotSpider, limits).await),
-        "meta" => Some(run_spider_receipt(MetaSpider, limits).await),
-        "perplexity" => Some(run_spider_receipt(PerplexitySpider, limits).await),
-        "elevenlabs" => Some(run_spider_receipt(ElevenLabsSpider, limits).await),
-        "luma" => Some(run_spider_receipt(LumaSpider, limits).await),
-        "leonardo" => Some(run_spider_receipt(LeonardoSpider, limits).await),
-        "voyageai" => Some(run_spider_receipt(VoyageAiSpider, limits).await),
-        "zai" => Some(run_spider_receipt(ZaiSpider, limits).await),
-        "microsoft" => Some(run_spider_receipt(MicrosoftSpider, limits).await),
-        "inception" => Some(run_spider_receipt(InceptionSpider, limits).await),
-        "xiaomi" => Some(run_spider_receipt(XiaomiSpider, limits).await),
-        "bytedance" => Some(run_spider_receipt(ByteDanceSpider, limits).await),
-        "cartesia" => Some(run_spider_receipt(CartesiaSpider, limits).await),
-        "heygen" => Some(run_spider_receipt(HeyGenSpider, limits).await),
-        "ideogram" => Some(run_spider_receipt(IdeogramSpider, limits).await),
-        "deepgram" => Some(run_spider_receipt(DeepgramSpider, limits).await),
-        _ => {
-            let (provider, start_url) = SIMPLE_PROVIDERS
-                .iter()
-                .copied()
-                .find(|&(name, _)| name == id)?;
-            Some(
-                run_spider_receipt(
-                    DocPageSpider {
-                        provider,
-                        start_url,
-                    },
-                    limits,
-                )
-                .await,
-            )
-        }
+    if let Some(receipt) = run_custom_spider(id, &limits).await {
+        return Some(receipt);
     }
+
+    let (provider, start_url) = SIMPLE_PROVIDERS
+        .iter()
+        .copied()
+        .find(|&(name, _)| name == id)?;
+    Some(
+        run_spider_receipt(
+            DocPageSpider {
+                provider,
+                start_url,
+            },
+            limits,
+        )
+        .await,
+    )
 }
