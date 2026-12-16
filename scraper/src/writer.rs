@@ -379,6 +379,7 @@ struct ProjectedComponent {
     state: ComponentState,
     billing_direction: BillingDirection,
     is_token_meter: bool,
+    has_credit_issuer: bool,
     meter: String,
     direction: String,
     modality: String,
@@ -439,7 +440,7 @@ fn project_pricing_dimensions(
         if components.is_empty() || has_overlapping_prompt_tiers(&components) {
             return PricingProjection::Unknown;
         }
-        if !offer_is_verified_free(&components) {
+        if !offer_is_verified_free(&key, &components) {
             all_offers_verified_free = false;
         }
 
@@ -514,12 +515,41 @@ fn is_token_meter(meter: &BillingMeter) -> bool {
     )
 }
 
-fn offer_is_verified_free(components: &[ProjectedComponent]) -> bool {
+fn offer_has_commercial_scope_restrictions(key: &OfferGroupKey) -> bool {
+    key.route.is_some()
+        || key.operation.is_some()
+        || key.region.is_some()
+        || key.tier_name.is_some()
+        || !matches!(key.billing_mode, None | Some(BillingMode::Sync))
+        || key.seller_role == SellerRole::ThirdPartyHost
+}
+
+fn component_is_unconditional_free(component: &ProjectedComponent) -> bool {
+    component.prompt_min_tokens.is_none()
+        && component.prompt_max_tokens.is_none()
+        && component.qualifiers.is_empty()
+        && !component.has_credit_issuer
+        && component.json.get("credit_issuer").is_none()
+}
+
+fn offer_is_verified_free(key: &OfferGroupKey, components: &[ProjectedComponent]) -> bool {
     if !components
         .iter()
         .any(|c| c.state == ComponentState::KnownFree)
     {
         return true;
+    }
+
+    if offer_has_commercial_scope_restrictions(key) {
+        return false;
+    }
+
+    if components
+        .iter()
+        .filter(|c| c.state == ComponentState::KnownFree)
+        .any(|c| !component_is_unconditional_free(c))
+    {
+        return false;
     }
 
     let has_primary_free = components.iter().any(|c| {
@@ -693,6 +723,7 @@ fn project_single_dimension(
         state: obs.state,
         billing_direction: obs.direction,
         is_token_meter: is_token_meter(&obs.meter),
+        has_credit_issuer: matches!(obs.denomination, Some(Denomination::ProviderCredits { .. })),
         meter,
         direction,
         modality,

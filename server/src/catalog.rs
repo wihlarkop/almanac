@@ -112,6 +112,20 @@ impl Model {
         })
     }
 
+    pub(crate) fn has_non_token_published_or_free_offer_component(&self) -> bool {
+        self.pricing_offers.as_ref().is_some_and(|offers| {
+            offers.iter().any(|offer| {
+                offer.components.iter().any(|component| {
+                    matches!(
+                        component.state,
+                        PricingState::Published | PricingState::Free
+                    ) && (!is_text_token_meter(&component.meter)
+                        || component.modality != PricingModalityDto::Text)
+                })
+            })
+        })
+    }
+
     fn all_offer_components_not_applicable(&self) -> bool {
         self.pricing_offers.as_ref().is_some_and(|offers| {
             !offers.is_empty()
@@ -131,7 +145,7 @@ impl Model {
         }
         let has_offer_pricing = self.has_available_offer_component();
         match self.pricing_state {
-            Some(PricingState::Free) => true,
+            Some(PricingState::Free) => self.is_known_free() || has_offer_pricing,
             Some(PricingState::Published) => self.pricing.is_some() || has_offer_pricing,
             Some(PricingState::Unknown | PricingState::NotPublished) => has_offer_pricing,
             Some(PricingState::NotApplicable) => false,
@@ -146,14 +160,16 @@ impl Model {
         match self.pricing_offers.as_ref() {
             None => match self.pricing_state {
                 Some(PricingState::Unknown | PricingState::NotPublished) => true,
-                Some(
-                    PricingState::Free | PricingState::NotApplicable | PricingState::Published,
-                ) => false,
+                Some(PricingState::Free) => !self.is_known_free(),
+                Some(PricingState::NotApplicable | PricingState::Published) => false,
                 None => self.pricing.is_none(),
             },
             Some(_) => {
                 if self.pricing_state == Some(PricingState::Free) {
-                    return false;
+                    if self.is_known_free() || self.all_offer_components_not_applicable() {
+                        return false;
+                    }
+                    return !self.has_published_offer_component();
                 }
                 if matches!(
                     self.pricing_state,
@@ -225,7 +241,16 @@ impl Model {
                                 && !component_has_rate_conflict_with_legacy(component, pricing)
                         }
                         PricingState::Free => {
-                            !component_has_rate_conflict_with_legacy(component, pricing)
+                            is_text_token_meter(&component.meter)
+                                && component.modality == PricingModalityDto::Text
+                                && component.credit_issuer.is_none()
+                                && component.prompt_min_tokens.is_none()
+                                && component.prompt_max_tokens.is_none()
+                                && component
+                                    .qualifiers
+                                    .as_ref()
+                                    .is_none_or(BillingQualifiersDto::is_empty)
+                                && !component_has_rate_conflict_with_legacy(component, pricing)
                         }
                         PricingState::Unknown
                         | PricingState::NotPublished
@@ -247,19 +272,29 @@ impl Model {
         match self.pricing_offers.as_ref() {
             None => true,
             Some(offers) => {
-                let mut has_free = false;
+                let mut has_verified_free_offer = false;
                 for offer in offers {
-                    for component in &offer.components {
-                        match component.state {
-                            PricingState::Free => has_free = true,
-                            PricingState::NotApplicable => {}
-                            PricingState::Published
-                            | PricingState::Unknown
-                            | PricingState::NotPublished => return false,
-                        }
+                    if !offer.components.iter().all(|component| {
+                        matches!(
+                            component.state,
+                            PricingState::Free | PricingState::NotApplicable
+                        )
+                    }) {
+                        return false;
                     }
+                    if !offer
+                        .components
+                        .iter()
+                        .any(|component| component.state == PricingState::Free)
+                    {
+                        continue;
+                    }
+                    if !offer_is_unconditional_verified_free(offer) {
+                        return false;
+                    }
+                    has_verified_free_offer = true;
                 }
-                has_free
+                has_verified_free_offer
             }
         }
     }
@@ -559,6 +594,79 @@ pub(crate) fn offer_has_commercial_scope_restrictions(offer: &PricingOfferDto) -
         || offer.seller_role == SellerRoleDto::ThirdPartyHost
 }
 
+fn component_is_unconditional_free(component: &ChargeComponentDto) -> bool {
+    component.credit_issuer.is_none()
+        && component.prompt_min_tokens.is_none()
+        && component.prompt_max_tokens.is_none()
+        && component
+            .qualifiers
+            .as_ref()
+            .is_none_or(BillingQualifiersDto::is_empty)
+        && component
+            .rate
+            .as_deref()
+            .is_none_or(|r| parse_exact_decimal(r).is_some_and(|(m, _)| m == 0))
+}
+
+fn offer_is_unconditional_verified_free(offer: &PricingOfferDto) -> bool {
+    if offer_has_commercial_scope_restrictions(offer) {
+        return false;
+    }
+    if offer
+        .components
+        .iter()
+        .filter(|component| component.state == PricingState::Free)
+        .any(|component| !component_is_unconditional_free(component))
+    {
+        return false;
+    }
+
+    let has_primary_free = offer.components.iter().any(|component| {
+        component.state == PricingState::Free
+            && matches!(
+                component.direction,
+                BillingDirectionDto::Input
+                    | BillingDirectionDto::Output
+                    | BillingDirectionDto::Operation
+                    | BillingDirectionDto::Request
+                    | BillingDirectionDto::Credit
+            )
+    });
+    if !has_primary_free {
+        return false;
+    }
+
+    let has_token_input_free = offer.components.iter().any(|component| {
+        is_any_token_meter(&component.meter)
+            && component.direction == BillingDirectionDto::Input
+            && component.state == PricingState::Free
+    });
+    let has_token_input_na = offer.components.iter().any(|component| {
+        is_any_token_meter(&component.meter)
+            && component.direction == BillingDirectionDto::Input
+            && component.state == PricingState::NotApplicable
+    });
+    let has_token_output_free = offer.components.iter().any(|component| {
+        is_any_token_meter(&component.meter)
+            && component.direction == BillingDirectionDto::Output
+            && component.state == PricingState::Free
+    });
+    let has_token_output_na = offer.components.iter().any(|component| {
+        is_any_token_meter(&component.meter)
+            && component.direction == BillingDirectionDto::Output
+            && component.state == PricingState::NotApplicable
+    });
+
+    if has_token_input_free && !(has_token_output_free || has_token_output_na) {
+        return false;
+    }
+    if has_token_output_free && !(has_token_input_free || has_token_input_na) {
+        return false;
+    }
+
+    true
+}
+
 pub(crate) fn component_has_rate_conflict_with_legacy(
     component: &ChargeComponentDto,
     pricing: &Pricing,
@@ -760,6 +868,12 @@ fn is_text_token_meter(meter: &str) -> bool {
             | "batch_output_tokens"
             | "reasoning_tokens"
     )
+}
+
+fn is_any_token_meter(meter: &str) -> bool {
+    is_text_token_meter(meter)
+        || meter.starts_with("multimodal_input_tokens_")
+        || meter.starts_with("multimodal_output_tokens_")
 }
 
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq, utoipa::ToSchema)]

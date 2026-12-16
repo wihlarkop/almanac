@@ -512,6 +512,10 @@ pub fn validate_pricing_offers(errors: &mut Vec<String>, rel: &str, data: &serde
             errors.push(format!(
                 "{rel}: pricing_state is 'published' without legacy pricing object, so pricing_offers must contain at least one 'published' component"
             ));
+        } else if model_pricing_state == Some("free") && !legacy_pricing_present {
+            errors.push(format!(
+                "{rel}: pricing_state is 'free' without legacy pricing object, so pricing_offers must contain at least one unconditional 'free' component"
+            ));
         }
         return;
     }
@@ -520,6 +524,7 @@ pub fn validate_pricing_offers(errors: &mut Vec<String>, rel: &str, data: &serde
     type TierEntry = (usize, Option<u64>, Option<u64>);
 
     let mut has_published_component = false;
+    let mut has_unconditional_free_component = false;
 
     for (offer_idx, offer) in offers.iter().enumerate() {
         if let Err(err) = crate::catalog::validate_schema_pricing_offer_value(offer) {
@@ -541,9 +546,9 @@ pub fn validate_pricing_offers(errors: &mut Vec<String>, rel: &str, data: &serde
 
             match model_pricing_state {
                 Some("free") => {
-                    if state == "published" {
+                    if !matches!(state, "free" | "not_applicable") {
                         errors.push(format!(
-                            "{comp_prefix} cannot have state 'published' when pricing_state is 'free'"
+                            "{comp_prefix} cannot have state '{state}' when pricing_state is 'free'"
                         ));
                     }
                     if let Some(rate_str) = comp["rate"].as_str()
@@ -552,6 +557,11 @@ pub fn validate_pricing_offers(errors: &mut Vec<String>, rel: &str, data: &serde
                     {
                         errors.push(format!(
                             "{comp_prefix} cannot have positive rate '{rate_str}' when pricing_state is 'free'"
+                        ));
+                    }
+                    if state == "free" && !component_value_is_unconditional_free(comp) {
+                        errors.push(format!(
+                            "{comp_prefix} cannot have component-level restrictions (prompt bounds, qualifiers, or credit_issuer) when pricing_state is 'free'"
                         ));
                     }
                 }
@@ -594,6 +604,84 @@ pub fn validate_pricing_offers(errors: &mut Vec<String>, rel: &str, data: &serde
             }
         }
 
+        if model_pricing_state == Some("free")
+            && components
+                .iter()
+                .any(|comp| comp["state"].as_str() == Some("free"))
+        {
+            let has_scope_restrictions = offer_value_has_commercial_scope_restrictions(offer);
+            if has_scope_restrictions {
+                errors.push(format!(
+                    "{rel}: pricing_offers[{offer_idx}] cannot have commercial scope restrictions when pricing_state is 'free'"
+                ));
+            }
+
+            let has_primary_free = components.iter().any(|comp| {
+                comp["state"].as_str() == Some("free")
+                    && matches!(
+                        comp["direction"].as_str(),
+                        Some("input" | "output" | "operation" | "request" | "credit")
+                    )
+            });
+            if !has_primary_free {
+                errors.push(format!(
+                    "{rel}: pricing_offers[{offer_idx}] must include at least one primary-usage 'free' component when pricing_state is 'free'"
+                ));
+            }
+
+            let is_token = |comp: &serde_json::Value| -> bool {
+                comp["meter"].as_str().is_some_and(is_token_meter_str)
+            };
+            let has_token_input_free = components.iter().any(|comp| {
+                is_token(comp)
+                    && comp["direction"].as_str() == Some("input")
+                    && comp["state"].as_str() == Some("free")
+            });
+            let has_token_input_na = components.iter().any(|comp| {
+                is_token(comp)
+                    && comp["direction"].as_str() == Some("input")
+                    && comp["state"].as_str() == Some("not_applicable")
+            });
+            let has_token_output_free = components.iter().any(|comp| {
+                is_token(comp)
+                    && comp["direction"].as_str() == Some("output")
+                    && comp["state"].as_str() == Some("free")
+            });
+            let has_token_output_na = components.iter().any(|comp| {
+                is_token(comp)
+                    && comp["direction"].as_str() == Some("output")
+                    && comp["state"].as_str() == Some("not_applicable")
+            });
+
+            let missing_paired_output =
+                has_token_input_free && !(has_token_output_free || has_token_output_na);
+            if missing_paired_output {
+                errors.push(format!(
+                    "{rel}: pricing_offers[{offer_idx}] has free token input without free or not_applicable token output when pricing_state is 'free'"
+                ));
+            }
+            let missing_paired_input =
+                has_token_output_free && !(has_token_input_free || has_token_input_na);
+            if missing_paired_input {
+                errors.push(format!(
+                    "{rel}: pricing_offers[{offer_idx}] has free token output without free or not_applicable token input when pricing_state is 'free'"
+                ));
+            }
+
+            let all_free_comps_unconditional = components
+                .iter()
+                .filter(|comp| comp["state"].as_str() == Some("free"))
+                .all(component_value_is_unconditional_free);
+            if !has_scope_restrictions
+                && all_free_comps_unconditional
+                && has_primary_free
+                && !missing_paired_output
+                && !missing_paired_input
+            {
+                has_unconditional_free_component = true;
+            }
+        }
+
         for bounds in tier_groups.values() {
             for (i, &(idx_a, min_a, max_a)) in bounds.iter().enumerate() {
                 for &(idx_b, min_b, max_b) in &bounds[i + 1..] {
@@ -624,6 +712,50 @@ pub fn validate_pricing_offers(errors: &mut Vec<String>, rel: &str, data: &serde
             "{rel}: pricing_state is 'published' without legacy pricing object, so pricing_offers must contain at least one 'published' component"
         ));
     }
+
+    if model_pricing_state == Some("free")
+        && !legacy_pricing_present
+        && !has_unconditional_free_component
+    {
+        errors.push(format!(
+            "{rel}: pricing_state is 'free' without legacy pricing object, so pricing_offers must contain at least one unconditional 'free' component"
+        ));
+    }
+}
+
+fn offer_value_has_commercial_scope_restrictions(offer: &serde_json::Value) -> bool {
+    !offer["route"].is_null()
+        || !offer["operation"].is_null()
+        || !offer["region"].is_null()
+        || !offer["tier_name"].is_null()
+        || !offer["effective_from"].is_null()
+        || !offer["effective_until"].is_null()
+        || (!offer["billing_mode"].is_null() && offer["billing_mode"].as_str() != Some("sync"))
+        || offer["seller_role"].as_str() == Some("third_party_host")
+}
+
+fn component_value_is_unconditional_free(comp: &serde_json::Value) -> bool {
+    comp["prompt_min_tokens"].is_null()
+        && comp["prompt_max_tokens"].is_null()
+        && comp["credit_issuer"].is_null()
+        && (comp["qualifiers"].is_null()
+            || comp["qualifiers"].as_object().is_some_and(|q| q.is_empty()))
+}
+
+fn is_token_meter_str(meter: &str) -> bool {
+    matches!(
+        crate::catalog::parse_billing_meter(meter),
+        Ok(crate::pricing_contract::BillingMeter::InputTokens
+            | crate::pricing_contract::BillingMeter::OutputTokens
+            | crate::pricing_contract::BillingMeter::CachedInputTokens
+            | crate::pricing_contract::BillingMeter::CachedOutputTokens
+            | crate::pricing_contract::BillingMeter::CacheWriteTokens
+            | crate::pricing_contract::BillingMeter::BatchInputTokens
+            | crate::pricing_contract::BillingMeter::BatchOutputTokens
+            | crate::pricing_contract::BillingMeter::ReasoningTokens
+            | crate::pricing_contract::BillingMeter::MultimodalInputTokens(_)
+            | crate::pricing_contract::BillingMeter::MultimodalOutputTokens(_))
+    )
 }
 
 pub fn validate_unpriced_reason_warning(
