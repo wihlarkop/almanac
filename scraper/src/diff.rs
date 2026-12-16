@@ -81,12 +81,15 @@ pub fn diff(scraped: &[ScrapedModel], catalog: &HashMap<String, CatalogEntry>) -
 
     for model in &models {
         match catalog.get(&model.id) {
-            None => results.push(DiffResult::New(model.clone())),
+            None => results.push(DiffResult::New((*model).clone())),
             Some(entry) => {
                 if entry.provider != model.provider {
                     results.push(DiffResult::Conflict {
                         id: model.id.clone(),
-                        reason: format!("provider mismatch: observation={}, catalog={}", model.provider, entry.provider),
+                        reason: format!(
+                            "provider mismatch: observation={}, catalog={}",
+                            model.provider, entry.provider
+                        ),
                     });
                     continue;
                 }
@@ -104,7 +107,7 @@ pub fn diff(scraped: &[ScrapedModel], catalog: &HashMap<String, CatalogEntry>) -
                         PriceChangeKind::Enrich
                     };
                     results.push(DiffResult::PriceChanged {
-                        model: model.clone(),
+                        model: (*model).clone(),
                         old_input: entry.input_price(),
                         old_output: entry.output_price(),
                         kind,

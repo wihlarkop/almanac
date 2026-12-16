@@ -67,10 +67,15 @@ pub struct PricingEntry {
 
 impl PricingEntry {
     fn is_all_zero_or_missing(&self) -> bool {
-        [self.input, self.output, self.per_minute, self.per_million_chars]
-            .into_iter()
-            .flatten()
-            .all(|value| value == 0.0)
+        [
+            self.input,
+            self.output,
+            self.per_minute,
+            self.per_million_chars,
+        ]
+        .into_iter()
+        .flatten()
+        .all(|value| value == 0.0)
     }
 }
 
@@ -174,7 +179,8 @@ mod tests {
         ] {
             let parsed: CatalogEntry = serde_yaml::from_str(yaml).unwrap();
             assert!(parsed.pricing.is_none());
-            assert_eq!(parsed.pricing_state, PricingState::Unknown);
+            assert_eq!(parsed.pricing_state, None);
+            assert_eq!(parsed.effective_pricing_state(), PricingState::Unknown);
             assert_eq!(parsed.input_price(), None);
         }
     }
