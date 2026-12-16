@@ -652,8 +652,21 @@ impl ChangelogFeedAdapter {
     }
 
     pub fn with_sitemap_limits(mut self, allowed_prefixes: Vec<String>, max_urls: usize) -> Self {
-        self.sitemap_allowed_prefixes = allowed_prefixes;
+        self.sitemap_allowed_prefixes = allowed_prefixes.clone();
         self.sitemap_max_urls = max_urls;
+        for source in &mut self.sources {
+            if source.kind == SourceKind::Sitemap {
+                let max_depth = match source.follow_policy {
+                    FollowLinkPolicy::SameOriginPathPrefix { max_depth, .. } => max_depth,
+                    _ => 1,
+                };
+                source.follow_policy = FollowLinkPolicy::SameOriginPathPrefix {
+                    prefixes: allowed_prefixes.clone(),
+                    max_depth,
+                    max_follow_urls: max_urls,
+                };
+            }
+        }
         self
     }
 
@@ -729,8 +742,7 @@ fn extract_validated_host(url_str: &str) -> Result<String> {
 // ── Shared response & URL helpers ─────────────────────────────────────────────
 
 fn ensure_extractable_response(response: &SourceResponse<'_>) -> Result<()> {
-    let cached_not_modified = response.status_code == 304 && response.from_conditional_cache;
-    if !response.is_success_status() && !cached_not_modified {
+    if !response.is_extractable() {
         bail!(
             "cannot extract source '{}' from HTTP status {}",
             response.source.source_id,

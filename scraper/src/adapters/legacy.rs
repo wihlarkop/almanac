@@ -79,27 +79,23 @@ impl<S: Spider> ProviderSourceAdapter for LegacySpiderAdapter<S> {
 
         let mut seen_hosts = HashSet::new();
         let mut allowed_hosts = Vec::new();
-        let mut seen_prefixes = HashSet::new();
-        let mut origin_prefixes = Vec::new();
 
         for raw_url in &start_urls {
             if let Ok(parsed) = Url::parse(raw_url)
                 && matches!(parsed.scheme(), "https" | "http")
+                && parsed.username().is_empty()
+                && parsed.password().is_none()
                 && let Some(host) = parsed.host_str()
             {
-                let host_lower = host.to_ascii_lowercase();
-                if seen_hosts.insert(host_lower.clone()) {
+                let host_lower = host.trim_end_matches('.').to_ascii_lowercase();
+                if !host_lower.is_empty() && seen_hosts.insert(host_lower.clone()) {
                     allowed_hosts.push(host_lower);
-                }
-                let origin_prefix = format!("{}/", parsed.origin().ascii_serialization());
-                if seen_prefixes.insert(origin_prefix.clone()) {
-                    origin_prefixes.push(origin_prefix);
                 }
             }
         }
 
         let follow_policy = FollowLinkPolicy::SameOriginPathPrefix {
-            prefixes: origin_prefixes,
+            prefixes: vec!["/".to_string()],
             max_depth: LEGACY_FOLLOW_MAX_DEPTH,
             max_follow_urls: LEGACY_FOLLOW_MAX_URLS,
         };
@@ -111,6 +107,8 @@ impl<S: Spider> ProviderSourceAdapter for LegacySpiderAdapter<S> {
                 let disposition = match Url::parse(&url) {
                     Ok(parsed)
                         if matches!(parsed.scheme(), "https" | "http")
+                            && parsed.username().is_empty()
+                            && parsed.password().is_none()
                             && parsed.host_str().is_some() =>
                     {
                         SourceDisposition::Active
@@ -147,7 +145,7 @@ impl<S: Spider> ProviderSourceAdapter for LegacySpiderAdapter<S> {
     }
 
     async fn extract(&self, response: &SourceResponse<'_>) -> Result<SourceExtractionOutput> {
-        if !response.is_success_status() {
+        if !response.is_extractable() {
             anyhow::bail!(
                 "legacy spider '{}' cannot extract from non-success HTTP status {}",
                 self.provider_id,

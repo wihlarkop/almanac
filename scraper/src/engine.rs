@@ -183,7 +183,11 @@ pub async fn run_spider_receipt<S: Spider>(spider: S, limits: CrawlLimits) -> Re
     let allowed_origins: HashSet<(String, u16)> = starts
         .iter()
         .filter_map(|u| Url::parse(u).ok())
-        .filter(|u| matches!(u.scheme(), "https" | "http"))
+        .filter(|u| {
+            matches!(u.scheme(), "https" | "http")
+                && u.username().is_empty()
+                && u.password().is_none()
+        })
         .filter_map(|u| {
             Some((
                 u.host_str()?.to_ascii_lowercase(),
@@ -391,7 +395,13 @@ pub async fn run_spider_receipt<S: Spider>(spider: S, limits: CrawlLimits) -> Re
         }
         visited.insert(page.url.clone());
         let parsed = match Url::parse(&page.url) {
-            Ok(url) if url.scheme() == "https" || url.scheme() == "http" => url,
+            Ok(url)
+                if (url.scheme() == "https" || url.scheme() == "http")
+                    && url.username().is_empty()
+                    && url.password().is_none() =>
+            {
+                url
+            }
             _ => {
                 blocked = true;
                 partial = true;
@@ -575,12 +585,14 @@ pub async fn run_spider_receipt<S: Spider>(spider: S, limits: CrawlLimits) -> Re
                             .and_then(|v| v.to_str().ok());
                         let target = location.and_then(|v| parsed.join(v).ok());
                         if target.as_ref().is_some_and(|target| {
-                            target.host_str().is_some_and(|h| {
-                                allowed_origins.contains(&(
-                                    h.to_ascii_lowercase(),
-                                    target.port_or_known_default().unwrap_or_default(),
-                                ))
-                            })
+                            target.username().is_empty()
+                                && target.password().is_none()
+                                && target.host_str().is_some_and(|h| {
+                                    allowed_origins.contains(&(
+                                        h.to_ascii_lowercase(),
+                                        target.port_or_known_default().unwrap_or_default(),
+                                    ))
+                                })
                         }) {
                             let target = target.unwrap();
                             if target.scheme() != "https" && target.scheme() != "http" {
@@ -1156,10 +1168,16 @@ async fn run_single_source<A: ProviderSourceAdapter>(
     }
 
     let start_parsed = match Url::parse(&source.url) {
-        Ok(url) if matches!(url.scheme(), "https" | "http") => url,
+        Ok(url)
+            if matches!(url.scheme(), "https" | "http")
+                && url.username().is_empty()
+                && url.password().is_none() =>
+        {
+            url
+        }
         _ => {
             let msg = format!(
-                "source URL is invalid or uses unsupported scheme: {}",
+                "source URL is invalid, embeds credentials, or uses unsupported scheme: {}",
                 source.url
             );
             return Ok((
@@ -1307,12 +1325,14 @@ async fn run_single_source<A: ProviderSourceAdapter>(
 
     let start_origin = (start_host, start_port);
     let start_scheme = start_parsed.scheme().to_string();
+    let mut start_url_clean = start_parsed.clone();
+    start_url_clean.set_fragment(None);
     let mut queue: VecDeque<Page> = VecDeque::from([Page {
         url: source.url.clone(),
         depth: 0,
     }]);
     let mut visited: HashSet<String> = HashSet::new();
-    let mut enqueued_urls: HashSet<String> = HashSet::from([source.url.clone()]);
+    let mut enqueued_urls: HashSet<String> = HashSet::from([start_url_clean.to_string()]);
     let mut fetches: Vec<FetchReceipt> = Vec::new();
     let mut observations: Vec<ModelObservationBundle> = Vec::new();
     let mut warnings: Vec<String> = Vec::new();
@@ -1400,7 +1420,13 @@ async fn run_single_source<A: ProviderSourceAdapter>(
         }
 
         let parsed = match Url::parse(&page.url) {
-            Ok(url) if matches!(url.scheme(), "https" | "http") => url,
+            Ok(url)
+                if matches!(url.scheme(), "https" | "http")
+                    && url.username().is_empty()
+                    && url.password().is_none() =>
+            {
+                url
+            }
             _ => {
                 blocked = true;
                 partial = true;
@@ -1409,7 +1435,7 @@ async fn run_single_source<A: ProviderSourceAdapter>(
                     FetchOutcome::HostBlocked,
                     0,
                     None,
-                    Some("invalid URL or unsupported scheme".into()),
+                    Some("invalid URL, embedded credentials, or unsupported scheme".into()),
                 ));
                 continue;
             }
@@ -1451,7 +1477,9 @@ async fn run_single_source<A: ProviderSourceAdapter>(
             continue;
         }
 
-        visited.insert(page.url.clone());
+        let mut parsed_no_fragment = parsed.clone();
+        parsed_no_fragment.set_fragment(None);
+        visited.insert(parsed_no_fragment.to_string());
         state.aggregate_pages += 1;
         source_pages_started += 1;
 
@@ -1563,7 +1591,12 @@ async fn run_single_source<A: ProviderSourceAdapter>(
         };
 
         let mut req = client.get(parsed.clone());
-        let same_origin_as_start = origin == start_origin;
+        let same_origin_as_start = (parsed.scheme(), host.as_str(), port)
+            == (
+                start_scheme.as_str(),
+                start_origin.0.as_str(),
+                start_origin.1,
+            );
         for (name, value) in &source.request_headers {
             if !same_origin_as_start && is_sensitive_auth_header(name) {
                 continue;
@@ -1726,9 +1759,12 @@ async fn run_single_source<A: ProviderSourceAdapter>(
                         let valid_target = target.as_ref().and_then(|t| {
                             let scheme_ok = matches!(t.scheme(), "https" | "http")
                                 && !(parsed.scheme() == "https" && t.scheme() == "http");
+                            let userinfo_ok = t.username().is_empty() && t.password().is_none();
                             let host = normalized_url_host(t)?;
-                            if scheme_ok && allowed_hosts.contains(&host) {
-                                Some(t.clone())
+                            if scheme_ok && userinfo_ok && allowed_hosts.contains(&host) {
+                                let mut clean = t.clone();
+                                clean.set_fragment(None);
+                                Some(clean)
                             } else {
                                 None
                             }
@@ -2316,6 +2352,7 @@ fn normalized_url_host(url: &Url) -> Option<String> {
         .trim()
         .trim_start_matches('[')
         .trim_end_matches(']')
+        .trim_end_matches('.')
         .to_ascii_lowercase();
     if trimmed.is_empty() {
         None
@@ -2331,6 +2368,7 @@ fn effective_allowed_hosts(configured: &[String], start_host: &str) -> HashSet<S
             h.trim()
                 .trim_start_matches('[')
                 .trim_end_matches(']')
+                .trim_end_matches('.')
                 .to_ascii_lowercase()
         })
         .filter(|h| !h.is_empty())
@@ -2345,7 +2383,14 @@ fn is_sensitive_auth_header(name: &str) -> bool {
     let lower = name.trim().to_ascii_lowercase();
     matches!(
         lower.as_str(),
-        "authorization" | "proxy-authorization" | "cookie" | "x-api-key" | "api-key"
+        "authorization"
+            | "proxy-authorization"
+            | "cookie"
+            | "proxy-cookie"
+            | "x-api-key"
+            | "api-key"
+            | "x-auth-token"
+            | "x-api-token"
     )
 }
 
@@ -2431,7 +2476,7 @@ fn enqueue_follow_urls(
             max_follow_urls,
         } => {
             for raw_url in follow_urls {
-                let Ok(target) = base_url.join(&raw_url) else {
+                let Ok(mut target) = base_url.join(&raw_url) else {
                     *partial = true;
                     fetches.push(receipt(
                         &raw_url,
@@ -2442,6 +2487,19 @@ fn enqueue_follow_urls(
                     ));
                     continue;
                 };
+                if !target.username().is_empty() || target.password().is_some() {
+                    *blocked = true;
+                    *partial = true;
+                    fetches.push(receipt(
+                        &raw_url,
+                        FetchOutcome::HostBlocked,
+                        0,
+                        None,
+                        Some("follow URL must not embed credentials".into()),
+                    ));
+                    continue;
+                }
+                target.set_fragment(None);
                 let Some(host) = normalized_url_host(&target) else {
                     *blocked = true;
                     *partial = true;
@@ -2528,7 +2586,7 @@ fn enqueue_follow_urls(
         }
         FollowLinkPolicy::PaginationNextLink { max_pages } => {
             for raw_url in follow_urls {
-                let Ok(target) = base_url.join(&raw_url) else {
+                let Ok(mut target) = base_url.join(&raw_url) else {
                     *partial = true;
                     fetches.push(receipt(
                         &raw_url,
@@ -2539,6 +2597,19 @@ fn enqueue_follow_urls(
                     ));
                     continue;
                 };
+                if !target.username().is_empty() || target.password().is_some() {
+                    *blocked = true;
+                    *partial = true;
+                    fetches.push(receipt(
+                        &raw_url,
+                        FetchOutcome::HostBlocked,
+                        0,
+                        None,
+                        Some("pagination URL must not embed credentials".into()),
+                    ));
+                    continue;
+                }
+                target.set_fragment(None);
                 let scheme_ok = matches!(target.scheme(), "https" | "http")
                     && !(base_url.scheme() == "https" && target.scheme() == "http");
                 let Some(host) = normalized_url_host(&target) else {
