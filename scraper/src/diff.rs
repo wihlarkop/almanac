@@ -155,6 +155,170 @@ pub fn diff(scraped: &[ScrapedModel], catalog: &HashMap<String, CatalogEntry>) -
     results
 }
 
+/// Bridges a BE-19 [`crate::reconcile::ReconciliationResult`] into legacy [`DiffResult`]
+/// items for callers not yet consuming [`crate::reconcile::DriftFinding`] directly.
+pub fn diff_reconciled(reconciled: &crate::reconcile::ReconciliationResult) -> Vec<DiffResult> {
+    use crate::evidence::VerificationStatus;
+    use crate::pricing_contract::{BillingMeter, PricingComparisonOutcome};
+    use crate::reconcile::DriftKind;
+
+    let mut results = Vec::new();
+
+    for candidate in &reconciled.candidates {
+        if !candidate.conflicts.is_empty()
+            || candidate.verification_status == VerificationStatus::Conflicting
+        {
+            let reason = candidate
+                .conflicts
+                .iter()
+                .map(|c| format!("{}: {}", c.field_id, c.detail.reason))
+                .collect::<Vec<_>>()
+                .join("; ");
+            results.push(DiffResult::Conflict {
+                id: candidate.model_id.clone(),
+                reason: if reason.is_empty() {
+                    "conflicting observations".to_string()
+                } else {
+                    reason
+                },
+            });
+            continue;
+        }
+
+        let (obs_input, obs_output, price_currency, price_unit) =
+            extract_legacy_token_prices(&candidate.pricing_offers);
+        let scraped_model = ScrapedModel {
+            id: candidate.model_id.clone(),
+            provider: candidate.provider.clone(),
+            display_name: candidate.display_name.clone(),
+            context_window: candidate.context_window,
+            max_output_tokens: candidate.max_output_tokens,
+            input_price: obs_input,
+            input_price_candidates: Vec::new(),
+            output_price: obs_output,
+            price_currency,
+            price_unit,
+            source_url: candidate.source_urls.first().cloned().unwrap_or_default(),
+        };
+
+        if !candidate.catalog_exists {
+            results.push(DiffResult::New(scraped_model));
+            continue;
+        }
+
+        let mut old_input: Option<f64> = None;
+        let mut old_output: Option<f64> = None;
+        let mut has_price_change = false;
+        let mut has_unverified_price = false;
+        let mut unverified_reason: Option<String> = None;
+
+        for offer_comp in &candidate.pricing_comparisons {
+            for comp in &offer_comp.components {
+                match &comp.outcome {
+                    PricingComparisonOutcome::ComparableChange { old_rate, .. } => {
+                        has_price_change = true;
+                        let parsed = old_rate.to_canonical_string().parse::<f64>().ok();
+                        match comp.meter {
+                            BillingMeter::InputTokens => old_input = parsed,
+                            BillingMeter::OutputTokens => old_output = parsed,
+                            _ => {}
+                        }
+                    }
+                    PricingComparisonOutcome::IncompatibleDimensions { reason }
+                    | PricingComparisonOutcome::AmbiguousTier { reason }
+                    | PricingComparisonOutcome::UnknownState { reason } => {
+                        has_unverified_price = true;
+                        if unverified_reason.is_none() {
+                            unverified_reason = Some(reason.clone());
+                        }
+                    }
+                    _ => {}
+                }
+            }
+        }
+
+        if has_price_change {
+            results.push(DiffResult::PriceChanged {
+                model: scraped_model,
+                old_input,
+                old_output,
+                kind: if candidate.catalog_official {
+                    PriceChangeKind::DriftAlert
+                } else {
+                    PriceChangeKind::Enrich
+                },
+            });
+        } else if has_unverified_price {
+            results.push(DiffResult::UnverifiedPrice {
+                id: candidate.model_id.clone(),
+                reason: unverified_reason.unwrap_or_else(|| {
+                    "pricing dimensions or state do not support safe comparison".to_string()
+                }),
+            });
+        } else if let Some(finding) = reconciled.findings.iter().find(|f| {
+            f.kind == DriftKind::Unverified
+                && f.provider == candidate.provider
+                && f.model_id.as_deref() == Some(candidate.model_id.as_str())
+                && f.field_id.as_deref() == Some("pricing")
+        }) {
+            results.push(DiffResult::UnverifiedPrice {
+                id: candidate.model_id.clone(),
+                reason: finding.summary.clone(),
+            });
+        }
+    }
+
+    results
+}
+
+fn extract_legacy_token_prices(
+    offers: &[crate::pricing_contract::PricingOffer],
+) -> (Option<f64>, Option<f64>, Option<String>, Option<String>) {
+    use crate::pricing_contract::{BillingMeter, ComponentState, Denomination};
+
+    let Some(offer) = offers.first() else {
+        return (None, None, None, None);
+    };
+    let mut input = None;
+    let mut output = None;
+    let mut currency = None;
+
+    for comp in &offer.components {
+        if comp.state != ComponentState::KnownPrice {
+            continue;
+        }
+        let Some(Denomination::IsoCurrency(curr)) = &comp.denomination else {
+            continue;
+        };
+        let Some(scale) = &comp.scale else {
+            continue;
+        };
+        if scale.denominator != 1_000_000 {
+            continue;
+        }
+        let Some(rate) = comp
+            .rate
+            .and_then(|r| r.to_canonical_string().parse::<f64>().ok())
+        else {
+            continue;
+        };
+        match comp.meter {
+            BillingMeter::InputTokens => {
+                input = Some(rate);
+                currency = Some(curr.clone());
+            }
+            BillingMeter::OutputTokens => {
+                output = Some(rate);
+                currency = Some(curr.clone());
+            }
+            _ => {}
+        }
+    }
+
+    let unit = currency.as_ref().map(|_| "per_million_tokens".to_string());
+    (input, output, currency, unit)
+}
+
 fn differs_price(scraped: Option<f64>, catalog: Option<f64>) -> bool {
     match (scraped, catalog) {
         (Some(s), Some(c)) => (s - c).abs() > 0.001,
@@ -206,6 +370,7 @@ mod tests {
             }),
             confidence: confidence.into(),
             pricing_state: Some(PricingState::Published),
+            ..Default::default()
         }
     }
 
