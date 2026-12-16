@@ -4,7 +4,6 @@ use anyhow::Result;
 
 pub struct ByteDanceSpider;
 
-#[async_trait::async_trait]
 impl Spider for ByteDanceSpider {
     fn name(&self) -> &str {
         "bytedance"

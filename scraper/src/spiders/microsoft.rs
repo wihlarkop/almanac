@@ -4,7 +4,6 @@ use anyhow::Result;
 
 pub struct MicrosoftSpider;
 
-#[async_trait::async_trait]
 impl Spider for MicrosoftSpider {
     fn name(&self) -> &str {
         "microsoft"

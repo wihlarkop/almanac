@@ -26,7 +26,6 @@ pub struct MultiPageDocSpider {
 
 // ── DocPageSpider ─────────────────────────────────────────────────────────────
 
-#[async_trait::async_trait]
 impl Spider for DocPageSpider {
     fn name(&self) -> &str {
         self.provider
@@ -43,7 +42,6 @@ impl Spider for DocPageSpider {
 
 // ── MultiPageDocSpider ────────────────────────────────────────────────────────
 
-#[async_trait::async_trait]
 impl Spider for MultiPageDocSpider {
     fn name(&self) -> &str {
         self.provider

@@ -4,7 +4,6 @@ use anyhow::Result;
 
 pub struct OpenAiSpider;
 
-#[async_trait::async_trait]
 impl Spider for OpenAiSpider {
     fn name(&self) -> &str {
         "openai"

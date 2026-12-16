@@ -16,7 +16,6 @@ const PER_MIN_RANGE: std::ops::RangeInclusive<f64> = 0.001..=0.5;
 
 pub struct DeepgramSpider;
 
-#[async_trait::async_trait]
 impl Spider for DeepgramSpider {
     fn name(&self) -> &str {
         "deepgram"

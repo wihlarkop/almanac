@@ -103,7 +103,7 @@ pub fn load_catalog(models_dir: &Path) -> Result<HashMap<String, CatalogEntry>> 
         }
         let content = std::fs::read_to_string(entry.path())
             .with_context(|| format!("reading {}", entry.path().display()))?;
-        let model: CatalogEntry = serde_yaml::from_str(&content)
+        let model: CatalogEntry = serde_saphyr::from_str(&content)
             .with_context(|| format!("parsing {}", entry.path().display()))?;
         let relative = entry.path().strip_prefix(models_dir)?;
         let path_provider = relative
@@ -176,7 +176,7 @@ mod tests {
             "id: m\nprovider: p\npricing: null\n",
             "id: m\nprovider: p\n",
         ] {
-            let parsed: CatalogEntry = serde_yaml::from_str(yaml).unwrap();
+            let parsed: CatalogEntry = serde_saphyr::from_str(yaml).unwrap();
             assert!(parsed.pricing.is_none());
             assert_eq!(parsed.pricing_state, None);
             assert_eq!(parsed.effective_pricing_state(), PricingState::Unknown);
@@ -223,7 +223,7 @@ mod tests {
 
         for (fields, expected_explicit, expected_effective) in cases {
             let yaml = format!("id: m\nprovider: p\n{fields}\n");
-            let parsed: CatalogEntry = serde_yaml::from_str(&yaml).unwrap();
+            let parsed: CatalogEntry = serde_saphyr::from_str(&yaml).unwrap();
             assert_eq!(parsed.pricing_state, expected_explicit, "{fields}");
             assert_eq!(
                 parsed.effective_pricing_state(),

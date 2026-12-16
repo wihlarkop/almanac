@@ -4,7 +4,6 @@ use anyhow::Result;
 
 pub struct HeyGenSpider;
 
-#[async_trait::async_trait]
 impl Spider for HeyGenSpider {
     fn name(&self) -> &str {
         "heygen"
