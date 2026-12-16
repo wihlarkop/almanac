@@ -3,6 +3,7 @@ pub mod diff;
 pub mod engine;
 pub mod model;
 pub mod pricing;
+pub mod registry;
 pub mod spider;
 pub mod spiders;
 pub mod writer;
