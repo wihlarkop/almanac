@@ -78,7 +78,7 @@ pub fn diff(scraped: &[ScrapedModel], catalog: &HashMap<String, CatalogEntry>) -
             .insert(model.id.as_str());
     }
 
-    for model in scraped {
+    for model in &models {
         match catalog.get(&model.id) {
             None => results.push(DiffResult::New(model.clone())),
             Some(entry) => {
@@ -221,6 +221,17 @@ mod tests {
     }
 
     #[test]
+    fn conflicting_duplicate_observations_do_not_emit_candidates() {
+        let observations = [
+            scraped("nova", Some(0.1), None),
+            scraped("nova", Some(0.2), None),
+        ];
+        let results = diff(&observations, &HashMap::new());
+
+        assert!(matches!(results.as_slice(), [DiffResult::Conflict { id, .. }] if id == "nova"));
+    }
+
+    #[test]
     fn catalog_matching_any_scraped_tier_is_not_drift() {
         // Provider lists two tiers (0.0048 / 0.0077); catalog tracks the 2nd.
         let catalog = catalog_of(vec![catalog_entry("nova", "official", Some(0.0077), None)]);
@@ -259,9 +270,11 @@ mod tests {
         )]);
         let results = diff(&[scraped("kimi", Some(1.90), Some(8.00))], &catalog);
         match results.as_slice() {
-            [DiffResult::PriceChanged {
-                kind, old_input, ..
-            }] => {
+            [
+                DiffResult::PriceChanged {
+                    kind, old_input, ..
+                },
+            ] => {
                 assert_eq!(*kind, PriceChangeKind::DriftAlert);
                 assert_eq!(*old_input, Some(0.95));
             }
