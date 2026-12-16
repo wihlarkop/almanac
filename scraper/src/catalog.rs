@@ -13,13 +13,26 @@ pub struct CatalogEntry {
     pub context_window: Option<u64>,
     pub max_output_tokens: Option<u64>,
     #[serde(default)]
-    pub pricing: PricingEntry,
+    pub pricing: Option<PricingEntry>,
     /// Catalog confidence ("official", "inferred", "community", ...). Drives how
     /// the diff treats scraped price drift: verified `official` values are
     /// protected (drift is only flagged for human review), while `inferred`
     /// stubs are safe to enrich.
     #[serde(default)]
     pub confidence: String,
+    #[serde(default)]
+    pub pricing_state: Option<PricingState>,
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum PricingState {
+    Published,
+    Free,
+    NotPublished,
+    NotApplicable,
+    #[default]
+    Unknown,
 }
 
 impl CatalogEntry {
@@ -28,43 +41,92 @@ impl CatalogEntry {
     pub fn is_official(&self) -> bool {
         self.confidence == "official"
     }
+
+    /// Match the API's BE-02 compatibility normalization for legacy records.
+    /// Historical all-zero pricing remains unknown unless explicitly marked free.
+    pub fn effective_pricing_state(&self) -> PricingState {
+        self.pricing_state.unwrap_or_else(|| match &self.pricing {
+            None => PricingState::Unknown,
+            Some(p) if p.is_all_zero_or_missing() => PricingState::Unknown,
+            Some(_) => PricingState::Published,
+        })
+    }
 }
 
 #[derive(Debug, Deserialize, Default)]
 pub struct PricingEntry {
+    #[serde(default)]
+    pub currency: Option<String>,
     pub input: Option<f64>,
     pub output: Option<f64>,
+    #[serde(default)]
     pub per_minute: Option<f64>,
+    #[serde(default)]
     pub per_million_chars: Option<f64>,
+}
+
+impl PricingEntry {
+    fn is_all_zero_or_missing(&self) -> bool {
+        [
+            self.input,
+            self.output,
+            self.per_minute,
+            self.per_million_chars,
+        ]
+        .into_iter()
+        .flatten()
+        .all(|value| value == 0.0)
+    }
 }
 
 impl CatalogEntry {
     pub fn input_price(&self) -> Option<f64> {
-        // Audio providers store the real rate in per_minute but still carry a
-        // schema-required `input: 0.00`. A bare `.or()` would keep that 0.0 and
-        // never fall back, producing false price drift, so treat a zero/absent
-        // token price as "no token price" and use per_minute instead.
-        match self.pricing.input {
-            Some(v) if v > 0.0 => Some(v),
-            _ => self.pricing.per_minute,
-        }
+        self.pricing.as_ref()?.input
     }
     pub fn output_price(&self) -> Option<f64> {
-        self.pricing.output
+        self.pricing.as_ref()?.output
     }
 }
 
 pub fn load_catalog(models_dir: &Path) -> Result<HashMap<String, CatalogEntry>> {
+    anyhow::ensure!(
+        models_dir.is_dir(),
+        "catalog root is missing or unreadable: {}",
+        models_dir.display()
+    );
     let mut map = HashMap::new();
-    for entry in WalkDir::new(models_dir)
-        .into_iter()
-        .filter_map(|e| e.ok())
-        .filter(|e| e.path().extension().is_some_and(|ext| ext == "yaml"))
-    {
+    for entry in WalkDir::new(models_dir).into_iter() {
+        let entry = entry.with_context(|| format!("walking catalog {}", models_dir.display()))?;
+        if !entry.file_type().is_file()
+            || !entry.path().extension().is_some_and(|ext| ext == "yaml")
+        {
+            continue;
+        }
         let content = std::fs::read_to_string(entry.path())
             .with_context(|| format!("reading {}", entry.path().display()))?;
         let model: CatalogEntry = serde_yaml::from_str(&content)
             .with_context(|| format!("parsing {}", entry.path().display()))?;
+        let relative = entry.path().strip_prefix(models_dir)?;
+        let path_provider = relative
+            .parent()
+            .and_then(|p| p.file_name())
+            .and_then(|s| s.to_str());
+        let file_id = entry.path().file_stem().and_then(|s| s.to_str());
+        anyhow::ensure!(
+            path_provider == Some(model.provider.as_str()),
+            "provider/path mismatch for {}",
+            entry.path().display()
+        );
+        anyhow::ensure!(
+            file_id == Some(model.id.as_str()),
+            "model id/path mismatch for {}",
+            entry.path().display()
+        );
+        anyhow::ensure!(
+            !map.contains_key(&model.id),
+            "duplicate catalog model id: {}",
+            model.id
+        );
         map.insert(model.id.clone(), model);
     }
     Ok(map)
@@ -81,20 +143,22 @@ mod tests {
             status: "active".into(),
             context_window: None,
             max_output_tokens: None,
-            pricing: PricingEntry {
+            pricing: Some(PricingEntry {
+                currency: Some("USD".into()),
                 input,
                 output: None,
                 per_minute,
                 per_million_chars: None,
-            },
+            }),
             confidence: "official".into(),
+            pricing_state: Some(PricingState::Published),
         }
     }
 
     #[test]
-    fn input_price_falls_back_to_per_minute_when_token_price_is_zero() {
-        // Audio model: schema-required input: 0.0 plus the real per_minute rate.
-        assert_eq!(entry(Some(0.0), Some(0.0065)).input_price(), Some(0.0065));
+    fn input_price_does_not_fall_back_to_a_different_billing_unit() {
+        // Audio minute rates cannot be compared to per-token observations.
+        assert_eq!(entry(None, Some(0.0065)).input_price(), None);
     }
 
     #[test]
@@ -103,7 +167,21 @@ mod tests {
     }
 
     #[test]
-    fn input_price_uses_per_minute_when_token_price_absent() {
-        assert_eq!(entry(None, Some(0.0065)).input_price(), Some(0.0065));
+    fn input_price_keeps_zero_as_a_value_when_explicitly_present() {
+        assert_eq!(entry(Some(0.0), Some(0.0065)).input_price(), Some(0.0));
+    }
+
+    #[test]
+    fn explicit_null_and_omitted_pricing_load_as_unknown() {
+        for yaml in [
+            "id: m\nprovider: p\npricing: null\n",
+            "id: m\nprovider: p\n",
+        ] {
+            let parsed: CatalogEntry = serde_yaml::from_str(yaml).unwrap();
+            assert!(parsed.pricing.is_none());
+            assert_eq!(parsed.pricing_state, None);
+            assert_eq!(parsed.effective_pricing_state(), PricingState::Unknown);
+            assert_eq!(parsed.input_price(), None);
+        }
     }
 }

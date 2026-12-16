@@ -83,6 +83,8 @@ impl Spider for AnthropicSpider {
                         input_price: input_prices[i],
                         input_price_candidates: Vec::new(),
                         output_price: output_prices[i],
+                        price_currency: None,
+                        price_unit: None,
                         source_url: START_URL.into(),
                     });
                 }

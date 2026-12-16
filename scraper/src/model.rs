@@ -15,6 +15,11 @@ pub struct ScrapedModel {
     #[serde(default)]
     pub input_price_candidates: Vec<f64>,
     pub output_price: Option<f64>,
+    /// Explicit dimensions required before a numeric observation may be compared.
+    #[serde(default)]
+    pub price_currency: Option<String>,
+    #[serde(default)]
+    pub price_unit: Option<String>,
     pub source_url: String,
 }
 
