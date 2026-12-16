@@ -183,7 +183,7 @@ fn push_error(errors: &mut Vec<String>, events: &mut Vec<ValidationEvent>, messa
     errors.push(message);
 }
 
-fn is_http_url(value: &str) -> bool {
+pub(crate) fn is_http_url(value: &str) -> bool {
     let Some(rest) = value
         .strip_prefix("https://")
         .or_else(|| value.strip_prefix("http://"))
@@ -192,6 +192,26 @@ fn is_http_url(value: &str) -> bool {
     };
 
     rest.contains('.') && !rest.contains(char::is_whitespace)
+}
+
+pub(crate) fn is_valid_ymd(value: &str) -> bool {
+    let bytes = value.as_bytes();
+    if bytes.len() != 10
+        || bytes[4] != b'-'
+        || bytes[7] != b'-'
+        || !bytes[..4].iter().all(u8::is_ascii_digit)
+        || !bytes[5..7].iter().all(u8::is_ascii_digit)
+        || !bytes[8..10].iter().all(u8::is_ascii_digit)
+    {
+        return false;
+    }
+    let Ok(month) = value[5..7].parse::<u32>() else {
+        return false;
+    };
+    let Ok(day) = value[8..10].parse::<u32>() else {
+        return false;
+    };
+    (1..=12).contains(&month) && (1..=31).contains(&day)
 }
 
 pub fn validate_url(errors: &mut Vec<String>, rel: &str, field: &str, value: Option<&str>) {
@@ -440,30 +460,9 @@ pub fn validate_no_parameter_overlap(errors: &mut Vec<String>, rel: &str, meta: 
     }
 }
 
-fn is_positive_decimal(rate: &str) -> bool {
-    let trimmed = rate.trim();
-    if trimmed.is_empty() {
-        return false;
-    }
-    let mut seen_dot = false;
-    let mut seen_digit = false;
-    let mut seen_nonzero = false;
-    for byte in trimmed.bytes() {
-        match byte {
-            b'0' => seen_digit = true,
-            b'1'..=b'9' => {
-                seen_digit = true;
-                seen_nonzero = true;
-            }
-            b'.' if !seen_dot => seen_dot = true,
-            _ => return false,
-        }
-    }
-    seen_digit && seen_nonzero
-}
-
 pub fn validate_pricing_offers(errors: &mut Vec<String>, rel: &str, data: &serde_json::Value) {
     let model_pricing_state = data["pricing_state"].as_str();
+    let legacy_pricing_present = data["pricing"].as_object().is_some();
 
     if model_pricing_state == Some("free")
         && let Some(pricing) = data["pricing"].as_object()
@@ -494,24 +493,38 @@ pub fn validate_pricing_offers(errors: &mut Vec<String>, rel: &str, data: &serde
         }
     }
 
+    if data["pricing_offers"].is_null() {
+        if model_pricing_state == Some("published") && !legacy_pricing_present {
+            errors.push(format!(
+                "{rel}: pricing_state is 'published' without legacy pricing object, so pricing_offers must contain at least one 'published' component"
+            ));
+        }
+        return;
+    }
+
     let Some(offers) = data["pricing_offers"].as_array() else {
+        errors.push(format!("{rel}: pricing_offers must be an array or null"));
         return;
     };
+
+    if offers.is_empty() {
+        if model_pricing_state == Some("published") && !legacy_pricing_present {
+            errors.push(format!(
+                "{rel}: pricing_state is 'published' without legacy pricing object, so pricing_offers must contain at least one 'published' component"
+            ));
+        }
+        return;
+    }
 
     type TierKey = (String, String, String, BTreeMap<String, String>);
     type TierEntry = (usize, Option<u64>, Option<u64>);
 
+    let mut has_published_component = false;
+
     for (offer_idx, offer) in offers.iter().enumerate() {
-        let effective_from = optional_string(offer, "effective_from");
-        let effective_until = optional_string(offer, "effective_until");
-        validate_date_order(
-            errors,
-            rel,
-            &format!("pricing_offers[{offer_idx}].effective_from"),
-            &effective_from,
-            &format!("pricing_offers[{offer_idx}].effective_until"),
-            &effective_until,
-        );
+        if let Err(err) = crate::catalog::validate_schema_pricing_offer_value(offer) {
+            errors.push(format!("{rel}: pricing_offers[{offer_idx}] {err}"));
+        }
 
         let Some(components) = offer["components"].as_array() else {
             continue;
@@ -522,134 +535,45 @@ pub fn validate_pricing_offers(errors: &mut Vec<String>, rel: &str, data: &serde
         for (comp_idx, comp) in components.iter().enumerate() {
             let comp_prefix = format!("{rel}: pricing_offers[{offer_idx}].components[{comp_idx}]");
             let state = comp["state"].as_str().unwrap_or_default();
-            let rate = optional_string(comp, "rate");
-            let currency = optional_string(comp, "currency");
-            let credit_issuer = optional_string(comp, "credit_issuer");
-
-            if currency.is_some() && credit_issuer.is_some() {
-                errors.push(format!(
-                    "{comp_prefix} cannot specify both 'currency' and 'credit_issuer'"
-                ));
-            }
-            if let Some(issuer) = &credit_issuer
-                && issuer.trim().is_empty()
-            {
-                errors.push(format!(
-                    "{comp_prefix} credit_issuer must not be empty or whitespace"
-                ));
+            if state == "published" {
+                has_published_component = true;
             }
 
-            let meter_str = optional_string(comp, "meter").filter(|s| !s.trim().is_empty());
-            let unit_str = optional_string(comp, "unit").filter(|s| !s.trim().is_empty());
-            if meter_str.is_none() {
-                errors.push(format!("{comp_prefix} must specify a non-empty 'meter'"));
-            }
-            if unit_str.is_none() {
-                errors.push(format!("{comp_prefix} must specify a non-empty 'unit'"));
-            }
-            if comp["denominator"].as_u64().is_none_or(|d| d == 0) {
-                errors.push(format!(
-                    "{comp_prefix} must specify a positive integer 'denominator' (>= 1)"
-                ));
-            }
-            if let (Some(meter_raw), Some(unit_raw)) = (meter_str.as_deref(), unit_str.as_deref()) {
-                match (
-                    crate::catalog::parse_billing_meter(meter_raw),
-                    crate::catalog::parse_billing_unit(unit_raw),
-                ) {
-                    (Ok(meter), Ok(unit)) => {
-                        if !meter.is_unit_compatible(&unit) {
-                            errors.push(format!(
-                                "{comp_prefix} has incompatible meter '{meter_raw}' and unit '{unit_raw}'"
-                            ));
-                        }
-                    }
-                    (Err(err), _) | (_, Err(err)) => {
-                        errors.push(format!("{comp_prefix} has invalid meter or unit: {err}"));
-                    }
-                }
-            }
-
-            match state {
-                "unknown" | "not_published" | "not_applicable" => {
-                    if !comp["rate"].is_null() {
+            match model_pricing_state {
+                Some("free") => {
+                    if state == "published" {
                         errors.push(format!(
-                            "{comp_prefix} with state '{state}' must not specify a rate"
+                            "{comp_prefix} cannot have state 'published' when pricing_state is 'free'"
                         ));
                     }
-                }
-                "published" => {
-                    match &rate {
-                        None => {
-                            errors.push(format!(
-                                "{comp_prefix} with state 'published' must specify a rate"
-                            ));
-                        }
-                        Some(rate_str) if !is_positive_decimal(rate_str) => {
-                            errors.push(format!(
-                                "{comp_prefix} with state 'published' must have a positive rate (got '{rate_str}'; use state 'free' for zero)"
-                            ));
-                        }
-                        Some(_) => {}
-                    }
-                    if currency.is_none() && credit_issuer.is_none() {
-                        errors.push(format!(
-                            "{comp_prefix} with state 'published' must specify either 'currency' or 'credit_issuer'"
-                        ));
-                    }
-                }
-                "free" => {
-                    if let Some(rate_str) = &rate
-                        && is_positive_decimal(rate_str)
+                    if let Some(rate_str) = comp["rate"].as_str()
+                        && crate::pricing_contract::ExactDecimal::parse(rate_str)
+                            .is_ok_and(|dec| !dec.is_zero())
                     {
                         errors.push(format!(
-                            "{comp_prefix} with state 'free' cannot have positive rate '{rate_str}'"
+                            "{comp_prefix} cannot have positive rate '{rate_str}' when pricing_state is 'free'"
+                        ));
+                    }
+                }
+                Some("not_applicable") => {
+                    if matches!(state, "published" | "free") {
+                        errors.push(format!(
+                            "{comp_prefix} cannot have state '{state}' when pricing_state is 'not_applicable'"
+                        ));
+                    }
+                }
+                Some(ms @ ("unknown" | "not_published")) => {
+                    if state == "published" {
+                        errors.push(format!(
+                            "{comp_prefix} cannot have state 'published' when pricing_state is '{ms}'"
                         ));
                     }
                 }
                 _ => {}
             }
 
-            if model_pricing_state == Some("free")
-                && let Some(rate_str) = &rate
-                && is_positive_decimal(rate_str)
-            {
-                errors.push(format!(
-                    "{comp_prefix} cannot have positive rate '{rate_str}' when pricing_state is 'free'"
-                ));
-            }
-
-            if let Some(source_url) = optional_string(comp, "source_url") {
-                validate_url(
-                    errors,
-                    rel,
-                    &format!("pricing_offers[{offer_idx}].components[{comp_idx}].source_url"),
-                    Some(&source_url),
-                );
-            }
-
-            let min_val = &comp["prompt_min_tokens"];
-            let max_val = &comp["prompt_max_tokens"];
-            let min_tokens = min_val.as_u64();
-            let max_tokens = max_val.as_u64();
-
-            if !min_val.is_null() && min_tokens.is_none() {
-                errors.push(format!(
-                    "{comp_prefix} has invalid prompt_min_tokens (must be integer >= 0)"
-                ));
-            }
-            if !max_val.is_null() && max_tokens.is_none_or(|v| v == 0) {
-                errors.push(format!(
-                    "{comp_prefix} has invalid prompt_max_tokens (must be integer >= 1)"
-                ));
-            }
-            if let (Some(min_t), Some(max_t)) = (min_tokens, max_tokens)
-                && min_t > max_t
-            {
-                errors.push(format!(
-                    "{comp_prefix} has prompt_min_tokens ({min_t}) > prompt_max_tokens ({max_t})"
-                ));
-            }
+            let min_tokens = comp["prompt_min_tokens"].as_u64();
+            let max_tokens = comp["prompt_max_tokens"].as_u64();
 
             if min_tokens.is_some() || max_tokens.is_some() {
                 let meter = comp["meter"].as_str().unwrap_or_default().to_string();
@@ -690,6 +614,15 @@ pub fn validate_pricing_offers(errors: &mut Vec<String>, rel: &str, data: &serde
                 }
             }
         }
+    }
+
+    if model_pricing_state == Some("published")
+        && !legacy_pricing_present
+        && !has_published_component
+    {
+        errors.push(format!(
+            "{rel}: pricing_state is 'published' without legacy pricing object, so pricing_offers must contain at least one 'published' component"
+        ));
     }
 }
 

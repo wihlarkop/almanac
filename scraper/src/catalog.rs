@@ -357,6 +357,7 @@ pub fn load_catalog_snapshot(root: &Path) -> Result<CatalogSnapshot> {
 }
 
 #[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
 struct SchemaPricingOffer {
     seller_id: String,
     seller_role: SellerRole,
@@ -384,6 +385,7 @@ struct SchemaPricingOffer {
 }
 
 #[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
 struct SchemaChargeComponent {
     meter: String,
     direction: BillingDirection,
@@ -413,6 +415,65 @@ struct SchemaChargeComponent {
     last_verified: Option<String>,
 }
 
+const ALLOWED_QUALIFIER_KEYS: &[&str] = &[
+    "region",
+    "tier_name",
+    "resolution",
+    "quality",
+    "voice_tier",
+    "rounding_rule",
+    "plan_eligibility",
+    "notes",
+    "minimum_billable_quantity",
+];
+
+fn validate_optional_http_url(url: Option<&str>, field: &str) -> Result<()> {
+    if let Some(value) = url {
+        anyhow::ensure!(
+            crate::catalog_validate::is_http_url(value),
+            "{field} '{value}' must be an http(s) URL"
+        );
+    }
+    Ok(())
+}
+
+fn validate_optional_ymd(date: Option<&str>, field: &str) -> Result<()> {
+    if let Some(value) = date {
+        anyhow::ensure!(
+            crate::catalog_validate::is_valid_ymd(value),
+            "{field} '{value}' must be a valid YYYY-MM-DD date"
+        );
+    }
+    Ok(())
+}
+
+fn parse_schema_exact_decimal(raw: &str, field: &str) -> Result<ExactDecimal> {
+    anyhow::ensure!(
+        raw.len() <= 64,
+        "{field} exceeds maximum length of 64 characters"
+    );
+    let (int_part, frac_part) = match raw.split_once('.') {
+        Some((i, f)) => (i, Some(f)),
+        None => (raw, None),
+    };
+    anyhow::ensure!(
+        !int_part.is_empty()
+            && int_part.bytes().all(|b| b.is_ascii_digit())
+            && frac_part.is_none_or(|f| !f.is_empty() && f.bytes().all(|b| b.is_ascii_digit())),
+        "{field} '{raw}' must match ^\\d+(\\.\\d+)?$"
+    );
+    ExactDecimal::parse(raw).map_err(anyhow::Error::from)
+}
+
+/// Parses and validates a schema-formatted `pricing_offers[*]` JSON/YAML value into a canonical `PricingOffer`.
+pub(crate) fn validate_schema_pricing_offer_value(
+    value: &serde_json::Value,
+) -> Result<PricingOffer> {
+    let schema_offer: SchemaPricingOffer =
+        serde_json::from_value(value.clone()).context("invalid pricing_offers entry structure")?;
+    convert_schema_offer(schema_offer)
+}
+
 fn deserialize_opt_pricing_offers<'de, D>(
     deserializer: D,
 ) -> std::result::Result<Option<Vec<PricingOffer>>, D::Error>
@@ -425,25 +486,36 @@ where
     };
     let mut offers = Vec::with_capacity(items.len());
     for item in items {
-        if let Ok(offer) = serde_json::from_value::<PricingOffer>(item.clone()) {
-            offers.push(offer);
-            continue;
-        }
-        let schema_offer: SchemaPricingOffer =
-            serde_json::from_value(item).map_err(de::Error::custom)?;
-        let offer = convert_schema_offer(schema_offer).map_err(de::Error::custom)?;
+        let offer = validate_schema_pricing_offer_value(&item).map_err(de::Error::custom)?;
         offers.push(offer);
     }
     Ok(Some(offers))
 }
 
 fn convert_schema_offer(raw: SchemaPricingOffer) -> Result<PricingOffer> {
+    anyhow::ensure!(
+        !raw.components.is_empty(),
+        "pricing offer must contain at least one component"
+    );
+    validate_optional_http_url(raw.source_url.as_deref(), "offer.source_url")?;
+    validate_optional_ymd(raw.last_verified.as_deref(), "offer.last_verified")?;
+    validate_optional_ymd(raw.effective_from.as_deref(), "offer.effective_from")?;
+    validate_optional_ymd(raw.effective_until.as_deref(), "offer.effective_until")?;
+
     let mut components = Vec::with_capacity(raw.components.len());
     let mut component_confidences = Vec::with_capacity(raw.components.len());
     let mut offer_source_url = raw.source_url;
     let mut offer_last_verified = raw.last_verified;
 
-    for comp in raw.components {
+    for (comp_idx, comp) in raw.components.into_iter().enumerate() {
+        validate_optional_http_url(
+            comp.source_url.as_deref(),
+            &format!("components[{comp_idx}].source_url"),
+        )?;
+        validate_optional_ymd(
+            comp.last_verified.as_deref(),
+            &format!("components[{comp_idx}].last_verified"),
+        )?;
         component_confidences.push(comp.confidence.unwrap_or(OfferConfidence::Unknown));
         if offer_source_url.is_none() {
             offer_source_url = comp.source_url.clone();
@@ -456,7 +528,11 @@ fn convert_schema_offer(raw: SchemaPricingOffer) -> Result<PricingOffer> {
         let unit = parse_billing_unit(&comp.unit)?;
         let scale = BillingScale::new(comp.denominator, unit)?;
         let state = ComponentState::from_legacy_state(comp.state);
-        let rate = comp.rate.as_deref().map(ExactDecimal::parse).transpose()?;
+        let rate = comp
+            .rate
+            .as_deref()
+            .map(|r| parse_schema_exact_decimal(r, &format!("components[{comp_idx}].rate")))
+            .transpose()?;
         let denomination = match (comp.currency, comp.credit_issuer) {
             (Some(_), Some(_)) => {
                 anyhow::bail!("component cannot specify both currency and credit_issuer")
@@ -474,6 +550,12 @@ fn convert_schema_offer(raw: SchemaPricingOffer) -> Result<PricingOffer> {
             ..Default::default()
         };
         if let Some(map) = comp.qualifiers {
+            for key in map.keys() {
+                anyhow::ensure!(
+                    ALLOWED_QUALIFIER_KEYS.contains(&key.as_str()),
+                    "components[{comp_idx}].qualifiers contains unsupported key '{key}'"
+                );
+            }
             if let Some(v) = map.get("region") {
                 qualifiers.region = Some(v.clone());
             }
@@ -499,7 +581,10 @@ fn convert_schema_offer(raw: SchemaPricingOffer) -> Result<PricingOffer> {
                 qualifiers.notes = Some(v.clone());
             }
             if let Some(v) = map.get("minimum_billable_quantity") {
-                qualifiers.minimum_billable_quantity = Some(ExactDecimal::parse(v)?);
+                qualifiers.minimum_billable_quantity = Some(parse_schema_exact_decimal(
+                    v,
+                    &format!("components[{comp_idx}].qualifiers.minimum_billable_quantity"),
+                )?);
             }
         }
 
