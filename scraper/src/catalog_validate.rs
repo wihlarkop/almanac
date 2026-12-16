@@ -531,6 +531,44 @@ pub fn validate_pricing_offers(errors: &mut Vec<String>, rel: &str, data: &serde
                     "{comp_prefix} cannot specify both 'currency' and 'credit_issuer'"
                 ));
             }
+            if let Some(issuer) = &credit_issuer
+                && issuer.trim().is_empty()
+            {
+                errors.push(format!(
+                    "{comp_prefix} credit_issuer must not be empty or whitespace"
+                ));
+            }
+
+            let meter_str = optional_string(comp, "meter").filter(|s| !s.trim().is_empty());
+            let unit_str = optional_string(comp, "unit").filter(|s| !s.trim().is_empty());
+            if meter_str.is_none() {
+                errors.push(format!("{comp_prefix} must specify a non-empty 'meter'"));
+            }
+            if unit_str.is_none() {
+                errors.push(format!("{comp_prefix} must specify a non-empty 'unit'"));
+            }
+            if comp["denominator"].as_u64().is_none_or(|d| d == 0) {
+                errors.push(format!(
+                    "{comp_prefix} must specify a positive integer 'denominator' (>= 1)"
+                ));
+            }
+            if let (Some(meter_raw), Some(unit_raw)) = (meter_str.as_deref(), unit_str.as_deref()) {
+                match (
+                    crate::catalog::parse_billing_meter(meter_raw),
+                    crate::catalog::parse_billing_unit(unit_raw),
+                ) {
+                    (Ok(meter), Ok(unit)) => {
+                        if !meter.is_unit_compatible(&unit) {
+                            errors.push(format!(
+                                "{comp_prefix} has incompatible meter '{meter_raw}' and unit '{unit_raw}'"
+                            ));
+                        }
+                    }
+                    (Err(err), _) | (_, Err(err)) => {
+                        errors.push(format!("{comp_prefix} has invalid meter or unit: {err}"));
+                    }
+                }
+            }
 
             match state {
                 "unknown" | "not_published" | "not_applicable" => {
@@ -541,10 +579,18 @@ pub fn validate_pricing_offers(errors: &mut Vec<String>, rel: &str, data: &serde
                     }
                 }
                 "published" => {
-                    if rate.is_none() {
-                        errors.push(format!(
-                            "{comp_prefix} with state 'published' must specify a rate"
-                        ));
+                    match &rate {
+                        None => {
+                            errors.push(format!(
+                                "{comp_prefix} with state 'published' must specify a rate"
+                            ));
+                        }
+                        Some(rate_str) if !is_positive_decimal(rate_str) => {
+                            errors.push(format!(
+                                "{comp_prefix} with state 'published' must have a positive rate (got '{rate_str}'; use state 'free' for zero)"
+                            ));
+                        }
+                        Some(_) => {}
                     }
                     if currency.is_none() && credit_issuer.is_none() {
                         errors.push(format!(

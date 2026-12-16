@@ -587,7 +587,7 @@ impl BillingMeter {
         }
     }
 
-    fn is_unit_compatible(&self, unit: &BillingUnitKind) -> bool {
+    pub(crate) fn is_unit_compatible(&self, unit: &BillingUnitKind) -> bool {
         match self {
             Self::InputTokens
             | Self::OutputTokens
@@ -2138,15 +2138,15 @@ pub fn legacy_pricing_to_components(
             } else {
                 specs
                     .into_iter()
-                    .map(|(meter, direction, modality, scale, _)| ChargeComponent {
-                        meter,
-                        direction,
-                        modality,
+                    .map(|spec| ChargeComponent {
+                        meter: spec.meter,
+                        direction: spec.direction,
+                        modality: spec.modality,
                         state: component_state,
                         rate: None,
                         denomination: None,
-                        scale: Some(scale),
-                        qualifiers: BillingQualifiers::default(),
+                        scale: Some(spec.scale),
+                        qualifiers: spec.qualifiers,
                         included_allowance: None,
                         additive: true,
                         reason: Some(reason.to_string()),
@@ -2164,20 +2164,23 @@ pub fn legacy_pricing_to_components(
             }
             specs
                 .into_iter()
-                .map(|(meter, direction, modality, scale, value)| {
-                    if value == 0.0 {
-                        ChargeComponent::known_free(meter, direction, modality).with_scale(scale)
+                .map(|spec| {
+                    if spec.value == 0.0 {
+                        ChargeComponent::known_free(spec.meter, spec.direction, spec.modality)
+                            .with_scale(spec.scale)
+                            .with_qualifiers(spec.qualifiers)
                     } else {
                         ChargeComponent::unknown(
-                            meter,
-                            direction,
-                            modality,
+                            spec.meter,
+                            spec.direction,
+                            spec.modality,
                             Some(
                                 "contradictory legacy pricing: pricing_state=free with non-zero amount"
                                     .to_string(),
                             ),
                         )
-                        .with_scale(scale)
+                        .with_scale(spec.scale)
+                        .with_qualifiers(spec.qualifiers)
                     }
                 })
                 .collect()
@@ -2196,21 +2199,22 @@ pub fn legacy_pricing_to_components(
                 )];
             }
 
-            let all_zero = specs.iter().all(|(_, _, _, _, value)| *value == 0.0);
+            let all_zero = specs.iter().all(|spec| spec.value == 0.0);
             if all_zero {
                 return specs
                     .into_iter()
-                    .map(|(meter, direction, modality, scale, _)| {
+                    .map(|spec| {
                         ChargeComponent::unknown(
-                            meter,
-                            direction,
-                            modality,
+                            spec.meter,
+                            spec.direction,
+                            spec.modality,
                             Some(
                                 "historical all-zero legacy pricing without explicit free state remains unknown"
                                     .to_string(),
                             ),
                         )
-                        .with_scale(scale)
+                        .with_scale(spec.scale)
+                        .with_qualifiers(spec.qualifiers)
                     })
                     .collect();
             }
@@ -2221,47 +2225,50 @@ pub fn legacy_pricing_to_components(
 
             specs
                 .into_iter()
-                .map(|(meter, direction, modality, scale, value)| {
+                .map(|spec| {
                     let Some(denom) = denomination.clone() else {
                         return ChargeComponent::unknown(
-                            meter,
-                            direction,
-                            modality,
+                            spec.meter,
+                            spec.direction,
+                            spec.modality,
                             Some("missing or invalid ISO currency on legacy pricing".to_string()),
                         )
-                        .with_scale(scale);
+                        .with_scale(spec.scale)
+                        .with_qualifiers(spec.qualifiers);
                     };
-                    match ExactDecimal::from_f64_checked(value) {
+                    match ExactDecimal::from_f64_checked(spec.value) {
                         Ok(dec) if !dec.is_zero() => ChargeComponent {
-                            meter,
-                            direction,
-                            modality,
+                            meter: spec.meter,
+                            direction: spec.direction,
+                            modality: spec.modality,
                             state: ComponentState::KnownPrice,
                             rate: Some(dec),
                             denomination: Some(denom),
-                            scale: Some(scale),
-                            qualifiers: BillingQualifiers::default(),
+                            scale: Some(spec.scale),
+                            qualifiers: spec.qualifiers,
                             included_allowance: None,
                             additive: true,
                             reason: None,
                         },
                         Ok(_) => ChargeComponent::unknown(
-                            meter,
-                            direction,
-                            modality,
+                            spec.meter,
+                            spec.direction,
+                            spec.modality,
                             Some(
                                 "zero legacy rate without explicit free state cannot be promoted to known_free"
                                     .to_string(),
                             ),
                         )
-                        .with_scale(scale),
+                        .with_scale(spec.scale)
+                        .with_qualifiers(spec.qualifiers),
                         Err(err) => ChargeComponent::unknown(
-                            meter,
-                            direction,
-                            modality,
+                            spec.meter,
+                            spec.direction,
+                            spec.modality,
                             Some(format!("invalid legacy float amount: {err}")),
                         )
-                        .with_scale(scale),
+                        .with_scale(spec.scale)
+                        .with_qualifiers(spec.qualifiers),
                     }
                 })
                 .collect()
@@ -2285,54 +2292,236 @@ fn unpriced_legacy_placeholder(state: ComponentState, reason: &str) -> ChargeCom
     }
 }
 
-fn legacy_field_specs(
-    pricing: Option<&PricingEntry>,
-) -> Vec<(
-    BillingMeter,
-    BillingDirection,
-    PricingModality,
-    BillingScale,
-    f64,
-)> {
+struct LegacyFieldSpec {
+    meter: BillingMeter,
+    direction: BillingDirection,
+    modality: PricingModality,
+    scale: BillingScale,
+    qualifiers: BillingQualifiers,
+    value: f64,
+}
+
+fn legacy_field_specs(pricing: Option<&PricingEntry>) -> Vec<LegacyFieldSpec> {
     let Some(p) = pricing else {
         return Vec::new();
     };
     let mut specs = Vec::new();
-    if let Some(v) = p.input {
-        specs.push((
-            BillingMeter::InputTokens,
-            BillingDirection::Input,
-            PricingModality::Text,
-            BillingScale::per_million_tokens(),
-            v,
-        ));
+    let has_tiers = p.tiers.as_ref().is_some_and(|tiers| !tiers.is_empty());
+    let has_tiered_cached = p
+        .tiers
+        .as_ref()
+        .is_some_and(|tiers| tiers.iter().any(|t| t.cached_input.is_some()));
+
+    if let Some(tiers) = &p.tiers {
+        for tier in tiers {
+            let qualifiers = BillingQualifiers {
+                prompt_max_tokens: tier.max_prompt_tokens,
+                ..Default::default()
+            };
+            if let Some(v) = tier.input {
+                specs.push(LegacyFieldSpec {
+                    meter: BillingMeter::InputTokens,
+                    direction: BillingDirection::Input,
+                    modality: PricingModality::Text,
+                    scale: BillingScale::per_million_tokens(),
+                    qualifiers: qualifiers.clone(),
+                    value: v,
+                });
+            }
+            if let Some(v) = tier.output {
+                specs.push(LegacyFieldSpec {
+                    meter: BillingMeter::OutputTokens,
+                    direction: BillingDirection::Output,
+                    modality: PricingModality::Text,
+                    scale: BillingScale::per_million_tokens(),
+                    qualifiers: qualifiers.clone(),
+                    value: v,
+                });
+            }
+            if let Some(v) = tier.cached_input {
+                specs.push(LegacyFieldSpec {
+                    meter: BillingMeter::CachedInputTokens,
+                    direction: BillingDirection::CachedRead,
+                    modality: PricingModality::Text,
+                    scale: BillingScale::per_million_tokens(),
+                    qualifiers,
+                    value: v,
+                });
+            }
+        }
     }
-    if let Some(v) = p.output {
-        specs.push((
-            BillingMeter::OutputTokens,
-            BillingDirection::Output,
-            PricingModality::Text,
-            BillingScale::per_million_tokens(),
-            v,
-        ));
+
+    if !has_tiers {
+        if let Some(v) = p.input {
+            specs.push(LegacyFieldSpec {
+                meter: BillingMeter::InputTokens,
+                direction: BillingDirection::Input,
+                modality: PricingModality::Text,
+                scale: BillingScale::per_million_tokens(),
+                qualifiers: BillingQualifiers::default(),
+                value: v,
+            });
+        }
+        if let Some(v) = p.output {
+            specs.push(LegacyFieldSpec {
+                meter: BillingMeter::OutputTokens,
+                direction: BillingDirection::Output,
+                modality: PricingModality::Text,
+                scale: BillingScale::per_million_tokens(),
+                qualifiers: BillingQualifiers::default(),
+                value: v,
+            });
+        }
+    }
+    if !has_tiered_cached && let Some(v) = p.cached_input {
+        specs.push(LegacyFieldSpec {
+            meter: BillingMeter::CachedInputTokens,
+            direction: BillingDirection::CachedRead,
+            modality: PricingModality::Text,
+            scale: BillingScale::per_million_tokens(),
+            qualifiers: BillingQualifiers::default(),
+            value: v,
+        });
+    }
+    if let Some(v) = p.batch_input {
+        specs.push(LegacyFieldSpec {
+            meter: BillingMeter::BatchInputTokens,
+            direction: BillingDirection::Input,
+            modality: PricingModality::Text,
+            scale: BillingScale::per_million_tokens(),
+            qualifiers: BillingQualifiers::default(),
+            value: v,
+        });
+    }
+    if let Some(v) = p.batch_output {
+        specs.push(LegacyFieldSpec {
+            meter: BillingMeter::BatchOutputTokens,
+            direction: BillingDirection::Output,
+            modality: PricingModality::Text,
+            scale: BillingScale::per_million_tokens(),
+            qualifiers: BillingQualifiers::default(),
+            value: v,
+        });
+    }
+    if let Some(v) = p.reasoning {
+        specs.push(LegacyFieldSpec {
+            meter: BillingMeter::ReasoningTokens,
+            direction: BillingDirection::Output,
+            modality: PricingModality::Text,
+            scale: BillingScale::per_million_tokens(),
+            qualifiers: BillingQualifiers::default(),
+            value: v,
+        });
+    }
+    if let Some(v) = p.request_fee {
+        specs.push(LegacyFieldSpec {
+            meter: BillingMeter::Requests,
+            direction: BillingDirection::Request,
+            modality: PricingModality::Generic,
+            scale: BillingScale::per_one(BillingUnitKind::Requests),
+            qualifiers: BillingQualifiers::default(),
+            value: v,
+        });
+    }
+    if let Some(v) = p.search_fee {
+        specs.push(LegacyFieldSpec {
+            meter: BillingMeter::SearchOperations,
+            direction: BillingDirection::Operation,
+            modality: PricingModality::Generic,
+            scale: BillingScale::per_one(BillingUnitKind::SearchOperations),
+            qualifiers: BillingQualifiers::default(),
+            value: v,
+        });
+    }
+    if let Some(v) = p.per_image {
+        specs.push(LegacyFieldSpec {
+            meter: BillingMeter::Images,
+            direction: BillingDirection::Operation,
+            modality: PricingModality::Image,
+            scale: BillingScale::per_one(BillingUnitKind::Images),
+            qualifiers: BillingQualifiers::default(),
+            value: v,
+        });
+    }
+    if let Some(v) = p.per_second {
+        specs.push(LegacyFieldSpec {
+            meter: BillingMeter::AudioSeconds,
+            direction: BillingDirection::Operation,
+            modality: PricingModality::Audio,
+            scale: BillingScale::per_one(BillingUnitKind::AudioSeconds),
+            qualifiers: BillingQualifiers::default(),
+            value: v,
+        });
     }
     if let Some(v) = p.per_minute {
-        specs.push((
-            BillingMeter::AudioMinutes,
-            BillingDirection::Operation,
-            PricingModality::Audio,
-            BillingScale::per_one(BillingUnitKind::AudioMinutes),
-            v,
-        ));
+        specs.push(LegacyFieldSpec {
+            meter: BillingMeter::AudioMinutes,
+            direction: BillingDirection::Operation,
+            modality: PricingModality::Audio,
+            scale: BillingScale::per_one(BillingUnitKind::AudioMinutes),
+            qualifiers: BillingQualifiers::default(),
+            value: v,
+        });
     }
     if let Some(v) = p.per_million_chars {
-        specs.push((
-            BillingMeter::Characters,
-            BillingDirection::Operation,
-            PricingModality::Text,
-            BillingScale::per_million(BillingUnitKind::Characters),
-            v,
-        ));
+        specs.push(LegacyFieldSpec {
+            meter: BillingMeter::Characters,
+            direction: BillingDirection::Operation,
+            modality: PricingModality::Text,
+            scale: BillingScale::per_million(BillingUnitKind::Characters),
+            qualifiers: BillingQualifiers::default(),
+            value: v,
+        });
+    }
+    if let Some(v) = p.per_page {
+        specs.push(LegacyFieldSpec {
+            meter: BillingMeter::Pages,
+            direction: BillingDirection::Operation,
+            modality: PricingModality::Document,
+            scale: BillingScale::per_one(BillingUnitKind::Pages),
+            qualifiers: BillingQualifiers::default(),
+            value: v,
+        });
+    }
+    if let Some(v) = p.input_audio {
+        specs.push(LegacyFieldSpec {
+            meter: BillingMeter::MultimodalInputTokens(TokenModality::Audio),
+            direction: BillingDirection::Input,
+            modality: PricingModality::Audio,
+            scale: BillingScale::per_million_tokens(),
+            qualifiers: BillingQualifiers::default(),
+            value: v,
+        });
+    }
+    if let Some(v) = p.input_image {
+        specs.push(LegacyFieldSpec {
+            meter: BillingMeter::MultimodalInputTokens(TokenModality::Image),
+            direction: BillingDirection::Input,
+            modality: PricingModality::Image,
+            scale: BillingScale::per_million_tokens(),
+            qualifiers: BillingQualifiers::default(),
+            value: v,
+        });
+    }
+    if let Some(v) = p.input_video {
+        specs.push(LegacyFieldSpec {
+            meter: BillingMeter::MultimodalInputTokens(TokenModality::Video),
+            direction: BillingDirection::Input,
+            modality: PricingModality::Video,
+            scale: BillingScale::per_million_tokens(),
+            qualifiers: BillingQualifiers::default(),
+            value: v,
+        });
+    }
+    if let Some(v) = p.output_audio {
+        specs.push(LegacyFieldSpec {
+            meter: BillingMeter::MultimodalOutputTokens(TokenModality::Audio),
+            direction: BillingDirection::Output,
+            modality: PricingModality::Audio,
+            scale: BillingScale::per_million_tokens(),
+            qualifiers: BillingQualifiers::default(),
+            value: v,
+        });
     }
     specs
 }

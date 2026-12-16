@@ -4,8 +4,8 @@ use crate::observation::{
     PricingDimensionObservation,
 };
 use crate::pricing_contract::{
-    BillingMeter, BillingMode, ChargeComponent, ComponentState, Denomination, SellerRole,
-    TokenModality,
+    BillingMeter, BillingMode, BillingScale, BillingUnitKind, ChargeComponent, ComponentState,
+    Denomination, SellerRole, TokenModality,
 };
 use crate::staging_fs::{self, StagingRoot};
 use anyhow::{Context, Result, bail, ensure};
@@ -467,10 +467,13 @@ fn project_single_dimension(
     let seller_role = obs
         .seller_role
         .context("missing seller_role for pricing_offers schema")?;
-    let scale = obs
-        .scale
-        .as_ref()
-        .context("missing scale for pricing_offers schema")?;
+    let scale = match (&obs.scale, obs.state) {
+        (Some(scale), _) => scale.clone(),
+        (None, ComponentState::KnownFree) => {
+            BillingScale::per_one(default_unit_for_meter(&obs.meter)?)
+        }
+        (None, _) => bail!("missing scale for pricing_offers schema"),
+    };
 
     if obs.qualifiers.prompt_max_tokens == Some(0) {
         bail!("prompt_max_tokens must be >= 1");
@@ -954,6 +957,42 @@ fn validate_against_model_schema(document: &serde_json::Value) -> Result<()> {
         );
     }
     Ok(())
+}
+
+fn default_unit_for_meter(meter: &BillingMeter) -> Result<BillingUnitKind> {
+    match meter {
+        BillingMeter::InputTokens
+        | BillingMeter::OutputTokens
+        | BillingMeter::CachedInputTokens
+        | BillingMeter::CachedOutputTokens
+        | BillingMeter::CacheWriteTokens
+        | BillingMeter::BatchInputTokens
+        | BillingMeter::BatchOutputTokens
+        | BillingMeter::ReasoningTokens
+        | BillingMeter::MultimodalInputTokens(_)
+        | BillingMeter::MultimodalOutputTokens(_) => Ok(BillingUnitKind::Tokens),
+        BillingMeter::CacheStorageTokenHours => Ok(BillingUnitKind::TokenHours),
+        BillingMeter::Requests => Ok(BillingUnitKind::Requests),
+        BillingMeter::SearchOperations => Ok(BillingUnitKind::SearchOperations),
+        BillingMeter::Images => Ok(BillingUnitKind::Images),
+        BillingMeter::AudioSeconds => Ok(BillingUnitKind::AudioSeconds),
+        BillingMeter::AudioMinutes => Ok(BillingUnitKind::AudioMinutes),
+        BillingMeter::Characters => Ok(BillingUnitKind::Characters),
+        BillingMeter::VideoSeconds => Ok(BillingUnitKind::VideoSeconds),
+        BillingMeter::Pages => Ok(BillingUnitKind::Pages),
+        BillingMeter::Documents => Ok(BillingUnitKind::Documents),
+        BillingMeter::Assets3d => Ok(BillingUnitKind::Assets3d),
+        BillingMeter::GenerationOperations3d => Ok(BillingUnitKind::GenerationOperations3d),
+        BillingMeter::TypedDecisions => Ok(BillingUnitKind::TypedDecisions),
+        BillingMeter::Credits => Ok(BillingUnitKind::Credits),
+        BillingMeter::Custom(name) => {
+            ensure!(
+                !name.trim().is_empty(),
+                "custom billing meter must not be empty"
+            );
+            Ok(BillingUnitKind::Custom(name.clone()))
+        }
+    }
 }
 
 fn billing_meter_string(meter: &BillingMeter) -> Result<String> {

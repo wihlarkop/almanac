@@ -109,7 +109,7 @@ pub fn diff(scraped: &[ScrapedModel], catalog: &HashMap<String, CatalogEntry>) -
                     && entry
                         .pricing
                         .as_ref()
-                        .is_some_and(|p| p.per_minute.is_none() && p.per_million_chars.is_none());
+                        .is_some_and(|p| !p.has_non_token_charges());
                 if has_observed_price && !comparable {
                     results.push(DiffResult::UnverifiedPrice {
                         id: model.id.clone(),
@@ -119,9 +119,10 @@ pub fn diff(scraped: &[ScrapedModel], catalog: &HashMap<String, CatalogEntry>) -
                         {
                             "price currency is missing or differs; comparison deferred".into()
                         } else if model.price_unit.as_deref() != Some("per_million_tokens")
-                            || entry.pricing.as_ref().is_some_and(|p| {
-                                p.per_minute.is_some() || p.per_million_chars.is_some()
-                            })
+                            || entry
+                                .pricing
+                                .as_ref()
+                                .is_some_and(|p| p.has_non_token_charges())
                         {
                             "price unit is missing or differs; comparison deferred".into()
                         } else {
@@ -367,6 +368,7 @@ mod tests {
                 output,
                 per_minute: None,
                 per_million_chars: None,
+                ..Default::default()
             }),
             confidence: confidence.into(),
             pricing_state: Some(PricingState::Published),
