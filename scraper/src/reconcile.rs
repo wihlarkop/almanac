@@ -5,9 +5,10 @@ use crate::observation::{
     ObservedModalities, ObservedParameters, PricingDimensionObservation, bound_excerpt,
 };
 use crate::pricing_contract::{
-    BillingDirection, ChargeComponent, ComponentState, OfferComparison, OfferConfidence, OfferKey,
-    OfferMatchStatus, PricingComparisonOutcome, PricingModality, PricingOffer, SellerRole,
-    compare_components, compare_offer_lists, legacy_pricing_to_components,
+    BillingDirection, ChargeComponent, ComponentComparison, ComponentState, OfferComparison,
+    OfferConfidence, OfferKey, OfferMatchStatus, PricingComparisonOutcome, PricingModality,
+    PricingOffer, SellerRole, compare_components, compare_offer_lists,
+    legacy_pricing_to_components,
 };
 use crate::sources::{SourceAuthority, SourceOutcome, SourceRunReceipt};
 use serde::{Deserialize, Serialize};
@@ -238,6 +239,39 @@ pub fn reconcile_observations(
             .push(bundle);
     }
 
+    // Pre-index cross-provider new model_id collisions and cross-model new alias collisions in the same run.
+    let mut new_model_providers: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
+    let mut proposed_new_alias_targets: BTreeMap<String, BTreeMap<String, BTreeSet<String>>> =
+        BTreeMap::new();
+    for ((provider, model_id), list) in &grouped {
+        if !snapshot.models.contains_key(model_id) {
+            new_model_providers
+                .entry(model_id.clone())
+                .or_default()
+                .insert(provider.clone());
+        }
+        for bundle in list {
+            for field in &bundle.aliases {
+                if let FieldState::Known(raw_alias) = &field.state {
+                    let alias = raw_alias.trim();
+                    if alias.is_empty()
+                        || alias == model_id
+                        || snapshot.models.contains_key(alias)
+                        || snapshot.aliases.contains_key(alias)
+                    {
+                        continue;
+                    }
+                    proposed_new_alias_targets
+                        .entry(alias.to_string())
+                        .or_default()
+                        .entry(model_id.clone())
+                        .or_default()
+                        .insert(format_source_tag(field));
+                }
+            }
+        }
+    }
+
     // Detect NewProvider once per unknown provider in deterministic order.
     let mut new_providers_seen: BTreeSet<String> = BTreeSet::new();
     for (provider, _) in grouped.keys() {
@@ -350,7 +384,49 @@ pub fn reconcile_observations(
         let catalog_official = catalog_entry.is_some_and(CatalogEntry::is_official);
         let catalog_verified_at = catalog_entry.and_then(|e| e.last_verified.clone());
 
-        if !catalog_exists && provider_collision.is_none() {
+        let duplicate_new_model_collision = new_model_providers
+            .get(&model_id)
+            .is_some_and(|providers| providers.len() > 1);
+        if duplicate_new_model_collision {
+            has_conflict = true;
+            let competing_providers: Vec<String> = new_model_providers
+                .get(&model_id)
+                .into_iter()
+                .flat_map(|s| s.iter().cloned())
+                .collect();
+            let detail = ConflictDetail {
+                reason: format!(
+                    "new model_id '{model_id}' is proposed across multiple providers in the same run: {}",
+                    competing_providers.join(", ")
+                ),
+                competing_sources: source_urls.clone(),
+            };
+            conflicts.push(FieldConflict {
+                field_id: "provider".to_string(),
+                detail,
+                competing_values: competing_providers
+                    .iter()
+                    .cloned()
+                    .map(serde_json::Value::String)
+                    .collect(),
+            });
+            findings.push(DriftFinding {
+                kind: DriftKind::Conflict,
+                provider: provider.clone(),
+                model_id: Some(model_id.clone()),
+                field_id: Some("provider".to_string()),
+                summary: format!(
+                    "duplicate new model_id '{model_id}' proposed across multiple providers in the same run: {}",
+                    competing_providers.join(", ")
+                ),
+                protected_catalog_value: None,
+                observed_value: Some(provider.clone()),
+                source_urls: source_urls.clone(),
+                requires_human_review: true,
+            });
+        }
+
+        if !catalog_exists && provider_collision.is_none() && !duplicate_new_model_collision {
             findings.push(DriftFinding {
                 kind: DriftKind::NewModel,
                 provider: provider.clone(),
@@ -663,15 +739,22 @@ pub fn reconcile_observations(
             &mut has_conflict,
         );
 
+        let catalog_parameters = catalog_entry
+            .filter(|e| {
+                !matches!(
+                    e.parameters_state.as_deref().map(str::trim),
+                    Some("unknown" | "not_applicable")
+                )
+            })
+            .and_then(|e| e.parameters.as_ref())
+            .map(normalize_parameters_ref);
         let parameters = reconcile_scalar(
             &group_bundles,
             &receipt_ref_for,
             "parameters",
             |b| b.parameters.as_ref(),
             normalize_parameters,
-            catalog_entry
-                .and_then(|e| e.parameters.as_ref())
-                .map(normalize_parameters_ref),
+            catalog_parameters,
             catalog_exists,
             catalog_official,
             catalog_verified_at.as_deref(),
@@ -725,6 +808,7 @@ pub fn reconcile_observations(
             &group_bundles,
             &receipt_ref_for,
             snapshot,
+            &proposed_new_alias_targets,
             &provider,
             &model_id,
             &mut model_evidence,
@@ -1238,6 +1322,7 @@ fn reconcile_aliases<R>(
     bundles: &[&ModelObservationBundle],
     receipt_ref_for: &R,
     snapshot: &CatalogSnapshot,
+    proposed_new_alias_targets: &BTreeMap<String, BTreeMap<String, BTreeSet<String>>>,
     provider: &str,
     model_id: &str,
     out_evidence: &mut Vec<FieldEvidence>,
@@ -1250,6 +1335,7 @@ where
 {
     let mut valid_aliases: BTreeSet<String> = BTreeSet::new();
     let mut alias_sources: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
+    let mut duplicate_alias_urls: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
 
     for bundle in bundles {
         let receipt_ref = receipt_ref_for(bundle);
@@ -1325,6 +1411,30 @@ where
                     } else {
                         valid_aliases.insert(alias);
                     }
+                } else if let Some(targets) = proposed_new_alias_targets.get(&alias)
+                    && targets.len() > 1
+                {
+                    *has_conflict = true;
+                    let competing_models: Vec<String> = targets.keys().cloned().collect();
+                    let competing_sources: Vec<String> = targets
+                        .values()
+                        .flat_map(|s| s.iter().cloned())
+                        .collect::<BTreeSet<_>>()
+                        .into_iter()
+                        .collect();
+                    let detail = ConflictDetail {
+                        reason: format!(
+                            "proposed new alias '{alias}' is claimed by multiple models in the same run: {}",
+                            competing_models.join(", ")
+                        ),
+                        competing_sources,
+                    };
+                    ev.verification_status = VerificationStatus::Conflicting;
+                    ev.conflict = Some(detail);
+                    duplicate_alias_urls
+                        .entry(alias)
+                        .or_default()
+                        .insert(field.source_url.clone());
                 } else {
                     valid_aliases.insert(alias.clone());
                     alias_sources
@@ -1334,6 +1444,48 @@ where
                 }
             }
             out_evidence.push(ev);
+        }
+    }
+
+    for (alias, urls) in duplicate_alias_urls {
+        if let Some(targets) = proposed_new_alias_targets.get(&alias) {
+            let competing_models: Vec<String> = targets.keys().cloned().collect();
+            let competing_sources: Vec<String> = targets
+                .values()
+                .flat_map(|s| s.iter().cloned())
+                .collect::<BTreeSet<_>>()
+                .into_iter()
+                .collect();
+            let detail = ConflictDetail {
+                reason: format!(
+                    "proposed new alias '{alias}' is claimed by multiple models in the same run: {}",
+                    competing_models.join(", ")
+                ),
+                competing_sources,
+            };
+            conflicts.push(FieldConflict {
+                field_id: "aliases".to_string(),
+                detail,
+                competing_values: competing_models
+                    .iter()
+                    .cloned()
+                    .map(serde_json::Value::String)
+                    .collect(),
+            });
+            findings.push(DriftFinding {
+                kind: DriftKind::Conflict,
+                provider: provider.to_string(),
+                model_id: Some(model_id.to_string()),
+                field_id: Some("aliases".to_string()),
+                summary: format!(
+                    "duplicate proposed new alias '{alias}' across multiple models in the same run: {}",
+                    competing_models.join(", ")
+                ),
+                protected_catalog_value: None,
+                observed_value: Some(format!("{alias} -> {model_id}")),
+                source_urls: urls.into_iter().collect(),
+                requires_human_review: true,
+            });
         }
     }
 
@@ -1681,28 +1833,29 @@ where
     // Deduplicate equivalent dimensions per bucket and preserve any multi-source conflicts.
     struct DedupOffer {
         components: Vec<ChargeComponent>,
+        component_evidence: Vec<Vec<usize>>,
         confidences: Vec<Confidence>,
         source_urls: BTreeSet<String>,
         retrieved_at: Option<String>,
-        evidence_indices: Vec<usize>,
     }
 
     let mut offers_map: BTreeMap<OfferKey, DedupOffer> = BTreeMap::new();
 
     for (bucket_key, entries) in by_bucket {
         let mut accepted: Vec<ChargeComponent> = Vec::new();
+        let mut accepted_evidence: Vec<Vec<usize>> = Vec::new();
         let mut bucket_conflict: Option<String> = None;
 
         for entry in &entries {
-            let mut matched_existing = false;
-            for existing in &accepted {
+            let mut matched_idx = None;
+            for (idx, existing) in accepted.iter().enumerate() {
                 if entry.component == *existing {
-                    matched_existing = true;
+                    matched_idx = Some(idx);
                     break;
                 }
                 match compare_components(&entry.component, existing) {
                     PricingComparisonOutcome::EquivalentNormalizedPrice => {
-                        matched_existing = true;
+                        matched_idx = Some(idx);
                         break;
                     }
                     PricingComparisonOutcome::ComparableChange {
@@ -1721,7 +1874,7 @@ where
                             && entry.component.qualifiers == existing.qualifiers =>
                     {
                         if entry.component.state == existing.state {
-                            matched_existing = true;
+                            matched_idx = Some(idx);
                         } else {
                             bucket_conflict = Some(format!(
                                 "conflicting pricing states for {:?}: {:?} vs {:?}",
@@ -1740,8 +1893,11 @@ where
             if bucket_conflict.is_some() {
                 break;
             }
-            if !matched_existing {
+            if let Some(idx) = matched_idx {
+                accepted_evidence[idx].push(entry.evidence_idx);
+            } else {
                 accepted.push(entry.component.clone());
+                accepted_evidence.push(vec![entry.evidence_idx]);
             }
         }
 
@@ -1792,16 +1948,16 @@ where
             .entry(bucket_key.offer)
             .or_insert_with(|| DedupOffer {
                 components: Vec::new(),
+                component_evidence: Vec::new(),
                 confidences: Vec::new(),
                 source_urls: BTreeSet::new(),
                 retrieved_at: None,
-                evidence_indices: Vec::new(),
             });
         offer_entry.components.extend(accepted);
+        offer_entry.component_evidence.extend(accepted_evidence);
         for e in entries {
             offer_entry.confidences.push(e.confidence);
             offer_entry.source_urls.insert(e.source_url);
-            offer_entry.evidence_indices.push(e.evidence_idx);
             if offer_entry
                 .retrieved_at
                 .as_ref()
@@ -1813,7 +1969,7 @@ where
     }
 
     let mut observed_offers: Vec<PricingOffer> = Vec::with_capacity(offers_map.len());
-    let mut offer_evidence_indices: Vec<Vec<usize>> = Vec::with_capacity(offers_map.len());
+    let mut offer_comp_evidence: BTreeMap<OfferKey, Vec<Vec<usize>>> = BTreeMap::new();
 
     for (key, dedup) in offers_map {
         let confidence = combine_offer_confidence(&dedup.confidences);
@@ -1823,10 +1979,10 @@ where
             None
         };
         let offer = PricingOffer {
-            seller_id: key.seller_id,
+            seller_id: key.seller_id.clone(),
             seller_role: key.seller_role,
-            route: key.route,
-            operation: key.operation,
+            route: key.route.clone(),
+            operation: key.operation.clone(),
             effective_from: None,
             effective_until: None,
             components: dedup.components,
@@ -1852,7 +2008,7 @@ where
             continue;
         }
         observed_offers.push(offer);
-        offer_evidence_indices.push(dedup.evidence_indices);
+        offer_comp_evidence.insert(key, dedup.component_evidence);
     }
 
     let Some(entry) = catalog_entry else {
@@ -1944,7 +2100,10 @@ where
     }
 
     let comparisons = compare_offer_lists(&observed_offers, &catalog_offers);
-    let mut any_equivalent_match = false;
+    let observed_by_key: BTreeMap<OfferKey, &PricingOffer> =
+        observed_offers.iter().map(|o| (o.key(), o)).collect();
+    let mut equiv_evidence_indices: Vec<usize> = Vec::new();
+    let mut conflicting_evidence_indices: Vec<(usize, String)> = Vec::new();
 
     for comp in &comparisons {
         if let Some(offer_outcome) = &comp.offer_outcome {
@@ -1954,6 +2113,13 @@ where
                 }
                 PricingComparisonOutcome::ConflictingSource { reason } => {
                     *has_conflict = true;
+                    if let Some(comp_evs) = offer_comp_evidence.get(&comp.key) {
+                        for evs in comp_evs {
+                            for &idx in evs {
+                                conflicting_evidence_indices.push((idx, reason.clone()));
+                            }
+                        }
+                    }
                     findings.push(DriftFinding {
                         kind: DriftKind::Conflict,
                         provider: provider.to_string(),
@@ -2003,10 +2169,27 @@ where
             });
         }
 
+        let offer_is_matched_clean = comp.status == OfferMatchStatus::Matched
+            && matches!(
+                comp.offer_outcome,
+                None | Some(PricingComparisonOutcome::EquivalentNormalizedPrice)
+            );
+
         for c in &comp.components {
             match &c.outcome {
                 PricingComparisonOutcome::EquivalentNormalizedPrice => {
-                    any_equivalent_match = true;
+                    if offer_is_matched_clean
+                        && let (Some(obs_offer), Some(comp_evs)) = (
+                            observed_by_key.get(&comp.key),
+                            offer_comp_evidence.get(&comp.key),
+                        )
+                    {
+                        for (obs_comp, ev_indices) in obs_offer.components.iter().zip(comp_evs) {
+                            if component_matches_comparison(obs_comp, c) {
+                                equiv_evidence_indices.extend(ev_indices.iter().copied());
+                            }
+                        }
+                    }
                 }
                 PricingComparisonOutcome::ComparableChange {
                     old_rate,
@@ -2046,6 +2229,18 @@ where
                 }
                 PricingComparisonOutcome::ConflictingSource { reason } => {
                     *has_conflict = true;
+                    if let (Some(obs_offer), Some(comp_evs)) = (
+                        observed_by_key.get(&comp.key),
+                        offer_comp_evidence.get(&comp.key),
+                    ) {
+                        for (obs_comp, ev_indices) in obs_offer.components.iter().zip(comp_evs) {
+                            if component_matches_comparison(obs_comp, c) {
+                                for &idx in ev_indices {
+                                    conflicting_evidence_indices.push((idx, reason.clone()));
+                                }
+                            }
+                        }
+                    }
                     findings.push(DriftFinding {
                         kind: DriftKind::Conflict,
                         provider: provider.to_string(),
@@ -2063,25 +2258,56 @@ where
         }
     }
 
-    if any_equivalent_match
-        && catalog_official
+    for (idx, reason) in conflicting_evidence_indices {
+        local_evidence[idx].verification_status = VerificationStatus::Conflicting;
+        local_evidence[idx].verified_at = None;
+        if local_evidence[idx].conflict.is_none() {
+            local_evidence[idx].conflict = Some(ConflictDetail {
+                reason,
+                competing_sources: all_source_urls.to_vec(),
+            });
+        }
+    }
+
+    if catalog_official
+        && !*has_conflict
         && !protected_fields.contains("pricing")
         && let Some(v_at) = catalog_verified_at
     {
-        for indices in &offer_evidence_indices {
-            for &idx in indices {
-                if local_evidence[idx].verification_status
-                    == VerificationStatus::UnverifiedCandidate
-                {
-                    local_evidence[idx].verification_status = VerificationStatus::CatalogVerified;
-                    local_evidence[idx].verified_at = Some(v_at.to_string());
-                }
+        for idx in equiv_evidence_indices {
+            if local_evidence[idx].verification_status == VerificationStatus::UnverifiedCandidate {
+                local_evidence[idx].verification_status = VerificationStatus::CatalogVerified;
+                local_evidence[idx].verified_at = Some(v_at.to_string());
             }
         }
     }
 
     out_evidence.extend(local_evidence);
     (observed_offers, comparisons)
+}
+
+fn component_matches_comparison(obs: &ChargeComponent, comp: &ComponentComparison) -> bool {
+    obs.direction == comp.direction
+        && obs.modality == comp.modality
+        && obs.meter.is_compatible_with(&comp.meter)
+        && obs.qualifiers.region == comp.qualifiers.region
+        && obs.qualifiers.tier_name == comp.qualifiers.tier_name
+        && obs.qualifiers.prompt_min_tokens == comp.qualifiers.prompt_min_tokens
+        && obs.qualifiers.prompt_max_tokens == comp.qualifiers.prompt_max_tokens
+        && obs.qualifiers.resolution == comp.qualifiers.resolution
+        && obs.qualifiers.quality == comp.qualifiers.quality
+        && obs.qualifiers.voice_tier == comp.qualifiers.voice_tier
+        && obs.qualifiers.billing_mode == comp.qualifiers.billing_mode
+        && obs
+            .qualifiers
+            .minimum_billable_quantity
+            .map(|d| d.normalized())
+            == comp
+                .qualifiers
+                .minimum_billable_quantity
+                .map(|d| d.normalized())
+        && obs.qualifiers.rounding_rule == comp.qualifiers.rounding_rule
+        && obs.qualifiers.plan_eligibility == comp.qualifiers.plan_eligibility
 }
 
 fn make_field_evidence<T: Serialize>(

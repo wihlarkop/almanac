@@ -2,7 +2,7 @@ use crate::observation::{ObservedModalities, ObservedParameters};
 use crate::pricing_contract::{
     BillingDirection, BillingMeter, BillingMode, BillingQualifiers, BillingScale, BillingUnitKind,
     ChargeComponent, ComponentState, Denomination, ExactDecimal, OfferConfidence, PricingModality,
-    PricingOffer, SellerRole,
+    PricingOffer, SellerRole, TokenModality,
 };
 use anyhow::{Context, Result};
 use serde::{Deserialize, Deserializer, Serialize, de};
@@ -48,6 +48,8 @@ pub struct CatalogEntry {
     pub capabilities: Option<BTreeMap<String, bool>>,
     #[serde(default)]
     pub parameters: Option<ObservedParameters>,
+    #[serde(default)]
+    pub parameters_state: Option<String>,
     #[serde(default)]
     pub last_verified: Option<String>,
     #[serde(default)]
@@ -95,28 +97,115 @@ impl CatalogEntry {
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+pub struct PricingTierEntry {
+    #[serde(default)]
+    pub max_prompt_tokens: Option<u64>,
+    #[serde(default)]
+    pub input: Option<f64>,
+    #[serde(default)]
+    pub output: Option<f64>,
+    #[serde(default)]
+    pub cached_input: Option<f64>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
 pub struct PricingEntry {
     #[serde(default)]
     pub currency: Option<String>,
+    #[serde(default)]
     pub input: Option<f64>,
+    #[serde(default)]
     pub output: Option<f64>,
+    #[serde(default)]
+    pub cached_input: Option<f64>,
+    #[serde(default)]
+    pub batch_input: Option<f64>,
+    #[serde(default)]
+    pub batch_output: Option<f64>,
+    #[serde(default)]
+    pub request_fee: Option<f64>,
+    #[serde(default)]
+    pub search_fee: Option<f64>,
+    #[serde(default)]
+    pub reasoning: Option<f64>,
+    #[serde(default)]
+    pub per_image: Option<f64>,
+    #[serde(default)]
+    pub per_second: Option<f64>,
     #[serde(default)]
     pub per_minute: Option<f64>,
     #[serde(default)]
     pub per_million_chars: Option<f64>,
+    #[serde(default)]
+    pub per_page: Option<f64>,
+    #[serde(default)]
+    pub input_audio: Option<f64>,
+    #[serde(default)]
+    pub input_image: Option<f64>,
+    #[serde(default)]
+    pub input_video: Option<f64>,
+    #[serde(default)]
+    pub output_audio: Option<f64>,
+    #[serde(default)]
+    pub tiers: Option<Vec<PricingTierEntry>>,
+    #[serde(default)]
+    pub pricing_notes: Option<String>,
 }
 
 impl PricingEntry {
     fn is_all_zero_or_missing(&self) -> bool {
-        [
+        let top_level_zero = [
             self.input,
             self.output,
+            self.cached_input,
+            self.batch_input,
+            self.batch_output,
+            self.request_fee,
+            self.search_fee,
+            self.reasoning,
+            self.per_image,
+            self.per_second,
             self.per_minute,
             self.per_million_chars,
+            self.per_page,
+            self.input_audio,
+            self.input_image,
+            self.input_video,
+            self.output_audio,
         ]
         .into_iter()
         .flatten()
-        .all(|value| value == 0.0)
+        .all(|value| value == 0.0);
+
+        let tiers_zero = self.tiers.as_ref().is_none_or(|tiers| {
+            tiers.iter().all(|tier| {
+                [tier.input, tier.output, tier.cached_input]
+                    .into_iter()
+                    .flatten()
+                    .all(|value| value == 0.0)
+            })
+        });
+
+        top_level_zero && tiers_zero
+    }
+
+    pub fn has_non_token_charges(&self) -> bool {
+        [
+            self.request_fee,
+            self.search_fee,
+            self.per_image,
+            self.per_second,
+            self.per_minute,
+            self.per_million_chars,
+            self.per_page,
+            self.input_audio,
+            self.input_image,
+            self.input_video,
+            self.output_audio,
+        ]
+        .into_iter()
+        .flatten()
+        .any(|value| value > 0.0)
     }
 }
 
@@ -291,7 +380,7 @@ struct SchemaPricingOffer {
     #[serde(default)]
     last_verified: Option<String>,
     #[serde(default)]
-    confidence: OfferConfidence,
+    confidence: Option<OfferConfidence>,
 }
 
 #[derive(Deserialize)]
@@ -316,6 +405,8 @@ struct SchemaChargeComponent {
     qualifiers: Option<BTreeMap<String, String>>,
     #[serde(default)]
     reason: Option<String>,
+    #[serde(default)]
+    confidence: Option<OfferConfidence>,
     #[serde(default)]
     source_url: Option<String>,
     #[serde(default)]
@@ -348,10 +439,12 @@ where
 
 fn convert_schema_offer(raw: SchemaPricingOffer) -> Result<PricingOffer> {
     let mut components = Vec::with_capacity(raw.components.len());
+    let mut component_confidences = Vec::with_capacity(raw.components.len());
     let mut offer_source_url = raw.source_url;
     let mut offer_last_verified = raw.last_verified;
 
     for comp in raw.components {
+        component_confidences.push(comp.confidence.unwrap_or(OfferConfidence::Unknown));
         if offer_source_url.is_none() {
             offer_source_url = comp.source_url.clone();
         }
@@ -427,6 +520,17 @@ fn convert_schema_offer(raw: SchemaPricingOffer) -> Result<PricingOffer> {
         components.push(built);
     }
 
+    let confidence = match raw.confidence {
+        Some(conf) => conf,
+        None => {
+            let mut iter = component_confidences.iter().copied();
+            match iter.next() {
+                Some(first) if iter.all(|c| c == first) => first,
+                _ => OfferConfidence::Unknown,
+            }
+        }
+    };
+
     let offer = PricingOffer {
         seller_id: raw.seller_id,
         seller_role: raw.seller_role,
@@ -439,15 +543,30 @@ fn convert_schema_offer(raw: SchemaPricingOffer) -> Result<PricingOffer> {
         source_location: None,
         observed_at: None,
         last_verified: offer_last_verified,
-        confidence: raw.confidence,
+        confidence,
     };
     offer.validate()?;
     Ok(offer)
 }
 
-fn parse_billing_meter(raw: &str) -> Result<BillingMeter> {
+pub(crate) fn parse_billing_meter(raw: &str) -> Result<BillingMeter> {
     if let Some(custom) = raw.strip_prefix("custom:") {
+        let trimmed = custom.trim();
+        anyhow::ensure!(
+            !trimmed.is_empty(),
+            "custom billing meter must not be empty"
+        );
         return Ok(BillingMeter::Custom(custom.to_string()));
+    }
+    if let Some(modality) = raw.strip_prefix("multimodal_input_tokens_") {
+        return Ok(BillingMeter::MultimodalInputTokens(parse_token_modality(
+            modality,
+        )?));
+    }
+    if let Some(modality) = raw.strip_prefix("multimodal_output_tokens_") {
+        return Ok(BillingMeter::MultimodalOutputTokens(parse_token_modality(
+            modality,
+        )?));
     }
     match serde_json::from_value::<BillingMeter>(serde_json::Value::String(raw.to_string())) {
         Ok(m) => Ok(m),
@@ -455,6 +574,17 @@ fn parse_billing_meter(raw: &str) -> Result<BillingMeter> {
             anyhow::ensure!(!raw.trim().is_empty(), "billing meter must not be empty");
             Ok(BillingMeter::Custom(raw.to_string()))
         }
+    }
+}
+
+fn parse_token_modality(raw: &str) -> Result<TokenModality> {
+    match raw {
+        "text" => Ok(TokenModality::Text),
+        "image" => Ok(TokenModality::Image),
+        "audio" => Ok(TokenModality::Audio),
+        "video" => Ok(TokenModality::Video),
+        "file" => Ok(TokenModality::File),
+        _ => anyhow::bail!("unknown token modality '{raw}'"),
     }
 }
 
@@ -466,8 +596,10 @@ fn parse_pricing_modality(raw: &str) -> Result<PricingModality> {
         .with_context(|| format!("unknown pricing modality '{raw}'"))
 }
 
-fn parse_billing_unit(raw: &str) -> Result<BillingUnitKind> {
+pub(crate) fn parse_billing_unit(raw: &str) -> Result<BillingUnitKind> {
     if let Some(custom) = raw.strip_prefix("custom:") {
+        let trimmed = custom.trim();
+        anyhow::ensure!(!trimmed.is_empty(), "custom billing unit must not be empty");
         return Ok(BillingUnitKind::Custom(custom.to_string()));
     }
     match serde_json::from_value::<BillingUnitKind>(serde_json::Value::String(raw.to_string())) {
@@ -496,6 +628,7 @@ mod tests {
                 output: None,
                 per_minute,
                 per_million_chars: None,
+                ..Default::default()
             }),
             confidence: "official".into(),
             pricing_state: Some(PricingState::Published),
