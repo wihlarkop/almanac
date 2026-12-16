@@ -790,7 +790,7 @@ fn is_private(ip: IpAddr) -> bool {
         }
         IpAddr::V6(ip) => {
             let octets = ip.octets();
-            !(octets[0] & 0xe0 == 0x20)
+            octets[0] & 0xe0 != 0x20
                 || (octets[0] == 0x20
                     && octets[1] == 0x01
                     && octets[2] == 0x0d
