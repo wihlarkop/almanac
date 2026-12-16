@@ -94,7 +94,7 @@ fn loader_normalizes_legacy_and_explicit_pricing_states() {
     for (id, fields, _) in fixtures {
         fs::write(
             provider_dir.join(format!("{id}.yaml")),
-            format!("id: {id}\nprovider: example-provider\n{fields}\n"),
+            format!("id: \"{id}\"\nprovider: example-provider\n{fields}\n"),
         )
         .unwrap();
     }
