@@ -13,13 +13,16 @@ use crate::catalog_validate::{
     CatalogValidationOptions, CatalogValidationReport, validate_catalog_tree_detailed,
 };
 use crate::manifest::{
-    BaseReconciliationReport, CANDIDATE_MANIFEST_FILENAME, CandidateManifest,
-    CandidateOperationType, reconcile_manifest_against_base,
+    BaseReconciliationReport, CANDIDATE_MANIFEST_FILENAME, CANDIDATE_MANIFEST_SCHEMA_VERSION,
+    CandidateManifest, CandidateOperationType, reconcile_manifest_against_base,
 };
 use crate::sources::{SourceOutcome, SourceRunReceipt};
 use crate::staging_fs::{
-    StagingRoot, compute_catalog_digest, reject_symlinks_and_reparse_points, sha256_hex,
-    write_exclusive_new,
+    STAGING_OWNERSHIP_MARKER_FILENAME, STAGING_OWNERSHIP_MARKER_SCHEMA_VERSION,
+    STAGING_OWNERSHIP_OWNER, StagingOwnershipMarker, StagingRoot, compute_catalog_digest,
+    reject_symlink_or_reparse_meta, reject_symlinks_and_reparse_points, sha256_hex,
+    validate_catalog_identifier, validate_existing_run_dir_name,
+    verify_existing_dir_and_ancestors_no_symlinks, write_exclusive_new,
 };
 use anyhow::{Context, Result, bail, ensure};
 use serde::{Deserialize, Serialize};
@@ -29,9 +32,6 @@ use std::path::{Component, Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{SystemTime, UNIX_EPOCH};
 use walkdir::WalkDir;
-
-#[cfg(windows)]
-const FILE_ATTRIBUTE_REPARSE_POINT: u32 = 0x0400;
 
 const ASSEMBLE_PREFIX: &str = ".almanac-assemble-";
 const TEMP_FILE_PREFIX: &str = ".almanac-tmp.";
@@ -447,21 +447,82 @@ pub fn inspect_staging_parent(
     Ok(inspections)
 }
 
-/// Safely discards a single isolated staging run directory after verifying isolation and
-/// symlink/reparse safety via `StagingRoot::open_existing_run`.
+/// Safely discards a single isolated staging run directory after failing closed on parent
+/// symlink/reparse checks, run directory naming, isolation from `catalog_root`, verified Almanac
+/// ownership, and strict allowed artifact inventory.
 pub fn discard_staging_run(run_dir: &Path, catalog_root: &Path) -> Result<()> {
-    let staging = StagingRoot::open_existing_run(run_dir, catalog_root).with_context(|| {
+    ensure!(
+        !run_dir.as_os_str().is_empty(),
+        "staging run directory path must not be empty"
+    );
+    ensure!(
+        !catalog_root.as_os_str().is_empty(),
+        "catalog root path must not be empty"
+    );
+    ensure!(
+        matches!(run_dir.components().next_back(), Some(Component::Normal(_))),
+        "refusing to discard staging run path without a normal directory name: {}",
+        run_dir.display()
+    );
+
+    let raw_parent = run_dir.parent().with_context(|| {
         format!(
-            "refusing to discard unverified or non-isolated staging run {}",
+            "refusing to discard path without a parent directory: {}",
             run_dir.display()
         )
     })?;
+    let parent = if raw_parent.as_os_str().is_empty() {
+        Path::new(".")
+    } else {
+        raw_parent
+    };
+    verify_existing_dir_and_ancestors_no_symlinks(parent).with_context(|| {
+        format!(
+            "verifying parent directory safety for staging run {}",
+            run_dir.display()
+        )
+    })?;
+
+    let dir_name = run_dir
+        .file_name()
+        .and_then(|n| n.to_str())
+        .with_context(|| {
+            format!(
+                "staging run directory basename must be valid UTF-8: {}",
+                run_dir.display()
+            )
+        })?;
+    let expected_run_id = validate_existing_run_dir_name(dir_name).with_context(|| {
+        format!(
+            "refusing to discard non-run directory '{}' at {}",
+            dir_name,
+            run_dir.display()
+        )
+    })?;
+
+    // Join parent and validated basename so `symlink_metadata` never sees a trailing slash or `/.`.
+    let clean_run_dir = parent.join(dir_name);
+    let staging =
+        StagingRoot::open_existing_run(&clean_run_dir, catalog_root).with_context(|| {
+            format!(
+                "refusing to discard unverified or non-isolated staging run {}",
+                run_dir.display()
+            )
+        })?;
 
     ensure!(
         staging.root().parent().is_some(),
         "refusing to discard filesystem root {}",
         staging.root().display()
     );
+    ensure!(
+        staging.root().file_name().and_then(|n| n.to_str()) == Some(dir_name),
+        "staging run basename mismatch for {}",
+        staging.root().display()
+    );
+
+    verify_staging_run_ownership(staging.root(), dir_name, expected_run_id)?;
+    verify_discard_allowed_inventory(staging.root())?;
 
     std::fs::remove_dir_all(staging.root()).with_context(|| {
         format!(
@@ -469,6 +530,282 @@ pub fn discard_staging_run(run_dir: &Path, catalog_root: &Path) -> Result<()> {
             staging.root().display()
         )
     })?;
+    Ok(())
+}
+
+fn verify_staging_run_ownership(
+    staging_root: &Path,
+    dir_name: &str,
+    expected_run_id: &str,
+) -> Result<()> {
+    let mut has_verified_marker = false;
+    let marker_path = staging_root.join(STAGING_OWNERSHIP_MARKER_FILENAME);
+    match std::fs::symlink_metadata(&marker_path) {
+        Ok(meta) => {
+            reject_symlink_or_reparse_meta(&marker_path, &meta)?;
+            ensure!(
+                meta.file_type().is_file(),
+                "staging ownership marker {} is not a regular file",
+                marker_path.display()
+            );
+            let raw = std::fs::read(&marker_path).with_context(|| {
+                format!("reading staging ownership marker {}", marker_path.display())
+            })?;
+            let marker: StagingOwnershipMarker =
+                serde_json::from_slice(&raw).with_context(|| {
+                    format!("parsing staging ownership marker {}", marker_path.display())
+                })?;
+            ensure!(
+                marker.schema_version == STAGING_OWNERSHIP_MARKER_SCHEMA_VERSION,
+                "unsupported staging ownership marker schema_version: {} (expected {})",
+                marker.schema_version,
+                STAGING_OWNERSHIP_MARKER_SCHEMA_VERSION
+            );
+            ensure!(
+                marker.owner == STAGING_OWNERSHIP_OWNER,
+                "unexpected staging ownership marker owner '{}' (expected '{}')",
+                marker.owner,
+                STAGING_OWNERSHIP_OWNER
+            );
+            ensure!(
+                marker.run_dir_name == dir_name,
+                "staging ownership marker run_dir_name '{}' does not match directory '{}'",
+                marker.run_dir_name,
+                dir_name
+            );
+            ensure!(
+                marker.run_id == expected_run_id,
+                "staging ownership marker run_id '{}' does not match expected '{}'",
+                marker.run_id,
+                expected_run_id
+            );
+            has_verified_marker = true;
+        }
+        Err(err) if err.kind() == std::io::ErrorKind::NotFound => {}
+        Err(err) => {
+            return Err(err).with_context(|| {
+                format!(
+                    "inspecting staging ownership marker {}",
+                    marker_path.display()
+                )
+            });
+        }
+    }
+
+    let has_verified_candidate_manifest = verify_optional_manifest_ownership(
+        staging_root,
+        CANDIDATE_MANIFEST_FILENAME,
+        expected_run_id,
+    )?;
+    let _has_verified_legacy_manifest =
+        verify_optional_manifest_ownership(staging_root, "manifest.json", expected_run_id)?;
+
+    ensure!(
+        has_verified_marker || has_verified_candidate_manifest,
+        "refusing to discard staging run {}: missing verified Almanac ownership marker ({}) or candidate manifest ({})",
+        staging_root.display(),
+        STAGING_OWNERSHIP_MARKER_FILENAME,
+        CANDIDATE_MANIFEST_FILENAME
+    );
+
+    Ok(())
+}
+
+fn verify_optional_manifest_ownership(
+    staging_root: &Path,
+    filename: &str,
+    expected_run_id: &str,
+) -> Result<bool> {
+    let manifest_path = staging_root.join(filename);
+    match std::fs::symlink_metadata(&manifest_path) {
+        Ok(meta) => {
+            reject_symlink_or_reparse_meta(&manifest_path, &meta)?;
+            ensure!(
+                meta.file_type().is_file(),
+                "staging manifest {} is not a regular file",
+                manifest_path.display()
+            );
+            let raw = std::fs::read(&manifest_path)
+                .with_context(|| format!("reading staging manifest {}", manifest_path.display()))?;
+            let manifest: CandidateManifest = serde_json::from_slice(&raw)
+                .with_context(|| format!("parsing staging manifest {}", manifest_path.display()))?;
+            ensure!(
+                manifest.schema_version == CANDIDATE_MANIFEST_SCHEMA_VERSION,
+                "unsupported staging manifest schema_version {} in {} (expected {})",
+                manifest.schema_version,
+                manifest_path.display(),
+                CANDIDATE_MANIFEST_SCHEMA_VERSION
+            );
+            ensure!(
+                manifest.run_id == expected_run_id,
+                "staging manifest run_id '{}' in {} does not match expected '{}'",
+                manifest.run_id,
+                manifest_path.display(),
+                expected_run_id
+            );
+            Ok(true)
+        }
+        Err(err) if err.kind() == std::io::ErrorKind::NotFound => Ok(false),
+        Err(err) => Err(err)
+            .with_context(|| format!("inspecting staging manifest {}", manifest_path.display())),
+    }
+}
+
+fn verify_discard_allowed_inventory(staging_root: &Path) -> Result<()> {
+    for entry in WalkDir::new(staging_root).follow_links(false) {
+        let entry = entry.with_context(|| {
+            format!(
+                "walking staging run inventory in {}",
+                staging_root.display()
+            )
+        })?;
+        let path = entry.path();
+        let meta = std::fs::symlink_metadata(path)
+            .with_context(|| format!("inspecting staging entry {}", path.display()))?;
+        reject_symlink_or_reparse_meta(path, &meta)?;
+
+        if entry.depth() == 0 {
+            ensure!(
+                meta.file_type().is_dir(),
+                "staging run root {} is not a directory",
+                path.display()
+            );
+            continue;
+        }
+
+        ensure!(
+            meta.file_type().is_file() || meta.file_type().is_dir(),
+            "refusing non-regular entry in staging run: {}",
+            path.display()
+        );
+
+        let rel = path.strip_prefix(staging_root).with_context(|| {
+            format!(
+                "computing relative path for {} under {}",
+                path.display(),
+                staging_root.display()
+            )
+        })?;
+        let file_name = entry
+            .file_name()
+            .to_str()
+            .with_context(|| format!("non-UTF-8 entry name in staging run: {}", path.display()))?;
+
+        match (entry.depth(), meta.file_type().is_dir()) {
+            (1, true) => {
+                ensure!(
+                    file_name == "models",
+                    "refusing unrecognized directory '{}' at root of staging run {}",
+                    file_name,
+                    staging_root.display()
+                );
+            }
+            (1, false) => {
+                let allowed = file_name == STAGING_OWNERSHIP_MARKER_FILENAME
+                    || file_name == CANDIDATE_MANIFEST_FILENAME
+                    || file_name.starts_with(TEMP_FILE_PREFIX);
+                ensure!(
+                    allowed,
+                    "refusing unrecognized root file '{}' in staging run {}",
+                    file_name,
+                    staging_root.display()
+                );
+            }
+            (2, true) => {
+                let mut comps = rel.components();
+                let valid_parent = matches!(
+                    (comps.next(), comps.next(), comps.next()),
+                    (
+                        Some(Component::Normal(top)),
+                        Some(Component::Normal(provider)),
+                        None
+                    ) if top == "models" && provider == file_name
+                );
+                ensure!(
+                    valid_parent,
+                    "unexpected depth-2 directory '{}' in staging run {}",
+                    rel.display(),
+                    staging_root.display()
+                );
+                validate_catalog_identifier(file_name).with_context(|| {
+                    format!(
+                        "refusing invalid provider directory '{}' in staging run {}",
+                        rel.display(),
+                        staging_root.display()
+                    )
+                })?;
+            }
+            (2, false) => {
+                bail!(
+                    "refusing unexpected file '{}' at depth 2 in staging run {}",
+                    rel.display(),
+                    staging_root.display()
+                );
+            }
+            (3, true) => {
+                bail!(
+                    "refusing unexpected nested directory '{}' in staging run {}",
+                    rel.display(),
+                    staging_root.display()
+                );
+            }
+            (3, false) => {
+                let mut comps = rel.components();
+                let (
+                    Some(Component::Normal(top)),
+                    Some(Component::Normal(provider)),
+                    Some(Component::Normal(leaf)),
+                    None,
+                ) = (comps.next(), comps.next(), comps.next(), comps.next())
+                else {
+                    bail!(
+                        "unexpected depth-3 path structure '{}' in staging run {}",
+                        rel.display(),
+                        staging_root.display()
+                    );
+                };
+                ensure!(
+                    top == "models" && leaf == file_name,
+                    "unexpected depth-3 path '{}' in staging run {}",
+                    rel.display(),
+                    staging_root.display()
+                );
+                let provider_str = provider.to_str().with_context(|| {
+                    format!("non-UTF-8 provider directory in {}", rel.display())
+                })?;
+                validate_catalog_identifier(provider_str).with_context(|| {
+                    format!(
+                        "refusing invalid provider directory '{}' in staging run {}",
+                        rel.display(),
+                        staging_root.display()
+                    )
+                })?;
+
+                let allowed_leaf = if file_name.starts_with(TEMP_FILE_PREFIX) {
+                    true
+                } else if let Some(model_id) = file_name.strip_suffix(".yaml") {
+                    validate_catalog_identifier(model_id).is_ok()
+                } else {
+                    false
+                };
+                ensure!(
+                    allowed_leaf,
+                    "refusing unrecognized file '{}' under models/ in staging run {}",
+                    rel.display(),
+                    staging_root.display()
+                );
+            }
+            (depth, _) => {
+                bail!(
+                    "refusing unexpected entry '{}' at depth {} in staging run {}",
+                    rel.display(),
+                    depth,
+                    staging_root.display()
+                );
+            }
+        }
+    }
+
     Ok(())
 }
 
@@ -689,10 +1026,11 @@ fn validate_candidate_relative_path(rel_path: &Path) -> Result<String> {
     }
     if parts.len() == 1
         && (parts[0].eq_ignore_ascii_case(CANDIDATE_MANIFEST_FILENAME)
-            || parts[0].eq_ignore_ascii_case("manifest.json"))
+            || parts[0].eq_ignore_ascii_case("manifest.json")
+            || parts[0].eq_ignore_ascii_case(STAGING_OWNERSHIP_MARKER_FILENAME))
     {
         bail!(
-            "candidate path {} cannot target staging manifest",
+            "candidate path {} cannot target staging manifest or ownership marker",
             rel_path.display()
         );
     }
@@ -942,6 +1280,8 @@ fn inspect_run_directory(
             && (file_name == CANDIDATE_MANIFEST_FILENAME || file_name == "manifest.json")
         {
             manifest_file_name = Some(file_name.into_owned());
+        } else if entry.depth() == 1 && file_name == STAGING_OWNERSHIP_MARKER_FILENAME {
+            continue;
         } else if file_name.starts_with(TEMP_FILE_PREFIX)
             || rel.components().any(|c| {
                 c.as_os_str()
@@ -1005,23 +1345,6 @@ fn is_manifest_json_complete(val: &serde_json::Value) -> bool {
         return true;
     }
     false
-}
-
-fn reject_symlink_or_reparse_meta(path: &Path, meta: &std::fs::Metadata) -> Result<()> {
-    if meta.file_type().is_symlink() {
-        bail!("refusing symlink at {}", path.display());
-    }
-    #[cfg(windows)]
-    {
-        use std::os::windows::fs::MetadataExt;
-        if meta.file_attributes() & FILE_ATTRIBUTE_REPARSE_POINT != 0 {
-            bail!(
-                "refusing Windows reparse point / junction at {}",
-                path.display()
-            );
-        }
-    }
-    Ok(())
 }
 
 fn is_same_or_inside_catalog(candidate: &Path, catalog_root: &Path) -> Result<bool> {

@@ -14,9 +14,10 @@
 //!   model IDs collide across providers, or if staged disk contents diverge from the manifest.
 
 use crate::staging_fs::{
-    CatalogFileDigest, CatalogSnapshotDigest, StagingRoot, compute_catalog_digest,
-    reject_symlinks_and_reparse_points, sha256_hex, validate_catalog_identifier,
-    validate_relative_candidate_path, write_atomic_replace,
+    CatalogFileDigest, CatalogSnapshotDigest, STAGING_OWNERSHIP_MARKER_FILENAME, StagingRoot,
+    compute_catalog_digest, reject_symlink_or_reparse_meta, reject_symlinks_and_reparse_points,
+    sha256_hex, validate_catalog_identifier, validate_relative_candidate_path,
+    write_atomic_replace,
 };
 use anyhow::{Context, Result, bail, ensure};
 use serde::{Deserialize, Serialize};
@@ -33,9 +34,6 @@ pub const CANDIDATE_MANIFEST_FILENAME: &str = "candidate-manifest.json";
 
 const INCOMPLETE_ELIGIBILITY_REASON: &str = "manifest is incomplete";
 const MAX_FILENAME_BYTES: usize = 255;
-
-#[cfg(windows)]
-const FILE_ATTRIBUTE_REPARSE_POINT: u32 = 0x0400;
 
 /// Verified identity of the catalog base against which a staging run was executed.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -745,6 +743,16 @@ fn verify_manifest_against_staging_collect(
             continue;
         }
 
+        if rel_str == STAGING_OWNERSHIP_MARKER_FILENAME {
+            continue;
+        }
+        if STAGING_OWNERSHIP_MARKER_FILENAME.eq_ignore_ascii_case(&rel_str) {
+            errors.push(format!(
+                "case-colliding staging ownership marker artifact in staging: '{rel_str}'"
+            ));
+            continue;
+        }
+
         if let Some(manifest_rel) = excluded_manifest_rel {
             if rel_str == manifest_rel {
                 continue;
@@ -854,6 +862,14 @@ fn validate_candidate_entry_fields(
         "relative_path '{}' is not canonically normalized ('{}')",
         entry.relative_path,
         normalized
+    );
+
+    ensure!(
+        !entry
+            .relative_path
+            .eq_ignore_ascii_case(STAGING_OWNERSHIP_MARKER_FILENAME),
+        "candidate relative_path '{}' collides with staging ownership marker",
+        entry.relative_path
     );
 
     if let Some(manifest_rel) = excluded_manifest_rel {
@@ -1059,6 +1075,10 @@ fn validate_manifest_filename(filename: &str) -> Result<()> {
         "manifest filename must not be 'models'"
     );
     ensure!(
+        !filename.eq_ignore_ascii_case(STAGING_OWNERSHIP_MARKER_FILENAME),
+        "manifest filename must not collide with staging ownership marker"
+    );
+    ensure!(
         !filename.starts_with(".almanac-tmp."),
         "manifest filename must not use internal temp file prefix"
     );
@@ -1186,21 +1206,4 @@ fn is_valid_sha256_lower_hex(value: &str) -> bool {
         && value
             .bytes()
             .all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'))
-}
-
-fn reject_symlink_or_reparse_meta(path: &Path, meta: &std::fs::Metadata) -> Result<()> {
-    if meta.file_type().is_symlink() {
-        bail!("refusing symlink at {}", path.display());
-    }
-    #[cfg(windows)]
-    {
-        use std::os::windows::fs::MetadataExt;
-        if meta.file_attributes() & FILE_ATTRIBUTE_REPARSE_POINT != 0 {
-            bail!(
-                "refusing Windows reparse point / junction at {}",
-                path.display()
-            );
-        }
-    }
-    Ok(())
 }

@@ -25,10 +25,26 @@ const MAX_FILENAME_BYTES: usize = 255;
 const MAX_RUN_ID_BYTES: usize = 120;
 const TEMP_CREATE_MAX_ATTEMPTS: usize = 16;
 
+/// Filename for the ownership marker written atomically inside each isolated staging run dir.
+pub const STAGING_OWNERSHIP_MARKER_FILENAME: &str = ".almanac-staging-run.json";
+/// Current schema version for [`StagingOwnershipMarker`].
+pub const STAGING_OWNERSHIP_MARKER_SCHEMA_VERSION: u8 = 1;
+/// Owner identifier recorded in [`StagingOwnershipMarker`].
+pub const STAGING_OWNERSHIP_OWNER: &str = "almanac-scraper";
+
 #[cfg(windows)]
 const FILE_ATTRIBUTE_REPARSE_POINT: u32 = 0x0400;
 
 static TEMP_COUNTER: AtomicU64 = AtomicU64::new(0);
+
+/// Ownership marker atomically written inside each newly created staging run directory.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct StagingOwnershipMarker {
+    pub schema_version: u8,
+    pub owner: String,
+    pub run_id: String,
+    pub run_dir_name: String,
+}
 
 /// Isolated staging workspace for a single scraper run, guaranteed to reside outside `catalog_root`.
 #[derive(Debug, Clone)]
@@ -113,13 +129,33 @@ impl StagingRoot {
             run_dir.display()
         );
 
+        let marker = StagingOwnershipMarker {
+            schema_version: STAGING_OWNERSHIP_MARKER_SCHEMA_VERSION,
+            owner: STAGING_OWNERSHIP_OWNER.to_string(),
+            run_id: run_id.to_string(),
+            run_dir_name,
+        };
+        let marker_bytes =
+            serde_json::to_vec_pretty(&marker).context("serializing staging ownership marker")?;
+        if let Err(err) =
+            write_atomic_file(&run_dir, STAGING_OWNERSHIP_MARKER_FILENAME, &marker_bytes)
+                .with_context(|| {
+                    format!("writing staging ownership marker in {}", run_dir.display())
+                })
+        {
+            let _ = std::fs::remove_dir(&run_dir);
+            return Err(err);
+        }
+
         let abs_root = to_absolute_lexical(&run_dir)?;
         let abs_catalog = to_absolute_lexical(catalog_root)?;
+        let mut seen_lower_paths = HashSet::new();
+        seen_lower_paths.insert(STAGING_OWNERSHIP_MARKER_FILENAME.to_ascii_lowercase());
 
         Ok(Self {
             root: abs_root,
             catalog_root: abs_catalog,
-            seen_lower_paths: HashSet::new(),
+            seen_lower_paths,
         })
     }
 
@@ -630,6 +666,97 @@ fn create_unique_temp_file(dir: &Path) -> Result<(PathBuf, std::fs::File)> {
     )
 }
 
+/// Validates an existing staging run directory basename (`run-<run_id>`) and returns the
+/// validated `<run_id>` suffix.
+pub fn validate_existing_run_dir_name(dir_name: &str) -> Result<&str> {
+    validate_single_filename_component(dir_name)?;
+    let run_id = dir_name.strip_prefix("run-").with_context(|| {
+        format!(
+            "staging run directory '{}' must start with 'run-'",
+            dir_name
+        )
+    })?;
+    let expected_dir_name = validate_run_id_dir_name(run_id)?;
+    ensure!(
+        expected_dir_name == dir_name,
+        "staging run directory '{}' does not match expected '{}'",
+        dir_name,
+        expected_dir_name
+    );
+    Ok(run_id)
+}
+
+/// Verifies that `dir` and all of its existing path components are real non-symlink, non-reparse
+/// directories.
+pub fn verify_existing_dir_and_ancestors_no_symlinks(dir: &Path) -> Result<()> {
+    ensure!(
+        !dir.as_os_str().is_empty(),
+        "directory path must not be empty"
+    );
+    if let Some(s) = dir.to_str() {
+        ensure!(!s.contains('\0'), "directory path contains NUL byte");
+    }
+    #[cfg(windows)]
+    {
+        let mut comps = dir.components();
+        if let Some(Component::Prefix(_)) = comps.next() {
+            ensure!(
+                matches!(comps.next(), Some(Component::RootDir)),
+                "ambiguous drive-relative path without root is not supported: {}",
+                dir.display()
+            );
+        }
+    }
+
+    let mut cur = PathBuf::new();
+    let mut checked_any = false;
+    let first_comp = dir.components().next();
+    if matches!(
+        first_comp,
+        Some(Component::Normal(_)) | Some(Component::ParentDir)
+    ) {
+        check_existing_dir_component(Path::new("."))?;
+        checked_any = true;
+    }
+
+    for comp in dir.components() {
+        match comp {
+            Component::Prefix(p) => {
+                cur.push(p.as_os_str());
+            }
+            Component::RootDir => {
+                cur.push(comp.as_os_str());
+                check_existing_dir_component(&cur)?;
+                checked_any = true;
+            }
+            Component::CurDir => {
+                if cur.as_os_str().is_empty() {
+                    cur.push(".");
+                    check_existing_dir_component(&cur)?;
+                    checked_any = true;
+                }
+            }
+            Component::ParentDir => {
+                cur.push("..");
+                check_existing_dir_component(&cur)?;
+                checked_any = true;
+            }
+            Component::Normal(seg) => {
+                cur.push(seg);
+                check_existing_dir_component(&cur)?;
+                checked_any = true;
+            }
+        }
+    }
+
+    ensure!(
+        checked_any,
+        "directory path '{}' has no verifiable components",
+        dir.display()
+    );
+    check_existing_dir_component(dir)
+}
+
 fn validate_run_id_dir_name(run_id: &str) -> Result<String> {
     if run_id.is_empty() {
         bail!("run_id must not be empty");
@@ -782,6 +909,18 @@ fn is_windows_reserved_device_name(name: &str) -> bool {
     false
 }
 
+fn check_existing_dir_component(path: &Path) -> Result<()> {
+    let meta = std::fs::symlink_metadata(path)
+        .with_context(|| format!("inspecting directory component {}", path.display()))?;
+    reject_symlink_or_reparse_meta(path, &meta)?;
+    ensure!(
+        meta.file_type().is_dir(),
+        "expected directory at {}, found non-directory",
+        path.display()
+    );
+    Ok(())
+}
+
 fn check_no_symlink_or_reparse(path: &Path) -> Result<bool> {
     match std::fs::symlink_metadata(path) {
         Ok(meta) => {
@@ -793,7 +932,8 @@ fn check_no_symlink_or_reparse(path: &Path) -> Result<bool> {
     }
 }
 
-fn reject_symlink_or_reparse_meta(path: &Path, meta: &std::fs::Metadata) -> Result<()> {
+/// Rejects symlinks and (on Windows) NTFS reparse points / junctions for `meta` at `path`.
+pub fn reject_symlink_or_reparse_meta(path: &Path, meta: &std::fs::Metadata) -> Result<()> {
     if meta.file_type().is_symlink() {
         bail!("refusing symlink at {}", path.display());
     }
