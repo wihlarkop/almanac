@@ -4,7 +4,6 @@ use anyhow::Result;
 
 pub struct CartesiaSpider;
 
-#[async_trait::async_trait]
 impl Spider for CartesiaSpider {
     fn name(&self) -> &str {
         "cartesia"

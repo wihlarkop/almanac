@@ -4,7 +4,6 @@ use anyhow::Result;
 
 pub struct MetaSpider;
 
-#[async_trait::async_trait]
 impl Spider for MetaSpider {
     fn name(&self) -> &str {
         "meta"

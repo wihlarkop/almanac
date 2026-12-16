@@ -4,7 +4,6 @@ use anyhow::Result;
 
 pub struct DeepSeekSpider;
 
-#[async_trait::async_trait]
 impl Spider for DeepSeekSpider {
     fn name(&self) -> &str {
         "deepseek"

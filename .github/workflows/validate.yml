@@ -16,16 +16,13 @@ jobs:
   validate:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
 
-      - uses: dtolnay/rust-toolchain@1.96.0
+      - uses: dtolnay/rust-toolchain@1.100.1
         with:
           components: clippy, rustfmt
 
       - uses: Swatinem/rust-cache@v2
-
-      - name: Check scraper provider registry parity
-        run: python scripts/check_scraper_registry.py
 
       - name: Check formatting
         run: cargo fmt --check
@@ -33,7 +30,7 @@ jobs:
       - name: Run clippy
         run: cargo clippy --workspace --all-targets -- -D warnings
 
-      - name: Validate all YAML files
+      - name: Validate catalog YAML files and scraper registry
         run: cargo run -p almanac-validator
 
       - name: Run tests
@@ -49,20 +46,20 @@ jobs:
       checks: write
       issues: write
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
 
-      - uses: dtolnay/rust-toolchain@1.96.0
+      - uses: dtolnay/rust-toolchain@1.100.1
 
       - name: Cache cargo-audit
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/.cargo/bin/cargo-audit
-          key: cargo-audit-${{ runner.os }}-0.22.1
+          key: cargo-audit-${{ runner.os }}-0.23.0
 
       - name: Install cargo-audit
         run: |
           if ! command -v cargo-audit >/dev/null 2>&1; then
-            cargo install cargo-audit --version 0.22.1 --locked
+            cargo install cargo-audit --version 0.23.0 --locked
           fi
 
       - name: Audit dependencies

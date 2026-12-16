@@ -7,7 +7,6 @@ const START_URL: &str = "https://platform.claude.com/docs/en/docs/about-claude/m
 
 pub struct AnthropicSpider;
 
-#[async_trait::async_trait]
 impl Spider for AnthropicSpider {
     fn name(&self) -> &str {
         "anthropic"

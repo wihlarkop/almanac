@@ -4,7 +4,6 @@ use anyhow::Result;
 
 pub struct InceptionSpider;
 
-#[async_trait::async_trait]
 impl Spider for InceptionSpider {
     fn name(&self) -> &str {
         "inception"

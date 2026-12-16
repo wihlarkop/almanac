@@ -1,6 +1,5 @@
 use crate::scope::CatalogScope;
-use anyhow::Result;
-use envconfig::Envconfig;
+use anyhow::{Context, Result};
 use std::{net::SocketAddr, path::PathBuf, str::FromStr};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -38,48 +37,38 @@ impl FromStr for CacheBackendKind {
     }
 }
 
-#[derive(Envconfig, Clone, Debug)]
+#[derive(Clone, Debug)]
 pub struct ServerConfig {
-    #[envconfig(from = "DATA_DIR", default = ".")]
     pub data_dir: String,
-
-    #[envconfig(from = "PORT", default = "8080")]
     pub port: u16,
-
-    #[envconfig(from = "CATALOG_INCLUDE_PROVIDERS")]
     pub catalog_include_providers: Option<String>,
-
-    #[envconfig(from = "CATALOG_EXCLUDE_PROVIDERS")]
     pub catalog_exclude_providers: Option<String>,
-
-    #[envconfig(from = "CATALOG_INCLUDE_MODELS")]
     pub catalog_include_models: Option<String>,
-
-    #[envconfig(from = "CATALOG_EXCLUDE_MODELS")]
     pub catalog_exclude_models: Option<String>,
-
-    #[envconfig(from = "CATALOG_SCOPE_FILE")]
     pub catalog_scope_file: Option<String>,
-
-    #[envconfig(from = "REDIS_URL")]
     pub redis_url: Option<String>,
-
-    #[envconfig(from = "RATE_LIMIT_RPS")]
     pub rate_limit_rps: Option<u32>,
-
-    #[envconfig(from = "RATE_LIMIT_BACKEND", default = "memory")]
     pub rate_limit_backend: RateLimitBackend,
-
-    #[envconfig(from = "CACHE_BACKEND", default = "none")]
     pub cache_backend: CacheBackendKind,
-
-    #[envconfig(from = "CACHE_TTL_SECS", default = "300")]
     pub cache_ttl_secs: u64,
 }
 
 impl ServerConfig {
     pub fn from_env() -> Result<Self> {
-        Ok(Self::init_from_env()?)
+        Ok(Self {
+            data_dir: env_opt("DATA_DIR")?.unwrap_or_else(|| ".".to_string()),
+            port: env_parse_or("PORT", 8080)?,
+            catalog_include_providers: env_opt("CATALOG_INCLUDE_PROVIDERS")?,
+            catalog_exclude_providers: env_opt("CATALOG_EXCLUDE_PROVIDERS")?,
+            catalog_include_models: env_opt("CATALOG_INCLUDE_MODELS")?,
+            catalog_exclude_models: env_opt("CATALOG_EXCLUDE_MODELS")?,
+            catalog_scope_file: env_opt("CATALOG_SCOPE_FILE")?,
+            redis_url: env_opt("REDIS_URL")?,
+            rate_limit_rps: env_opt_parse("RATE_LIMIT_RPS")?,
+            rate_limit_backend: env_parse_or("RATE_LIMIT_BACKEND", RateLimitBackend::Memory)?,
+            cache_backend: env_parse_or("CACHE_BACKEND", CacheBackendKind::None)?,
+            cache_ttl_secs: env_parse_or("CACHE_TTL_SECS", 300)?,
+        })
     }
 
     pub fn data_dir_path(&self) -> PathBuf {
@@ -99,6 +88,35 @@ impl ServerConfig {
             self.catalog_scope_file.clone(),
         )
     }
+}
+
+fn env_opt(key: &str) -> Result<Option<String>> {
+    match std::env::var(key) {
+        Ok(val) => Ok(Some(val)),
+        Err(std::env::VarError::NotPresent) => Ok(None),
+        Err(err) => Err(err).with_context(|| format!("reading env var {key}")),
+    }
+}
+
+fn env_opt_parse<T>(key: &str) -> Result<Option<T>>
+where
+    T: FromStr,
+    T::Err: std::error::Error + Send + Sync + 'static,
+{
+    env_opt(key)?
+        .map(|val| {
+            val.parse::<T>()
+                .with_context(|| format!("invalid {key} value '{val}'"))
+        })
+        .transpose()
+}
+
+fn env_parse_or<T>(key: &str, default: T) -> Result<T>
+where
+    T: FromStr,
+    T::Err: std::error::Error + Send + Sync + 'static,
+{
+    Ok(env_opt_parse(key)?.unwrap_or(default))
 }
 
 #[cfg(test)]

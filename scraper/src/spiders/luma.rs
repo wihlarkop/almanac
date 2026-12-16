@@ -4,7 +4,6 @@ use anyhow::Result;
 
 pub struct LumaSpider;
 
-#[async_trait::async_trait]
 impl Spider for LumaSpider {
     fn name(&self) -> &str {
         "luma"

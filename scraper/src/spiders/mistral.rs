@@ -8,7 +8,6 @@ const BASE: &str = "https://docs.mistral.ai";
 
 pub struct MistralSpider;
 
-#[async_trait::async_trait]
 impl Spider for MistralSpider {
     fn name(&self) -> &str {
         "mistral"

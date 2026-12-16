@@ -4,7 +4,6 @@ use anyhow::Result;
 
 pub struct PerplexitySpider;
 
-#[async_trait::async_trait]
 impl Spider for PerplexitySpider {
     fn name(&self) -> &str {
         "perplexity"

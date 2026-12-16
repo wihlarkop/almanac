@@ -8,7 +8,6 @@ const BASE: &str = "https://ai.google.dev";
 
 pub struct GoogleSpider;
 
-#[async_trait::async_trait]
 impl Spider for GoogleSpider {
     fn name(&self) -> &str {
         "google"

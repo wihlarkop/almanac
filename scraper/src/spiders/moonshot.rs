@@ -4,7 +4,6 @@ use anyhow::Result;
 
 pub struct MoonshotSpider;
 
-#[async_trait::async_trait]
 impl Spider for MoonshotSpider {
     fn name(&self) -> &str {
         "moonshot"

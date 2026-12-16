@@ -36,7 +36,6 @@ impl SpiderOutput {
 /// A spider scrapes one or more pages for a single provider.
 ///
 /// Designed to mirror kumo's Spider trait for easy future migration.
-#[async_trait::async_trait]
 pub trait Spider: Send + Sync {
     /// Unique name used in logs and CLI filtering.
     fn name(&self) -> &str;
@@ -51,5 +50,8 @@ pub trait Spider: Send + Sync {
     }
 
     /// Parse one page. Return extracted models and any follow URLs.
-    async fn scrape(&self, response: &HtmlResponse<'_>) -> Result<SpiderOutput>;
+    fn scrape(
+        &self,
+        response: &HtmlResponse<'_>,
+    ) -> impl std::future::Future<Output = Result<SpiderOutput>> + Send;
 }
