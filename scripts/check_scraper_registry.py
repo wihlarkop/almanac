@@ -91,12 +91,17 @@ def main() -> int:
         )
         WORKFLOW.write_text(prefix + choices + "\nconcurrency:" + tail, encoding="utf-8")
         workflow = workflow_ids()
-    if workflow != providers.keys() | {"all"}:
+    runnable = custom | simple
+    if workflow != runnable | {"all"}:
         raise SystemExit(
-            f"workflow provider options mismatch: missing={sorted((providers.keys() | {'all'}) - workflow)}, "
-            f"extra={sorted(workflow - (providers.keys() | {'all'}))}"
+            f"workflow provider options mismatch: missing={sorted((runnable | {'all'}) - workflow)}, "
+            f"extra={sorted(workflow - (runnable | {'all'}))}"
         )
-    print(f"registry ok: {len(providers)} providers, {len(custom)} custom, {len(simple)} generic, {len(providers)-len(custom)-len(simple)} unregistered")
+    unregistered = providers.keys() - runnable
+    expected_unregistered = {"haiper", "hidream", "kling", "pika", "reve", "suno", "synthesia", "udio"}
+    if unregistered != expected_unregistered:
+        raise SystemExit(f"unexpected unregistered providers: {sorted(unregistered)}")
+    print(f"registry ok: {len(providers)} providers, {len(custom)} custom, {len(simple)} generic, {len(unregistered)} unregistered")
     return 0
 
 
