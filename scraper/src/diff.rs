@@ -1,6 +1,6 @@
 use crate::catalog::{CatalogEntry, PricingState};
 use crate::model::ScrapedModel;
-use std::collections::{BTreeSet, HashMap, HashSet};
+use std::collections::{BTreeSet, HashMap};
 
 #[derive(Debug)]
 pub enum DiffResult {
@@ -79,15 +79,6 @@ pub fn diff(scraped: &[ScrapedModel], catalog: &HashMap<String, CatalogEntry>) -
         });
     }
 
-    // Collect scraped IDs grouped by provider.
-    let mut scraped_by_provider: HashMap<&str, HashSet<&str>> = HashMap::new();
-    for model in &models {
-        scraped_by_provider
-            .entry(model.provider.as_str())
-            .or_default()
-            .insert(model.id.as_str());
-    }
-
     for model in &models {
         match catalog.get(&model.id) {
             None => results.push(DiffResult::New(model.clone())),
@@ -123,48 +114,10 @@ pub fn diff(scraped: &[ScrapedModel], catalog: &HashMap<String, CatalogEntry>) -
         }
     }
 
-    // For each provider that was scraped, flag active catalog entries that are
-    // now absent — but only when the scrape was complete enough to trust an
-    // absence. Many spiders only discover a subset of a provider's model IDs
-    // (JS-heavy pages, partial doc tables); for those, "missing" is just an
-    // extraction gap, not a deprecation, so we suppress it below the coverage
-    // threshold to avoid flooding the report with false positives.
-    for (provider, scraped_ids) in &scraped_by_provider {
-        let active: Vec<&CatalogEntry> = catalog
-            .values()
-            .filter(|e| e.provider == *provider && e.status != "deprecated")
-            .collect();
-        if active.is_empty() {
-            continue;
-        }
-        let matched = active
-            .iter()
-            .filter(|e| scraped_ids.contains(e.id.as_str()))
-            .count();
-        let coverage = matched as f64 / active.len() as f64;
-        if coverage < MISSING_COVERAGE_THRESHOLD {
-            continue;
-        }
-        for entry in active {
-            if !scraped_ids.contains(entry.id.as_str()) {
-                results.push(DiffResult::MissingFromDocs {
-                    provider: provider.to_string(),
-                    id: entry.id.clone(),
-                });
-            }
-        }
-    }
+    // Missing-model inference requires an explicit complete-source coverage receipt; this API has none.
 
     results
 }
-
-/// A scrape must cover at least this fraction of a provider's active catalog
-/// before we trust that a *missing* model signals an upstream removal rather
-/// than an incomplete extraction.
-// Legacy `diff` lacks a provider-run receipt, so it cannot prove discovery
-// completeness. Do not infer removals from this API; receipt-aware callers may
-// add missing-model review only for a Complete run.
-const MISSING_COVERAGE_THRESHOLD: f64 = 2.0;
 
 fn differs_price(scraped: Option<f64>, catalog: Option<f64>) -> bool {
     match (scraped, catalog) {
