@@ -6,6 +6,7 @@ use serde::{Deserialize, Serialize};
 use std::collections::{HashSet, VecDeque};
 use std::net::{IpAddr, SocketAddr};
 use std::time::Duration;
+use tokio_util::sync::CancellationToken;
 
 /// Hard upper bounds for one provider run. These caps intentionally favor a
 /// partial receipt over unbounded discovery.
@@ -20,6 +21,7 @@ pub struct CrawlLimits {
     pub max_attempts: u8,
     pub min_retry_delay: Duration,
     pub max_retry_delay: Duration,
+    pub cancellation: CancellationToken,
     #[cfg(test)]
     allow_private_hosts: bool,
 }
@@ -36,6 +38,7 @@ impl Default for CrawlLimits {
             max_attempts: 3,
             min_retry_delay: Duration::from_millis(250),
             max_retry_delay: Duration::from_secs(5),
+            cancellation: CancellationToken::new(),
             #[cfg(test)]
             allow_private_hosts: false,
         }
@@ -64,6 +67,7 @@ pub enum FetchOutcome {
     BodyTooLarge,
     TimedOut,
     ParseError,
+    Cancelled,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -106,6 +110,26 @@ pub async fn run_spider<S: Spider>(spider: S) -> Result<Vec<ScrapedModel>> {
 pub async fn run_spider_receipt<S: Spider>(spider: S, limits: CrawlLimits) -> Result<RunReceipt> {
     let began = tokio::time::Instant::now();
     let starts = spider.start_urls();
+    if limits.cancellation.is_cancelled() {
+        return Ok(RunReceipt {
+            provider: spider.name().to_string(),
+            status: RunStatus::Failed,
+            models: vec![],
+            fetches: starts
+                .iter()
+                .map(|url| {
+                    receipt(
+                        url,
+                        FetchOutcome::Cancelled,
+                        0,
+                        None,
+                        Some("cancelled before DNS or fetch".into()),
+                    )
+                })
+                .collect(),
+            discovered: 0,
+        });
+    }
     let allowed_origins: HashSet<(String, u16)> = starts
         .iter()
         .filter_map(|u| Url::parse(u).ok())
@@ -242,12 +266,55 @@ pub async fn run_spider_receipt<S: Spider>(spider: S, limits: CrawlLimits) -> Re
         if visited.contains(&page.url) {
             continue;
         }
+        if limits.cancellation.is_cancelled() {
+            partial = true;
+            fetches.push(receipt(
+                &page.url,
+                FetchOutcome::Cancelled,
+                0,
+                None,
+                Some("cancelled before fetch".into()),
+            ));
+            record_unresolved(
+                &mut fetches,
+                &mut queue,
+                FetchOutcome::Cancelled,
+                "cancelled before fetch",
+            );
+            break;
+        }
         if began.elapsed() >= limits.run_timeout {
             partial = true;
+            fetches.push(receipt(
+                &page.url,
+                FetchOutcome::TimedOut,
+                0,
+                None,
+                Some("run time budget exhausted before fetch".into()),
+            ));
+            record_unresolved(
+                &mut fetches,
+                &mut queue,
+                FetchOutcome::TimedOut,
+                "run time budget exhausted before fetch",
+            );
             break;
         }
         if requests >= limits.max_requests || visited.len() >= limits.max_pages {
             partial = true;
+            fetches.push(receipt(
+                &page.url,
+                FetchOutcome::HttpError,
+                0,
+                None,
+                Some("request/page budget exhausted before fetch".into()),
+            ));
+            record_unresolved(
+                &mut fetches,
+                &mut queue,
+                FetchOutcome::HttpError,
+                "request/page budget exhausted before fetch",
+            );
             break;
         }
         visited.insert(page.url.clone());
@@ -276,7 +343,7 @@ pub async fn run_spider_receipt<S: Spider>(spider: S, limits: CrawlLimits) -> Re
             req = req.header(name, value);
         }
         let mut attempt = 0;
-        let terminal;
+        let terminal: Option<FetchReceipt>;
         loop {
             attempt += 1;
             if requests >= limits.max_requests {
@@ -302,12 +369,22 @@ pub async fn run_spider_receipt<S: Spider>(spider: S, limits: CrawlLimits) -> Re
                 ));
                 break;
             }
-            match tokio::time::timeout(
-                left,
-                req.try_clone().expect("GET request is cloneable").send(),
-            )
-            .await
-            {
+            let send_result = tokio::select! {
+                _ = limits.cancellation.cancelled() => None,
+                result = tokio::time::timeout(left, req.try_clone().expect("GET request is cloneable").send()) => Some(result),
+            };
+            let Some(send_result) = send_result else {
+                partial = true;
+                terminal = Some(receipt(
+                    &page.url,
+                    FetchOutcome::Cancelled,
+                    attempt,
+                    None,
+                    Some("cancelled during request".into()),
+                ));
+                break;
+            };
+            match send_result {
                 Err(_) => {
                     terminal = Some(receipt(
                         &page.url,
@@ -475,9 +552,18 @@ pub async fn run_spider_receipt<S: Spider>(spider: S, limits: CrawlLimits) -> Re
                     let mut too_large = false;
                     let mut body_error = None;
                     let mut body_timed_out = false;
+                    let mut body_cancelled = false;
                     loop {
                         let remaining = limits.run_timeout.saturating_sub(began.elapsed());
-                        match tokio::time::timeout(remaining, response.chunk()).await {
+                        let chunk_result = tokio::select! {
+                            _ = limits.cancellation.cancelled() => None,
+                            result = tokio::time::timeout(remaining, response.chunk()) => Some(result),
+                        };
+                        let Some(chunk_result) = chunk_result else {
+                            body_cancelled = true;
+                            break;
+                        };
+                        match chunk_result {
                             Err(_) => {
                                 body_timed_out = true;
                                 break;
@@ -497,6 +583,16 @@ pub async fn run_spider_receipt<S: Spider>(spider: S, limits: CrawlLimits) -> Re
                                 break;
                             }
                         }
+                    }
+                    if body_cancelled {
+                        terminal = Some(receipt(
+                            &page.url,
+                            FetchOutcome::Cancelled,
+                            attempt,
+                            Some(status),
+                            Some("cancelled while reading response".into()),
+                        ));
+                        break;
                     }
                     if body_timed_out {
                         terminal = Some(receipt(
@@ -534,7 +630,22 @@ pub async fn run_spider_receipt<S: Spider>(spider: S, limits: CrawlLimits) -> Re
                         body: &body,
                     };
                     let remaining = limits.run_timeout.saturating_sub(began.elapsed());
-                    match tokio::time::timeout(remaining, spider.scrape(&response)).await {
+                    let parse_result = tokio::select! {
+                        _ = limits.cancellation.cancelled() => None,
+                        result = tokio::time::timeout(remaining, spider.scrape(&response)) => Some(result),
+                    };
+                    let Some(parse_result) = parse_result else {
+                        partial = true;
+                        terminal = Some(receipt(
+                            &page.url,
+                            FetchOutcome::Cancelled,
+                            attempt,
+                            Some(status),
+                            Some("cancelled during extraction".into()),
+                        ));
+                        break;
+                    };
+                    match parse_result {
                         Err(_) => {
                             partial = true;
                             terminal = Some(receipt(
@@ -611,6 +722,23 @@ pub async fn run_spider_receipt<S: Spider>(spider: S, limits: CrawlLimits) -> Re
         models,
         fetches,
     })
+}
+
+fn record_unresolved(
+    receipts: &mut Vec<FetchReceipt>,
+    queue: &mut VecDeque<Page>,
+    outcome: FetchOutcome,
+    message: &str,
+) {
+    for page in queue.drain(..) {
+        receipts.push(receipt(
+            &page.url,
+            outcome.clone(),
+            0,
+            None,
+            Some(message.to_string()),
+        ));
+    }
 }
 
 fn receipt(
@@ -894,6 +1022,47 @@ mod tests {
         assert_eq!(receipt.status, RunStatus::Failed);
         assert_eq!(receipt.fetches[0].outcome, FetchOutcome::HttpError);
         assert_eq!(receipt.fetches[0].retry_after_seconds, Some(60));
+    }
+
+    #[tokio::test]
+    async fn cancellation_is_recorded_without_starting_a_request() {
+        let token = CancellationToken::new();
+        token.cancel();
+        let receipt = run_spider_receipt(
+            FixtureSpider {
+                url: "https://example.com/models".into(),
+            },
+            CrawlLimits {
+                cancellation: token,
+                ..CrawlLimits::default()
+            },
+        )
+        .await
+        .unwrap();
+        assert_eq!(receipt.fetches[0].outcome, FetchOutcome::Cancelled);
+    }
+
+    #[tokio::test]
+    async fn exhausted_request_budget_has_a_receipt() {
+        let receipt = run_spider_receipt(
+            FixtureSpider {
+                url: "https://example.com/models".into(),
+            },
+            CrawlLimits {
+                max_requests: 0,
+                ..CrawlLimits::default()
+            },
+        )
+        .await
+        .unwrap();
+        assert_eq!(receipt.fetches[0].outcome, FetchOutcome::HttpError);
+        assert!(
+            receipt.fetches[0]
+                .message
+                .as_deref()
+                .unwrap()
+                .contains("budget")
+        );
     }
 
     #[test]
