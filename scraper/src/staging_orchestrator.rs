@@ -20,9 +20,10 @@ use crate::sources::{SourceOutcome, SourceRunReceipt};
 use crate::staging_fs::{
     STAGING_OWNERSHIP_MARKER_FILENAME, STAGING_OWNERSHIP_MARKER_SCHEMA_VERSION,
     STAGING_OWNERSHIP_OWNER, StagingOwnershipMarker, StagingRoot, compute_catalog_digest,
-    reject_symlink_or_reparse_meta, reject_symlinks_and_reparse_points, sha256_hex,
-    validate_catalog_identifier, validate_existing_run_dir_name,
-    verify_existing_dir_and_ancestors_no_symlinks, write_exclusive_new,
+    create_exclusive_temp_parent_dir, reject_symlink_or_reparse_meta,
+    reject_symlinks_and_reparse_points, sha256_hex, validate_catalog_identifier,
+    validate_existing_run_dir_name, verify_existing_dir_and_ancestors_no_symlinks,
+    write_exclusive_new,
 };
 use anyhow::{Context, Result, bail, ensure};
 use serde::{Deserialize, Serialize};
@@ -34,6 +35,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use walkdir::WalkDir;
 
 const ASSEMBLE_PREFIX: &str = ".almanac-assemble-";
+const ASSEMBLE_PARENT_MAX_ATTEMPTS: usize = 16;
 const TEMP_FILE_PREFIX: &str = ".almanac-tmp.";
 const MAX_REPORTED_VALIDATION_ERRORS: usize = 20;
 
@@ -135,53 +137,102 @@ pub struct StagingRunInspection {
 }
 
 struct TempAssembledTree {
-    cleanup_dir: PathBuf,
+    owned_parent: PathBuf,
     staging: StagingRoot,
 }
 
 impl TempAssembledTree {
     fn create(staging_run_dir: &Path, catalog_root: &Path) -> Result<Self> {
-        let pid = std::process::id();
-        let nanos = SystemTime::now()
-            .duration_since(UNIX_EPOCH)
-            .map_or(0, |d| d.as_nanos());
-        let seq = ASSEMBLE_COUNTER.fetch_add(1, Ordering::Relaxed);
-        let dir_name = format!("{ASSEMBLE_PREFIX}{pid}-{nanos}-{seq}");
-
-        if let Some(parent) = staging_run_dir.parent()
-            && !parent.as_os_str().is_empty()
+        if let Some(parent_base) = staging_run_dir.parent()
+            && !parent_base.as_os_str().is_empty()
+            && let Ok(tree) = Self::try_create_in_base(parent_base, catalog_root)
         {
-            let candidate_parent = parent.join(&dir_name);
-            if let Ok(staging) =
-                StagingRoot::create_isolated(&candidate_parent, catalog_root, "assembled")
-            {
-                return Ok(Self {
-                    cleanup_dir: candidate_parent,
-                    staging,
-                });
-            }
+            return Ok(tree);
         }
 
-        let fallback_parent = std::env::temp_dir().join(&dir_name);
-        let staging = StagingRoot::create_isolated(&fallback_parent, catalog_root, "assembled")
-            .with_context(|| {
-                format!(
-                    "creating isolated temporary assembled catalog directory under {}",
-                    fallback_parent.display()
-                )
-            })?;
-
-        Ok(Self {
-            cleanup_dir: fallback_parent,
-            staging,
+        let fallback_base = std::env::temp_dir();
+        Self::try_create_in_base(&fallback_base, catalog_root).with_context(|| {
+            format!(
+                "creating isolated temporary assembled catalog directory under {}",
+                fallback_base.display()
+            )
         })
+    }
+
+    fn try_create_in_base(base_dir: &Path, catalog_root: &Path) -> Result<Self> {
+        let owned_parent = claim_exclusive_assemble_parent(base_dir, catalog_root)?;
+        match StagingRoot::create_isolated(&owned_parent, catalog_root, "assembled") {
+            Ok(staging) => Ok(Self {
+                owned_parent,
+                staging,
+            }),
+            Err(err) => {
+                let _ = std::fs::remove_dir(&owned_parent);
+                Err(err)
+            }
+        }
     }
 }
 
 impl Drop for TempAssembledTree {
     fn drop(&mut self) {
-        let _ = std::fs::remove_dir_all(&self.cleanup_dir);
+        let run_root = self.staging.root();
+        let under_owned_parent = run_root != self.owned_parent.as_path()
+            && run_root.starts_with(&self.owned_parent)
+            && run_root.parent() == Some(self.owned_parent.as_path());
+
+        if under_owned_parent {
+            let run_safe = std::fs::symlink_metadata(run_root).is_ok_and(|meta| {
+                reject_symlink_or_reparse_meta(run_root, &meta).is_ok() && meta.file_type().is_dir()
+            }) && verify_existing_dir_and_ancestors_no_symlinks(run_root).is_ok();
+
+            if run_safe {
+                let _ = std::fs::remove_dir_all(run_root);
+            }
+        }
+
+        let parent_safe = std::fs::symlink_metadata(&self.owned_parent).is_ok_and(|meta| {
+            reject_symlink_or_reparse_meta(&self.owned_parent, &meta).is_ok()
+                && meta.file_type().is_dir()
+        }) && verify_existing_dir_and_ancestors_no_symlinks(&self.owned_parent)
+            .is_ok();
+
+        if parent_safe {
+            let _ = std::fs::remove_dir(&self.owned_parent);
+        }
     }
+}
+
+fn claim_exclusive_assemble_parent(base_dir: &Path, catalog_root: &Path) -> Result<PathBuf> {
+    let pid = std::process::id();
+    let nanos = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map_or(0, |d| d.as_nanos());
+
+    for _ in 0..ASSEMBLE_PARENT_MAX_ATTEMPTS {
+        let seq = ASSEMBLE_COUNTER.fetch_add(1, Ordering::Relaxed);
+        let dir_name = format!("{ASSEMBLE_PREFIX}{pid}-{nanos}-{seq}");
+        let candidate = base_dir.join(&dir_name);
+        match create_exclusive_temp_parent_dir(&candidate, catalog_root) {
+            Ok(owned_parent) => return Ok(owned_parent),
+            Err(err) if is_already_exists_error(&err) => continue,
+            Err(err) => return Err(err),
+        }
+    }
+
+    bail!(
+        "exhausted {} attempts creating exclusive temporary assembled parent directory under {}",
+        ASSEMBLE_PARENT_MAX_ATTEMPTS,
+        base_dir.display()
+    )
+}
+
+fn is_already_exists_error(err: &anyhow::Error) -> bool {
+    err.chain().any(|cause| {
+        cause
+            .downcast_ref::<std::io::Error>()
+            .is_some_and(|io_err| io_err.kind() == std::io::ErrorKind::AlreadyExists)
+    })
 }
 
 /// Verifies an isolated staging run, assembles a temporary combined catalog tree outside
