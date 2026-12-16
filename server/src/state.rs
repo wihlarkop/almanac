@@ -321,7 +321,7 @@ where
         .map(|path| {
             let raw = std::fs::read_to_string(&path)
                 .with_context(|| format!("reading {}", path.display()))?;
-            serde_yaml::from_str(&raw).with_context(|| format!("parsing {}", path.display()))
+            serde_saphyr::from_str(&raw).with_context(|| format!("parsing {}", path.display()))
         })
         .collect()
 }
@@ -345,7 +345,7 @@ where
         .map(|path| {
             let raw = std::fs::read_to_string(&path)
                 .with_context(|| format!("reading {}", path.display()))?;
-            serde_yaml::from_str(&raw).with_context(|| format!("parsing {}", path.display()))
+            serde_saphyr::from_str(&raw).with_context(|| format!("parsing {}", path.display()))
         })
         .collect()
 }
@@ -357,7 +357,8 @@ fn load_aliases(path: &Path) -> Result<HashMap<String, String>> {
     let raw =
         std::fs::read_to_string(path).with_context(|| format!("reading {}", path.display()))?;
     let val: serde_json::Value =
-        serde_yaml::from_str(&raw).with_context(|| format!("parsing {}", path.display()))?;
+        serde_saphyr::from_str_with_options(&raw, serde_saphyr::options! { strict_booleans: true })
+            .with_context(|| format!("parsing {}", path.display()))?;
     let mut aliases = HashMap::new();
     if let Some(map) = val["aliases"].as_object() {
         for (k, v) in map {

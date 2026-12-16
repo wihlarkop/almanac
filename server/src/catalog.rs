@@ -371,7 +371,7 @@ mod tests {
     #[test]
     fn legacy_catalog_model_keeps_known_api_values() {
         let model: Model =
-            serde_yaml::from_str(include_str!("../../models/openai/gpt-4o.yaml")).unwrap();
+            serde_saphyr::from_str(include_str!("../../models/openai/gpt-4o.yaml")).unwrap();
         let api_value = serde_json::to_value(model).unwrap();
 
         assert_eq!(api_value["context_window"], 128000);
@@ -382,7 +382,7 @@ mod tests {
 
     #[test]
     fn unknown_metadata_remains_explicit_in_api_json() {
-        let model: Model = serde_yaml::from_str(
+        let model: Model = serde_saphyr::from_str(
             r#"
 id: candidate
 provider: example
