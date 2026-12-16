@@ -15,6 +15,7 @@ use almanac_scraper::spiders::{
 use anyhow::Result;
 use clap::Parser;
 use std::path::PathBuf;
+use tokio_util::sync::CancellationToken;
 
 /// Simple providers: scraped with a single public docs URL, no custom logic.
 /// Model IDs are extracted from <code> elements via the generic heuristic.
@@ -152,7 +153,14 @@ async fn main() -> Result<()> {
     let catalog = load_catalog(&models_dir)?;
     println!("Loaded {} models from catalog.", catalog.len());
 
-    let receipts = run_all_spiders(&args.provider).await?;
+    let cancellation = CancellationToken::new();
+    let signal_cancellation = cancellation.clone();
+    tokio::spawn(async move {
+        if tokio::signal::ctrl_c().await.is_ok() {
+            signal_cancellation.cancel();
+        }
+    });
+    let receipts = run_all_spiders(&args.provider, cancellation).await?;
     for receipt in &receipts {
         println!(
             "Provider {}: {:?}; {} models; {} fetches",
@@ -269,7 +277,10 @@ async fn main() -> Result<()> {
 
 /// Runs spiders sequentially — one provider at a time, no parallelism.
 /// Each provider is isolated: failures are logged but never block the rest.
-async fn run_all_spiders(provider: &str) -> Result<Vec<RunReceipt>> {
+async fn run_all_spiders(
+    provider: &str,
+    cancellation: CancellationToken,
+) -> Result<Vec<RunReceipt>> {
     let mut all = Vec::new();
     let run_all = provider == "all";
 
@@ -278,7 +289,16 @@ async fn run_all_spiders(provider: &str) -> Result<Vec<RunReceipt>> {
         ($name:expr, $spider:expr) => {
             if run_all || provider == $name {
                 println!("  Scraping {}...", $name);
-                all.push(run_spider_receipt($spider, CrawlLimits::default()).await?);
+                all.push(
+                    run_spider_receipt(
+                        $spider,
+                        CrawlLimits {
+                            cancellation: cancellation.clone(),
+                            ..CrawlLimits::default()
+                        },
+                    )
+                    .await?,
+                );
             }
         };
     }
@@ -318,7 +338,10 @@ async fn run_all_spiders(provider: &str) -> Result<Vec<RunReceipt>> {
                         provider: name,
                         start_url: url,
                     },
-                    CrawlLimits::default(),
+                    CrawlLimits {
+                        cancellation: cancellation.clone(),
+                        ..CrawlLimits::default()
+                    },
                 )
                 .await?,
             );
