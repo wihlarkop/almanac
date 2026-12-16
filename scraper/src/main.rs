@@ -16,35 +16,6 @@ use anyhow::Result;
 use clap::Parser;
 use std::path::PathBuf;
 
-/// Providers with custom HTML spiders (need filtering or multi-page crawl).
-/// All others are handled automatically by SIMPLE_PROVIDERS below.
-const CUSTOM_PROVIDERS: &[&str] = &[
-    "anthropic",
-    "google",
-    "mistral",
-    "openai",
-    "cohere",
-    "deepseek",
-    "xai",
-    "alibaba",
-    "moonshot",
-    "meta",
-    "perplexity",
-    "elevenlabs",
-    "luma",
-    "leonardo",
-    "voyageai",
-    "zai",
-    "microsoft",
-    "inception",
-    "xiaomi",
-    "bytedance",
-    "cartesia",
-    "heygen",
-    "ideogram",
-    "deepgram",
-];
-
 /// Simple providers: scraped with a single public docs URL, no custom logic.
 /// Model IDs are extracted from <code> elements via the generic heuristic.
 const SIMPLE_PROVIDERS: &[(&str, &str)] = &[
