@@ -83,16 +83,35 @@ jobs:
         env:
           SCRAPER_PROVIDER: ${{ inputs.provider }}
         run: |
+          set +e
           set -o pipefail
-          ./target/release/scraper --provider "$SCRAPER_PROVIDER" --root . --report-json scraper-report.json 2>&1 | tee scraper-output.txt
+          ./target/release/scraper --provider "$SCRAPER_PROVIDER" --root . --report-json scraper-report.json --review-json review-queue.json --review-summary review-summary.md 2>&1 | tee scraper-output.txt
+          exit_code=$?
+          echo "exit_code=$exit_code" >> "$GITHUB_OUTPUT"
+          if [ ! -f scraper-report.json ]; then
+            echo "missing scraper-report.json" >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+          if [ "$exit_code" -ne 0 ]; then
+            exit "$exit_code"
+          fi
       - name: Human report
         if: always()
         run: |
           {
-            echo '## Scraper receipt'
-            echo '```'
-            grep -E '^(Provider |Summary:|Discovered )' scraper-output.txt || echo '(no output)'
-            echo '```'
+            echo "## Scraper run summary"
+            echo "- exit_code: ${{ steps.run.outputs.exit_code }}"
+            if [ -f scraper-report.json ]; then
+              jq -r '"- schema_version: \(.schema_version)\n- source_coverage: \(.source_coverage)\n- run_id: \(.run_id // "none")\n- run_status: \(.run_status // "none")\n- providers_count: \(.providers | length)"' scraper-report.json
+            else
+              echo "- scraper-report.json: missing"
+            fi
+            echo ""
+            if [ -f review-summary.md ]; then
+              head -n 400 review-summary.md
+            else
+              echo "(review-summary.md not generated)"
+            fi
           } >> "$GITHUB_STEP_SUMMARY"
       - name: Upload scraper receipts
         if: always()
@@ -103,3 +122,5 @@ jobs:
           path: |
             scraper-output.txt
             scraper-report.json
+            review-queue.json
+            review-summary.md
