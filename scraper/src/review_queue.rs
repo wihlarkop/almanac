@@ -13,6 +13,7 @@
 use crate::evidence::{FieldEvidence, VerificationStatus};
 use crate::observation::{Confidence, bound_excerpt};
 use crate::pricing_contract::{ComponentComparison, PricingComparisonOutcome};
+use crate::reconcile::{DriftKind, ReconciliationResult};
 use crate::sources::{FieldCapability, SourceRunReceipt};
 use crate::staging_fs::{CatalogSnapshotDigest, StagingRoot, sha256_hex, write_exclusive_new};
 use anyhow::{Context, Result};
@@ -585,6 +586,85 @@ impl ReviewQueueReport {
             generated_at,
             Some(format!("catalog-sha256:{}", digest.sha256)),
         )
+    }
+
+    /// Builds a deterministic `ReviewQueueReport` from a `ReconciliationResult`
+    /// and its associated `SourceRunReceipt`s.
+    pub fn from_reconciliation(
+        run_id: impl Into<String>,
+        generated_at: impl Into<String>,
+        base_identity: Option<String>,
+        reconciliation: &ReconciliationResult,
+        source_receipts: &[SourceRunReceipt],
+    ) -> Self {
+        let mut report = Self::new(run_id, generated_at, base_identity);
+
+        for finding in &reconciliation.findings {
+            let category = match finding.kind {
+                DriftKind::NewProvider => ReviewCategory::NewProvider,
+                DriftKind::NewModel => ReviewCategory::NewModel,
+                DriftKind::NewAlias => ReviewCategory::NewAlias,
+                DriftKind::ModelChanged => ReviewCategory::ModelChanged,
+                DriftKind::PricingDrift => ReviewCategory::PricingDrift,
+                DriftKind::LifecycleChanged => ReviewCategory::LifecycleChanged,
+                DriftKind::SourceStale => ReviewCategory::SourceStale,
+                DriftKind::Unverified => ReviewCategory::Unverified,
+                DriftKind::Unsupported => ReviewCategory::Unsupported,
+                DriftKind::Conflict => ReviewCategory::Conflict,
+            };
+            let model_id = finding
+                .model_id
+                .clone()
+                .unwrap_or_else(|| "__provider__".to_string());
+            let field_id = finding
+                .field_id
+                .clone()
+                .unwrap_or_else(|| "__model__".to_string());
+
+            let matching_evidence: Vec<FieldEvidence> = reconciliation
+                .field_evidence
+                .iter()
+                .filter(|ev| {
+                    ev.provider == finding.provider
+                        && (finding.model_id.is_none() || ev.model_id == model_id)
+                        && (finding.field_id.is_none()
+                            || ev.field_id == field_id
+                            || ev.field_id.starts_with(&format!("{field_id}.")))
+                })
+                .cloned()
+                .collect();
+
+            let mut entry =
+                ReviewQueueEntry::new(finding.provider.clone(), model_id, category, field_id)
+                    .with_previous_value(
+                        finding
+                            .protected_catalog_value
+                            .as_ref()
+                            .map(|v| serde_json::Value::String(v.clone())),
+                    )
+                    .with_proposed_value(
+                        finding
+                            .observed_value
+                            .as_ref()
+                            .map(|v| serde_json::Value::String(v.clone())),
+                    )
+                    .with_evidence(matching_evidence)
+                    .with_reason(Some(finding.summary.clone()));
+
+            if finding.requires_human_review {
+                entry = entry.with_review_requirement(ReviewRequirement::HumanApprovalRequired);
+            }
+            report.push_entry(entry);
+        }
+
+        for receipt in source_receipts {
+            if let Some(entry) = ReviewQueueEntry::from_source_receipt_issue(receipt, None) {
+                report.push_entry(entry);
+            }
+        }
+
+        report.finalize_sorted();
+        report
     }
 
     /// Overrides the `Unavailable` explanation on `quality_metrics`.

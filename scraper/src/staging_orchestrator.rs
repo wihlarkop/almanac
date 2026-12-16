@@ -12,6 +12,10 @@
 use crate::catalog_validate::{
     CatalogValidationOptions, CatalogValidationReport, validate_catalog_tree_detailed,
 };
+use crate::manifest::{
+    BaseReconciliationReport, CANDIDATE_MANIFEST_FILENAME, CandidateManifest,
+    CandidateOperationType, reconcile_manifest_against_base,
+};
 use crate::sources::{SourceOutcome, SourceRunReceipt};
 use crate::staging_fs::{
     StagingRoot, compute_catalog_digest, reject_symlinks_and_reparse_points, sha256_hex,
@@ -29,7 +33,6 @@ use walkdir::WalkDir;
 #[cfg(windows)]
 const FILE_ATTRIBUTE_REPARSE_POINT: u32 = 0x0400;
 
-const MANIFEST_FILENAME: &str = "manifest.json";
 const ASSEMBLE_PREFIX: &str = ".almanac-assemble-";
 const TEMP_FILE_PREFIX: &str = ".almanac-tmp.";
 const MAX_REPORTED_VALIDATION_ERRORS: usize = 20;
@@ -266,6 +269,60 @@ pub fn validate_staged_candidate_tree(
         readiness,
         blocking_reasons,
     })
+}
+
+/// Reconciles a [`CandidateManifest`] against `catalog_root` and runs full assembled catalog
+/// validation via [`validate_staged_candidate_tree`], failing closed on any staleness,
+/// collision, duplicate canonical ID, or validation defect.
+pub fn validate_staged_manifest(
+    manifest: &CandidateManifest,
+    staging_root: &StagingRoot,
+    catalog_root: &Path,
+    source_receipts: &[SourceRunReceipt],
+) -> Result<(BaseReconciliationReport, CandidateValidationOutcome)> {
+    let reconciliation = reconcile_manifest_against_base(manifest, staging_root, catalog_root)?;
+    let candidates: Vec<StagedCandidateInput> = manifest
+        .candidates
+        .iter()
+        .map(|entry| StagedCandidateInput {
+            relative_path: PathBuf::from(&entry.relative_path),
+            sha256: entry.sha256.clone(),
+            byte_len: entry.byte_len,
+            is_new_model: entry.operation_type == CandidateOperationType::CreateNewModel,
+        })
+        .collect();
+
+    let mut outcome = validate_staged_candidate_tree(&CandidateTreeValidationInput {
+        run_id: manifest.run_id.clone(),
+        catalog_root: catalog_root.to_path_buf(),
+        staging_run_dir: staging_root.root().to_path_buf(),
+        expected_base_digest: manifest.base_identity.snapshot_digest.sha256.clone(),
+        candidates,
+        source_receipts: source_receipts.to_vec(),
+        manifest_complete: manifest.manifest_complete,
+    })?;
+
+    let mut extra_blockers = Vec::new();
+    if reconciliation.stale_base {
+        extra_blockers.extend(reconciliation.stale_reasons.iter().cloned());
+    }
+    extra_blockers.extend(reconciliation.collisions.iter().cloned());
+    extra_blockers.extend(reconciliation.duplicate_model_ids.iter().cloned());
+    extra_blockers.extend(reconciliation.disk_mismatches.iter().cloned());
+    extra_blockers.extend(reconciliation.errors.iter().cloned());
+
+    if !extra_blockers.is_empty() {
+        for reason in extra_blockers {
+            if !outcome.blocking_reasons.contains(&reason) {
+                outcome.blocking_reasons.push(reason);
+            }
+        }
+        outcome.readiness = PublicationReadinessDecision::NotEligible {
+            reasons: outcome.blocking_reasons.clone(),
+        };
+    }
+
+    Ok((reconciliation, outcome))
 }
 
 /// Inspects existing run directories inside `staging_parent`, detecting incomplete runs and
@@ -624,7 +681,10 @@ fn validate_candidate_relative_path(rel_path: &Path) -> Result<String> {
             rel_path.display()
         );
     }
-    if parts.len() == 1 && parts[0].eq_ignore_ascii_case(MANIFEST_FILENAME) {
+    if parts.len() == 1
+        && (parts[0].eq_ignore_ascii_case(CANDIDATE_MANIFEST_FILENAME)
+            || parts[0].eq_ignore_ascii_case("manifest.json"))
+    {
         bail!(
             "candidate path {} cannot target staging manifest",
             rel_path.display()
@@ -826,7 +886,7 @@ fn inspect_run_directory(
         }
     };
 
-    let mut manifest_present = false;
+    let mut manifest_file_name: Option<String> = None;
     let mut has_temp_artifacts = false;
     let mut staged_file_count = 0usize;
     let mut inspection_error = None;
@@ -850,8 +910,10 @@ fn inspect_run_directory(
             }
         };
         let file_name = entry.file_name().to_string_lossy();
-        if entry.depth() == 1 && file_name == MANIFEST_FILENAME {
-            manifest_present = true;
+        if entry.depth() == 1
+            && (file_name == CANDIDATE_MANIFEST_FILENAME || file_name == "manifest.json")
+        {
+            manifest_file_name = Some(file_name.into_owned());
         } else if file_name.starts_with(TEMP_FILE_PREFIX)
             || rel.components().any(|c| {
                 c.as_os_str()
@@ -865,18 +927,19 @@ fn inspect_run_directory(
         }
     }
 
-    let manifest_complete = if manifest_present {
-        let manifest_path = staging.root().join(MANIFEST_FILENAME);
+    let manifest_present = manifest_file_name.is_some();
+    let manifest_complete = if let Some(ref name) = manifest_file_name {
+        let manifest_path = staging.root().join(name);
         match std::fs::read(&manifest_path) {
             Ok(bytes) => match serde_json::from_slice::<serde_json::Value>(&bytes) {
                 Ok(val) => is_manifest_json_complete(&val),
                 Err(err) => {
-                    inspection_error = Some(format!("invalid {MANIFEST_FILENAME}: {err}"));
+                    inspection_error = Some(format!("invalid {name}: {err}"));
                     false
                 }
             },
             Err(err) => {
-                inspection_error = Some(format!("reading {MANIFEST_FILENAME}: {err}"));
+                inspection_error = Some(format!("reading {name}: {err}"));
                 false
             }
         }

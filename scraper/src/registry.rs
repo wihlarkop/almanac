@@ -1,7 +1,14 @@
+use crate::adapters::feeds::ChangelogFeedAdapter;
 use crate::adapters::legacy::LegacySpiderAdapter;
-use crate::engine::{CrawlLimits, RunReceipt, run_spider_receipt};
+use crate::adapters::structured_docs::{
+    AnthropicDocsAdapter, GoogleGeminiDocsAdapter, MistralDocsAdapter,
+};
+use crate::engine::{CrawlLimits, RunReceipt, run_provider_adapter, run_spider_receipt};
+use crate::http_cache::ConditionalCache;
+use crate::observation::ModelObservationBundle;
 use crate::sources::{
-    ProviderSourceAdapter, SourceDescriptor, SourceExtractionOutput, SourceResponse,
+    ProviderMultiSourceReceipt, ProviderSourceAdapter, SourceDescriptor, SourceExtractionOutput,
+    SourceResponse,
 };
 use crate::spiders::{
     alibaba::AlibabaSpider, anthropic::AnthropicSpider, bytedance::ByteDanceSpider,
@@ -59,6 +66,22 @@ macro_rules! custom_spiders {
             match id {
                 $(
                     $id => Some(run_spider_receipt($spider, limits.clone()).await),
+                )*
+                _ => None,
+            }
+        }
+
+        async fn run_custom_spider_v2(
+            id: &str,
+            limits: &CrawlLimits,
+            cache: Option<&dyn ConditionalCache>,
+        ) -> Option<Result<(ProviderMultiSourceReceipt, Vec<ModelObservationBundle>)>> {
+            match id {
+                $(
+                    $id => Some(
+                        run_provider_adapter(&LegacySpiderAdapter::new($spider), limits.clone(), cache)
+                            .await,
+                    ),
                 )*
                 _ => None,
             }
@@ -259,9 +282,22 @@ pub async fn run_registered_spider(id: &str, limits: CrawlLimits) -> Option<Resu
 
 /// Reports whether a provider ID has legacy-only, proof+legacy, or no adapter coverage.
 pub fn adapter_availability(id: &str) -> AdapterAvailability {
+    if matches!(id, "anthropic" | "google" | "mistral" | "cartesia") {
+        return AdapterAvailability::MultiSourceProofAndLegacy;
+    }
     match registration_kind(id) {
         RegistrationKind::Custom | RegistrationKind::Generic => AdapterAvailability::LegacyOnly,
         RegistrationKind::None => AdapterAvailability::Unregistered,
+    }
+}
+
+fn proof_source_descriptors(id: &str) -> Vec<SourceDescriptor> {
+    match id {
+        "anthropic" => AnthropicDocsAdapter.sources(),
+        "google" => GoogleGeminiDocsAdapter.sources(),
+        "mistral" => MistralDocsAdapter.sources(),
+        "cartesia" => ChangelogFeedAdapter::cartesia().sources(),
+        _ => Vec::new(),
     }
 }
 
@@ -286,7 +322,53 @@ pub fn legacy_descriptors_for_provider(id: &str) -> Option<Vec<SourceDescriptor>
 
 /// Returns all registered `SourceDescriptor`s for `id`, or `None` if unregistered.
 pub fn registered_source_descriptors(id: &str) -> Option<Vec<SourceDescriptor>> {
-    legacy_descriptors_for_provider(id)
+    let mut descriptors = legacy_descriptors_for_provider(id)?;
+    let proof = proof_source_descriptors(id);
+    if !proof.is_empty() {
+        let mut combined = proof;
+        combined.extend(descriptors);
+        descriptors = combined;
+    }
+    Some(descriptors)
+}
+
+/// Runs the Scraper v2 multi-source pipeline (`ProviderSourceAdapter` proof adapter when
+/// available, wrapped `LegacySpiderAdapter` otherwise) for any registered provider ID.
+pub async fn run_registered_provider_v2(
+    id: &str,
+    limits: CrawlLimits,
+    cache: Option<&dyn ConditionalCache>,
+) -> Option<Result<(ProviderMultiSourceReceipt, Vec<ModelObservationBundle>)>> {
+    match id {
+        "anthropic" => {
+            return Some(run_provider_adapter(&AnthropicDocsAdapter, limits, cache).await);
+        }
+        "google" => {
+            return Some(run_provider_adapter(&GoogleGeminiDocsAdapter, limits, cache).await);
+        }
+        "mistral" => {
+            return Some(run_provider_adapter(&MistralDocsAdapter, limits, cache).await);
+        }
+        "cartesia" => {
+            let adapter = ChangelogFeedAdapter::cartesia();
+            return Some(run_provider_adapter(&adapter, limits, cache).await);
+        }
+        _ => {}
+    }
+
+    if let Some(res) = run_custom_spider_v2(id, &limits, cache).await {
+        return Some(res);
+    }
+
+    let (provider, start_url) = SIMPLE_PROVIDERS
+        .iter()
+        .copied()
+        .find(|&(name, _)| name == id)?;
+    let adapter = LegacySpiderAdapter::new(DocPageSpider {
+        provider,
+        start_url,
+    });
+    Some(run_provider_adapter(&adapter, limits, cache).await)
 }
 
 /// Extracts observations from a fetched `SourceResponse` using the registered
