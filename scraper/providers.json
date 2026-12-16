@@ -1,0 +1,501 @@
+{
+  "schema_version": 1,
+  "providers": [
+    {
+      "id": "adobe",
+      "display_name": "Adobe Firefly",
+      "api_docs": "https://developer.adobe.com/firefly-api/",
+      "registration": "generic",
+      "extraction_status": "unverified",
+      "disposition": "registered_unverified"
+    },
+    {
+      "id": "ai21",
+      "display_name": "AI21 Labs",
+      "api_docs": "https://docs.ai21.com",
+      "registration": "generic",
+      "extraction_status": "unverified",
+      "disposition": "registered_unverified"
+    },
+    {
+      "id": "alibaba",
+      "display_name": "Alibaba Cloud Model Studio",
+      "api_docs": "https://www.alibabacloud.com/help/en/model-studio/",
+      "registration": "custom",
+      "extraction_status": "unverified",
+      "disposition": "registered_unverified"
+    },
+    {
+      "id": "amazon",
+      "display_name": "Amazon",
+      "api_docs": "https://docs.aws.amazon.com/nova/",
+      "registration": "generic",
+      "extraction_status": "unverified",
+      "disposition": "registered_unverified"
+    },
+    {
+      "id": "anthropic",
+      "display_name": "Anthropic",
+      "api_docs": "https://docs.anthropic.com",
+      "registration": "custom",
+      "extraction_status": "unverified",
+      "disposition": "registered_unverified"
+    },
+    {
+      "id": "assemblyai",
+      "display_name": "AssemblyAI",
+      "api_docs": "https://www.assemblyai.com/docs",
+      "registration": "generic",
+      "extraction_status": "unverified",
+      "disposition": "registered_unverified"
+    },
+    {
+      "id": "baidu",
+      "display_name": "Baidu",
+      "api_docs": "https://cloud.baidu.com/doc/WENXINWORKSHOP/index.html",
+      "registration": "generic",
+      "extraction_status": "unverified",
+      "disposition": "registered_unverified"
+    },
+    {
+      "id": "bfl",
+      "display_name": "Black Forest Labs",
+      "api_docs": "https://docs.bfl.ml",
+      "registration": "generic",
+      "extraction_status": "unverified",
+      "disposition": "registered_unverified"
+    },
+    {
+      "id": "bytedance",
+      "display_name": "ByteDance",
+      "api_docs": "https://www.volcengine.com/docs/82379/1174490",
+      "registration": "custom",
+      "extraction_status": "unverified",
+      "disposition": "registered_unverified"
+    },
+    {
+      "id": "cartesia",
+      "display_name": "Cartesia",
+      "api_docs": "https://docs.cartesia.ai",
+      "registration": "custom",
+      "extraction_status": "unverified",
+      "disposition": "registered_unverified"
+    },
+    {
+      "id": "cohere",
+      "display_name": "Cohere",
+      "api_docs": "https://docs.cohere.com",
+      "registration": "custom",
+      "extraction_status": "unverified",
+      "disposition": "registered_unverified"
+    },
+    {
+      "id": "deepgram",
+      "display_name": "Deepgram",
+      "api_docs": "https://developers.deepgram.com",
+      "registration": "custom",
+      "extraction_status": "unverified",
+      "disposition": "registered_unverified"
+    },
+    {
+      "id": "deepseek",
+      "display_name": "DeepSeek",
+      "api_docs": "https://platform.deepseek.com/api-docs",
+      "registration": "custom",
+      "extraction_status": "unverified",
+      "disposition": "registered_unverified"
+    },
+    {
+      "id": "elevenlabs",
+      "display_name": "ElevenLabs",
+      "api_docs": "https://elevenlabs.io/docs/api-reference",
+      "registration": "custom",
+      "extraction_status": "unverified",
+      "disposition": "registered_unverified"
+    },
+    {
+      "id": "google",
+      "display_name": "Google",
+      "api_docs": "https://ai.google.dev/gemini-api/docs",
+      "registration": "custom",
+      "extraction_status": "unverified",
+      "disposition": "registered_unverified"
+    },
+    {
+      "id": "haiper",
+      "display_name": "Haiper",
+      "api_docs": "https://haiper.ai/api",
+      "registration": "none",
+      "extraction_status": "unverified",
+      "disposition": "unregistered_unverified"
+    },
+    {
+      "id": "heygen",
+      "display_name": "HeyGen",
+      "api_docs": "https://docs.heygen.com",
+      "registration": "custom",
+      "extraction_status": "unverified",
+      "disposition": "registered_unverified"
+    },
+    {
+      "id": "hidream",
+      "display_name": "HiDream AI",
+      "api_docs": "https://github.com/HiDream-ai/HiDream-I1",
+      "registration": "none",
+      "extraction_status": "unverified",
+      "disposition": "unregistered_unverified"
+    },
+    {
+      "id": "ibm",
+      "display_name": "IBM",
+      "api_docs": "https://cloud.ibm.com/apidocs/watsonx-ai",
+      "registration": "generic",
+      "extraction_status": "unverified",
+      "disposition": "registered_unverified"
+    },
+    {
+      "id": "ideogram",
+      "display_name": "Ideogram",
+      "api_docs": "https://developer.ideogram.ai",
+      "registration": "custom",
+      "extraction_status": "unverified",
+      "disposition": "registered_unverified"
+    },
+    {
+      "id": "inception",
+      "display_name": "Inception AI",
+      "api_docs": "https://docs.inceptionlabs.ai",
+      "registration": "custom",
+      "extraction_status": "unverified",
+      "disposition": "registered_unverified"
+    },
+    {
+      "id": "inflection",
+      "display_name": "Inflection AI",
+      "api_docs": "https://developers.inflection.ai/docs/introduction",
+      "registration": "generic",
+      "extraction_status": "unverified",
+      "disposition": "registered_unverified"
+    },
+    {
+      "id": "inworld",
+      "display_name": "Inworld AI",
+      "api_docs": "https://docs.inworld.ai/docs/tutorial-basics/studio/voice",
+      "registration": "generic",
+      "extraction_status": "unverified",
+      "disposition": "registered_unverified"
+    },
+    {
+      "id": "jina",
+      "display_name": "Jina AI",
+      "api_docs": "https://jina.ai/embeddings",
+      "registration": "generic",
+      "extraction_status": "unverified",
+      "disposition": "registered_unverified"
+    },
+    {
+      "id": "kling",
+      "display_name": "Kling AI",
+      "api_docs": "https://klingai.com/global/dev/docs",
+      "registration": "none",
+      "extraction_status": "unverified",
+      "disposition": "unregistered_unverified"
+    },
+    {
+      "id": "leonardo",
+      "display_name": "Leonardo AI",
+      "api_docs": "https://docs.leonardo.ai",
+      "registration": "custom",
+      "extraction_status": "unverified",
+      "disposition": "registered_unverified"
+    },
+    {
+      "id": "lightricks",
+      "display_name": "Lightricks",
+      "api_docs": "https://github.com/Lightricks/LTX-Video",
+      "registration": "generic",
+      "extraction_status": "unverified",
+      "disposition": "registered_unverified"
+    },
+    {
+      "id": "lmnt",
+      "display_name": "LMNT",
+      "api_docs": "https://docs.lmnt.com",
+      "registration": "generic",
+      "extraction_status": "unverified",
+      "disposition": "registered_unverified"
+    },
+    {
+      "id": "luma",
+      "display_name": "Luma AI",
+      "api_docs": "https://docs.lumalabs.ai",
+      "registration": "custom",
+      "extraction_status": "unverified",
+      "disposition": "registered_unverified"
+    },
+    {
+      "id": "meshy",
+      "display_name": "Meshy",
+      "api_docs": "https://docs.meshy.ai",
+      "registration": "generic",
+      "extraction_status": "unverified",
+      "disposition": "registered_unverified"
+    },
+    {
+      "id": "meta",
+      "display_name": "Meta",
+      "api_docs": "https://llama.meta.com/docs",
+      "registration": "custom",
+      "extraction_status": "unverified",
+      "disposition": "registered_unverified"
+    },
+    {
+      "id": "microsoft",
+      "display_name": "Microsoft",
+      "api_docs": "https://learn.microsoft.com/en-us/azure/ai-foundry/",
+      "registration": "custom",
+      "extraction_status": "unverified",
+      "disposition": "registered_unverified"
+    },
+    {
+      "id": "minimax",
+      "display_name": "MiniMax",
+      "api_docs": "https://platform.minimax.io/docs",
+      "registration": "generic",
+      "extraction_status": "unverified",
+      "disposition": "registered_unverified"
+    },
+    {
+      "id": "mistral",
+      "display_name": "Mistral AI",
+      "api_docs": "https://docs.mistral.ai",
+      "registration": "custom",
+      "extraction_status": "unverified",
+      "disposition": "registered_unverified"
+    },
+    {
+      "id": "moonshot",
+      "display_name": "Moonshot AI",
+      "api_docs": "https://platform.kimi.ai/docs",
+      "registration": "custom",
+      "extraction_status": "unverified",
+      "disposition": "registered_unverified"
+    },
+    {
+      "id": "naver",
+      "display_name": "Naver",
+      "api_docs": "https://clovastudio.stream.naver.com/",
+      "registration": "generic",
+      "extraction_status": "unverified",
+      "disposition": "registered_unverified"
+    },
+    {
+      "id": "nomic",
+      "display_name": "Nomic AI",
+      "api_docs": "https://docs.nomic.ai/reference/endpoints/nomic-embed-text",
+      "registration": "generic",
+      "extraction_status": "unverified",
+      "disposition": "registered_unverified"
+    },
+    {
+      "id": "nvidia",
+      "display_name": "NVIDIA",
+      "api_docs": "https://build.nvidia.com/",
+      "registration": "generic",
+      "extraction_status": "unverified",
+      "disposition": "registered_unverified"
+    },
+    {
+      "id": "openai",
+      "display_name": "OpenAI",
+      "api_docs": "https://platform.openai.com/docs",
+      "registration": "custom",
+      "extraction_status": "unverified",
+      "disposition": "registered_unverified"
+    },
+    {
+      "id": "perplexity",
+      "display_name": "Perplexity",
+      "api_docs": "https://docs.perplexity.ai",
+      "registration": "custom",
+      "extraction_status": "unverified",
+      "disposition": "registered_unverified"
+    },
+    {
+      "id": "pika",
+      "display_name": "Pika",
+      "api_docs": "https://pika.art/api",
+      "registration": "none",
+      "extraction_status": "unverified",
+      "disposition": "unregistered_unverified"
+    },
+    {
+      "id": "pixverse",
+      "display_name": "PixVerse",
+      "api_docs": "https://platform.pixverse.ai/docs",
+      "registration": "generic",
+      "extraction_status": "unverified",
+      "disposition": "registered_unverified"
+    },
+    {
+      "id": "playht",
+      "display_name": "PlayHT",
+      "api_docs": "https://docs.play.ht",
+      "registration": "generic",
+      "extraction_status": "unverified",
+      "disposition": "registered_unverified"
+    },
+    {
+      "id": "recraft",
+      "display_name": "Recraft",
+      "api_docs": "https://www.recraft.ai/docs",
+      "registration": "generic",
+      "extraction_status": "unverified",
+      "disposition": "registered_unverified"
+    },
+    {
+      "id": "reka",
+      "display_name": "Reka",
+      "api_docs": "https://docs.reka.ai",
+      "registration": "generic",
+      "extraction_status": "unverified",
+      "disposition": "registered_unverified"
+    },
+    {
+      "id": "reve",
+      "display_name": "Reve AI",
+      "api_docs": "https://replicate.com/reve-image",
+      "registration": "none",
+      "extraction_status": "unverified",
+      "disposition": "unregistered_unverified"
+    },
+    {
+      "id": "runway",
+      "display_name": "Runway",
+      "api_docs": "https://docs.runwayml.com",
+      "registration": "generic",
+      "extraction_status": "unverified",
+      "disposition": "registered_unverified"
+    },
+    {
+      "id": "stabilityai",
+      "display_name": "Stability AI",
+      "api_docs": "https://platform.stability.ai/docs/api-reference",
+      "registration": "generic",
+      "extraction_status": "unverified",
+      "disposition": "registered_unverified"
+    },
+    {
+      "id": "stepfun",
+      "display_name": "StepFun",
+      "api_docs": "https://platform.stepfun.com/docs",
+      "registration": "generic",
+      "extraction_status": "unverified",
+      "disposition": "registered_unverified"
+    },
+    {
+      "id": "suno",
+      "display_name": "Suno",
+      "api_docs": "https://docs.suno.com",
+      "registration": "none",
+      "extraction_status": "unverified",
+      "disposition": "unregistered_unverified"
+    },
+    {
+      "id": "synthesia",
+      "display_name": "Synthesia",
+      "api_docs": "https://docs.synthesia.io",
+      "registration": "none",
+      "extraction_status": "unverified",
+      "disposition": "unregistered_unverified"
+    },
+    {
+      "id": "tencent",
+      "display_name": "Tencent",
+      "api_docs": "https://cloud.tencent.com/document/product/1729",
+      "registration": "generic",
+      "extraction_status": "unverified",
+      "disposition": "registered_unverified"
+    },
+    {
+      "id": "tripo",
+      "display_name": "Tripo AI",
+      "api_docs": "https://platform.tripo3d.ai/docs",
+      "registration": "generic",
+      "extraction_status": "unverified",
+      "disposition": "registered_unverified"
+    },
+    {
+      "id": "udio",
+      "display_name": "Udio",
+      "api_docs": "https://udio.com/api",
+      "registration": "none",
+      "extraction_status": "unverified",
+      "disposition": "unregistered_unverified"
+    },
+    {
+      "id": "upstage",
+      "display_name": "Upstage",
+      "api_docs": "https://console.upstage.ai/docs/models",
+      "registration": "generic",
+      "extraction_status": "unverified",
+      "disposition": "registered_unverified"
+    },
+    {
+      "id": "vidu",
+      "display_name": "Vidu",
+      "api_docs": "https://docs.vidu.com",
+      "registration": "generic",
+      "extraction_status": "unverified",
+      "disposition": "registered_unverified"
+    },
+    {
+      "id": "voyageai",
+      "display_name": "Voyage AI",
+      "api_docs": "https://docs.voyageai.com",
+      "registration": "custom",
+      "extraction_status": "unverified",
+      "disposition": "registered_unverified"
+    },
+    {
+      "id": "writer",
+      "display_name": "Writer",
+      "api_docs": "https://dev.writer.com/api-guides/introduction",
+      "registration": "generic",
+      "extraction_status": "unverified",
+      "disposition": "registered_unverified"
+    },
+    {
+      "id": "xai",
+      "display_name": "xAI",
+      "api_docs": "https://docs.x.ai",
+      "registration": "custom",
+      "extraction_status": "unverified",
+      "disposition": "registered_unverified"
+    },
+    {
+      "id": "xiaomi",
+      "display_name": "Xiaomi",
+      "api_docs": "https://platform.xiaomimimo.com/docs",
+      "registration": "custom",
+      "extraction_status": "unverified",
+      "disposition": "registered_unverified"
+    },
+    {
+      "id": "yi",
+      "display_name": "01.AI (Yi)",
+      "api_docs": "https://platform.lingyiwanwu.com/docs",
+      "registration": "generic",
+      "extraction_status": "unverified",
+      "disposition": "registered_unverified"
+    },
+    {
+      "id": "zai",
+      "display_name": "Z.ai",
+      "api_docs": "https://docs.z.ai",
+      "registration": "custom",
+      "extraction_status": "unverified",
+      "disposition": "registered_unverified"
+    }
+  ]
+}
