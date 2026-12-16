@@ -1,4 +1,8 @@
+use crate::adapters::legacy::LegacySpiderAdapter;
 use crate::engine::{CrawlLimits, RunReceipt, run_spider_receipt};
+use crate::sources::{
+    ProviderSourceAdapter, SourceDescriptor, SourceExtractionOutput, SourceResponse,
+};
 use crate::spiders::{
     alibaba::AlibabaSpider, anthropic::AnthropicSpider, bytedance::ByteDanceSpider,
     cartesia::CartesiaSpider, cohere::CohereSpider, deepgram::DeepgramSpider,
@@ -28,6 +32,24 @@ impl RegistrationKind {
     }
 }
 
+/// Multi-source adapter availability for a provider ID.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum AdapterAvailability {
+    LegacyOnly,
+    MultiSourceProofAndLegacy,
+    Unregistered,
+}
+
+impl AdapterAvailability {
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::LegacyOnly => "legacy_only",
+            Self::MultiSourceProofAndLegacy => "multi_source_proof_and_legacy",
+            Self::Unregistered => "unregistered",
+        }
+    }
+}
+
 macro_rules! custom_spiders {
     ($($id:literal => $spider:expr),* $(,)?) => {
         /// Custom-spider provider IDs in sequential execution order.
@@ -37,6 +59,27 @@ macro_rules! custom_spiders {
             match id {
                 $(
                     $id => Some(run_spider_receipt($spider, limits.clone()).await),
+                )*
+                _ => None,
+            }
+        }
+
+        fn custom_spider_source_descriptors(id: &str) -> Option<Vec<SourceDescriptor>> {
+            match id {
+                $(
+                    $id => Some(LegacySpiderAdapter::new($spider).sources()),
+                )*
+                _ => None,
+            }
+        }
+
+        async fn extract_custom_spider_source(
+            id: &str,
+            response: &SourceResponse<'_>,
+        ) -> Option<Result<SourceExtractionOutput>> {
+            match id {
+                $(
+                    $id => Some(LegacySpiderAdapter::new($spider).extract(response).await),
                 )*
                 _ => None,
             }
@@ -210,6 +253,62 @@ pub async fn run_registered_spider(id: &str, limits: CrawlLimits) -> Option<Resu
             },
             limits,
         )
+        .await,
+    )
+}
+
+/// Reports whether a provider ID has legacy-only, proof+legacy, or no adapter coverage.
+pub fn adapter_availability(id: &str) -> AdapterAvailability {
+    match registration_kind(id) {
+        RegistrationKind::Custom | RegistrationKind::Generic => AdapterAvailability::LegacyOnly,
+        RegistrationKind::None => AdapterAvailability::Unregistered,
+    }
+}
+
+/// Builds legacy `SourceDescriptor`s for any registered custom or generic provider.
+pub fn legacy_descriptors_for_provider(id: &str) -> Option<Vec<SourceDescriptor>> {
+    if let Some(descriptors) = custom_spider_source_descriptors(id) {
+        return Some(descriptors);
+    }
+
+    let (provider, start_url) = SIMPLE_PROVIDERS
+        .iter()
+        .copied()
+        .find(|&(name, _)| name == id)?;
+    Some(
+        LegacySpiderAdapter::new(DocPageSpider {
+            provider,
+            start_url,
+        })
+        .sources(),
+    )
+}
+
+/// Returns all registered `SourceDescriptor`s for `id`, or `None` if unregistered.
+pub fn registered_source_descriptors(id: &str) -> Option<Vec<SourceDescriptor>> {
+    legacy_descriptors_for_provider(id)
+}
+
+/// Extracts observations from a fetched `SourceResponse` using the registered
+/// legacy spider for `id`, or returns `None` if `id` is unregistered.
+pub async fn extract_legacy_registered_source(
+    id: &str,
+    response: &SourceResponse<'_>,
+) -> Option<Result<SourceExtractionOutput>> {
+    if let Some(output) = extract_custom_spider_source(id, response).await {
+        return Some(output);
+    }
+
+    let (provider, start_url) = SIMPLE_PROVIDERS
+        .iter()
+        .copied()
+        .find(|&(name, _)| name == id)?;
+    Some(
+        LegacySpiderAdapter::new(DocPageSpider {
+            provider,
+            start_url,
+        })
+        .extract(response)
         .await,
     )
 }
