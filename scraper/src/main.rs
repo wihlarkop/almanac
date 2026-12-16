@@ -269,6 +269,9 @@ async fn main() -> Result<()> {
                     "\n[MISSING FROM DOCS] {provider}/{id}  (may be deprecated upstream — review manually)"
                 );
             }
+            DiffResult::Conflict { id, reason } => {
+                println!("\n[CONFLICT] {id}: {reason}");
+            }
         }
     }
 
