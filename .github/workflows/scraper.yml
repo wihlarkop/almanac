@@ -65,7 +65,6 @@ on:
           - yi
           - zai
 
-
 concurrency:
   group: scraper
   cancel-in-progress: true
