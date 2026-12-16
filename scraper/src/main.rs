@@ -1,6 +1,6 @@
 use almanac_scraper::catalog::load_catalog;
 use almanac_scraper::diff::{DiffResult, PriceChangeKind, diff};
-use almanac_scraper::engine::run_spider;
+use almanac_scraper::engine::{CrawlLimits, RunReceipt, RunStatus, run_spider_receipt};
 use almanac_scraper::model::ScrapedModel;
 use almanac_scraper::spiders::{
     alibaba::AlibabaSpider, anthropic::AnthropicSpider, bytedance::ByteDanceSpider,
@@ -12,11 +12,9 @@ use almanac_scraper::spiders::{
     openai::OpenAiSpider, perplexity::PerplexitySpider, voyageai::VoyageAiSpider, xai::XaiSpider,
     xiaomi::XiaomiSpider, zai::ZaiSpider,
 };
-use almanac_scraper::writer::write_model;
 use anyhow::Result;
 use clap::Parser;
 use std::path::PathBuf;
-use time::OffsetDateTime;
 
 /// Providers with custom HTML spiders (need filtering or multi-page crawl).
 /// All others are handled automatically by SIMPLE_PROVIDERS below.
@@ -172,14 +170,32 @@ async fn main() -> Result<()> {
     tracing_subscriber::fmt().with_env_filter("warn").init();
 
     let args = Args::parse();
+    if args.write {
+        anyhow::bail!(
+            "candidate writes are disabled until provider receipts carry authoritative source-coverage evidence"
+        );
+    }
+    validate_provider(&args.provider)?;
     let models_dir = args.root.join("models");
-    let today = today_str();
 
     let catalog = load_catalog(&models_dir)?;
     println!("Loaded {} models from catalog.", catalog.len());
 
-    let scraped = run_all_spiders(&args.provider).await?;
-    println!("Scraped {} models from provider pages.", scraped.len());
+    let receipts = run_all_spiders(&args.provider).await?;
+    for receipt in &receipts {
+        println!(
+            "Provider {}: {:?}; {} models; {} fetches",
+            receipt.provider,
+            receipt.status,
+            receipt.models.len(),
+            receipt.fetches.len()
+        );
+    }
+    let scraped: Vec<ScrapedModel> = receipts
+        .iter()
+        .flat_map(|receipt| receipt.models.iter().cloned())
+        .collect();
+    println!("Discovered {} models from provider pages.", scraped.len());
 
     let results = diff(&scraped, &catalog);
 
@@ -217,7 +233,15 @@ async fn main() -> Result<()> {
         .count();
 
     if results.is_empty() {
-        println!("\nAll scraped models are already in the catalog.");
+        if receipts.iter().all(|r| r.status == RunStatus::Complete) {
+            println!(
+                "\nNo catalog differences were found in completed fetches. Source coverage is unverified; no all-up-to-date claim is made."
+            );
+        } else {
+            println!(
+                "\nNo catalog differences were found, but at least one provider run was incomplete; this is not an all-up-to-date result."
+            );
+        }
         return Ok(());
     }
 
@@ -239,12 +263,6 @@ async fn main() -> Result<()> {
                     m.output_price,
                     m.source_url,
                 );
-                if args.write {
-                    match write_model(m, &models_dir, &today) {
-                        Ok(path) => println!("  -> wrote {}", path.display()),
-                        Err(e) => println!("  -> skipped: {e}"),
-                    }
-                }
             }
             DiffResult::PriceChanged {
                 model: m,
@@ -269,6 +287,9 @@ async fn main() -> Result<()> {
                     "\n[MISSING FROM DOCS] {provider}/{id}  (may be deprecated upstream — review manually)"
                 );
             }
+            DiffResult::Conflict { id, reason } => {
+                println!("\n[CONFLICT] {id}: {reason}");
+            }
         }
     }
 
@@ -277,7 +298,7 @@ async fn main() -> Result<()> {
 
 /// Runs spiders sequentially — one provider at a time, no parallelism.
 /// Each provider is isolated: failures are logged but never block the rest.
-async fn run_all_spiders(provider: &str) -> Result<Vec<ScrapedModel>> {
+async fn run_all_spiders(provider: &str) -> Result<Vec<RunReceipt>> {
     let mut all = Vec::new();
     let run_all = provider == "all";
 
@@ -286,10 +307,7 @@ async fn run_all_spiders(provider: &str) -> Result<Vec<ScrapedModel>> {
         ($name:expr, $spider:expr) => {
             if run_all || provider == $name {
                 println!("  Scraping {}...", $name);
-                match run_spider($spider).await {
-                    Ok(items) => all.extend(items),
-                    Err(e) => eprintln!("  [warn] {} failed: {e}", $name),
-                }
+                all.push(run_spider_receipt($spider, CrawlLimits::default()).await?);
             }
         };
     }
@@ -323,41 +341,42 @@ async fn run_all_spiders(provider: &str) -> Result<Vec<ScrapedModel>> {
     for &(name, url) in SIMPLE_PROVIDERS {
         if run_all || provider == name {
             println!("  Scraping {name}...");
-            match run_spider(DocPageSpider {
-                provider: name,
-                start_url: url,
-            })
-            .await
-            {
-                Ok(items) => all.extend(items),
-                Err(e) => eprintln!("  [warn] {name} failed: {e}"),
-            }
-        }
-    }
-
-    if !run_all && all.is_empty() {
-        let known: Vec<&str> = CUSTOM_PROVIDERS
-            .iter()
-            .copied()
-            .chain(SIMPLE_PROVIDERS.iter().map(|(name, _)| *name))
-            .collect();
-        if !known.contains(&provider) {
-            eprintln!(
-                "Unknown provider '{provider}'. Use 'all' or one of: {}",
-                known.join(", ")
+            all.push(
+                run_spider_receipt(
+                    DocPageSpider {
+                        provider: name,
+                        start_url: url,
+                    },
+                    CrawlLimits::default(),
+                )
+                .await?,
             );
         }
     }
-
     Ok(all)
 }
 
-fn today_str() -> String {
-    let now = OffsetDateTime::now_utc();
-    format!(
-        "{:04}-{:02}-{:02}",
-        now.year(),
-        now.month() as u8,
-        now.day()
+fn validate_provider(provider: &str) -> Result<()> {
+    if provider == "all" {
+        return Ok(());
+    }
+    // Keep CLI eligibility aligned with the machine-readable registry. The CI
+    // parity checker separately verifies these eligible ids have dispatches.
+    let registry: serde_json::Value = serde_json::from_str(include_str!("../providers.json"))?;
+    let providers = registry["providers"]
+        .as_array()
+        .ok_or_else(|| anyhow::anyhow!("scraper provider registry is malformed"))?;
+    let mut known: Vec<&str> = providers
+        .iter()
+        .filter(|entry| entry["registration"] == "custom" || entry["registration"] == "generic")
+        .filter_map(|entry| entry["id"].as_str())
+        .collect();
+    if known.contains(&provider) {
+        return Ok(());
+    }
+    known.sort_unstable();
+    anyhow::bail!(
+        "unknown provider '{provider}'. Use 'all' or one of: {}",
+        known.join(", ")
     )
 }
