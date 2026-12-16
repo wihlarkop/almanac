@@ -757,6 +757,83 @@ pub fn verify_existing_dir_and_ancestors_no_symlinks(dir: &Path) -> Result<()> {
     check_existing_dir_component(dir)
 }
 
+/// Atomically creates a brand-new temporary staging parent directory outside `catalog_root`.
+///
+/// Validates `dir` and `catalog_root` are non-empty and isolated, ensures `dir`'s parent
+/// directory and its existing ancestors contain no symlinks or Windows reparse points, creates
+/// `dir` exclusively via `std::fs::create_dir` (failing with `AlreadyExists` if present), and
+/// verifies the created directory is a real non-symlink, non-reparse directory. Returns the
+/// normalized absolute lexical path of the created directory.
+pub(crate) fn create_exclusive_temp_parent_dir(dir: &Path, catalog_root: &Path) -> Result<PathBuf> {
+    ensure!(
+        !dir.as_os_str().is_empty(),
+        "temporary parent directory path must not be empty"
+    );
+    ensure!(
+        !catalog_root.as_os_str().is_empty(),
+        "catalog root path must not be empty"
+    );
+    ensure!(
+        matches!(dir.components().next_back(), Some(Component::Normal(_))),
+        "temporary parent directory path must end with a normal directory name: {}",
+        dir.display()
+    );
+
+    check_catalog_root_safe_if_exists(catalog_root)?;
+    verify_isolated_from_catalog(dir, catalog_root)?;
+
+    let raw_parent = dir
+        .parent()
+        .with_context(|| format!("temporary parent directory {} has no parent", dir.display()))?;
+    let parent = if raw_parent.as_os_str().is_empty() {
+        Path::new(".")
+    } else {
+        raw_parent
+    };
+    let dir_name = dir.file_name().with_context(|| {
+        format!(
+            "temporary parent directory {} has no directory name",
+            dir.display()
+        )
+    })?;
+
+    ensure_safe_parent_directory(parent)?;
+    verify_existing_dir_and_ancestors_no_symlinks(parent)?;
+
+    let target = parent.join(dir_name);
+    verify_isolated_from_catalog(&target, catalog_root)?;
+
+    std::fs::create_dir(&target).with_context(|| {
+        format!(
+            "exclusively creating temporary parent directory {}",
+            target.display()
+        )
+    })?;
+
+    let meta = match std::fs::symlink_metadata(&target) {
+        Ok(meta) => meta,
+        Err(err) => {
+            let _ = std::fs::remove_dir(&target);
+            return Err(err).with_context(|| {
+                format!("verifying temporary parent directory {}", target.display())
+            });
+        }
+    };
+    if let Err(err) = reject_symlink_or_reparse_meta(&target, &meta) {
+        let _ = std::fs::remove_dir(&target);
+        return Err(err);
+    }
+    if !meta.file_type().is_dir() {
+        let _ = std::fs::remove_dir(&target);
+        bail!(
+            "created temporary parent path {} is not a directory",
+            target.display()
+        );
+    }
+
+    to_absolute_lexical(&target)
+}
+
 fn validate_run_id_dir_name(run_id: &str) -> Result<String> {
     if run_id.is_empty() {
         bail!("run_id must not be empty");
