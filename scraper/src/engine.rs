@@ -124,13 +124,54 @@ pub async fn run_spider_receipt<S: Spider>(spider: S, limits: CrawlLimits) -> Re
         let mut addresses: Vec<SocketAddr> = if let Ok(ip) = host.parse::<IpAddr>() {
             vec![SocketAddr::new(ip, *port)]
         } else {
-            tokio::time::timeout(
+            let lookup = tokio::time::timeout(
                 limits.run_timeout.saturating_sub(began.elapsed()),
                 tokio::net::lookup_host((host.as_str(), *port)),
             )
-            .await
-            .map_err(|_| anyhow::anyhow!("DNS lookup exceeded scraper run budget"))??
-            .collect()
+            .await;
+            match lookup {
+                Ok(Ok(addresses)) => addresses.collect(),
+                Ok(Err(error)) => {
+                    return Ok(RunReceipt {
+                        provider: spider.name().to_string(),
+                        status: RunStatus::Failed,
+                        models: vec![],
+                        discovered: 0,
+                        fetches: starts
+                            .iter()
+                            .map(|url| {
+                                receipt(
+                                    url,
+                                    FetchOutcome::NetworkError,
+                                    0,
+                                    None,
+                                    Some(format!("DNS lookup failed: {error}")),
+                                )
+                            })
+                            .collect(),
+                    });
+                }
+                Err(_) => {
+                    return Ok(RunReceipt {
+                        provider: spider.name().to_string(),
+                        status: RunStatus::Partial,
+                        models: vec![],
+                        discovered: 0,
+                        fetches: starts
+                            .iter()
+                            .map(|url| {
+                                receipt(
+                                    url,
+                                    FetchOutcome::TimedOut,
+                                    0,
+                                    None,
+                                    Some("DNS lookup exceeded run budget".into()),
+                                )
+                            })
+                            .collect(),
+                    });
+                }
+            }
         };
         addresses.sort();
         addresses.dedup();
@@ -235,7 +276,7 @@ pub async fn run_spider_receipt<S: Spider>(spider: S, limits: CrawlLimits) -> Re
             req = req.header(name, value);
         }
         let mut attempt = 0;
-        let mut terminal = None;
+        let terminal;
         loop {
             attempt += 1;
             if requests >= limits.max_requests {
@@ -422,23 +463,39 @@ pub async fn run_spider_receipt<S: Spider>(spider: S, limits: CrawlLimits) -> Re
                     let mut bytes = Vec::new();
                     let mut too_large = false;
                     let mut body_error = None;
+                    let mut body_timed_out = false;
                     loop {
-                        match response.chunk().await {
-                            Ok(Some(chunk))
+                        let remaining = limits.run_timeout.saturating_sub(began.elapsed());
+                        match tokio::time::timeout(remaining, response.chunk()).await {
+                            Err(_) => {
+                                body_timed_out = true;
+                                break;
+                            }
+                            Ok(Ok(Some(chunk)))
                                 if bytes.len() + chunk.len() <= limits.max_response_bytes =>
                             {
                                 bytes.extend_from_slice(&chunk)
                             }
-                            Ok(Some(_)) => {
+                            Ok(Ok(Some(_))) => {
                                 too_large = true;
                                 break;
                             }
-                            Ok(None) => break,
-                            Err(error) => {
+                            Ok(Ok(None)) => break,
+                            Ok(Err(error)) => {
                                 body_error = Some(error.to_string());
                                 break;
                             }
                         }
+                    }
+                    if body_timed_out {
+                        terminal = Some(receipt(
+                            &page.url,
+                            FetchOutcome::TimedOut,
+                            attempt,
+                            Some(status),
+                            Some("body read exceeded run budget".into()),
+                        ));
+                        break;
                     }
                     if let Some(error) = body_error {
                         terminal = Some(receipt(
@@ -525,9 +582,11 @@ pub async fn run_spider_receipt<S: Spider>(spider: S, limits: CrawlLimits) -> Re
     let any_success = fetches.iter().any(|f| f.outcome == FetchOutcome::Fetched);
     let status = if blocked && !any_success {
         RunStatus::Blocked
+    } else if !any_success {
+        RunStatus::Failed
     } else if partial {
         RunStatus::Partial
-    } else if fetches.is_empty() || !any_success {
+    } else if fetches.is_empty() {
         RunStatus::Failed
     } else if models.is_empty() {
         RunStatus::NoDiscovery
@@ -607,6 +666,35 @@ fn is_private(ip: IpAddr) -> bool {
     }
 }
 
+async fn retry_delay(
+    attempt: u8,
+    retry_after: Option<u64>,
+    limits: &CrawlLimits,
+    began: tokio::time::Instant,
+) -> bool {
+    let delay = retry_after.map(Duration::from_secs).unwrap_or_else(|| {
+        limits
+            .min_retry_delay
+            .saturating_mul(2u32.saturating_pow(attempt.saturating_sub(1) as u32))
+    });
+    let remaining = limits.run_timeout.saturating_sub(began.elapsed());
+    if delay > limits.max_retry_delay || delay >= remaining {
+        return false;
+    }
+    tokio::time::sleep(delay).await;
+    true
+}
+
+fn parse_retry_after(value: &str) -> Option<u64> {
+    value.parse::<u64>().ok().or_else(|| {
+        let retry_at = httpdate::parse_http_date(value).ok()?;
+        retry_at
+            .duration_since(std::time::SystemTime::now())
+            .ok()
+            .map(|delay| delay.as_secs())
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -674,9 +762,11 @@ mod tests {
                 }
             }
         });
-        let mut limits = CrawlLimits::default();
-        limits.allow_private_hosts = true;
-        limits.min_retry_delay = Duration::ZERO;
+        let limits = CrawlLimits {
+            allow_private_hosts: true,
+            min_retry_delay: Duration::ZERO,
+            ..CrawlLimits::default()
+        };
         let receipt = run_spider_receipt(
             FixtureSpider {
                 url: format!("http://{addr}/"),
@@ -703,8 +793,10 @@ mod tests {
                 .await
                 .unwrap();
         });
-        let mut limits = CrawlLimits::default();
-        limits.allow_private_hosts = true;
+        let limits = CrawlLimits {
+            allow_private_hosts: true,
+            ..CrawlLimits::default()
+        };
         let receipt = run_spider_receipt(
             FixtureSpider {
                 url: format!("http://{addr}/"),
@@ -724,33 +816,4 @@ mod tests {
         assert_eq!(parse_retry_after("17"), Some(17));
         assert!(parse_retry_after("Wed, 21 Oct 2037 07:28:00 GMT").unwrap() > 0);
     }
-}
-
-async fn retry_delay(
-    attempt: u8,
-    retry_after: Option<u64>,
-    limits: &CrawlLimits,
-    began: tokio::time::Instant,
-) -> bool {
-    let delay = retry_after.map(Duration::from_secs).unwrap_or_else(|| {
-        limits
-            .min_retry_delay
-            .saturating_mul(2u32.saturating_pow(attempt.saturating_sub(1) as u32))
-    });
-    let remaining = limits.run_timeout.saturating_sub(began.elapsed());
-    if delay > limits.max_retry_delay || delay >= remaining {
-        return false;
-    }
-    tokio::time::sleep(delay).await;
-    true
-}
-
-fn parse_retry_after(value: &str) -> Option<u64> {
-    value.parse::<u64>().ok().or_else(|| {
-        let retry_at = httpdate::parse_http_date(value).ok()?;
-        retry_at
-            .duration_since(std::time::SystemTime::now())
-            .ok()
-            .map(|delay| delay.as_secs())
-    })
 }
