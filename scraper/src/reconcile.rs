@@ -316,22 +316,11 @@ pub fn reconcile_observations(
         }
         let source_urls: Vec<String> = source_urls_set.into_iter().collect();
 
-        let receipt_ref_for = |b: &ModelObservationBundle| -> Option<String> {
-            receipts_by_key
-                .get(&(b.provider.as_str(), b.source_id.as_str()))
-                .and_then(|list| list.first())
-                .map(|r| {
-                    r.fetches
-                        .first()
-                        .map(|f| {
-                            f.final_url
-                                .as_deref()
-                                .unwrap_or(&f.requested_url)
-                                .to_string()
-                        })
-                        .unwrap_or_else(|| format!("receipt:{}:{}", r.provider_id, r.source_id))
-                })
-        };
+        let receipt_ref_for =
+            |b: &ModelObservationBundle, field_source_url: &str| -> Option<String> {
+                let receipts = receipts_by_key.get(&(b.provider.as_str(), b.source_id.as_str()))?;
+                resolve_fetch_receipt_ref(receipts, field_source_url)
+            };
 
         let mut conflicts: Vec<FieldConflict> = Vec::new();
         let mut protected_fields: BTreeSet<String> = BTreeSet::new();
@@ -983,7 +972,7 @@ where
     T: Clone + PartialEq + Serialize + std::fmt::Debug,
     FGet: Fn(&'a ModelObservationBundle) -> Option<&'a ObservedField<T>>,
     FNorm: Fn(T) -> Option<T>,
-    R: Fn(&ModelObservationBundle) -> Option<String>,
+    R: Fn(&ModelObservationBundle, &str) -> Option<String>,
 {
     let mut local_evidence: Vec<FieldEvidence> = Vec::new();
     let mut is_known_flags: Vec<bool> = Vec::new();
@@ -993,7 +982,7 @@ where
         let Some(field) = get_field(bundle) else {
             continue;
         };
-        let receipt_ref = receipt_ref_for(bundle);
+        let receipt_ref = receipt_ref_for(bundle, &field.source_url);
         let ev = make_field_evidence(bundle, field_id, field, receipt_ref.as_deref(), None);
         let ev_idx = local_evidence.len();
         local_evidence.push(ev);
@@ -1184,7 +1173,7 @@ fn reconcile_creator_attribution<R>(
     warnings: &mut BTreeSet<String>,
     has_conflict: &mut bool,
 ) where
-    R: Fn(&ModelObservationBundle) -> Option<String>,
+    R: Fn(&ModelObservationBundle, &str) -> Option<String>,
 {
     let mut local_evidence = Vec::new();
     let mut distinct_creators: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
@@ -1193,7 +1182,7 @@ fn reconcile_creator_attribution<R>(
         let Some(field) = &bundle.creator_attribution else {
             continue;
         };
-        let receipt_ref = receipt_ref_for(bundle);
+        let receipt_ref = receipt_ref_for(bundle, &field.source_url);
         let mut ev = make_field_evidence(
             bundle,
             "creator_attribution",
@@ -1331,15 +1320,15 @@ fn reconcile_aliases<R>(
     has_conflict: &mut bool,
 ) -> Vec<String>
 where
-    R: Fn(&ModelObservationBundle) -> Option<String>,
+    R: Fn(&ModelObservationBundle, &str) -> Option<String>,
 {
     let mut valid_aliases: BTreeSet<String> = BTreeSet::new();
     let mut alias_sources: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
     let mut duplicate_alias_urls: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
 
     for bundle in bundles {
-        let receipt_ref = receipt_ref_for(bundle);
         for field in &bundle.aliases {
+            let receipt_ref = receipt_ref_for(bundle, &field.source_url);
             let mut ev =
                 make_field_evidence(bundle, "aliases", field, receipt_ref.as_deref(), None);
             if let FieldState::Known(raw_alias) = &field.state {
@@ -1522,7 +1511,7 @@ fn reconcile_capabilities<R>(
     has_conflict: &mut bool,
 ) -> BTreeMap<String, bool>
 where
-    R: Fn(&ModelObservationBundle) -> Option<String>,
+    R: Fn(&ModelObservationBundle, &str) -> Option<String>,
 {
     let mut merged: BTreeMap<String, bool> = catalog_entry
         .and_then(|e| e.capabilities.clone())
@@ -1536,7 +1525,6 @@ where
     let mut by_cap: BTreeMap<String, CapGroup> = BTreeMap::new();
 
     for bundle in bundles {
-        let receipt_ref = receipt_ref_for(bundle);
         for field in &bundle.capabilities {
             match &field.state {
                 FieldState::Known((cap_name, supported)) => {
@@ -1545,6 +1533,7 @@ where
                         continue;
                     }
                     let field_id = format!("capabilities.{key}");
+                    let receipt_ref = receipt_ref_for(bundle, &field.source_url);
                     let mut ev =
                         make_field_evidence(bundle, &field_id, field, receipt_ref.as_deref(), None);
                     ev.normalized_value = serde_json::Value::Bool(*supported);
@@ -1560,6 +1549,7 @@ where
                     group.evidence.push(ev);
                 }
                 FieldState::Unknown | FieldState::NotApplicable => {
+                    let receipt_ref = receipt_ref_for(bundle, &field.source_url);
                     out_evidence.push(make_field_evidence(
                         bundle,
                         "capabilities",
@@ -1707,7 +1697,7 @@ fn reconcile_pricing<R>(
     has_conflict: &mut bool,
 ) -> (Vec<PricingOffer>, Vec<OfferComparison>)
 where
-    R: Fn(&ModelObservationBundle) -> Option<String>,
+    R: Fn(&ModelObservationBundle, &str) -> Option<String>,
 {
     #[derive(Clone, PartialEq, Eq, PartialOrd, Ord)]
     struct BucketKey {
@@ -1730,8 +1720,8 @@ where
     let mut by_bucket: BTreeMap<BucketKey, Vec<ObservedEntry>> = BTreeMap::new();
 
     for bundle in bundles {
-        let receipt_ref = receipt_ref_for(bundle);
         for field in &bundle.pricing_dimensions {
+            let receipt_ref = receipt_ref_for(bundle, &field.source_url);
             let meta = match &field.state {
                 FieldState::Known(dim) => Some(pricing_meta(dim)),
                 FieldState::Unknown | FieldState::NotApplicable => None,
@@ -2353,6 +2343,48 @@ fn make_field_evidence<T: Serialize>(
         fetch_receipt_ref: fetch_receipt_ref.map(ToString::to_string),
         pricing_dimension,
         conflict: None,
+    }
+}
+
+fn normalize_receipt_url(url: &str) -> &str {
+    let trimmed = url.trim();
+    trimmed.split('#').next().unwrap_or(trimmed).trim_end()
+}
+
+fn resolve_fetch_receipt_ref(
+    receipts: &[&SourceRunReceipt],
+    field_source_url: &str,
+) -> Option<String> {
+    let target_url = normalize_receipt_url(field_source_url);
+    if target_url.is_empty() {
+        return None;
+    }
+
+    let mut matched_refs: BTreeSet<&str> = BTreeSet::new();
+    for receipt in receipts {
+        for fetch in &receipt.fetches {
+            let requested_norm = normalize_receipt_url(&fetch.requested_url);
+            let final_norm = fetch.final_url.as_deref().map(normalize_receipt_url);
+            let matches = (!requested_norm.is_empty() && requested_norm == target_url)
+                || final_norm.is_some_and(|u| !u.is_empty() && u == target_url);
+            if matches {
+                let receipt_ref = fetch
+                    .final_url
+                    .as_deref()
+                    .map(str::trim)
+                    .filter(|u| !u.is_empty())
+                    .unwrap_or_else(|| fetch.requested_url.trim());
+                if !receipt_ref.is_empty() {
+                    matched_refs.insert(receipt_ref);
+                }
+            }
+        }
+    }
+
+    if matched_refs.len() == 1 {
+        matched_refs.into_iter().next().map(ToString::to_string)
+    } else {
+        None
     }
 }
 
