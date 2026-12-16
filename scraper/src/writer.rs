@@ -4,9 +4,10 @@ use crate::observation::{
     PricingDimensionObservation,
 };
 use crate::pricing_contract::{
-    BillingMeter, BillingMode, BillingScale, BillingUnitKind, ChargeComponent, ComponentState,
-    Denomination, SellerRole, TokenModality,
+    BillingDirection, BillingMeter, BillingMode, BillingScale, BillingUnitKind, ChargeComponent,
+    ComponentState, Denomination, PricingModality, SellerRole, TokenModality,
 };
+use crate::sources::FieldCapability;
 use crate::staging_fs::{self, StagingRoot};
 use anyhow::{Context, Result, bail, ensure};
 use serde::{Deserialize, Serialize};
@@ -222,7 +223,8 @@ pub fn generate_candidate_yaml_from_bundle(
 
     let (last_verified, confidence) = derive_candidate_confidence(bundle, catalog_root_existing)?;
 
-    let pricing_projection = project_pricing_dimensions(&bundle.pricing_dimensions);
+    let pricing_projection =
+        project_pricing_dimensions(&bundle.pricing_dimensions, &bundle.unsupported_fields);
 
     let mut root = serde_json::Map::new();
     root.insert("id".to_string(), json!(bundle.model_id));
@@ -262,6 +264,14 @@ pub fn generate_candidate_yaml_from_bundle(
         PricingProjection::Free { offers } => {
             // Schema forbids `"pricing": null` when `pricing_state == "free"`.
             root.insert("pricing_state".to_string(), json!("free"));
+            root.insert(
+                "pricing_offers".to_string(),
+                serde_json::Value::Array(offers),
+            );
+        }
+        PricingProjection::UnverifiedWithOffers { offers } => {
+            root.insert("pricing".to_string(), serde_json::Value::Null);
+            root.insert("pricing_state".to_string(), json!("unknown"));
             root.insert(
                 "pricing_offers".to_string(),
                 serde_json::Value::Array(offers),
@@ -349,6 +359,7 @@ pub fn stage_candidate_bundle(
 enum PricingProjection {
     Published { offers: Vec<serde_json::Value> },
     Free { offers: Vec<serde_json::Value> },
+    UnverifiedWithOffers { offers: Vec<serde_json::Value> },
     Unknown,
 }
 
@@ -366,6 +377,8 @@ struct OfferGroupKey {
 struct ProjectedComponent {
     json: serde_json::Value,
     state: ComponentState,
+    billing_direction: BillingDirection,
+    is_token_meter: bool,
     meter: String,
     direction: String,
     modality: String,
@@ -376,6 +389,7 @@ struct ProjectedComponent {
 
 fn project_pricing_dimensions(
     dimensions: &[ObservedField<PricingDimensionObservation>],
+    unsupported_fields: &[(FieldCapability, String)],
 ) -> PricingProjection {
     if dimensions.is_empty() {
         return PricingProjection::Unknown;
@@ -384,36 +398,49 @@ fn project_pricing_dimensions(
     let mut groups: BTreeMap<OfferGroupKey, Vec<ProjectedComponent>> = BTreeMap::new();
     let mut has_published = false;
     let mut has_free = false;
+    let mut saw_unknown_or_incomplete = unsupported_fields
+        .iter()
+        .any(|(capability, _)| *capability == FieldCapability::Pricing);
 
     for field in dimensions {
         let obs = match &field.state {
             FieldState::Known(obs) => obs,
-            FieldState::Unknown | FieldState::NotApplicable => continue,
+            FieldState::Unknown => {
+                saw_unknown_or_incomplete = true;
+                continue;
+            }
+            FieldState::NotApplicable => continue,
         };
 
         let Ok(projected) = project_single_dimension(field, obs) else {
-            return PricingProjection::Unknown;
+            saw_unknown_or_incomplete = true;
+            continue;
         };
 
         match projected.1.state {
             ComponentState::KnownPrice => has_published = true,
             ComponentState::KnownFree => has_free = true,
-            ComponentState::Unknown
-            | ComponentState::NotPubliclyPriced
-            | ComponentState::NotApplicable => {}
+            ComponentState::Unknown | ComponentState::NotPubliclyPriced => {
+                saw_unknown_or_incomplete = true;
+            }
+            ComponentState::NotApplicable => {}
         }
 
         groups.entry(projected.0).or_default().push(projected.1);
     }
 
-    if !has_published && !has_free {
+    if groups.is_empty() {
         return PricingProjection::Unknown;
     }
 
+    let mut all_offers_verified_free = true;
     let mut offers = Vec::with_capacity(groups.len());
     for (key, components) in groups {
         if components.is_empty() || has_overlapping_prompt_tiers(&components) {
             return PricingProjection::Unknown;
+        }
+        if !offer_is_verified_free(&components) {
+            all_offers_verified_free = false;
         }
 
         let mut offer_obj = serde_json::Map::new();
@@ -453,9 +480,84 @@ fn project_pricing_dimensions(
         PricingProjection::Unknown
     } else if has_published {
         PricingProjection::Published { offers }
-    } else {
+    } else if has_free && !saw_unknown_or_incomplete && all_offers_verified_free {
         PricingProjection::Free { offers }
+    } else {
+        PricingProjection::UnverifiedWithOffers { offers }
     }
+}
+
+fn is_primary_usage_direction(direction: BillingDirection) -> bool {
+    matches!(
+        direction,
+        BillingDirection::Input
+            | BillingDirection::Output
+            | BillingDirection::Operation
+            | BillingDirection::Request
+            | BillingDirection::Credit
+    )
+}
+
+fn is_token_meter(meter: &BillingMeter) -> bool {
+    matches!(
+        meter,
+        BillingMeter::InputTokens
+            | BillingMeter::OutputTokens
+            | BillingMeter::CachedInputTokens
+            | BillingMeter::CachedOutputTokens
+            | BillingMeter::CacheWriteTokens
+            | BillingMeter::BatchInputTokens
+            | BillingMeter::BatchOutputTokens
+            | BillingMeter::ReasoningTokens
+            | BillingMeter::MultimodalInputTokens(_)
+            | BillingMeter::MultimodalOutputTokens(_)
+    )
+}
+
+fn offer_is_verified_free(components: &[ProjectedComponent]) -> bool {
+    if !components
+        .iter()
+        .any(|c| c.state == ComponentState::KnownFree)
+    {
+        return true;
+    }
+
+    let has_primary_free = components.iter().any(|c| {
+        c.state == ComponentState::KnownFree && is_primary_usage_direction(c.billing_direction)
+    });
+    if !has_primary_free {
+        return false;
+    }
+
+    let has_token_input_free = components.iter().any(|c| {
+        c.is_token_meter
+            && c.billing_direction == BillingDirection::Input
+            && c.state == ComponentState::KnownFree
+    });
+    let has_token_input_na = components.iter().any(|c| {
+        c.is_token_meter
+            && c.billing_direction == BillingDirection::Input
+            && c.state == ComponentState::NotApplicable
+    });
+    let has_token_output_free = components.iter().any(|c| {
+        c.is_token_meter
+            && c.billing_direction == BillingDirection::Output
+            && c.state == ComponentState::KnownFree
+    });
+    let has_token_output_na = components.iter().any(|c| {
+        c.is_token_meter
+            && c.billing_direction == BillingDirection::Output
+            && c.state == ComponentState::NotApplicable
+    });
+
+    if has_token_input_free && !(has_token_output_free || has_token_output_na) {
+        return false;
+    }
+    if has_token_output_free && !(has_token_input_free || has_token_input_na) {
+        return false;
+    }
+
+    true
 }
 
 fn project_single_dimension(
@@ -469,10 +571,16 @@ fn project_single_dimension(
         .context("missing seller_role for pricing_offers schema")?;
     let scale = match (&obs.scale, obs.state) {
         (Some(scale), _) => scale.clone(),
-        (None, ComponentState::KnownFree) => {
-            BillingScale::per_one(default_unit_for_meter(&obs.meter)?)
+        (None, ComponentState::KnownPrice) => {
+            bail!("missing scale for pricing_offers schema")
         }
-        (None, _) => bail!("missing scale for pricing_offers schema"),
+        (
+            None,
+            ComponentState::KnownFree
+            | ComponentState::Unknown
+            | ComponentState::NotPubliclyPriced
+            | ComponentState::NotApplicable,
+        ) => BillingScale::per_one(default_unit_for_meter(&obs.meter)?),
     };
 
     if obs.qualifiers.prompt_max_tokens == Some(0) {
@@ -501,7 +609,7 @@ fn project_single_dimension(
 
     let meter = billing_meter_string(&obs.meter)?;
     let direction = serialize_snake_enum(&obs.direction)?;
-    let modality = serialize_snake_enum(&obs.modality)?;
+    let modality = pricing_modality_str(obs.modality).to_string();
     let unit = scale.unit.to_string();
     ensure!(!unit.trim().is_empty(), "empty billing scale unit");
 
@@ -583,6 +691,8 @@ fn project_single_dimension(
     let projected = ProjectedComponent {
         json: serde_json::Value::Object(comp_obj),
         state: obs.state,
+        billing_direction: obs.direction,
+        is_token_meter: is_token_meter(&obs.meter),
         meter,
         direction,
         modality,
@@ -1041,6 +1151,20 @@ fn billing_mode_str(mode: BillingMode) -> &'static str {
         BillingMode::Batch => "batch",
         BillingMode::Realtime => "realtime",
         BillingMode::Streaming => "streaming",
+    }
+}
+
+fn pricing_modality_str(modality: PricingModality) -> &'static str {
+    match modality {
+        PricingModality::Text => "text",
+        PricingModality::Image => "image",
+        PricingModality::Audio => "audio",
+        PricingModality::Video => "video",
+        PricingModality::Document => "document",
+        PricingModality::ThreeD => "3d",
+        PricingModality::Decision => "decision",
+        PricingModality::Multimodal => "multimodal",
+        PricingModality::Generic => "generic",
     }
 }
 
