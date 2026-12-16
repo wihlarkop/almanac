@@ -69,7 +69,10 @@ impl fmt::Display for PricingContractError {
                 write!(f, "known_price component requires a positive rate")
             }
             Self::ZeroRateOnKnownPrice => {
-                write!(f, "known_price rate must be positive; use known_free for zero")
+                write!(
+                    f,
+                    "known_price rate must be positive; use known_free for zero"
+                )
             }
             Self::MissingDenominationForKnownPrice => {
                 write!(f, "known_price component requires a denomination")
@@ -175,13 +178,12 @@ impl ExactDecimal {
 
         // Trim trailing fractional zeros only if keeping them would exceed u8 scale or u128 digits.
         let int_trimmed = int_part.trim_start_matches('0');
-        if frac_part.len() > usize::from(u8::MAX)
-            || int_trimmed.len() + frac_part.len() > 38
-        {
+        if frac_part.len() > usize::from(u8::MAX) || int_trimmed.len() + frac_part.len() > 38 {
             frac_part = frac_part.trim_end_matches('0');
         }
 
-        let scale = u8::try_from(frac_part.len()).map_err(|_| PricingContractError::ScaleOverflow)?;
+        let scale =
+            u8::try_from(frac_part.len()).map_err(|_| PricingContractError::ScaleOverflow)?;
 
         let mut mantissa: u128 = 0;
         for b in int_trimmed.bytes().chain(frac_part.bytes()) {
@@ -239,16 +241,15 @@ impl ExactDecimal {
             .checked_sub(exp10)
             .ok_or(PricingContractError::ScaleOverflow)?;
         if net_scale >= 0 {
-            let scale =
-                u8::try_from(net_scale).map_err(|_| PricingContractError::ScaleOverflow)?;
+            let scale = u8::try_from(net_scale).map_err(|_| PricingContractError::ScaleOverflow)?;
             Ok(Self {
                 mantissa: norm.mantissa,
                 scale,
             }
             .normalized())
         } else {
-            let shift = u32::try_from(-net_scale)
-                .map_err(|_| PricingContractError::ArithmeticOverflow)?;
+            let shift =
+                u32::try_from(-net_scale).map_err(|_| PricingContractError::ArithmeticOverflow)?;
             let factor = 10u128
                 .checked_pow(shift)
                 .ok_or(PricingContractError::ArithmeticOverflow)?;
@@ -603,11 +604,17 @@ impl BillingMeter {
             Self::SearchOperations => matches!(unit, BillingUnitKind::SearchOperations),
             Self::Images => matches!(unit, BillingUnitKind::Images),
             Self::AudioSeconds | Self::AudioMinutes => {
-                matches!(unit, BillingUnitKind::AudioSeconds | BillingUnitKind::AudioMinutes)
+                matches!(
+                    unit,
+                    BillingUnitKind::AudioSeconds | BillingUnitKind::AudioMinutes
+                )
             }
             Self::Characters => matches!(unit, BillingUnitKind::Characters),
             Self::VideoSeconds => {
-                matches!(unit, BillingUnitKind::VideoSeconds | BillingUnitKind::VideoMinutes)
+                matches!(
+                    unit,
+                    BillingUnitKind::VideoSeconds | BillingUnitKind::VideoMinutes
+                )
             }
             Self::Pages => matches!(unit, BillingUnitKind::Pages),
             Self::Documents => matches!(unit, BillingUnitKind::Documents),
@@ -1024,7 +1031,9 @@ struct MaterialQualifiersKey<'a> {
 }
 
 /// Scoped pricing state for an individual charge component.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
+#[derive(
+    Debug, Clone, Copy, Default, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize,
+)]
 #[serde(rename_all = "snake_case")]
 pub enum ComponentState {
     KnownPrice,
@@ -1350,7 +1359,9 @@ impl ChargeComponent {
 }
 
 /// Evidence class for a pricing offer.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
+#[derive(
+    Debug, Clone, Copy, Default, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize,
+)]
 #[serde(rename_all = "snake_case")]
 pub enum OfferConfidence {
     Official,
@@ -2008,8 +2019,9 @@ fn compare_offer_components(
                         modality: first.modality,
                         qualifiers: first.qualifiers.clone(),
                         outcome: PricingComparisonOutcome::ConflictingSource {
-                            reason: "conflicting duplicate catalog components with identical qualifiers"
-                                .into(),
+                            reason:
+                                "conflicting duplicate catalog components with identical qualifiers"
+                                    .into(),
                         },
                     });
                     continue;
@@ -2070,8 +2082,9 @@ fn compare_offer_components(
                     modality: obs.modality,
                     qualifiers: obs.qualifiers.clone(),
                     outcome: PricingComparisonOutcome::IncompatibleDimensions {
-                        reason: "observed component qualifiers have no counterpart in catalog offer"
-                            .into(),
+                        reason:
+                            "observed component qualifiers have no counterpart in catalog offer"
+                                .into(),
                     },
                 });
             }
