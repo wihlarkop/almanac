@@ -1529,6 +1529,7 @@ endpoint_family: unknown
 sources:
   - url: https://example.com/models
 "#,
+            "candidate.yaml",
         )
         .unwrap();
 
@@ -1575,6 +1576,7 @@ endpoint_family: unknown
 sources:
   - url: https://example.com/models
 "#,
+            "missing_published_price.yaml",
         )
         .unwrap();
         assert!(!validator.is_valid(&missing_published_price));
