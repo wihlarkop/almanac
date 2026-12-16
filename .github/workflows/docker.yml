@@ -45,7 +45,7 @@ jobs:
 
           for attempt in $(seq 1 30); do
             if curl -fsS http://127.0.0.1:8080/api/v1/health -o health.json; then
-              python3 -c "import json; data=json.load(open('health.json')); assert data['success'] is True; assert data['data']['status'] == 'ok'"
+              jq -e '.success == true and .data.status == "ok"' health.json >/dev/null
               break
             fi
             if [ "$attempt" = "30" ]; then
@@ -56,10 +56,10 @@ jobs:
           done
 
           curl -fsS http://127.0.0.1:8080/openapi.json -o openapi.json
-          python3 -c "import json; data=json.load(open('openapi.json')); assert data['openapi'].startswith('3.'); assert '/api/v1/models' in data['paths']"
+          jq -e '(.openapi | type == "string" and startswith("3.")) and (.paths | type == "object" and has("/api/v1/models"))' openapi.json >/dev/null
 
           curl -fsS http://127.0.0.1:8080/api/v1/catalog/health -o catalog-health.json
-          python3 -c "import json; data=json.load(open('catalog-health.json')); assert data['success'] is True; assert data['data']['total_models'] > 0"
+          jq -e '.success == true and (.data.total_models | type == "number" and . > 0)' catalog-health.json >/dev/null
 
           curl -fsS http://127.0.0.1:8080/api/v1/models/openai/gpt-4o -o model.json
-          python3 -c "import json; data=json.load(open('model.json')); assert data['success'] is True; assert data['data']['id'] == 'gpt-4o'"
+          jq -e '.success == true and .data.id == "gpt-4o"' model.json >/dev/null
