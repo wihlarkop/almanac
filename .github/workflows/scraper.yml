@@ -25,16 +25,13 @@ on:
           - deepseek
           - elevenlabs
           - google
-          - haiper
           - heygen
-          - hidream
           - ibm
           - ideogram
           - inception
           - inflection
           - inworld
           - jina
-          - kling
           - leonardo
           - lightricks
           - lmnt
@@ -50,20 +47,15 @@ on:
           - nvidia
           - openai
           - perplexity
-          - pika
           - pixverse
           - playht
           - recraft
           - reka
-          - reve
           - runway
           - stabilityai
           - stepfun
-          - suno
-          - synthesia
           - tencent
           - tripo
-          - udio
           - upstage
           - vidu
           - voyageai
@@ -72,6 +64,7 @@ on:
           - xiaomi
           - yi
           - zai
+
 
 concurrency:
   group: scraper
