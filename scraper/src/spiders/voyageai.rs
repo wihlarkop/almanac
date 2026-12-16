@@ -4,7 +4,6 @@ use anyhow::Result;
 
 pub struct VoyageAiSpider;
 
-#[async_trait::async_trait]
 impl Spider for VoyageAiSpider {
     fn name(&self) -> &str {
         "voyageai"

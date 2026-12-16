@@ -4,7 +4,6 @@ use anyhow::Result;
 
 pub struct IdeogramSpider;
 
-#[async_trait::async_trait]
 impl Spider for IdeogramSpider {
     fn name(&self) -> &str {
         "ideogram"

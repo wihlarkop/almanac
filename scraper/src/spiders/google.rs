@@ -8,7 +8,6 @@ const BASE: &str = "https://ai.google.dev";
 
 pub struct GoogleSpider;
 
-#[async_trait::async_trait]
 impl Spider for GoogleSpider {
     fn name(&self) -> &str {
         "google"
@@ -87,6 +86,8 @@ fn extract_model(res: &HtmlResponse<'_>) -> Vec<ScrapedModel> {
         input_price: None,
         input_price_candidates: Vec::new(),
         output_price: None,
+        price_currency: None,
+        price_unit: None,
         source_url: res.url.to_string(),
     }]
 }

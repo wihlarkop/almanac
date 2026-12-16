@@ -10,7 +10,7 @@ name = "server"
 path = "src/main.rs"
 
 [features]
-metrics = ["dep:prometheus"]
+metrics = ["dep:prometheus", "axum/matched-path"]
 
 [dependencies]
 # Error handling
@@ -18,17 +18,16 @@ anyhow.workspace = true
 thiserror.workspace = true
 
 # Async runtime
-tokio.workspace = true
+tokio = { workspace = true, features = ["sync"] }
 
 # Web framework
 axum.workspace = true
-tower.workspace = true
 tower-http.workspace = true
 
 # Serialization
 serde.workspace = true
 serde_json.workspace = true
-serde_yaml.workspace = true
+serde-saphyr.workspace = true
 
 # API docs (OpenAPI)
 utoipa.workspace = true
@@ -38,22 +37,21 @@ utoipa-swagger-ui.workspace = true
 
 # Logging & tracing
 tracing.workspace = true
-tracing-subscriber.workspace = true
+tracing-subscriber = { workspace = true, features = ["json"] }
 
-# Metrics (optional)
+# Metrics (optional feature)
 prometheus = { workspace = true, optional = true }
 
 # Hashing / ETag
 hex.workspace = true
 sha2.workspace = true
 
-# Redis client
+# Redis client & TLS
 redis.workspace = true
 rustls.workspace = true
 
 # Config / env loading
 dotenvy.workspace = true
-envconfig.workspace = true
 
 # Fuzzy search
 strsim.workspace = true
@@ -63,3 +61,6 @@ time.workspace = true
 
 # Filesystem
 walkdir.workspace = true
+
+[dev-dependencies]
+tower.workspace = true

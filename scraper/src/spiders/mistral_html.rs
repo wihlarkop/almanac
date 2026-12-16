@@ -6,7 +6,6 @@ use anyhow::Result;
 /// (Separate from `mistral.rs` which is the legacy name; this is the same logic.)
 pub struct MistralHtmlSpider;
 
-#[async_trait::async_trait]
 impl Spider for MistralHtmlSpider {
     fn name(&self) -> &str {
         "mistral-html"

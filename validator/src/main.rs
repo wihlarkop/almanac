@@ -1,10 +1,12 @@
 use std::{
-    collections::{BTreeMap, HashMap, HashSet},
+    collections::{BTreeMap, BTreeSet, HashMap, HashSet},
     path::{Path, PathBuf},
     time::Duration,
 };
 
+use almanac_scraper::registry::{CUSTOM_PROVIDER_IDS, SIMPLE_PROVIDERS};
 use anyhow::{Context, Result};
+use serde::Serialize;
 use walkdir::WalkDir;
 
 fn repo_root() -> PathBuf {
@@ -23,10 +25,17 @@ fn load_schema(path: &Path) -> Result<jsonschema::Validator> {
         .with_context(|| format!("compiling schema {}", path.display()))
 }
 
+fn parse_yaml_str(raw: &str, label: &str) -> Result<serde_json::Value> {
+    let opts = serde_saphyr::options! {
+        strict_booleans: true,
+    };
+    serde_saphyr::from_str_with_options(raw, opts).with_context(|| format!("parsing YAML {label}"))
+}
+
 fn load_yaml(path: &Path) -> Result<serde_json::Value> {
     let raw =
         std::fs::read_to_string(path).with_context(|| format!("reading {}", path.display()))?;
-    serde_yaml::from_str(&raw).with_context(|| format!("parsing YAML {}", path.display()))
+    parse_yaml_str(&raw, &path.display().to_string())
 }
 
 fn yaml_files_in(dir: &Path) -> Vec<PathBuf> {
@@ -671,59 +680,108 @@ fn print_catalog_summary(
     println!("{sep}");
 }
 
-fn main() -> Result<()> {
-    let check_urls = std::env::args().any(|a| a == "--check-urls");
+struct CliOptions {
+    check_urls: bool,
+    check_registry: bool,
+    write_registry: bool,
+    write_workflow: bool,
+}
 
-    let root = repo_root();
-    let today = today_date_string();
-    let provider_validator = load_schema(&root.join("schema/provider.schema.json"))?;
-    let model_validator = load_schema(&root.join("schema/model.schema.json"))?;
+fn parse_cli_options() -> Result<CliOptions> {
+    let mut opts = CliOptions {
+        check_urls: false,
+        check_registry: false,
+        write_registry: false,
+        write_workflow: false,
+    };
+    for arg in std::env::args().skip(1) {
+        match arg.as_str() {
+            "--check-urls" => opts.check_urls = true,
+            "--check-registry" => opts.check_registry = true,
+            "--write-registry" => opts.write_registry = true,
+            "--write-workflow" => opts.write_workflow = true,
+            other => anyhow::bail!("unknown flag '{other}'"),
+        }
+    }
+    Ok(opts)
+}
 
-    let mut errors: Vec<String> = Vec::new();
-    let mut provider_ids: HashSet<String> = HashSet::new();
-    let mut provider_meta: HashMap<String, ProviderMeta> = HashMap::new();
-    let mut model_ids: HashMap<String, String> = HashMap::new();
-    let mut model_meta: HashMap<String, ModelMeta> = HashMap::new();
-    let mut model_values: Vec<serde_json::Value> = Vec::new();
-    let mut source_index: BTreeMap<String, Vec<String>> = BTreeMap::new();
-    let mut alias_count = 0usize;
+struct RegistryProviderInput {
+    display_name: Option<String>,
+    api_docs: Option<String>,
+}
 
-    // --- Providers ---
+struct LoadedProviders {
+    ids: HashSet<String>,
+    meta: HashMap<String, ProviderMeta>,
+    registry_inputs: BTreeMap<String, RegistryProviderInput>,
+}
+
+#[derive(Serialize)]
+struct RegistryFile {
+    schema_version: u8,
+    providers: Vec<RegistryProvider>,
+}
+
+#[derive(Serialize)]
+struct RegistryProvider {
+    id: String,
+    display_name: Option<String>,
+    api_docs: Option<String>,
+    registration: &'static str,
+    extraction_status: &'static str,
+    disposition: &'static str,
+}
+
+fn load_and_validate_providers(
+    root: &Path,
+    provider_validator: &jsonschema::Validator,
+    errors: &mut Vec<String>,
+    source_index: &mut BTreeMap<String, Vec<String>>,
+) -> LoadedProviders {
     println!("Validating providers...");
+    let mut loaded = LoadedProviders {
+        ids: HashSet::new(),
+        meta: HashMap::new(),
+        registry_inputs: BTreeMap::new(),
+    };
+
     for path in yaml_files_in(&root.join("providers")) {
-        let rel = path
-            .strip_prefix(&root)
-            .unwrap_or(&path)
-            .display()
-            .to_string();
+        let rel = rel_path(root, &path);
         match load_yaml(&path) {
             Err(e) => {
-                println!("  \u{2717} {rel}: {e}");
-                errors.push(format!("{rel}: {e}"));
+                report_error(errors, format!("{rel}: {e}"));
             }
             Ok(data) => {
                 let errs: Vec<_> = provider_validator.iter_errors(&data).collect();
                 if !errs.is_empty() {
                     for e in errs {
-                        println!("  \u{2717} {rel}: {e}");
-                        errors.push(format!("{rel}: {e}"));
+                        report_error(errors, format!("{rel}: {e}"));
                     }
                 } else {
                     let expected = stem(&path);
                     let actual = data["id"].as_str().unwrap_or_default();
                     if actual != expected {
-                        let msg = format!("{rel}: id '{actual}' must match filename '{expected}'");
-                        println!("  \u{2717} {msg}");
-                        errors.push(msg);
+                        report_error(
+                            errors,
+                            format!("{rel}: id '{actual}' must match filename '{expected}'"),
+                        );
                     } else {
-                        validate_url(&mut errors, &rel, "website", data["website"].as_str());
-                        validate_url(&mut errors, &rel, "api_docs", data["api_docs"].as_str());
-                        collect_sources(&data, &rel, &mut source_index);
-                        provider_ids.insert(actual.to_string());
-                        provider_meta.insert(
+                        validate_url(errors, &rel, "website", data["website"].as_str());
+                        validate_url(errors, &rel, "api_docs", data["api_docs"].as_str());
+                        collect_sources(&data, &rel, source_index);
+                        loaded.ids.insert(actual.to_string());
+                        loaded.meta.insert(
                             actual.to_string(),
                             ProviderMeta {
                                 website: optional_string(&data, "website"),
+                                api_docs: optional_string(&data, "api_docs"),
+                            },
+                        );
+                        loaded.registry_inputs.insert(
+                            actual.to_string(),
+                            RegistryProviderInput {
+                                display_name: optional_string(&data, "display_name"),
                                 api_docs: optional_string(&data, "api_docs"),
                             },
                         );
@@ -733,6 +791,480 @@ fn main() -> Result<()> {
             }
         }
     }
+
+    loaded
+}
+
+fn find_duplicate_ids<'a>(ids: impl Iterator<Item = &'a str>) -> Vec<String> {
+    let mut seen = HashSet::new();
+    let mut duplicates = BTreeSet::new();
+    for id in ids {
+        if !seen.insert(id) {
+            duplicates.insert(id.to_string());
+        }
+    }
+    duplicates.into_iter().collect()
+}
+
+fn expected_workflow_options_set(runnable: &BTreeSet<&str>) -> BTreeSet<String> {
+    let mut expected: BTreeSet<String> = runnable.iter().map(|s| (*s).to_string()).collect();
+    expected.insert("all".to_string());
+    expected
+}
+
+fn check_workflow_options_items(
+    items: &[serde_json::Value],
+    expected_options: &BTreeSet<String>,
+) -> std::result::Result<(), String> {
+    let mut actual_options = BTreeSet::new();
+    let mut duplicate_options = Vec::new();
+    let mut non_string = false;
+    for item in items {
+        match item.as_str() {
+            Some(s) => {
+                if !actual_options.insert(s.to_string()) {
+                    duplicate_options.push(s.to_string());
+                }
+            }
+            None => non_string = true,
+        }
+    }
+    if non_string {
+        Err("provider options must all be strings".to_string())
+    } else if !duplicate_options.is_empty() {
+        Err(format!(
+            "duplicate provider options: {}",
+            duplicate_options.join(", ")
+        ))
+    } else if actual_options != *expected_options {
+        let missing: Vec<_> = expected_options
+            .difference(&actual_options)
+            .cloned()
+            .collect();
+        let extra: Vec<_> = actual_options
+            .difference(expected_options)
+            .cloned()
+            .collect();
+        Err(format!(
+            "workflow provider options mismatch: missing={missing:?}, extra={extra:?}; run: cargo run -p almanac-validator -- --write-workflow"
+        ))
+    } else {
+        Ok(())
+    }
+}
+
+fn plan_workflow_options_update(workflow_path: &Path, runnable: &BTreeSet<&str>) -> Result<String> {
+    let raw = std::fs::read_to_string(workflow_path)
+        .with_context(|| format!("reading {}", workflow_path.display()))?;
+    let line_ending = if raw.contains("\r\n") { "\r\n" } else { "\n" };
+    let has_trailing_newline = raw.ends_with('\n');
+
+    let stripped_raw = if let Some(s) = raw.strip_suffix("\r\n") {
+        s
+    } else if let Some(s) = raw.strip_suffix('\n') {
+        s
+    } else {
+        raw.as_str()
+    };
+
+    let lines: Vec<&str> = stripped_raw
+        .split('\n')
+        .map(|l| l.strip_suffix('\r').unwrap_or(l))
+        .collect();
+
+    let mut stack: Vec<(usize, String)> = Vec::new();
+    let mut options_line: Option<(usize, usize)> = None;
+
+    for (idx, line) in lines.iter().enumerate() {
+        let trimmed_start = line.trim_start_matches(' ');
+        let indent = line.len() - trimmed_start.len();
+        if trimmed_start.is_empty() || trimmed_start.starts_with('#') {
+            continue;
+        }
+        if !trimmed_start.starts_with("- ")
+            && let Some((raw_key, after_colon)) = trimmed_start.split_once(':')
+            && (after_colon.is_empty()
+                || after_colon.starts_with(' ')
+                || after_colon.starts_with('#'))
+        {
+            let key = raw_key
+                .trim()
+                .trim_matches('"')
+                .trim_matches('\'')
+                .to_string();
+            while stack
+                .last()
+                .is_some_and(|(top_indent, _)| *top_indent >= indent)
+            {
+                stack.pop();
+            }
+            stack.push((indent, key));
+            let path: Vec<&str> = stack.iter().map(|(_, k)| k.as_str()).collect();
+            if path == ["on", "workflow_dispatch", "inputs", "provider", "options"] {
+                options_line = Some((idx, indent));
+                break;
+            }
+        }
+    }
+
+    let (opt_idx, opt_indent) = options_line.ok_or_else(|| {
+        anyhow::anyhow!(
+            "{}: could not locate on.workflow_dispatch.inputs.provider.options",
+            workflow_path.display()
+        )
+    })?;
+
+    let mut first_item_idx: Option<usize> = None;
+    let mut last_item_idx: Option<usize> = None;
+    let mut item_indent: Option<usize> = None;
+
+    for (idx, line) in lines.iter().enumerate().skip(opt_idx + 1) {
+        let trimmed_start = line.trim_start_matches(' ');
+        let indent = line.len() - trimmed_start.len();
+        if trimmed_start.is_empty() || trimmed_start.starts_with('#') {
+            continue;
+        }
+        if indent < opt_indent || (indent == opt_indent && !trimmed_start.starts_with("- ")) {
+            break;
+        }
+        if trimmed_start.starts_with("- ") {
+            if first_item_idx.is_none() {
+                first_item_idx = Some(idx);
+                item_indent = Some(indent);
+            }
+            last_item_idx = Some(idx);
+        } else {
+            break;
+        }
+    }
+
+    let pad = " ".repeat(item_indent.unwrap_or(opt_indent + 2));
+    let mut replacement_lines = Vec::with_capacity(runnable.len() + 1);
+    replacement_lines.push(format!("{pad}- all"));
+    for id in runnable {
+        replacement_lines.push(format!("{pad}- {id}"));
+    }
+
+    let mut out_lines: Vec<String> = Vec::with_capacity(lines.len() + replacement_lines.len());
+    match (first_item_idx, last_item_idx) {
+        (Some(start), Some(end)) => {
+            out_lines.extend(lines[..start].iter().map(|s| (*s).to_string()));
+            out_lines.extend(replacement_lines);
+            out_lines.extend(lines[end + 1..].iter().map(|s| (*s).to_string()));
+        }
+        _ => {
+            out_lines.extend(lines[..=opt_idx].iter().map(|s| (*s).to_string()));
+            out_lines.extend(replacement_lines);
+            out_lines.extend(lines[opt_idx + 1..].iter().map(|s| (*s).to_string()));
+        }
+    }
+
+    let mut updated = out_lines.join(line_ending);
+    if has_trailing_newline {
+        updated.push_str(line_ending);
+    }
+
+    // Re-parse with serde_saphyr to guarantee structural validity before writing.
+    let parsed = parse_yaml_str(&updated, &workflow_path.display().to_string())?;
+    if !parsed["on"]["workflow_dispatch"].is_object() {
+        anyhow::bail!(
+            "{}: updated workflow missing on.workflow_dispatch",
+            workflow_path.display()
+        );
+    }
+    if parsed["permissions"]["contents"].as_str() != Some("read") {
+        anyhow::bail!(
+            "{}: updated workflow must preserve permissions.contents == \"read\"",
+            workflow_path.display()
+        );
+    }
+    let parsed_options = parsed["on"]["workflow_dispatch"]["inputs"]["provider"]["options"]
+        .as_array()
+        .ok_or_else(|| {
+            anyhow::anyhow!(
+                "{}: updated workflow missing provider.options array",
+                workflow_path.display()
+            )
+        })?;
+    let expected_workflow_options = expected_workflow_options_set(runnable);
+    check_workflow_options_items(parsed_options, &expected_workflow_options)
+        .map_err(|msg| anyhow::anyhow!("{}: {msg}", workflow_path.display()))?;
+
+    let mut expected_list = Vec::with_capacity(runnable.len() + 1);
+    expected_list.push(serde_json::Value::String("all".to_string()));
+    for id in runnable {
+        expected_list.push(serde_json::Value::String((*id).to_string()));
+    }
+    if parsed_options != &expected_list {
+        anyhow::bail!(
+            "{}: updated workflow provider.options failed round-trip check",
+            workflow_path.display()
+        );
+    }
+
+    Ok(updated)
+}
+
+fn plan_registry_json(expected_registry: &RegistryFile, expected_count: usize) -> Result<String> {
+    let formatted = format!("{}\n", serde_json::to_string_pretty(expected_registry)?);
+    let parsed: serde_json::Value = serde_json::from_str(&formatted)
+        .context("round-trip parsing planned scraper/providers.json")?;
+    if parsed["schema_version"].as_u64() != Some(1) {
+        anyhow::bail!("planned scraper/providers.json must have schema_version == 1");
+    }
+    let providers = parsed["providers"]
+        .as_array()
+        .ok_or_else(|| anyhow::anyhow!("planned scraper/providers.json missing providers array"))?;
+    if providers.len() != expected_count {
+        anyhow::bail!(
+            "planned scraper/providers.json provider count {} does not match expected {expected_count}",
+            providers.len()
+        );
+    }
+    let expected_value = serde_json::to_value(expected_registry)?;
+    if parsed != expected_value {
+        anyhow::bail!("planned scraper/providers.json failed round-trip equality check");
+    }
+    Ok(formatted)
+}
+
+fn validate_and_sync_registry(
+    root: &Path,
+    registry_inputs: &BTreeMap<String, RegistryProviderInput>,
+    opts: &CliOptions,
+    errors: &mut Vec<String>,
+) -> Result<()> {
+    println!("\nValidating scraper registry...");
+
+    if (opts.write_workflow || opts.write_registry)
+        && (!errors.is_empty() || registry_inputs.is_empty())
+    {
+        let reason = if !errors.is_empty() {
+            "prior provider validation errors"
+        } else {
+            "no valid providers were loaded"
+        };
+        report_error(
+            errors,
+            format!("aborted registry/workflow writes due to {reason}"),
+        );
+        return Ok(());
+    }
+
+    let custom_dups = find_duplicate_ids(CUSTOM_PROVIDER_IDS.iter().copied());
+    if !custom_dups.is_empty() {
+        report_error(
+            errors,
+            format!(
+                "duplicate custom dispatch registrations: {}",
+                custom_dups.join(", ")
+            ),
+        );
+    }
+
+    let simple_dups = find_duplicate_ids(SIMPLE_PROVIDERS.iter().map(|&(id, _)| id));
+    if !simple_dups.is_empty() {
+        report_error(
+            errors,
+            format!(
+                "duplicate generic dispatch registrations: {}",
+                simple_dups.join(", ")
+            ),
+        );
+    }
+
+    let custom_set: BTreeSet<&str> = CUSTOM_PROVIDER_IDS.iter().copied().collect();
+    let simple_set: BTreeSet<&str> = SIMPLE_PROVIDERS.iter().map(|&(id, _)| id).collect();
+    let overlap: Vec<&str> = custom_set.intersection(&simple_set).copied().collect();
+    if !overlap.is_empty() {
+        report_error(
+            errors,
+            format!(
+                "providers have duplicate dispatch registrations: {}",
+                overlap.join(", ")
+            ),
+        );
+    }
+
+    let runnable_set: BTreeSet<&str> = custom_set.union(&simple_set).copied().collect();
+    let unknown_dispatch: Vec<&str> = runnable_set
+        .iter()
+        .copied()
+        .filter(|id| !registry_inputs.contains_key(*id))
+        .collect();
+    if !unknown_dispatch.is_empty() {
+        report_error(
+            errors,
+            format!(
+                "CLI dispatch references unknown providers: {}",
+                unknown_dispatch.join(", ")
+            ),
+        );
+    }
+
+    if !custom_dups.is_empty()
+        || !simple_dups.is_empty()
+        || !overlap.is_empty()
+        || !unknown_dispatch.is_empty()
+    {
+        return Ok(());
+    }
+
+    let expected_providers: Vec<RegistryProvider> = registry_inputs
+        .iter()
+        .map(|(id, meta)| {
+            let registration = if custom_set.contains(id.as_str()) {
+                "custom"
+            } else if simple_set.contains(id.as_str()) {
+                "generic"
+            } else {
+                "none"
+            };
+            let disposition = if registration != "none" {
+                "registered_unverified"
+            } else {
+                "unregistered_unverified"
+            };
+            RegistryProvider {
+                id: id.clone(),
+                display_name: meta.display_name.clone(),
+                api_docs: meta.api_docs.clone(),
+                registration,
+                extraction_status: "unverified",
+                disposition,
+            }
+        })
+        .collect();
+    let expected_registry = RegistryFile {
+        schema_version: 1,
+        providers: expected_providers,
+    };
+
+    let workflow_path = root.join(".github/workflows/scraper.yml");
+    let registry_path = root.join("scraper/providers.json");
+    let expected_workflow_options = expected_workflow_options_set(&runnable_set);
+
+    let planned_workflow = if opts.write_workflow {
+        Some(plan_workflow_options_update(&workflow_path, &runnable_set)?)
+    } else {
+        None
+    };
+
+    let planned_registry = if opts.write_registry {
+        Some(plan_registry_json(
+            &expected_registry,
+            registry_inputs.len(),
+        )?)
+    } else {
+        None
+    };
+
+    if errors.is_empty() {
+        if let Some(updated) = planned_workflow {
+            std::fs::write(&workflow_path, updated)
+                .with_context(|| format!("writing {}", workflow_path.display()))?;
+            println!("  \u{2713} wrote .github/workflows/scraper.yml");
+        }
+        if let Some(formatted) = planned_registry {
+            if let Some(parent) = registry_path.parent() {
+                std::fs::create_dir_all(parent)
+                    .with_context(|| format!("creating {}", parent.display()))?;
+            }
+            std::fs::write(&registry_path, formatted)
+                .with_context(|| format!("writing {}", registry_path.display()))?;
+            println!("  \u{2713} wrote scraper/providers.json");
+        }
+    }
+
+    match load_yaml(&workflow_path) {
+        Err(e) => report_error(errors, format!(".github/workflows/scraper.yml: {e}")),
+        Ok(wf) => {
+            let options_val = &wf["on"]["workflow_dispatch"]["inputs"]["provider"]["options"];
+            match options_val.as_array() {
+                None => report_error(
+                    errors,
+                    ".github/workflows/scraper.yml: missing on.workflow_dispatch.inputs.provider.options list".to_string(),
+                ),
+                Some(items) => match check_workflow_options_items(items, &expected_workflow_options) {
+                    Err(msg) => {
+                        report_error(errors, format!(".github/workflows/scraper.yml: {msg}"))
+                    }
+                    Ok(()) => println!("  \u{2713} .github/workflows/scraper.yml"),
+                },
+            }
+        }
+    }
+
+    if !opts.write_registry {
+        let expected_value = serde_json::to_value(&expected_registry)?;
+        match std::fs::read_to_string(&registry_path) {
+            Err(_) => report_error(
+                errors,
+                "scraper/providers.json is stale or missing; run: cargo run -p almanac-validator -- --write-registry".to_string(),
+            ),
+            Ok(raw) => match serde_json::from_str::<serde_json::Value>(&raw) {
+                Err(e) => report_error(errors, format!("scraper/providers.json: invalid JSON: {e}")),
+                Ok(actual_value) => {
+                    if actual_value != expected_value {
+                        report_error(
+                            errors,
+                            "scraper/providers.json is stale; run: cargo run -p almanac-validator -- --write-registry".to_string(),
+                        );
+                    } else {
+                        println!("  \u{2713} scraper/providers.json");
+                    }
+                }
+            },
+        }
+    }
+
+    let unregistered_count = registry_inputs.len().saturating_sub(runnable_set.len());
+    println!(
+        "  Registry summary: {} providers, {} custom, {} generic, {} unregistered",
+        registry_inputs.len(),
+        custom_set.len(),
+        simple_set.len(),
+        unregistered_count
+    );
+
+    Ok(())
+}
+
+fn main() -> Result<()> {
+    let opts = parse_cli_options()?;
+    let registry_only = opts.check_registry || opts.write_registry || opts.write_workflow;
+
+    let root = repo_root();
+    let today = today_date_string();
+    let provider_validator = load_schema(&root.join("schema/provider.schema.json"))?;
+
+    let mut errors: Vec<String> = Vec::new();
+    let mut source_index: BTreeMap<String, Vec<String>> = BTreeMap::new();
+
+    // --- Providers ---
+    let loaded_providers =
+        load_and_validate_providers(&root, &provider_validator, &mut errors, &mut source_index);
+
+    if registry_only {
+        validate_and_sync_registry(&root, &loaded_providers.registry_inputs, &opts, &mut errors)?;
+        if opts.check_urls {
+            run_url_checks(&source_index);
+        }
+        if errors.is_empty() {
+            println!("Scraper registry valid");
+            return Ok(());
+        }
+        println!("Found {} registry error(s)", errors.len());
+        std::process::exit(1);
+    }
+
+    let model_validator = load_schema(&root.join("schema/model.schema.json"))?;
+    let provider_ids = loaded_providers.ids;
+    let provider_meta = loaded_providers.meta;
+    let mut model_ids: HashMap<String, String> = HashMap::new();
+    let mut model_meta: HashMap<String, ModelMeta> = HashMap::new();
+    let mut model_values: Vec<serde_json::Value> = Vec::new();
+    let mut alias_count = 0usize;
 
     // --- Models ---
     println!("\nValidating models...");
@@ -937,8 +1469,11 @@ fn main() -> Result<()> {
         }
     }
 
+    // --- Scraper registry ---
+    validate_and_sync_registry(&root, &loaded_providers.registry_inputs, &opts, &mut errors)?;
+
     // --- URL reachability (optional) ---
-    if check_urls {
+    if opts.check_urls {
         run_url_checks(&source_index);
     }
 
@@ -967,7 +1502,7 @@ mod tests {
     #[test]
     fn schema_accepts_explicit_unknown_candidate_and_rejects_inconsistent_state() {
         let validator = load_schema(&repo_root().join("schema/model.schema.json")).unwrap();
-        let candidate: serde_json::Value = serde_yaml::from_str(
+        let candidate: serde_json::Value = parse_yaml_str(
             r#"
 id: candidate
 provider: example
@@ -994,6 +1529,7 @@ endpoint_family: unknown
 sources:
   - url: https://example.com/models
 "#,
+            "candidate.yaml",
         )
         .unwrap();
 
@@ -1013,7 +1549,7 @@ sources:
         inconsistent["context_window_state"] = serde_json::json!("known");
         assert!(!validator.is_valid(&inconsistent));
 
-        let mut missing_published_price: serde_json::Value = serde_yaml::from_str(
+        let mut missing_published_price: serde_json::Value = parse_yaml_str(
             r#"
 id: candidate
 provider: example
@@ -1040,6 +1576,7 @@ endpoint_family: unknown
 sources:
   - url: https://example.com/models
 "#,
+            "missing_published_price.yaml",
         )
         .unwrap();
         assert!(!validator.is_valid(&missing_published_price));

@@ -1,6 +1,6 @@
-use crate::catalog::CatalogEntry;
+use crate::catalog::{CatalogEntry, PricingState};
 use crate::model::ScrapedModel;
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeSet, HashMap};
 
 #[derive(Debug)]
 pub enum DiffResult {
@@ -11,11 +11,21 @@ pub enum DiffResult {
         old_output: Option<f64>,
         kind: PriceChangeKind,
     },
+    /// A numeric observation exists, but its price state or dimensions do not
+    /// support a safe comparison with the catalog value.
+    UnverifiedPrice {
+        id: String,
+        reason: String,
+    },
     /// An active catalog entry for this provider was not found in the current scrape.
     /// This may mean the model was removed from docs (possibly deprecated upstream).
     MissingFromDocs {
         provider: String,
         id: String,
+    },
+    Conflict {
+        id: String,
+        reason: String,
     },
 }
 
@@ -34,21 +44,95 @@ pub enum PriceChangeKind {
 pub fn diff(scraped: &[ScrapedModel], catalog: &HashMap<String, CatalogEntry>) -> Vec<DiffResult> {
     let mut results = Vec::new();
 
-    // Collect scraped IDs grouped by provider.
-    let mut scraped_by_provider: HashMap<&str, HashSet<&str>> = HashMap::new();
+    let mut unique = HashMap::<(&str, &str), &ScrapedModel>::new();
+    let mut conflicts = BTreeSet::<(&str, &str)>::new();
     for model in scraped {
-        scraped_by_provider
-            .entry(model.provider.as_str())
-            .or_default()
-            .insert(model.id.as_str());
+        let key = (model.provider.as_str(), model.id.as_str());
+        if let Some(previous) = unique.get(&key) {
+            if previous.input_price != model.input_price
+                || previous.output_price != model.output_price
+                || previous.price_currency != model.price_currency
+                || previous.price_unit != model.price_unit
+                || previous.context_window != model.context_window
+                || previous.max_output_tokens != model.max_output_tokens
+                || previous.display_name != model.display_name
+                || {
+                    let mut left = previous.input_price_candidates.clone();
+                    let mut right = model.input_price_candidates.clone();
+                    left.sort_by(f64::total_cmp);
+                    right.sort_by(f64::total_cmp);
+                    left != right
+                }
+            {
+                conflicts.insert(key);
+            }
+        } else {
+            unique.insert(key, model);
+        }
+    }
+    let mut models: Vec<_> = unique
+        .into_iter()
+        .filter(|(key, _)| !conflicts.contains(key))
+        .map(|(_, model)| model)
+        .collect();
+    models.sort_by(|a, b| {
+        (&a.provider, &a.id, &a.source_url).cmp(&(&b.provider, &b.id, &b.source_url))
+    });
+    for (_, id) in &conflicts {
+        results.push(DiffResult::Conflict {
+            id: (*id).into(),
+            reason: "conflicting duplicate observations".into(),
+        });
     }
 
-    for model in scraped {
+    for model in &models {
         match catalog.get(&model.id) {
-            None => results.push(DiffResult::New(model.clone())),
+            None => results.push(DiffResult::New((*model).clone())),
             Some(entry) => {
-                let input_changed = input_drifted(model, entry.input_price());
-                let output_changed = differs_price(model.output_price, entry.output_price());
+                if entry.provider != model.provider {
+                    results.push(DiffResult::Conflict {
+                        id: model.id.clone(),
+                        reason: format!(
+                            "provider mismatch: observation={}, catalog={}",
+                            model.provider, entry.provider
+                        ),
+                    });
+                    continue;
+                }
+                let has_observed_price = model.input_price.is_some()
+                    || model.output_price.is_some()
+                    || !model.input_price_candidates.is_empty();
+                let comparable = model.price_currency.as_deref() == Some("USD")
+                    && model.price_unit.as_deref() == Some("per_million_tokens")
+                    && entry.effective_pricing_state() == PricingState::Published
+                    && entry.pricing.as_ref().and_then(|p| p.currency.as_deref()) == Some("USD")
+                    && entry
+                        .pricing
+                        .as_ref()
+                        .is_some_and(|p| p.per_minute.is_none() && p.per_million_chars.is_none());
+                if has_observed_price && !comparable {
+                    results.push(DiffResult::UnverifiedPrice {
+                        id: model.id.clone(),
+                        reason: if model.price_currency.as_deref() != Some("USD")
+                            || entry.pricing.as_ref().and_then(|p| p.currency.as_deref())
+                                != Some("USD")
+                        {
+                            "price currency is missing or differs; comparison deferred".into()
+                        } else if model.price_unit.as_deref() != Some("per_million_tokens")
+                            || entry.pricing.as_ref().is_some_and(|p| {
+                                p.per_minute.is_some() || p.per_million_chars.is_some()
+                            })
+                        {
+                            "price unit is missing or differs; comparison deferred".into()
+                        } else {
+                            "catalog pricing state is not published; comparison deferred".into()
+                        },
+                    });
+                    continue;
+                }
+                let input_changed = comparable && input_drifted(model, entry.input_price());
+                let output_changed =
+                    comparable && differs_price(model.output_price, entry.output_price());
                 if input_changed || output_changed {
                     let kind = if entry.is_official() {
                         PriceChangeKind::DriftAlert
@@ -56,7 +140,7 @@ pub fn diff(scraped: &[ScrapedModel], catalog: &HashMap<String, CatalogEntry>) -
                         PriceChangeKind::Enrich
                     };
                     results.push(DiffResult::PriceChanged {
-                        model: model.clone(),
+                        model: (*model).clone(),
                         old_input: entry.input_price(),
                         old_output: entry.output_price(),
                         kind,
@@ -66,45 +150,10 @@ pub fn diff(scraped: &[ScrapedModel], catalog: &HashMap<String, CatalogEntry>) -
         }
     }
 
-    // For each provider that was scraped, flag active catalog entries that are
-    // now absent — but only when the scrape was complete enough to trust an
-    // absence. Many spiders only discover a subset of a provider's model IDs
-    // (JS-heavy pages, partial doc tables); for those, "missing" is just an
-    // extraction gap, not a deprecation, so we suppress it below the coverage
-    // threshold to avoid flooding the report with false positives.
-    for (provider, scraped_ids) in &scraped_by_provider {
-        let active: Vec<&CatalogEntry> = catalog
-            .values()
-            .filter(|e| e.provider == *provider && e.status != "deprecated")
-            .collect();
-        if active.is_empty() {
-            continue;
-        }
-        let matched = active
-            .iter()
-            .filter(|e| scraped_ids.contains(e.id.as_str()))
-            .count();
-        let coverage = matched as f64 / active.len() as f64;
-        if coverage < MISSING_COVERAGE_THRESHOLD {
-            continue;
-        }
-        for entry in active {
-            if !scraped_ids.contains(entry.id.as_str()) {
-                results.push(DiffResult::MissingFromDocs {
-                    provider: provider.to_string(),
-                    id: entry.id.clone(),
-                });
-            }
-        }
-    }
+    // Missing-model inference requires an explicit complete-source coverage receipt; this API has none.
 
     results
 }
-
-/// A scrape must cover at least this fraction of a provider's active catalog
-/// before we trust that a *missing* model signals an upstream removal rather
-/// than an incomplete extraction.
-const MISSING_COVERAGE_THRESHOLD: f64 = 0.7;
 
 fn differs_price(scraped: Option<f64>, catalog: Option<f64>) -> bool {
     match (scraped, catalog) {
@@ -148,13 +197,15 @@ mod tests {
             status: "active".into(),
             context_window: None,
             max_output_tokens: None,
-            pricing: PricingEntry {
+            pricing: Some(PricingEntry {
+                currency: Some("USD".into()),
                 input,
                 output,
                 per_minute: None,
                 per_million_chars: None,
-            },
+            }),
             confidence: confidence.into(),
+            pricing_state: Some(PricingState::Published),
         }
     }
 
@@ -165,12 +216,25 @@ mod tests {
             input_price: input,
             output_price: output,
             source_url: "https://example.com".into(),
+            price_currency: Some("USD".into()),
+            price_unit: Some("per_million_tokens".into()),
             ..Default::default()
         }
     }
 
     fn catalog_of(entries: Vec<CatalogEntry>) -> HashMap<String, CatalogEntry> {
         entries.into_iter().map(|e| (e.id.clone(), e)).collect()
+    }
+
+    #[test]
+    fn conflicting_duplicate_observations_do_not_emit_candidates() {
+        let observations = [
+            scraped("nova", Some(0.1), None),
+            scraped("nova", Some(0.2), None),
+        ];
+        let results = diff(&observations, &HashMap::new());
+
+        assert!(matches!(results.as_slice(), [DiffResult::Conflict { id, .. }] if id == "nova"));
     }
 
     #[test]
@@ -225,21 +289,33 @@ mod tests {
     }
 
     #[test]
-    fn price_drift_on_inferred_stub_is_enrichable() {
-        // A stub with placeholder 0/0 pricing that now has a real scraped price.
-        let catalog = catalog_of(vec![catalog_entry(
-            "kimi",
-            "inferred",
-            Some(0.0),
-            Some(0.0),
-        )]);
+    fn legacy_zero_price_stub_is_reported_as_unverified() {
+        let mut legacy = catalog_entry("kimi", "inferred", Some(0.0), Some(0.0));
+        legacy.pricing_state = None;
+        let catalog = catalog_of(vec![legacy]);
         let results = diff(&[scraped("kimi", Some(0.95), Some(4.00))], &catalog);
         match results.as_slice() {
-            [DiffResult::PriceChanged { kind, .. }] => {
-                assert_eq!(*kind, PriceChangeKind::Enrich);
-            }
-            other => panic!("expected one Enrich PriceChanged, got {other:?}"),
+            [DiffResult::UnverifiedPrice { id, .. }] => assert_eq!(id, "kimi"),
+            other => panic!("expected unverified legacy pricing, got {other:?}"),
         }
+    }
+
+    #[test]
+    fn non_usd_and_non_token_observations_are_reported_as_unverified() {
+        let catalog = catalog_of(vec![catalog_entry("kimi", "official", Some(0.95), None)]);
+        let mut observation = scraped("kimi", Some(1.0), None);
+        observation.price_currency = Some("EUR".into());
+        assert!(matches!(
+            diff(&[observation], &catalog).as_slice(),
+            [DiffResult::UnverifiedPrice { .. }]
+        ));
+
+        let mut observation = scraped("kimi", Some(1.0), None);
+        observation.price_unit = Some("per_minute".into());
+        assert!(matches!(
+            diff(&[observation], &catalog).as_slice(),
+            [DiffResult::UnverifiedPrice { .. }]
+        ));
     }
 
     #[test]
@@ -285,8 +361,8 @@ mod tests {
     }
 
     #[test]
-    fn missing_from_docs_emitted_when_coverage_is_high() {
-        // Found 4 of 5 (80%); m5 is genuinely absent from the scrape.
+    fn missing_from_docs_is_never_inferred_without_a_complete_receipt() {
+        // Even high model-count coverage is not a provider-run completeness receipt.
         let found: Vec<ScrapedModel> = ["m1", "m2", "m3", "m4"]
             .iter()
             .map(|id| scraped(id, Some(1.0), Some(1.0)))
@@ -299,6 +375,6 @@ mod tests {
                 _ => None,
             })
             .collect();
-        assert_eq!(missing, vec!["m5"]);
+        assert!(missing.is_empty());
     }
 }

@@ -37,7 +37,7 @@ pub fn generate_yaml(model: &ScrapedModel, _today: &str) -> String {
         "sources": [{ "url": model.source_url }]
     });
 
-    serde_yaml::to_string(&document).expect("serializing a JSON value to YAML cannot fail")
+    serde_saphyr::to_string(&document).expect("serializing a JSON value to YAML cannot fail")
 }
 
 pub fn write_model(
@@ -91,17 +91,21 @@ mod tests {
     #[test]
     fn generated_yaml_preserves_unknown_facts_as_unknown() {
         let yaml = generate_yaml(&candidate(), "2026-11-18");
-        let value: serde_yaml::Value = serde_yaml::from_str(&yaml).unwrap();
+        let value: serde_json::Value = serde_saphyr::from_str_with_options(
+            &yaml,
+            serde_saphyr::options! { strict_booleans: true },
+        )
+        .unwrap();
 
-        assert_eq!(value["context_window"], serde_yaml::Value::Null);
+        assert_eq!(value["context_window"], serde_json::Value::Null);
         assert_eq!(value["context_window_state"], "unknown");
-        assert_eq!(value["max_output_tokens"], serde_yaml::Value::Null);
+        assert_eq!(value["max_output_tokens"], serde_json::Value::Null);
         assert_eq!(value["status"], "unknown");
-        assert_eq!(value["modalities"], serde_yaml::Value::Null);
+        assert_eq!(value["modalities"], serde_json::Value::Null);
         assert_eq!(value["capabilities_state"], "unknown");
-        assert_eq!(value["pricing"], serde_yaml::Value::Null);
+        assert_eq!(value["pricing"], serde_json::Value::Null);
         assert_eq!(value["pricing_state"], "unknown");
-        assert_eq!(value["last_verified"], serde_yaml::Value::Null);
+        assert_eq!(value["last_verified"], serde_json::Value::Null);
         assert_eq!(value["confidence"], "unknown");
         assert_eq!(value["endpoint_family"], "unknown");
         assert_eq!(
@@ -126,10 +130,13 @@ mod tests {
         let mut model = candidate();
         model.context_window = Some(0);
         model.max_output_tokens = Some(1024);
-        let value: serde_yaml::Value =
-            serde_yaml::from_str(&generate_yaml(&model, "2026-11-18")).unwrap();
+        let value: serde_json::Value = serde_saphyr::from_str_with_options(
+            &generate_yaml(&model, "2026-11-18"),
+            serde_saphyr::options! { strict_booleans: true },
+        )
+        .unwrap();
 
-        assert_eq!(value["context_window"], serde_yaml::Value::Null);
+        assert_eq!(value["context_window"], serde_json::Value::Null);
         assert_eq!(value["context_window_state"], "unknown");
         assert_eq!(value["max_output_tokens"], 1024);
         assert_eq!(value["max_output_tokens_state"], "known");

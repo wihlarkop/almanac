@@ -4,7 +4,6 @@ use anyhow::Result;
 
 pub struct ZaiSpider;
 
-#[async_trait::async_trait]
 impl Spider for ZaiSpider {
     fn name(&self) -> &str {
         "zai"

@@ -93,7 +93,7 @@ impl CatalogScope {
     pub fn from_file(path: &Path) -> Result<Self> {
         let raw = std::fs::read_to_string(path)
             .with_context(|| format!("reading catalog scope file {}", path.display()))?;
-        let file: ScopeFile = serde_yaml::from_str(&raw)
+        let file: ScopeFile = serde_saphyr::from_str(&raw)
             .with_context(|| format!("parsing catalog scope file {}", path.display()))?;
 
         Ok(Self {

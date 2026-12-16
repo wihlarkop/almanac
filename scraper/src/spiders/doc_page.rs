@@ -26,7 +26,6 @@ pub struct MultiPageDocSpider {
 
 // ── DocPageSpider ─────────────────────────────────────────────────────────────
 
-#[async_trait::async_trait]
 impl Spider for DocPageSpider {
     fn name(&self) -> &str {
         self.provider
@@ -43,7 +42,6 @@ impl Spider for DocPageSpider {
 
 // ── MultiPageDocSpider ────────────────────────────────────────────────────────
 
-#[async_trait::async_trait]
 impl Spider for MultiPageDocSpider {
     fn name(&self) -> &str {
         self.provider
@@ -88,6 +86,8 @@ pub fn extract_model_ids(html: &str, provider: &str, source_url: &str) -> Vec<Sc
                 input_price: None,
                 input_price_candidates: Vec::new(),
                 output_price: None,
+                price_currency: None,
+                price_unit: None,
                 source_url: source_url.into(),
             });
         }

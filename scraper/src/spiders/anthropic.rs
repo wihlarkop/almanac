@@ -7,7 +7,6 @@ const START_URL: &str = "https://platform.claude.com/docs/en/docs/about-claude/m
 
 pub struct AnthropicSpider;
 
-#[async_trait::async_trait]
 impl Spider for AnthropicSpider {
     fn name(&self) -> &str {
         "anthropic"
@@ -83,6 +82,8 @@ impl Spider for AnthropicSpider {
                         input_price: input_prices[i],
                         input_price_candidates: Vec::new(),
                         output_price: output_prices[i],
+                        price_currency: None,
+                        price_unit: None,
                         source_url: START_URL.into(),
                     });
                 }

@@ -4,7 +4,6 @@ use anyhow::Result;
 
 pub struct CohereSpider;
 
-#[async_trait::async_trait]
 impl Spider for CohereSpider {
     fn name(&self) -> &str {
         "cohere"

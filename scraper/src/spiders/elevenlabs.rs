@@ -4,7 +4,6 @@ use anyhow::Result;
 
 pub struct ElevenLabsSpider;
 
-#[async_trait::async_trait]
 impl Spider for ElevenLabsSpider {
     fn name(&self) -> &str {
         "elevenlabs"

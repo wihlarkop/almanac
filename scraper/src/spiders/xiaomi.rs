@@ -4,7 +4,6 @@ use anyhow::Result;
 
 pub struct XiaomiSpider;
 
-#[async_trait::async_trait]
 impl Spider for XiaomiSpider {
     fn name(&self) -> &str {
         "xiaomi"
