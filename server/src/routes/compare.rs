@@ -341,9 +341,11 @@ fn comparability_note(models: &[Model]) -> Option<String> {
             offers.iter().any(|offer| {
                 offer_has_published_or_free_component(offer)
                     && offer.components.iter().any(|component| {
-                        component.state == PricingState::Published
-                            && (component.prompt_min_tokens.is_some()
-                                || component.prompt_max_tokens.is_some())
+                        matches!(
+                            component.state,
+                            PricingState::Published | PricingState::Free
+                        ) && (component.prompt_min_tokens.is_some()
+                            || component.prompt_max_tokens.is_some())
                     })
             })
         })
@@ -362,8 +364,10 @@ fn comparability_note(models: &[Model]) -> Option<String> {
                 || active_offers.iter().any(|offer| {
                     offer_has_commercial_scope_restrictions(offer)
                         || offer.components.iter().any(|component| {
-                            component.state == PricingState::Published
-                                && component.qualifiers.as_ref().is_some_and(|q| !q.is_empty())
+                            matches!(
+                                component.state,
+                                PricingState::Published | PricingState::Free
+                            ) && component.qualifiers.as_ref().is_some_and(|q| !q.is_empty())
                         })
                 })
         })
@@ -416,11 +420,14 @@ fn comparability_note(models: &[Model]) -> Option<String> {
             .pricing
             .as_ref()
             .is_some_and(Pricing::has_non_token_charges);
-        let has_non_token_offers = model.has_non_token_published_offer_component();
+        let has_non_token_offers = model.has_non_token_published_or_free_offer_component();
         let has_credit_offers = model.pricing_offers.as_ref().is_some_and(|offers| {
             offers.iter().any(|offer| {
                 offer.components.iter().any(|component| {
-                    component.state == PricingState::Published && component.credit_issuer.is_some()
+                    matches!(
+                        component.state,
+                        PricingState::Published | PricingState::Free
+                    ) && component.credit_issuer.is_some()
                 })
             })
         });
