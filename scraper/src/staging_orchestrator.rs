@@ -654,9 +654,15 @@ fn validate_candidate_relative_path(rel_path: &Path) -> Result<String> {
                 })?;
                 ensure!(
                     !s.is_empty()
-                        && !s.bytes().any(|b| b == 0 || b == b':')
+                        && !s.bytes().any(|b| b == b'/'
+                            || b == b'\\'
+                            || b == b':'
+                            || b < 0x20
+                            || b == 0x7f)
+                        && !s.starts_with(char::is_whitespace)
                         && !s.ends_with('.')
-                        && !s.ends_with(' '),
+                        && !s.ends_with(' ')
+                        && !is_windows_reserved_device_name(s),
                     "candidate path contains unsafe component '{}' in {}",
                     s,
                     rel_path.display()
@@ -701,6 +707,28 @@ fn validate_candidate_relative_path(rel_path: &Path) -> Result<String> {
     }
 
     Ok(parts.join("/").to_ascii_lowercase())
+}
+
+fn is_windows_reserved_device_name(name: &str) -> bool {
+    let stem = name.split('.').next().unwrap_or(name);
+    if stem.eq_ignore_ascii_case("CON")
+        || stem.eq_ignore_ascii_case("PRN")
+        || stem.eq_ignore_ascii_case("AUX")
+        || stem.eq_ignore_ascii_case("NUL")
+    {
+        return true;
+    }
+
+    if stem.len() == 4 {
+        let bytes = stem.as_bytes();
+        let digit = bytes[3];
+        if (b'1'..=b'9').contains(&digit) {
+            let prefix = &stem[..3];
+            return prefix.eq_ignore_ascii_case("COM") || prefix.eq_ignore_ascii_case("LPT");
+        }
+    }
+
+    false
 }
 
 fn collect_source_blocking_reasons(
