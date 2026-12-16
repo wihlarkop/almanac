@@ -98,7 +98,7 @@ pub fn load_catalog(models_dir: &Path) -> Result<HashMap<String, CatalogEntry>> 
     for entry in WalkDir::new(models_dir).into_iter() {
         let entry = entry.with_context(|| format!("walking catalog {}", models_dir.display()))?;
         if !entry.file_type().is_file()
-            || !entry.path().extension().is_some_and(|ext| ext == "yaml")
+            || entry.path().extension().is_none_or(|ext| ext != "yaml")
         {
             continue;
         }
