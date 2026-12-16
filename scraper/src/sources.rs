@@ -350,6 +350,10 @@ impl<'a> SourceResponse<'a> {
     pub const fn is_success_status(&self) -> bool {
         self.status_code >= 200 && self.status_code < 300
     }
+
+    pub const fn is_extractable(&self) -> bool {
+        self.is_success_status() || (self.status_code == 304 && self.from_conditional_cache)
+    }
 }
 
 /// Structured output returned by extracting one fetched source response.

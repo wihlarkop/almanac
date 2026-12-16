@@ -296,7 +296,7 @@ pub fn extract_model_list_json(
     response: &SourceResponse<'_>,
     config: &StructuredJsonListConfig,
 ) -> Result<SourceExtractionOutput> {
-    if !response.is_success_status() {
+    if !response.is_extractable() {
         return Ok(
             SourceExtractionOutput::new(SourceCoverageClaim::Unverified).with_warning(format!(
                 "non-success HTTP status {} for {}; skipping structured JSON extraction",
@@ -404,7 +404,7 @@ pub fn extract_openapi_models(
     response: &SourceResponse<'_>,
     config: &OpenApiExtractConfig,
 ) -> Result<SourceExtractionOutput> {
-    if !response.is_success_status() {
+    if !response.is_extractable() {
         return Ok(
             SourceExtractionOutput::new(SourceCoverageClaim::Unverified).with_warning(format!(
                 "non-success HTTP status {} for {}; skipping OpenAPI extraction",
@@ -918,7 +918,7 @@ impl ProviderSourceAdapter for TypeSafePublicApiAdapter {
     }
 
     async fn extract(&self, response: &SourceResponse<'_>) -> Result<SourceExtractionOutput> {
-        if !response.is_success_status() {
+        if !response.is_extractable() {
             return Ok(
                 SourceExtractionOutput::new(SourceCoverageClaim::Unverified).with_warning(format!(
                     "LIVE_SOURCE_UNVERIFIED: non-success HTTP status {} from {}",
@@ -2072,18 +2072,41 @@ fn extract_pagination_follow_urls(
     }
 
     let mut follow_urls = Vec::new();
-    if let Some(url) = candidate
-        && is_follow_url_permitted(&url, &base_url, response.source)
-        && url.as_str() != response.final_url
-        && url.as_str() != response.requested_url
-        && follow_urls.len() < max_follow
-    {
-        follow_urls.push(url.to_string());
-    } else if candidate.is_some() && follow_urls.is_empty() {
-        warnings.push(
-            "pagination follow URL rejected by scheme, host allowlist, or self-loop guard"
-                .to_string(),
-        );
+    if let Some(mut url) = candidate {
+        url.set_fragment(None);
+        let mut base_no_fragment = base_url.clone();
+        base_no_fragment.set_fragment(None);
+        let requested_no_fragment = Url::parse(response.requested_url).ok().map(|mut u| {
+            u.set_fragment(None);
+            u.to_string()
+        });
+        let final_no_fragment = Url::parse(response.final_url).ok().map(|mut u| {
+            u.set_fragment(None);
+            u.to_string()
+        });
+        let is_self_loop = url.as_str() == base_no_fragment.as_str()
+            || requested_no_fragment
+                .as_deref()
+                .is_some_and(|r| r == url.as_str())
+            || final_no_fragment
+                .as_deref()
+                .is_some_and(|f| f == url.as_str())
+            || url.as_str() == response.final_url
+            || url.as_str() == response.requested_url;
+        if is_follow_url_permitted(&url, &base_url, response.source)
+            && !is_self_loop
+            && follow_urls.len() < max_follow
+        {
+            let url_str = url.to_string();
+            if !follow_urls.contains(&url_str) {
+                follow_urls.push(url_str);
+            }
+        } else if follow_urls.is_empty() {
+            warnings.push(
+                "pagination follow URL rejected by scheme, host allowlist, or self-loop guard"
+                    .to_string(),
+            );
+        }
     }
 
     PaginationResult {
@@ -2107,36 +2130,56 @@ fn is_follow_url_permitted(candidate: &Url, base_url: &Url, source: &SourceDescr
     if !matches!(candidate.scheme(), "https" | "http") {
         return false;
     }
-    let Some(cand_host) = candidate.host_str().map(str::to_ascii_lowercase) else {
+    if !candidate.username().is_empty() || candidate.password().is_some() {
+        return false;
+    }
+    let Some(cand_host) = candidate
+        .host_str()
+        .map(|h| h.trim_end_matches('.').to_ascii_lowercase())
+        .filter(|h| !h.is_empty())
+    else {
         return false;
     };
 
     if source.allowed_hosts.is_empty() {
-        let Some(base_host) = base_url.host_str().map(str::to_ascii_lowercase) else {
+        let Some(base_host) = base_url
+            .host_str()
+            .map(|h| h.trim_end_matches('.').to_ascii_lowercase())
+            .filter(|h| !h.is_empty())
+        else {
             return false;
         };
         if cand_host != base_host {
             return false;
         }
-    } else if !source
-        .allowed_hosts
-        .iter()
-        .any(|allowed| allowed.eq_ignore_ascii_case(&cand_host))
-    {
+    } else if !source.allowed_hosts.iter().any(|allowed| {
+        allowed
+            .trim()
+            .trim_end_matches('.')
+            .eq_ignore_ascii_case(&cand_host)
+    }) {
         return false;
     }
 
-    if let FollowLinkPolicy::SameOriginPathPrefix { prefixes, .. } = &source.follow_policy {
-        let same_origin = base_url.scheme() == candidate.scheme()
-            && base_url
-                .host_str()
-                .is_some_and(|h| h.eq_ignore_ascii_case(&cand_host))
-            && base_url.port_or_known_default() == candidate.port_or_known_default();
-        if !same_origin {
-            return false;
+    match &source.follow_policy {
+        FollowLinkPolicy::None => return false,
+        FollowLinkPolicy::PaginationNextLink { .. } => {
+            if base_url.scheme() == "https" && candidate.scheme() == "http" {
+                return false;
+            }
         }
-        if !prefixes.is_empty() && !prefixes.iter().any(|p| candidate.path().starts_with(p)) {
-            return false;
+        FollowLinkPolicy::SameOriginPathPrefix { prefixes, .. } => {
+            let same_origin = base_url.scheme() == candidate.scheme()
+                && base_url
+                    .host_str()
+                    .is_some_and(|h| h.trim_end_matches('.').eq_ignore_ascii_case(&cand_host))
+                && base_url.port_or_known_default() == candidate.port_or_known_default();
+            if !same_origin {
+                return false;
+            }
+            if !prefixes.is_empty() && !prefixes.iter().any(|p| candidate.path().starts_with(p)) {
+                return false;
+            }
         }
     }
 

@@ -2335,7 +2335,7 @@ impl ProviderSourceAdapter for AnthropicDocsAdapter {
         &self,
         response: &SourceResponse<'_>,
     ) -> anyhow::Result<SourceExtractionOutput> {
-        if !response.is_success_status() {
+        if !response.is_extractable() {
             return Ok(
                 SourceExtractionOutput::new(SourceCoverageClaim::Unverified).with_warning(format!(
                     "Anthropic docs response returned non-success HTTP status {}",
@@ -2425,7 +2425,7 @@ impl ProviderSourceAdapter for GoogleGeminiDocsAdapter {
         &self,
         response: &SourceResponse<'_>,
     ) -> anyhow::Result<SourceExtractionOutput> {
-        if !response.is_success_status() {
+        if !response.is_extractable() {
             return Ok(
                 SourceExtractionOutput::new(SourceCoverageClaim::Unverified).with_warning(format!(
                     "Google Gemini docs response returned non-success HTTP status {}",
@@ -2542,7 +2542,7 @@ impl ProviderSourceAdapter for MistralDocsAdapter {
         &self,
         response: &SourceResponse<'_>,
     ) -> anyhow::Result<SourceExtractionOutput> {
-        if !response.is_success_status() {
+        if !response.is_extractable() {
             return Ok(
                 SourceExtractionOutput::new(SourceCoverageClaim::Unverified).with_warning(format!(
                     "Mistral docs response returned non-success HTTP status {}",
