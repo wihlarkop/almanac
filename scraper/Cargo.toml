@@ -12,32 +12,35 @@ path = "src/lib.rs"
 [[bin]]
 name = "scraper"
 path = "src/main.rs"
+required-features = ["cli"]
+
+[features]
+default = ["cli"]
+cli = ["dep:clap", "dep:tracing-subscriber"]
 
 [dependencies]
 # HTTP client
-reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "json", "stream"] }
+reqwest.workspace = true
 
 # HTML parsing
-scraper = "0.23"
-httpdate = "1"
-
-# Async trait support (mirrors kumo's interface for easy future migration)
-async-trait = "0.1"
+scraper.workspace = true
+httpdate.workspace = true
 
 # CLI
-clap = { version = "4", features = ["derive"] }
+clap = { workspace = true, optional = true }
 
 # Workspace deps
 tokio.workspace = true
-tokio-util = { version = "0.7", features = ["rt"] }
+tokio-util.workspace = true
 serde.workspace = true
 serde_json.workspace = true
-serde_yaml.workspace = true
+serde-saphyr = { workspace = true, features = ["serialize"] }
 anyhow.workspace = true
 walkdir.workspace = true
 tracing.workspace = true
-tracing-subscriber.workspace = true
+tracing-subscriber = { workspace = true, optional = true }
 
 [dev-dependencies]
 jsonschema.workspace = true
-tempfile = "3"
+tempfile.workspace = true
+tokio = { workspace = true, features = ["io-util"] }

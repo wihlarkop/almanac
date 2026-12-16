@@ -1078,7 +1078,6 @@ mod tests {
         follow: Option<String>,
     }
 
-    #[async_trait::async_trait]
     impl Spider for FixtureSpider {
         fn name(&self) -> &str {
             "fixture"
@@ -1091,7 +1090,6 @@ mod tests {
         }
     }
 
-    #[async_trait::async_trait]
     impl Spider for MultiUrlSpider {
         fn name(&self) -> &str {
             "multi-fixture"

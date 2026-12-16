@@ -19,7 +19,11 @@ fn writer_output_validates_loads_and_diffs_on_the_next_run() {
 
     let path = write_model(&candidate, &models_dir, "2026-12-16").unwrap();
     let yaml = fs::read_to_string(path).unwrap();
-    let value: Value = serde_yaml::from_str(&yaml).unwrap();
+    let value: Value = serde_saphyr::from_str_with_options(
+        &yaml,
+        serde_saphyr::options! { strict_booleans: true },
+    )
+    .unwrap();
     let schema_path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
         .parent()
         .unwrap()
