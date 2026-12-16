@@ -386,6 +386,17 @@ pub async fn run_spider_receipt<S: Spider>(spider: S, limits: CrawlLimits) -> Re
                                 ));
                                 break;
                             }
+                            if visited.contains(target.as_str()) {
+                                partial = true;
+                                terminal = Some(receipt(
+                                    &page.url,
+                                    FetchOutcome::RedirectBlocked,
+                                    attempt,
+                                    Some(status),
+                                    Some("redirect loop detected".into()),
+                                ));
+                                break;
+                            }
                             queue.push_back(Page {
                                 url: target.to_string(),
                                 depth: page.depth + 1,
@@ -809,6 +820,80 @@ mod tests {
         assert_eq!(receipt.status, RunStatus::Failed);
         assert_eq!(receipt.fetches[0].outcome, FetchOutcome::NetworkError);
         assert!(receipt.models.is_empty());
+    }
+
+    #[tokio::test]
+    async fn redirect_loop_is_reported_in_receipt() {
+        use tokio::io::{AsyncReadExt, AsyncWriteExt};
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let addr = listener.local_addr().unwrap();
+        let server = tokio::spawn(async move {
+            let (mut stream, _) = listener.accept().await.unwrap();
+            let mut request = [0; 1024];
+            let _ = stream.read(&mut request).await.unwrap();
+            stream
+                .write_all(
+                    format!("HTTP/1.1 302 Found\r\nLocation: http://{addr}/\r\nContent-Length: 0\r\nConnection: close\r\n\r\n").as_bytes(),
+                )
+                .await
+                .unwrap();
+        });
+        let limits = CrawlLimits {
+            allow_private_hosts: true,
+            ..CrawlLimits::default()
+        };
+        let receipt = run_spider_receipt(
+            FixtureSpider {
+                url: format!("http://{addr}/"),
+            },
+            limits,
+        )
+        .await
+        .unwrap();
+        server.await.unwrap();
+        assert_eq!(receipt.status, RunStatus::Failed);
+        assert_eq!(receipt.fetches[0].outcome, FetchOutcome::RedirectBlocked);
+        assert_eq!(
+            receipt.fetches[0].message.as_deref(),
+            Some("redirect loop detected")
+        );
+    }
+
+    #[tokio::test]
+    async fn retry_after_over_budget_is_not_retried_early() {
+        use tokio::io::{AsyncReadExt, AsyncWriteExt};
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let addr = listener.local_addr().unwrap();
+        let calls = std::sync::Arc::new(AtomicUsize::new(0));
+        let server_calls = calls.clone();
+        let server = tokio::spawn(async move {
+            let (mut stream, _) = listener.accept().await.unwrap();
+            server_calls.fetch_add(1, Ordering::SeqCst);
+            let mut request = [0; 1024];
+            let _ = stream.read(&mut request).await.unwrap();
+            stream
+                .write_all(b"HTTP/1.1 429 Too Many Requests\r\nRetry-After: 60\r\nContent-Length: 0\r\nConnection: close\r\n\r\n")
+                .await
+                .unwrap();
+        });
+        let limits = CrawlLimits {
+            allow_private_hosts: true,
+            max_retry_delay: Duration::from_secs(5),
+            ..CrawlLimits::default()
+        };
+        let receipt = run_spider_receipt(
+            FixtureSpider {
+                url: format!("http://{addr}/"),
+            },
+            limits,
+        )
+        .await
+        .unwrap();
+        server.await.unwrap();
+        assert_eq!(calls.load(Ordering::SeqCst), 1);
+        assert_eq!(receipt.status, RunStatus::Failed);
+        assert_eq!(receipt.fetches[0].outcome, FetchOutcome::HttpError);
+        assert_eq!(receipt.fetches[0].retry_after_seconds, Some(60));
     }
 
     #[test]
