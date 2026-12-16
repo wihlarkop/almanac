@@ -88,6 +88,8 @@ pub fn extract_model_ids(html: &str, provider: &str, source_url: &str) -> Vec<Sc
                 input_price: None,
                 input_price_candidates: Vec::new(),
                 output_price: None,
+                price_currency: None,
+                price_unit: None,
                 source_url: source_url.into(),
             });
         }

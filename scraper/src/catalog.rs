@@ -21,7 +21,7 @@ pub struct CatalogEntry {
     #[serde(default)]
     pub confidence: String,
     #[serde(default)]
-    pub pricing_state: PricingState,
+    pub pricing_state: Option<PricingState>,
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize)]
@@ -41,6 +41,16 @@ impl CatalogEntry {
     pub fn is_official(&self) -> bool {
         self.confidence == "official"
     }
+
+    /// Match the API's BE-02 compatibility normalization for legacy records.
+    /// Historical all-zero pricing remains unknown unless explicitly marked free.
+    pub fn effective_pricing_state(&self) -> PricingState {
+        self.pricing_state.unwrap_or_else(|| match &self.pricing {
+            None => PricingState::Unknown,
+            Some(p) if p.is_all_zero_or_missing() => PricingState::Unknown,
+            Some(_) => PricingState::Published,
+        })
+    }
 }
 
 #[derive(Debug, Deserialize, Default)]
@@ -53,6 +63,15 @@ pub struct PricingEntry {
     pub per_minute: Option<f64>,
     #[serde(default)]
     pub per_million_chars: Option<f64>,
+}
+
+impl PricingEntry {
+    fn is_all_zero_or_missing(&self) -> bool {
+        [self.input, self.output, self.per_minute, self.per_million_chars]
+            .into_iter()
+            .flatten()
+            .all(|value| value == 0.0)
+    }
 }
 
 impl CatalogEntry {
@@ -127,7 +146,7 @@ mod tests {
                 per_million_chars: None,
             }),
             confidence: "official".into(),
-            pricing_state: PricingState::Published,
+            pricing_state: Some(PricingState::Published),
         }
     }
 

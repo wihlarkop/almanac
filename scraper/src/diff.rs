@@ -1,6 +1,6 @@
 use crate::catalog::{CatalogEntry, PricingState};
 use crate::model::ScrapedModel;
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeSet, HashMap, HashSet};
 
 #[derive(Debug)]
 pub enum DiffResult {
@@ -39,7 +39,7 @@ pub fn diff(scraped: &[ScrapedModel], catalog: &HashMap<String, CatalogEntry>) -
     let mut results = Vec::new();
 
     let mut unique = HashMap::<(&str, &str), &ScrapedModel>::new();
-    let mut conflicts = HashSet::<(&str, &str)>::new();
+    let mut conflicts = BTreeSet::<(&str, &str)>::new();
     for model in scraped {
         let key = (model.provider.as_str(), model.id.as_str());
         if let Some(previous) = unique.get(&key) {
@@ -47,6 +47,16 @@ pub fn diff(scraped: &[ScrapedModel], catalog: &HashMap<String, CatalogEntry>) -
                 || previous.output_price != model.output_price
                 || previous.price_currency != model.price_currency
                 || previous.price_unit != model.price_unit
+                || previous.context_window != model.context_window
+                || previous.max_output_tokens != model.max_output_tokens
+                || previous.display_name != model.display_name
+                || {
+                    let mut left = previous.input_price_candidates.clone();
+                    let mut right = model.input_price_candidates.clone();
+                    left.sort_by(f64::total_cmp);
+                    right.sort_by(f64::total_cmp);
+                    left != right
+                }
             {
                 conflicts.insert(key);
             }
@@ -82,9 +92,16 @@ pub fn diff(scraped: &[ScrapedModel], catalog: &HashMap<String, CatalogEntry>) -
         match catalog.get(&model.id) {
             None => results.push(DiffResult::New(model.clone())),
             Some(entry) => {
+                if entry.provider != model.provider {
+                    results.push(DiffResult::Conflict {
+                        id: model.id.clone(),
+                        reason: format!("provider mismatch: observation={}, catalog={}", model.provider, entry.provider),
+                    });
+                    continue;
+                }
                 let comparable = model.price_currency.as_deref() == Some("USD")
                     && model.price_unit.as_deref() == Some("per_million_tokens")
-                    && entry.pricing_state == PricingState::Published
+                    && entry.effective_pricing_state() == PricingState::Published
                     && entry.pricing.as_ref().and_then(|p| p.currency.as_deref()) == Some("USD");
                 let input_changed = comparable && input_drifted(model, entry.input_price());
                 let output_changed =
@@ -199,7 +216,7 @@ mod tests {
                 per_million_chars: None,
             }),
             confidence: confidence.into(),
-            pricing_state: PricingState::Published,
+            pricing_state: Some(PricingState::Published),
         }
     }
 
