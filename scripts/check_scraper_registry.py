@@ -32,9 +32,8 @@ def ids_from_yaml() -> dict[str, dict[str, str | None]]:
 
 def parse_dispatch() -> tuple[set[str], set[str]]:
     source = MAIN.read_text(encoding="utf-8")
-    custom_block = source.split("const CUSTOM_PROVIDERS:", 1)[1].split("];", 1)[0]
     simple_block = source.split("const SIMPLE_PROVIDERS:", 1)[1].split("];", 1)[0]
-    custom = set(re.findall(r'"([a-z0-9_-]+)"\s*,', custom_block))
+    custom = set(re.findall(r'run_custom!\("([a-z0-9_-]+)"\s*,', source))
     simple = set(re.findall(r'"([a-z0-9_-]+)"\s*,', simple_block))
     return custom, simple
 
