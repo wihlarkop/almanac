@@ -148,14 +148,15 @@ pub async fn run_spider_receipt<S: Spider>(spider: S, limits: CrawlLimits) -> Re
         let mut addresses: Vec<SocketAddr> = if let Ok(ip) = host.parse::<IpAddr>() {
             vec![SocketAddr::new(ip, *port)]
         } else {
-            let lookup = tokio::time::timeout(
-                limits.run_timeout.saturating_sub(began.elapsed()),
-                tokio::net::lookup_host((host.as_str(), *port)),
-            )
-            .await;
+            let lookup = tokio::net::lookup_host((host.as_str(), *port));
+            let remaining = limits.run_timeout.saturating_sub(began.elapsed());
+            let lookup = tokio::select! {
+                _ = limits.cancellation.cancelled() => None,
+                result = tokio::time::timeout(remaining, lookup) => Some(result),
+            };
             match lookup {
-                Ok(Ok(addresses)) => addresses.collect(),
-                Ok(Err(error)) => {
+                Some(Ok(Ok(addresses))) => addresses.collect(),
+                Some(Ok(Err(error))) => {
                     return Ok(RunReceipt {
                         provider: spider.name().to_string(),
                         status: RunStatus::Failed,
@@ -175,7 +176,7 @@ pub async fn run_spider_receipt<S: Spider>(spider: S, limits: CrawlLimits) -> Re
                             .collect(),
                     });
                 }
-                Err(_) => {
+                Some(Err(_)) => {
                     return Ok(RunReceipt {
                         provider: spider.name().to_string(),
                         status: RunStatus::Partial,
@@ -190,6 +191,26 @@ pub async fn run_spider_receipt<S: Spider>(spider: S, limits: CrawlLimits) -> Re
                                     0,
                                     None,
                                     Some("DNS lookup exceeded run budget".into()),
+                                )
+                            })
+                            .collect(),
+                    });
+                }
+                None => {
+                    return Ok(RunReceipt {
+                        provider: spider.name().to_string(),
+                        status: RunStatus::Partial,
+                        models: vec![],
+                        discovered: 0,
+                        fetches: starts
+                            .iter()
+                            .map(|url| {
+                                receipt(
+                                    url,
+                                    FetchOutcome::Cancelled,
+                                    0,
+                                    None,
+                                    Some("cancelled during DNS lookup".into()),
                                 )
                             })
                             .collect(),
@@ -406,10 +427,18 @@ pub async fn run_spider_receipt<S: Spider>(spider: S, limits: CrawlLimits) -> Re
                             partial = true;
                             terminal = Some(receipt(
                                 &page.url,
-                                outcome,
+                                if limits.cancellation.is_cancelled() {
+                                    FetchOutcome::Cancelled
+                                } else {
+                                    outcome
+                                },
                                 attempt,
                                 None,
-                                Some("retry delay exceeded remaining run budget".into()),
+                                Some(if limits.cancellation.is_cancelled() {
+                                    "cancelled during retry delay".into()
+                                } else {
+                                    "retry delay exceeded remaining run budget".into()
+                                }),
                             ));
                             break;
                         }
@@ -517,7 +546,12 @@ pub async fn run_spider_receipt<S: Spider>(spider: S, limits: CrawlLimits) -> Re
                         }
                         if !retry_delay(attempt, retry_after, &limits, began).await {
                             partial = true;
-                            r.message = Some("Retry-After exceeds remaining run budget".into());
+                            if limits.cancellation.is_cancelled() {
+                                r.outcome = FetchOutcome::Cancelled;
+                                r.message = Some("cancelled during retry delay".into());
+                            } else {
+                                r.message = Some("Retry-After exceeds remaining run budget".into());
+                            }
                             terminal = Some(r);
                             break;
                         }
@@ -820,8 +854,10 @@ async fn retry_delay(
     if delay > limits.max_retry_delay || delay >= remaining {
         return false;
     }
-    tokio::time::sleep(delay).await;
-    true
+    tokio::select! {
+        _ = limits.cancellation.cancelled() => false,
+        _ = tokio::time::sleep(delay) => true,
+    }
 }
 
 fn parse_retry_after(value: &str) -> Option<u64> {
@@ -1040,6 +1076,22 @@ mod tests {
         .await
         .unwrap();
         assert_eq!(receipt.fetches[0].outcome, FetchOutcome::Cancelled);
+    }
+
+    #[tokio::test]
+    async fn cancellation_interrupts_retry_delay() {
+        let token = CancellationToken::new();
+        let cancel = token.clone();
+        let limits = CrawlLimits {
+            min_retry_delay: Duration::from_secs(30),
+            cancellation: token,
+            ..CrawlLimits::default()
+        };
+        let began = tokio::time::Instant::now();
+        let task = tokio::spawn(async move { retry_delay(1, None, &limits, began).await });
+        tokio::task::yield_now().await;
+        cancel.cancel();
+        assert!(!task.await.unwrap());
     }
 
     #[tokio::test]
