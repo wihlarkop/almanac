@@ -806,7 +806,54 @@ fn find_duplicate_ids<'a>(ids: impl Iterator<Item = &'a str>) -> Vec<String> {
     duplicates.into_iter().collect()
 }
 
-fn update_workflow_options(workflow_path: &Path, runnable: &BTreeSet<&str>) -> Result<()> {
+fn expected_workflow_options_set(runnable: &BTreeSet<&str>) -> BTreeSet<String> {
+    let mut expected: BTreeSet<String> = runnable.iter().map(|s| (*s).to_string()).collect();
+    expected.insert("all".to_string());
+    expected
+}
+
+fn check_workflow_options_items(
+    items: &[serde_json::Value],
+    expected_options: &BTreeSet<String>,
+) -> std::result::Result<(), String> {
+    let mut actual_options = BTreeSet::new();
+    let mut duplicate_options = Vec::new();
+    let mut non_string = false;
+    for item in items {
+        match item.as_str() {
+            Some(s) => {
+                if !actual_options.insert(s.to_string()) {
+                    duplicate_options.push(s.to_string());
+                }
+            }
+            None => non_string = true,
+        }
+    }
+    if non_string {
+        Err("provider options must all be strings".to_string())
+    } else if !duplicate_options.is_empty() {
+        Err(format!(
+            "duplicate provider options: {}",
+            duplicate_options.join(", ")
+        ))
+    } else if actual_options != *expected_options {
+        let missing: Vec<_> = expected_options
+            .difference(&actual_options)
+            .cloned()
+            .collect();
+        let extra: Vec<_> = actual_options
+            .difference(expected_options)
+            .cloned()
+            .collect();
+        Err(format!(
+            "workflow provider options mismatch: missing={missing:?}, extra={extra:?}; run: cargo run -p almanac-validator -- --write-workflow"
+        ))
+    } else {
+        Ok(())
+    }
+}
+
+fn plan_workflow_options_update(workflow_path: &Path, runnable: &BTreeSet<&str>) -> Result<String> {
     let raw = std::fs::read_to_string(workflow_path)
         .with_context(|| format!("reading {}", workflow_path.display()))?;
     let line_ending = if raw.contains("\r\n") { "\r\n" } else { "\n" };
@@ -919,6 +966,18 @@ fn update_workflow_options(workflow_path: &Path, runnable: &BTreeSet<&str>) -> R
 
     // Re-parse with serde_saphyr to guarantee structural validity before writing.
     let parsed = parse_yaml_str(&updated, &workflow_path.display().to_string())?;
+    if !parsed["on"]["workflow_dispatch"].is_object() {
+        anyhow::bail!(
+            "{}: updated workflow missing on.workflow_dispatch",
+            workflow_path.display()
+        );
+    }
+    if parsed["permissions"]["contents"].as_str() != Some("read") {
+        anyhow::bail!(
+            "{}: updated workflow must preserve permissions.contents == \"read\"",
+            workflow_path.display()
+        );
+    }
     let parsed_options = parsed["on"]["workflow_dispatch"]["inputs"]["provider"]["options"]
         .as_array()
         .ok_or_else(|| {
@@ -927,6 +986,10 @@ fn update_workflow_options(workflow_path: &Path, runnable: &BTreeSet<&str>) -> R
                 workflow_path.display()
             )
         })?;
+    let expected_workflow_options = expected_workflow_options_set(runnable);
+    check_workflow_options_items(parsed_options, &expected_workflow_options)
+        .map_err(|msg| anyhow::anyhow!("{}: {msg}", workflow_path.display()))?;
+
     let mut expected_list = Vec::with_capacity(runnable.len() + 1);
     expected_list.push(serde_json::Value::String("all".to_string()));
     for id in runnable {
@@ -939,10 +1002,30 @@ fn update_workflow_options(workflow_path: &Path, runnable: &BTreeSet<&str>) -> R
         );
     }
 
-    std::fs::write(workflow_path, updated)
-        .with_context(|| format!("writing {}", workflow_path.display()))?;
-    println!("  \u{2713} wrote .github/workflows/scraper.yml");
-    Ok(())
+    Ok(updated)
+}
+
+fn plan_registry_json(expected_registry: &RegistryFile, expected_count: usize) -> Result<String> {
+    let formatted = format!("{}\n", serde_json::to_string_pretty(expected_registry)?);
+    let parsed: serde_json::Value = serde_json::from_str(&formatted)
+        .context("round-trip parsing planned scraper/providers.json")?;
+    if parsed["schema_version"].as_u64() != Some(1) {
+        anyhow::bail!("planned scraper/providers.json must have schema_version == 1");
+    }
+    let providers = parsed["providers"]
+        .as_array()
+        .ok_or_else(|| anyhow::anyhow!("planned scraper/providers.json missing providers array"))?;
+    if providers.len() != expected_count {
+        anyhow::bail!(
+            "planned scraper/providers.json provider count {} does not match expected {expected_count}",
+            providers.len()
+        );
+    }
+    let expected_value = serde_json::to_value(expected_registry)?;
+    if parsed != expected_value {
+        anyhow::bail!("planned scraper/providers.json failed round-trip equality check");
+    }
+    Ok(formatted)
 }
 
 fn validate_and_sync_registry(
@@ -952,6 +1035,21 @@ fn validate_and_sync_registry(
     errors: &mut Vec<String>,
 ) -> Result<()> {
     println!("\nValidating scraper registry...");
+
+    if (opts.write_workflow || opts.write_registry)
+        && (!errors.is_empty() || registry_inputs.is_empty())
+    {
+        let reason = if !errors.is_empty() {
+            "prior provider validation errors"
+        } else {
+            "no valid providers were loaded"
+        };
+        report_error(
+            errors,
+            format!("aborted registry/workflow writes due to {reason}"),
+        );
+        return Ok(());
+    }
 
     let custom_dups = find_duplicate_ids(CUSTOM_PROVIDER_IDS.iter().copied());
     if !custom_dups.is_empty() {
@@ -1043,13 +1141,40 @@ fn validate_and_sync_registry(
     };
 
     let workflow_path = root.join(".github/workflows/scraper.yml");
-    if opts.write_workflow {
-        update_workflow_options(&workflow_path, &runnable_set)?;
-    }
+    let registry_path = root.join("scraper/providers.json");
+    let expected_workflow_options = expected_workflow_options_set(&runnable_set);
 
-    let mut expected_workflow_options: BTreeSet<String> =
-        runnable_set.iter().map(|s| (*s).to_string()).collect();
-    expected_workflow_options.insert("all".to_string());
+    let planned_workflow = if opts.write_workflow {
+        Some(plan_workflow_options_update(&workflow_path, &runnable_set)?)
+    } else {
+        None
+    };
+
+    let planned_registry = if opts.write_registry {
+        Some(plan_registry_json(
+            &expected_registry,
+            registry_inputs.len(),
+        )?)
+    } else {
+        None
+    };
+
+    if errors.is_empty() {
+        if let Some(updated) = planned_workflow {
+            std::fs::write(&workflow_path, updated)
+                .with_context(|| format!("writing {}", workflow_path.display()))?;
+            println!("  \u{2713} wrote .github/workflows/scraper.yml");
+        }
+        if let Some(formatted) = planned_registry {
+            if let Some(parent) = registry_path.parent() {
+                std::fs::create_dir_all(parent)
+                    .with_context(|| format!("creating {}", parent.display()))?;
+            }
+            std::fs::write(&registry_path, formatted)
+                .with_context(|| format!("writing {}", registry_path.display()))?;
+            println!("  \u{2713} wrote scraper/providers.json");
+        }
+    }
 
     match load_yaml(&workflow_path) {
         Err(e) => report_error(errors, format!(".github/workflows/scraper.yml: {e}")),
@@ -1060,68 +1185,17 @@ fn validate_and_sync_registry(
                     errors,
                     ".github/workflows/scraper.yml: missing on.workflow_dispatch.inputs.provider.options list".to_string(),
                 ),
-                Some(items) => {
-                    let mut actual_options = BTreeSet::new();
-                    let mut duplicate_options = Vec::new();
-                    let mut non_string = false;
-                    for item in items {
-                        match item.as_str() {
-                            Some(s) => {
-                                if !actual_options.insert(s.to_string()) {
-                                    duplicate_options.push(s.to_string());
-                                }
-                            }
-                            None => non_string = true,
-                        }
+                Some(items) => match check_workflow_options_items(items, &expected_workflow_options) {
+                    Err(msg) => {
+                        report_error(errors, format!(".github/workflows/scraper.yml: {msg}"))
                     }
-                    if non_string {
-                        report_error(
-                            errors,
-                            ".github/workflows/scraper.yml: provider options must all be strings"
-                                .to_string(),
-                        );
-                    } else if !duplicate_options.is_empty() {
-                        report_error(
-                            errors,
-                            format!(
-                                ".github/workflows/scraper.yml: duplicate provider options: {}",
-                                duplicate_options.join(", ")
-                            ),
-                        );
-                    } else if actual_options != expected_workflow_options {
-                        let missing: Vec<_> = expected_workflow_options
-                            .difference(&actual_options)
-                            .cloned()
-                            .collect();
-                        let extra: Vec<_> = actual_options
-                            .difference(&expected_workflow_options)
-                            .cloned()
-                            .collect();
-                        report_error(
-                            errors,
-                            format!(
-                                ".github/workflows/scraper.yml: workflow provider options mismatch: missing={missing:?}, extra={extra:?}; run: cargo run -p almanac-validator -- --write-workflow"
-                            ),
-                        );
-                    } else {
-                        println!("  \u{2713} .github/workflows/scraper.yml");
-                    }
-                }
+                    Ok(()) => println!("  \u{2713} .github/workflows/scraper.yml"),
+                },
             }
         }
     }
 
-    let registry_path = root.join("scraper/providers.json");
-    if opts.write_registry {
-        if let Some(parent) = registry_path.parent() {
-            std::fs::create_dir_all(parent)
-                .with_context(|| format!("creating {}", parent.display()))?;
-        }
-        let formatted = format!("{}\n", serde_json::to_string_pretty(&expected_registry)?);
-        std::fs::write(&registry_path, formatted)
-            .with_context(|| format!("writing {}", registry_path.display()))?;
-        println!("  \u{2713} wrote scraper/providers.json");
-    } else {
+    if !opts.write_registry {
         let expected_value = serde_json::to_value(&expected_registry)?;
         match std::fs::read_to_string(&registry_path) {
             Err(_) => report_error(
