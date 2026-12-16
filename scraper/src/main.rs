@@ -5,7 +5,10 @@ use almanac_scraper::manifest::{
     BaseIdentity, CANDIDATE_MANIFEST_FILENAME, CandidateManifest, CandidateManifestEntry,
     CandidateOperationType, capture_base_identity,
 };
-use almanac_scraper::observation::{FieldState, ModelObservationBundle, ObservedField};
+use almanac_scraper::observation::{
+    FieldState, ModelObservationBundle, ObservedField, ObservedLifecycle,
+    PricingDimensionObservation,
+};
 use almanac_scraper::reconcile::{DriftKind, ReconciliationResult, reconcile_observations};
 use almanac_scraper::registry::{
     CUSTOM_PROVIDER_IDS, SIMPLE_PROVIDERS, adapter_availability, run_registered_provider_v2,
@@ -27,8 +30,9 @@ use anyhow::{Context, Result};
 use clap::Parser;
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet, HashMap};
+use std::ffi::OsString;
 use std::fs;
-use std::path::{Path, PathBuf};
+use std::path::{Component, Path, PathBuf};
 use std::process::ExitCode;
 use tokio_util::sync::CancellationToken;
 
@@ -137,10 +141,14 @@ struct ValidateStagingOutput {
 
 struct StagingOutcomeSummary {
     run_dir: PathBuf,
+    isolated_dir_created: bool,
     outcome: Option<CandidateValidationOutcome>,
     staging_failed: bool,
     error_message: Option<String>,
 }
+
+#[cfg(windows)]
+const FILE_ATTRIBUTE_REPARSE_POINT: u32 = 0x0400;
 
 #[tokio::main]
 async fn main() -> ExitCode {
@@ -365,24 +373,36 @@ async fn main() -> ExitCode {
     };
 
     let (run_status, readiness, staging_run_dir) = if let Some(ref staged) = staging_summary {
-        let status = staged
-            .outcome
-            .as_ref()
-            .map(|o| o.run_status)
-            .unwrap_or_else(|| {
+        let (status, ready) = if let Some(ref outcome) = staged.outcome {
+            (outcome.run_status, Some(outcome.readiness.clone()))
+        } else if staged.staging_failed {
+            let reason = staged
+                .error_message
+                .clone()
+                .unwrap_or_else(|| "staging failed".to_string());
+            (
+                RunOutcomeKind::Failed,
+                Some(PublicationReadinessDecision::NotEligible {
+                    reasons: vec![reason],
+                }),
+            )
+        } else {
+            (
                 classify_dry_run_status(
                     cancellation.is_cancelled(),
                     dispatched_count,
                     &all_source_receipts,
                     &reconciliation,
-                )
-            });
-        let ready = staged.outcome.as_ref().map(|o| o.readiness.clone());
-        (
-            Some(status),
-            ready,
-            Some(staged.run_dir.display().to_string()),
-        )
+                ),
+                None,
+            )
+        };
+        let run_dir_str = if staged.isolated_dir_created {
+            Some(staged.run_dir.display().to_string())
+        } else {
+            None
+        };
+        (Some(status), ready, run_dir_str)
     } else {
         let status = classify_dry_run_status(
             cancellation.is_cancelled(),
@@ -444,11 +464,15 @@ async fn main() -> ExitCode {
     }
 
     if let Some(ref stage_dir) = args.stage_dir
+        && staging_summary
+            .as_ref()
+            .is_some_and(|staged| staged.isolated_dir_created)
         && !report_json_str.is_empty()
         && !review_json_str.is_empty()
     {
         match write_staged_reports(
             stage_dir,
+            &args.root,
             &run_id,
             &report_json_str,
             &review_json_str,
@@ -605,6 +629,7 @@ fn run_staging_stage(
         Err(err) => {
             return StagingOutcomeSummary {
                 run_dir: stage_dir.join(format!("run-{run_id}")),
+                isolated_dir_created: false,
                 outcome: None,
                 staging_failed: true,
                 error_message: Some(format!("failed to create isolated staging root: {err:#}")),
@@ -619,10 +644,18 @@ fn run_staging_stage(
     if let Err(err) = manifest.write_incomplete(&staging_root) {
         return StagingOutcomeSummary {
             run_dir,
+            isolated_dir_created: true,
             outcome: None,
             staging_failed: true,
             error_message: Some(format!("failed to write incomplete manifest: {err:#}")),
         };
+    }
+
+    if all_source_receipts.is_empty() {
+        let reason = "no source run receipts recorded".to_string();
+        if !manifest.failure_reasons.contains(&reason) {
+            manifest.failure_reasons.push(reason);
+        }
     }
 
     if has_discovery_failure {
@@ -636,10 +669,13 @@ fn run_staging_stage(
                     .as_deref()
                     .map(|e| format!(": {e}"))
                     .unwrap_or_default();
-                manifest.failure_reasons.push(format!(
+                let reason = format!(
                     "source '{}' ({}) ended with outcome '{}'{}",
                     receipt.source_id, receipt.provider_id, receipt.outcome, detail
-                ));
+                );
+                if !manifest.failure_reasons.contains(&reason) {
+                    manifest.failure_reasons.push(reason);
+                }
             }
         }
     }
@@ -656,7 +692,9 @@ fn run_staging_stage(
             .iter()
             .filter(|b| b.provider == candidate.provider && b.model_id == candidate.model_id)
             .collect();
-        let Some(merged_bundle) = merge_bundles_for_staging(&matching_bundles) else {
+        let Some(merged_bundle) =
+            merge_bundles_for_staging(&matching_bundles, candidate.lifecycle_status)
+        else {
             continue;
         };
 
@@ -718,11 +756,20 @@ fn run_staging_stage(
 
     match pre_validation {
         Ok(pre_outcome) => {
-            manifest.validation_passed = Some(
-                pre_outcome.validation_report.valid
-                    && pre_outcome.validation_report.errors.is_empty(),
-            );
+            let validation_ok = pre_outcome.validation_report.valid
+                && pre_outcome.validation_report.errors.is_empty();
+            manifest.validation_passed = Some(validation_ok);
             manifest.validation_errors = pre_outcome.validation_report.errors;
+            for reason in pre_outcome.blocking_reasons {
+                let is_validation_msg = !validation_ok
+                    && (reason == "catalog validation reported invalid tree"
+                        || reason.starts_with("catalog validation failed with ")
+                        || reason.starts_with("validation error: ")
+                        || reason.starts_with("... and "));
+                if !is_validation_msg && !manifest.failure_reasons.contains(&reason) {
+                    manifest.failure_reasons.push(reason);
+                }
+            }
         }
         Err(err) => {
             manifest.validation_passed = Some(false);
@@ -735,6 +782,7 @@ fn run_staging_stage(
     if let Err(err) = manifest.finalize_atomic(&staging_root) {
         return StagingOutcomeSummary {
             run_dir,
+            isolated_dir_created: true,
             outcome: None,
             staging_failed: true,
             error_message: Some(format!("failed to finalize candidate manifest: {err:#}")),
@@ -762,6 +810,7 @@ fn run_staging_stage(
             );
             StagingOutcomeSummary {
                 run_dir,
+                isolated_dir_created: true,
                 outcome: Some(outcome),
                 staging_failed,
                 error_message,
@@ -769,6 +818,7 @@ fn run_staging_stage(
         }
         Err(err) => StagingOutcomeSummary {
             run_dir,
+            isolated_dir_created: true,
             outcome: None,
             staging_failed: true,
             error_message: Some(format!("manifest validation failed: {err:#}")),
@@ -822,6 +872,7 @@ fn load_sibling_source_receipts(
 
 fn merge_bundles_for_staging(
     bundles: &[&ModelObservationBundle],
+    reconciled_lifecycle: ObservedLifecycle,
 ) -> Option<ModelObservationBundle> {
     if bundles.is_empty() {
         return None;
@@ -851,7 +902,6 @@ fn merge_bundles_for_staging(
         fill_opt_field(&mut merged.replacement, &other.replacement);
         fill_opt_field(&mut merged.context_window, &other.context_window);
         fill_opt_field(&mut merged.max_output_tokens, &other.max_output_tokens);
-        fill_opt_field(&mut merged.lifecycle_status, &other.lifecycle_status);
         fill_opt_field(&mut merged.release_date, &other.release_date);
         fill_opt_field(&mut merged.deprecation_date, &other.deprecation_date);
         fill_opt_field(&mut merged.sunset_date, &other.sunset_date);
@@ -859,16 +909,113 @@ fn merge_bundles_for_staging(
         fill_opt_field(&mut merged.parameters, &other.parameters);
         fill_opt_field(&mut merged.endpoint_family, &other.endpoint_family);
         fill_opt_field(&mut merged.creator_attribution, &other.creator_attribution);
-        if merged.aliases.is_empty() && !other.aliases.is_empty() {
-            merged.aliases = other.aliases.clone();
-        }
-        if merged.capabilities.is_empty() && !other.capabilities.is_empty() {
-            merged.capabilities = other.capabilities.clone();
-        }
-        if merged.pricing_dimensions.is_empty() && !other.pricing_dimensions.is_empty() {
-            merged.pricing_dimensions = other.pricing_dimensions.clone();
+    }
+
+    // Propagate reconciled lifecycle_status when non-conflicting (and ensure suppressed
+    // retirements held as Unknown by reconciliation cannot leak into staged YAML).
+    merged.lifecycle_status = match reconciled_lifecycle {
+        ObservedLifecycle::Unknown => None,
+        status => sorted
+            .iter()
+            .filter_map(|bundle| bundle.lifecycle_status.as_ref())
+            .find(|field| matches!(field.state, FieldState::Known(s) if s == status))
+            .cloned(),
+    };
+
+    // Merge aliases across all bundles, deduplicating deterministically.
+    let mut merged_aliases: Vec<ObservedField<String>> = Vec::new();
+    let mut seen_aliases: BTreeSet<String> = BTreeSet::new();
+    let mut fallback_aliases: Vec<ObservedField<String>> = Vec::new();
+    for bundle in &sorted {
+        for field in &bundle.aliases {
+            match &field.state {
+                FieldState::Known(raw) => {
+                    let norm = raw.trim();
+                    if !norm.is_empty() && seen_aliases.insert(norm.to_string()) {
+                        let mut cloned = field.clone();
+                        cloned.state = FieldState::Known(norm.to_string());
+                        merged_aliases.push(cloned);
+                    }
+                }
+                FieldState::NotApplicable | FieldState::Unknown => {
+                    if fallback_aliases.is_empty() {
+                        fallback_aliases.push(field.clone());
+                    }
+                }
+            }
         }
     }
+    merged.aliases = if !merged_aliases.is_empty() {
+        merged_aliases
+    } else {
+        fallback_aliases
+    };
+
+    // Merge capabilities across all bundles, deduplicating deterministically.
+    let mut merged_capabilities: Vec<ObservedField<(String, bool)>> = Vec::new();
+    let mut seen_capabilities: BTreeSet<(String, bool)> = BTreeSet::new();
+    let mut not_applicable_cap_field: Option<ObservedField<(String, bool)>> = None;
+    let mut unknown_cap_field: Option<ObservedField<(String, bool)>> = None;
+    for bundle in &sorted {
+        for field in &bundle.capabilities {
+            match &field.state {
+                FieldState::Known((raw_key, supported)) => {
+                    let key = raw_key.trim();
+                    if !key.is_empty() && seen_capabilities.insert((key.to_string(), *supported)) {
+                        let mut cloned = field.clone();
+                        cloned.state = FieldState::Known((key.to_string(), *supported));
+                        merged_capabilities.push(cloned);
+                    }
+                }
+                FieldState::NotApplicable => {
+                    if not_applicable_cap_field.is_none() {
+                        not_applicable_cap_field = Some(field.clone());
+                    }
+                }
+                FieldState::Unknown => {
+                    if unknown_cap_field.is_none() {
+                        unknown_cap_field = Some(field.clone());
+                    }
+                }
+            }
+        }
+    }
+    merged.capabilities = if !merged_capabilities.is_empty() {
+        merged_capabilities
+    } else if let Some(unknown) = unknown_cap_field {
+        vec![unknown]
+    } else {
+        not_applicable_cap_field.into_iter().collect()
+    };
+
+    // Merge pricing dimensions across all bundles, skipping FieldState::Unknown placeholders
+    // when any bundle has FieldState::Known pricing and deduplicating identical observations.
+    let mut known_pricing_fields: Vec<ObservedField<PricingDimensionObservation>> = Vec::new();
+    let mut known_pricing_obs: Vec<PricingDimensionObservation> = Vec::new();
+    let mut fallback_pricing_fields: Vec<ObservedField<PricingDimensionObservation>> = Vec::new();
+    for bundle in &sorted {
+        for field in &bundle.pricing_dimensions {
+            match &field.state {
+                FieldState::Known(obs) => {
+                    if !known_pricing_obs.contains(obs) {
+                        known_pricing_obs.push(obs.clone());
+                        known_pricing_fields.push(field.clone());
+                    }
+                }
+                FieldState::NotApplicable | FieldState::Unknown => {
+                    if fallback_pricing_fields.is_empty() {
+                        fallback_pricing_fields.push(field.clone());
+                    }
+                }
+            }
+        }
+    }
+    merged.pricing_dimensions = if !known_pricing_fields.is_empty() {
+        known_pricing_fields
+    } else {
+        fallback_pricing_fields
+    };
+
     Some(merged)
 }
 
@@ -1243,37 +1390,33 @@ fn validate_run_id_arg(run_id: &str) -> Result<()> {
         "--run-id contains invalid characters; only [A-Za-z0-9._-] allowed"
     );
     let dir_name = format!("run-{run_id}");
-    let stem = dir_name.split('.').next().unwrap_or(&dir_name);
-    let reserved = matches!(
-        stem.to_ascii_uppercase().as_str(),
-        "CON"
-            | "PRN"
-            | "AUX"
-            | "NUL"
-            | "COM1"
-            | "COM2"
-            | "COM3"
-            | "COM4"
-            | "COM5"
-            | "COM6"
-            | "COM7"
-            | "COM8"
-            | "COM9"
-            | "LPT1"
-            | "LPT2"
-            | "LPT3"
-            | "LPT4"
-            | "LPT5"
-            | "LPT6"
-            | "LPT7"
-            | "LPT8"
-            | "LPT9"
-    );
     anyhow::ensure!(
-        !reserved,
+        !is_windows_reserved_device_name(&dir_name),
         "--run-id produces a reserved Windows device name"
     );
     Ok(())
+}
+
+fn is_windows_reserved_device_name(name: &str) -> bool {
+    let stem = name.split('.').next().unwrap_or(name);
+    if stem.eq_ignore_ascii_case("CON")
+        || stem.eq_ignore_ascii_case("PRN")
+        || stem.eq_ignore_ascii_case("AUX")
+        || stem.eq_ignore_ascii_case("NUL")
+    {
+        return true;
+    }
+
+    if stem.len() == 4 {
+        let bytes = stem.as_bytes();
+        let digit = bytes[3];
+        if (b'1'..=b'9').contains(&digit) {
+            let prefix = &stem[..3];
+            return prefix.eq_ignore_ascii_case("COM") || prefix.eq_ignore_ascii_case("LPT");
+        }
+    }
+
+    false
 }
 
 fn utc_now_rfc3339() -> String {
@@ -1309,20 +1452,42 @@ fn write_output_file(path: &Path, contents: &[u8]) -> Result<()> {
 
 fn write_staged_reports(
     stage_dir: &Path,
+    catalog_root: &Path,
     run_id: &str,
     report_json: &str,
     review_json: &str,
     review_summary: &str,
 ) -> Result<PathBuf> {
-    let run_reports_dir = stage_dir.join(".reports").join(run_id);
-    fs::create_dir_all(&run_reports_dir).with_context(|| {
-        format!(
-            "creating staged reports directory {}",
-            run_reports_dir.display()
-        )
-    })?;
-    let rel_reports = Path::new(".reports").join(run_id);
-    reject_symlinks_and_reparse_points(stage_dir, &rel_reports)?;
+    validate_run_id_arg(run_id)?;
+    anyhow::ensure!(
+        !is_windows_reserved_device_name(run_id),
+        "--run-id '{}' is a reserved Windows device name",
+        run_id
+    );
+    verify_stage_dir_isolated_and_safe(stage_dir, catalog_root)?;
+
+    let rel_reports_root = Path::new(".reports");
+    reject_symlinks_and_reparse_points(stage_dir, rel_reports_root)?;
+    let reports_root = stage_dir.join(rel_reports_root);
+    ensure_safe_subdir_step(&reports_root)?;
+
+    let rel_run_reports = rel_reports_root.join(run_id);
+    reject_symlinks_and_reparse_points(stage_dir, &rel_run_reports)?;
+    let run_reports_dir = reports_root.join(run_id);
+    ensure_safe_subdir_step(&run_reports_dir)?;
+
+    reject_symlinks_and_reparse_points(stage_dir, &rel_run_reports)?;
+    let canon_reports = fs::canonicalize(&run_reports_dir)
+        .with_context(|| format!("canonicalizing {}", run_reports_dir.display()))?;
+    let canon_catalog = resolve_with_existing_canonical_anchors(catalog_root)?;
+    anyhow::ensure!(
+        !paths_overlap(&normalize_lexical_only(&canon_reports)?, &canon_catalog),
+        "staged reports path {} (resolved {}) must not overlap catalog root {}",
+        run_reports_dir.display(),
+        canon_reports.display(),
+        catalog_root.display()
+    );
+
     write_atomic_replace(
         &run_reports_dir,
         "scraper-report.json",
@@ -1339,6 +1504,374 @@ fn write_staged_reports(
         review_summary.as_bytes(),
     )?;
     Ok(run_reports_dir)
+}
+
+fn verify_stage_dir_isolated_and_safe(stage_dir: &Path, catalog_root: &Path) -> Result<()> {
+    anyhow::ensure!(
+        !stage_dir.as_os_str().is_empty(),
+        "staging directory path must not be empty"
+    );
+    anyhow::ensure!(
+        !catalog_root.as_os_str().is_empty(),
+        "catalog root path must not be empty"
+    );
+
+    let lex_stage = to_absolute_lexical(stage_dir)?;
+    let lex_catalog = to_absolute_lexical(catalog_root)?;
+    anyhow::ensure!(
+        !paths_overlap(&lex_stage, &lex_catalog),
+        "staging path {} must not be equal to, inside, or an ancestor of catalog root {} (lexical)",
+        lex_stage.display(),
+        lex_catalog.display()
+    );
+
+    let stage_meta = fs::symlink_metadata(stage_dir)
+        .with_context(|| format!("inspecting staging directory {}", stage_dir.display()))?;
+    reject_symlink_or_reparse_meta(stage_dir, &stage_meta)?;
+    anyhow::ensure!(
+        stage_meta.file_type().is_dir(),
+        "staging path {} is not a directory",
+        stage_dir.display()
+    );
+
+    match fs::symlink_metadata(catalog_root) {
+        Ok(meta) => {
+            reject_symlink_or_reparse_meta(catalog_root, &meta)?;
+            anyhow::ensure!(
+                meta.file_type().is_dir(),
+                "catalog root {} is not a directory",
+                catalog_root.display()
+            );
+        }
+        Err(err) if err.kind() == std::io::ErrorKind::NotFound => {}
+        Err(err) => {
+            return Err(err)
+                .with_context(|| format!("inspecting catalog root {}", catalog_root.display()));
+        }
+    }
+
+    let canon_stage = resolve_with_existing_canonical_anchors(stage_dir)?;
+    let canon_catalog = resolve_with_existing_canonical_anchors(catalog_root)?;
+    anyhow::ensure!(
+        !paths_overlap(&canon_stage, &canon_catalog),
+        "staging path {} (resolved {}) must not be equal to, inside, or an ancestor of catalog root {} (resolved {})",
+        stage_dir.display(),
+        canon_stage.display(),
+        catalog_root.display(),
+        canon_catalog.display()
+    );
+
+    Ok(())
+}
+
+fn ensure_safe_subdir_step(dir: &Path) -> Result<()> {
+    match fs::symlink_metadata(dir) {
+        Ok(meta) => {
+            reject_symlink_or_reparse_meta(dir, &meta)?;
+            anyhow::ensure!(
+                meta.file_type().is_dir(),
+                "expected directory at {}, found non-directory",
+                dir.display()
+            );
+            Ok(())
+        }
+        Err(err) if err.kind() == std::io::ErrorKind::NotFound => {
+            match fs::create_dir(dir) {
+                Ok(()) => {}
+                Err(create_err) if create_err.kind() == std::io::ErrorKind::AlreadyExists => {}
+                Err(create_err) => {
+                    return Err(create_err)
+                        .with_context(|| format!("creating directory {}", dir.display()));
+                }
+            }
+            let meta = fs::symlink_metadata(dir)
+                .with_context(|| format!("verifying directory {}", dir.display()))?;
+            reject_symlink_or_reparse_meta(dir, &meta)?;
+            anyhow::ensure!(
+                meta.file_type().is_dir(),
+                "expected directory at {}, found non-directory",
+                dir.display()
+            );
+            Ok(())
+        }
+        Err(err) => Err(err).with_context(|| format!("inspecting directory {}", dir.display())),
+    }
+}
+
+fn reject_symlink_or_reparse_meta(path: &Path, meta: &fs::Metadata) -> Result<()> {
+    if meta.file_type().is_symlink() {
+        anyhow::bail!("refusing symlink at {}", path.display());
+    }
+    #[cfg(windows)]
+    {
+        use std::os::windows::fs::MetadataExt;
+        if meta.file_attributes() & FILE_ATTRIBUTE_REPARSE_POINT != 0 {
+            anyhow::bail!(
+                "refusing Windows reparse point / junction at {}",
+                path.display()
+            );
+        }
+    }
+    Ok(())
+}
+
+fn to_absolute_raw(path: &Path) -> Result<PathBuf> {
+    anyhow::ensure!(!path.as_os_str().is_empty(), "path must not be empty");
+    if let Some(s) = path.to_str() {
+        anyhow::ensure!(!s.contains('\0'), "path contains NUL byte");
+    }
+    #[cfg(windows)]
+    {
+        let mut comps = path.components();
+        if let Some(Component::Prefix(_)) = comps.next() {
+            anyhow::ensure!(
+                matches!(comps.next(), Some(Component::RootDir)),
+                "ambiguous drive-relative path without root is not supported: {}",
+                path.display()
+            );
+        }
+    }
+    if path.is_absolute() {
+        Ok(path.to_path_buf())
+    } else {
+        Ok(std::env::current_dir()
+            .context("reading current working directory")?
+            .join(path))
+    }
+}
+
+fn to_absolute_lexical(path: &Path) -> Result<PathBuf> {
+    let abs_raw = to_absolute_raw(path)?;
+    normalize_lexical_only(&abs_raw)
+}
+
+fn normalize_lexical_only(path: &Path) -> Result<PathBuf> {
+    let mut prefix: Option<std::path::PrefixComponent<'_>> = None;
+    let mut has_root = false;
+    let mut segments: Vec<&std::ffi::OsStr> = Vec::new();
+
+    for comp in path.components() {
+        match comp {
+            Component::Prefix(p) => prefix = Some(p),
+            Component::RootDir => has_root = true,
+            Component::CurDir => {}
+            Component::ParentDir => {
+                segments.pop();
+            }
+            Component::Normal(s) => segments.push(s),
+        }
+    }
+
+    let mut out = build_root_pathbuf(prefix, has_root);
+    for seg in segments {
+        out.push(seg);
+    }
+    Ok(out)
+}
+
+fn resolve_with_existing_canonical_anchors(path: &Path) -> Result<PathBuf> {
+    let abs_raw = to_absolute_raw(path)?;
+    let mut cur = PathBuf::new();
+    let mut nonexistent_depth = 0usize;
+    #[cfg(windows)]
+    let mut pending_prefix: Option<std::path::Prefix<'_>> = None;
+
+    for comp in abs_raw.components() {
+        match comp {
+            Component::Prefix(p) => {
+                #[cfg(windows)]
+                {
+                    pending_prefix = Some(p.kind());
+                }
+                #[cfg(not(windows))]
+                {
+                    cur.push(p.as_os_str());
+                }
+            }
+            Component::RootDir => {
+                #[cfg(windows)]
+                {
+                    cur = match pending_prefix.take() {
+                        Some(p) => prefix_to_pathbuf(p, true),
+                        None => PathBuf::from(std::path::MAIN_SEPARATOR_STR),
+                    };
+                }
+                #[cfg(not(windows))]
+                {
+                    cur.push(comp.as_os_str());
+                }
+            }
+            Component::CurDir => {}
+            Component::Normal(seg) => {
+                #[cfg(windows)]
+                if let Some(p) = pending_prefix.take() {
+                    cur = prefix_to_pathbuf(p, false);
+                }
+                cur.push(seg);
+                if nonexistent_depth > 0 {
+                    nonexistent_depth += 1;
+                } else {
+                    match fs::symlink_metadata(&cur) {
+                        Ok(_) => {}
+                        Err(err) if err.kind() == std::io::ErrorKind::NotFound => {
+                            nonexistent_depth = 1;
+                        }
+                        Err(err) => {
+                            return Err(err).with_context(|| {
+                                format!("inspecting path component {}", cur.display())
+                            });
+                        }
+                    }
+                }
+            }
+            Component::ParentDir => {
+                if nonexistent_depth > 0 {
+                    cur.pop();
+                    nonexistent_depth -= 1;
+                } else {
+                    let canon = fs::canonicalize(&cur)
+                        .with_context(|| format!("canonicalizing {}", cur.display()))?;
+                    cur = normalize_lexical_only(&canon)?;
+                    cur.pop();
+                }
+            }
+        }
+    }
+
+    if nonexistent_depth == 0 {
+        let canon =
+            fs::canonicalize(&cur).with_context(|| format!("canonicalizing {}", cur.display()))?;
+        return normalize_lexical_only(&canon);
+    }
+
+    let mut tail: Vec<OsString> = Vec::with_capacity(nonexistent_depth);
+    for _ in 0..nonexistent_depth {
+        let name = cur
+            .file_name()
+            .with_context(|| format!("missing path tail segment on {}", cur.display()))?;
+        tail.push(name.to_os_string());
+        anyhow::ensure!(
+            cur.pop(),
+            "failed to pop non-existent tail from {}",
+            cur.display()
+        );
+    }
+
+    let canon = fs::canonicalize(&cur)
+        .with_context(|| format!("canonicalizing ancestor {}", cur.display()))?;
+    let mut resolved = normalize_lexical_only(&canon)?;
+    for seg in tail.into_iter().rev() {
+        resolved.push(seg);
+    }
+    Ok(resolved)
+}
+
+fn build_root_pathbuf(prefix: Option<std::path::PrefixComponent<'_>>, has_root: bool) -> PathBuf {
+    match prefix {
+        #[cfg(windows)]
+        Some(p) => prefix_to_pathbuf(p.kind(), has_root),
+        #[cfg(not(windows))]
+        Some(p) => {
+            let mut out = PathBuf::from(p.as_os_str());
+            if has_root {
+                out.push(std::path::MAIN_SEPARATOR_STR);
+            }
+            out
+        }
+        None => {
+            if has_root {
+                PathBuf::from(std::path::MAIN_SEPARATOR_STR)
+            } else {
+                PathBuf::new()
+            }
+        }
+    }
+}
+
+#[cfg(windows)]
+fn prefix_to_pathbuf(prefix: std::path::Prefix<'_>, has_root: bool) -> PathBuf {
+    use std::path::Prefix;
+    match prefix {
+        Prefix::Disk(drive) | Prefix::VerbatimDisk(drive) => {
+            let letter = (drive as char).to_ascii_uppercase();
+            if has_root {
+                PathBuf::from(format!("{letter}:\\"))
+            } else {
+                PathBuf::from(format!("{letter}:"))
+            }
+        }
+        Prefix::UNC(server, share) | Prefix::VerbatimUNC(server, share) => {
+            let s = server.to_string_lossy();
+            let sh = share.to_string_lossy();
+            if has_root {
+                PathBuf::from(format!("\\\\{s}\\{sh}\\"))
+            } else {
+                PathBuf::from(format!("\\\\{s}\\{sh}"))
+            }
+        }
+        Prefix::Verbatim(rest) => {
+            let r = rest.to_string_lossy();
+            if has_root {
+                PathBuf::from(format!("\\\\?\\{r}\\"))
+            } else {
+                PathBuf::from(format!("\\\\?\\{r}"))
+            }
+        }
+        Prefix::DeviceNS(dev) => {
+            let d = dev.to_string_lossy();
+            if has_root {
+                PathBuf::from(format!("\\\\.\\{d}\\"))
+            } else {
+                PathBuf::from(format!("\\\\.\\{d}"))
+            }
+        }
+    }
+}
+
+#[derive(PartialEq, Eq)]
+enum NormalizedComp {
+    Root,
+    #[cfg(windows)]
+    Prefix(String),
+    #[cfg(any(windows, target_os = "macos"))]
+    NormalCi(String),
+    #[cfg(not(any(windows, target_os = "macos")))]
+    NormalCs(OsString),
+}
+
+fn comparable_components(path: &Path) -> Vec<NormalizedComp> {
+    path.components()
+        .filter_map(|comp| match comp {
+            #[cfg(windows)]
+            Component::Prefix(p) => Some(NormalizedComp::Prefix(
+                p.as_os_str().to_string_lossy().to_lowercase(),
+            )),
+            #[cfg(not(windows))]
+            Component::Prefix(_) => None,
+            Component::RootDir => Some(NormalizedComp::Root),
+            Component::Normal(s) => {
+                #[cfg(any(windows, target_os = "macos"))]
+                {
+                    Some(NormalizedComp::NormalCi(s.to_string_lossy().to_lowercase()))
+                }
+                #[cfg(not(any(windows, target_os = "macos")))]
+                {
+                    Some(NormalizedComp::NormalCs(s.to_os_string()))
+                }
+            }
+            Component::CurDir | Component::ParentDir => None,
+        })
+        .collect()
+}
+
+fn paths_overlap(a: &Path, b: &Path) -> bool {
+    let ca = comparable_components(a);
+    let cb = comparable_components(b);
+    if ca.len() <= cb.len() {
+        ca == cb[..ca.len()]
+    } else {
+        cb == ca[..cb.len()]
+    }
 }
 
 #[cfg(test)]
