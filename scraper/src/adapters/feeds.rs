@@ -943,23 +943,23 @@ impl<'a> XmlCursor<'a> {
             }
 
             let rest = &self.src[self.pos..];
-            if rest.starts_with("<!--") {
-                let Some(end_rel) = rest[4..].find("-->") else {
+            if let Some(after) = rest.strip_prefix("<!--") {
+                let Some(end_rel) = after.find("-->") else {
                     bail!("unterminated XML comment");
                 };
                 self.pos += 4 + end_rel + 3;
                 continue;
             }
-            if rest.starts_with("<![CDATA[") {
-                let Some(end_rel) = rest[9..].find("]]>") else {
+            if let Some(after) = rest.strip_prefix("<![CDATA[") {
+                let Some(end_rel) = after.find("]]>") else {
                     bail!("unterminated XML CDATA section");
                 };
-                let data = &rest[9..9 + end_rel];
+                let data = &after[..end_rel];
                 self.pos += 9 + end_rel + 3;
                 return Ok(Some(XmlEvent::Text(data.to_string())));
             }
-            if rest.starts_with("<?") {
-                let Some(end_rel) = rest[2..].find("?>") else {
+            if let Some(after) = rest.strip_prefix("<?") {
+                let Some(end_rel) = after.find("?>") else {
                     bail!("unterminated XML processing instruction");
                 };
                 self.pos += 2 + end_rel + 2;
@@ -1891,15 +1891,15 @@ fn collect_section_candidates(
     if !truncated && policy.extract_heuristic_ids {
         for line in &sec.text_lines {
             for token in tokenize_candidate_ids(line) {
-                if is_valid_candidate(&token, false, policy.model_id_prefixes) {
-                    if !map.contains_key(&token) {
-                        if order.len() >= policy.max_candidates_per_section {
-                            truncated = true;
-                            break;
-                        }
-                        order.push(token.clone());
-                        map.insert(token, CandidateOrigin::HeuristicText);
+                if is_valid_candidate(&token, false, policy.model_id_prefixes)
+                    && let std::collections::hash_map::Entry::Vacant(entry) = map.entry(token)
+                {
+                    if order.len() >= policy.max_candidates_per_section {
+                        truncated = true;
+                        break;
                     }
+                    order.push(entry.key().clone());
+                    entry.insert(CandidateOrigin::HeuristicText);
                 }
             }
             if truncated {

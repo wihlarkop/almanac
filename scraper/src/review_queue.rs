@@ -1019,7 +1019,7 @@ fn write_canonical_json(value: &serde_json::Value, out: &mut String) {
         }
         serde_json::Value::Object(map) => {
             let mut entries: Vec<(&String, &serde_json::Value)> = map.iter().collect();
-            entries.sort_by(|(a, _), (b, _)| a.cmp(b));
+            entries.sort_by_key(|(a, _)| *a);
             out.push('{');
             for (idx, (key, val)) in entries.iter().enumerate() {
                 if idx > 0 {

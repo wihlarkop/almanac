@@ -610,7 +610,7 @@ pub fn extract_openapi_models(
 /// public JSON model-list or OpenAPI 3.0/3.1 source.
 #[derive(Debug, Clone)]
 pub enum PublicJsonExtractMode {
-    ModelList(StructuredJsonListConfig),
+    ModelList(Box<StructuredJsonListConfig>),
     OpenApi(OpenApiExtractConfig),
 }
 
@@ -651,7 +651,7 @@ impl PublicModelJsonAdapter {
             provider_id,
             entries: vec![PublicJsonSourceEntry {
                 descriptor,
-                mode: PublicJsonExtractMode::ModelList(config),
+                mode: PublicJsonExtractMode::ModelList(Box::new(config)),
             }],
         }
     }
@@ -809,17 +809,19 @@ impl TypeSafePublicApiAdapter {
     }
 
     fn model_list_config() -> StructuredJsonListConfig {
-        let mut config = StructuredJsonListConfig::default();
-        config.creator_attribution = Some(Self::creator_attribution());
-        config.coverage_claim = Some(SourceCoverageClaim::PartialOrSubset);
-        config
+        StructuredJsonListConfig {
+            creator_attribution: Some(Self::creator_attribution()),
+            coverage_claim: Some(SourceCoverageClaim::PartialOrSubset),
+            ..Default::default()
+        }
     }
 
     fn openapi_config() -> OpenApiExtractConfig {
-        let mut config = OpenApiExtractConfig::default();
-        config.creator_attribution = Some(Self::creator_attribution());
-        config.coverage_claim = Some(SourceCoverageClaim::PartialOrSubset);
-        config
+        OpenApiExtractConfig {
+            creator_attribution: Some(Self::creator_attribution()),
+            coverage_claim: Some(SourceCoverageClaim::PartialOrSubset),
+            ..Default::default()
+        }
     }
 }
 
@@ -1273,12 +1275,8 @@ fn extract_optional_string_field(
     ctx: &ExtractionContext<'_>,
     unsupported: &mut Vec<(FieldCapability, String)>,
 ) -> Option<ObservedField<String>> {
-    let Some(path) = field_path else {
-        return None;
-    };
-    let Some(val) = resolve_json_path(item, path) else {
-        return None;
-    };
+    let path = field_path?;
+    let val = resolve_json_path(item, path)?;
     let excerpt = value_excerpt(val);
     match val.as_str().map(str::trim) {
         Some(s) if !s.is_empty() => {

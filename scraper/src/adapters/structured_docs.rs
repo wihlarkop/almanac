@@ -1726,38 +1726,37 @@ fn build_bundle_from_kv_pairs(
                 None,
             ));
             observed_any_spec = true;
-        } else if (label.contains("input") && !label.contains("token"))
+        } else if ((label.contains("input") && !label.contains("token"))
             || (label.contains("output") && !label.contains("token"))
-            || label.contains("supported data types")
+            || label.contains("supported data types"))
+            && let Some((is_output, list)) = parse_modalities_from_kv(label, value)
         {
-            if let Some((is_output, list)) = parse_modalities_from_kv(label, value) {
-                let mut mods = bundle
-                    .modalities
-                    .as_ref()
-                    .and_then(|f| f.state.as_known().cloned())
-                    .unwrap_or_default();
-                if is_output {
-                    for m in list {
-                        if !mods.output.contains(&m) {
-                            mods.output.push(m);
-                        }
-                    }
-                } else {
-                    for m in list {
-                        if !mods.input.contains(&m) {
-                            mods.input.push(m);
-                        }
+            let mut mods = bundle
+                .modalities
+                .as_ref()
+                .and_then(|f| f.state.as_known().cloned())
+                .unwrap_or_default();
+            if is_output {
+                for m in list {
+                    if !mods.output.contains(&m) {
+                        mods.output.push(m);
                     }
                 }
-                bundle.modalities = Some(make_observed_field(
-                    response,
-                    FieldState::Known(mods),
-                    Some(value),
-                    conf,
-                    None,
-                ));
-                observed_any_spec = true;
+            } else {
+                for m in list {
+                    if !mods.input.contains(&m) {
+                        mods.input.push(m);
+                    }
+                }
             }
+            bundle.modalities = Some(make_observed_field(
+                response,
+                FieldState::Known(mods),
+                Some(value),
+                conf,
+                None,
+            ));
+            observed_any_spec = true;
         }
     }
 
@@ -2094,7 +2093,7 @@ pub fn extract_bounded_follow_links(
     if !matches!(base.scheme(), "http" | "https") {
         return Vec::new();
     }
-    let Some(base_host) = base.host_str().map(|h| normalize_host(h)) else {
+    let Some(base_host) = base.host_str().map(normalize_host) else {
         return Vec::new();
     };
     if !host_in_allowlist(&base_host, allowed_hosts) {

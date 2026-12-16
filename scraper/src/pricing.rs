@@ -139,14 +139,12 @@ pub fn parse_exact_amount(raw: &str) -> Result<ExactDecimal, PricingContractErro
     let mut saw_usd_prefix = false;
     let bytes = s.as_bytes();
     if bytes.len() >= 3
-        && bytes[..3].eq_ignore_ascii_case(b"usd")
-        && bytes
-            .get(3)
-            .is_some_and(|b| b.is_ascii_whitespace() || *b == b'$' || b.is_ascii_digit())
+        && ((bytes[..3].eq_ignore_ascii_case(b"usd")
+            && bytes
+                .get(3)
+                .is_some_and(|b| b.is_ascii_whitespace() || *b == b'$' || b.is_ascii_digit()))
+            || (bytes[..2].eq_ignore_ascii_case(b"us") && bytes[2] == b'$'))
     {
-        s = s[3..].trim_start();
-        saw_usd_prefix = true;
-    } else if bytes.len() >= 3 && bytes[..2].eq_ignore_ascii_case(b"us") && bytes[2] == b'$' {
         s = s[3..].trim_start();
         saw_usd_prefix = true;
     }

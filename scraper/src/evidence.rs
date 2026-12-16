@@ -300,7 +300,7 @@ fn build_field_evidence<T>(
         model_id: bundle.model_id.clone(),
         field_id: field_id.to_string(),
         source_url: field.source_url.clone(),
-        source_kind: field.source_kind.clone(),
+        source_kind: field.source_kind,
         source_id: field.source_id.clone(),
         retrieved_at: field.retrieved_at.clone(),
         parser_id: field.parser_id.clone(),

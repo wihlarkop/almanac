@@ -572,12 +572,10 @@ pub fn validate_pricing_offers(errors: &mut Vec<String>, rel: &str, data: &serde
                         ));
                     }
                 }
-                Some(ms @ ("unknown" | "not_published")) => {
-                    if state == "published" {
-                        errors.push(format!(
-                            "{comp_prefix} cannot have state 'published' when pricing_state is '{ms}'"
-                        ));
-                    }
+                Some(ms @ ("unknown" | "not_published")) if state == "published" => {
+                    errors.push(format!(
+                        "{comp_prefix} cannot have state 'published' when pricing_state is '{ms}'"
+                    ));
                 }
                 _ => {}
             }

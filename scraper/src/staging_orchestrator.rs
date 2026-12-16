@@ -1388,14 +1388,9 @@ fn is_manifest_json_complete(val: &serde_json::Value) -> bool {
             return flag;
         }
     }
-    if val
-        .get("completed_at")
+    val.get("completed_at")
         .and_then(|v| v.as_str())
         .is_some_and(|s| !s.is_empty())
-    {
-        return true;
-    }
-    false
 }
 
 fn is_same_or_inside_catalog(candidate: &Path, catalog_root: &Path) -> Result<bool> {
