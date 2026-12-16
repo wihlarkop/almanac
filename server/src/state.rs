@@ -90,7 +90,13 @@ fn fill_legacy_metadata_states(model: &mut Model) {
     }
     if model.pricing_state.is_none() {
         model.pricing_state = Some(match &model.pricing {
-            None => PricingState::Unknown,
+            None => {
+                if model.has_published_offer_component() {
+                    PricingState::Published
+                } else {
+                    PricingState::Unknown
+                }
+            }
             // Historical zeroes can be placeholders. Only an explicit state
             // may classify a model as free; preserve the old numeric payload.
             Some(pricing) if pricing.is_free() => PricingState::Unknown,
@@ -149,6 +155,7 @@ fn compute_stats(
     let mut models_by_endpoint_family: HashMap<String, usize> = HashMap::new();
     let mut models_by_input_modality: HashMap<String, usize> = HashMap::new();
     let mut models_by_output_modality: HashMap<String, usize> = HashMap::new();
+    let mut models_by_confidence: HashMap<String, usize> = HashMap::new();
     let mut free_models = 0usize;
     let mut models_without_pricing = 0usize;
     let mut cheapest_input: Option<ModelPriceStat> = None;
@@ -166,6 +173,9 @@ fn compute_stats(
             .or_insert(0) += 1;
         *models_by_endpoint_family
             .entry(model.endpoint_family.as_str().to_string())
+            .or_insert(0) += 1;
+        *models_by_confidence
+            .entry(model.confidence.as_str().to_string())
             .or_insert(0) += 1;
         if let Some(modalities) = &model.modalities {
             for m in &modalities.input {
@@ -259,6 +269,7 @@ fn compute_stats(
         models_by_endpoint_family,
         models_by_input_modality,
         models_by_output_modality,
+        models_by_confidence,
         free_models,
         models_without_pricing,
         cheapest_input: (comparable_price_currencies.len() == 1)
@@ -421,6 +432,8 @@ mod tests {
             parameters_state: Some(crate::catalog::MetadataState::Unknown),
             pricing,
             pricing_state: None,
+            unpriced_reason: None,
+            pricing_offers: None,
             last_verified: Some("2024-01-01".to_string()),
             confidence: Confidence::Official,
             endpoint_family: EndpointFamily::ChatCompletions,

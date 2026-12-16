@@ -43,6 +43,7 @@ version = "0.27.0"
 dependencies = [
  "anyhow",
  "clap",
+ "hex",
  "httpdate",
  "jsonschema",
  "reqwest",
@@ -50,7 +51,9 @@ dependencies = [
  "serde",
  "serde-saphyr",
  "serde_json",
+ "sha2",
  "tempfile",
+ "time",
  "tokio",
  "tokio-util",
  "tracing",

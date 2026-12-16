@@ -1,4 +1,10 @@
+use crate::http_cache::{CachedRepresentation, ConditionalCache, ConditionalCacheKey};
 use crate::model::ScrapedModel;
+use crate::observation::ModelObservationBundle;
+use crate::sources::{
+    FollowLinkPolicy, ProviderMultiSourceReceipt, ProviderSourceAdapter, SourceCoverageClaim,
+    SourceDescriptor, SourceDisposition, SourceOutcome, SourceResponse, SourceRunReceipt,
+};
 use crate::spider::{HtmlResponse, Spider};
 use anyhow::Result;
 use reqwest::{StatusCode, Url};
@@ -59,6 +65,7 @@ pub enum RunStatus {
 #[serde(rename_all = "snake_case")]
 pub enum FetchOutcome {
     Fetched,
+    NotModifiedCached,
     RedirectFollowed,
     NotRun,
     HttpError,
@@ -176,7 +183,11 @@ pub async fn run_spider_receipt<S: Spider>(spider: S, limits: CrawlLimits) -> Re
     let allowed_origins: HashSet<(String, u16)> = starts
         .iter()
         .filter_map(|u| Url::parse(u).ok())
-        .filter(|u| matches!(u.scheme(), "https" | "http"))
+        .filter(|u| {
+            matches!(u.scheme(), "https" | "http")
+                && u.username().is_empty()
+                && u.password().is_none()
+        })
         .filter_map(|u| {
             Some((
                 u.host_str()?.to_ascii_lowercase(),
@@ -384,7 +395,13 @@ pub async fn run_spider_receipt<S: Spider>(spider: S, limits: CrawlLimits) -> Re
         }
         visited.insert(page.url.clone());
         let parsed = match Url::parse(&page.url) {
-            Ok(url) if url.scheme() == "https" || url.scheme() == "http" => url,
+            Ok(url)
+                if (url.scheme() == "https" || url.scheme() == "http")
+                    && url.username().is_empty()
+                    && url.password().is_none() =>
+            {
+                url
+            }
             _ => {
                 blocked = true;
                 partial = true;
@@ -568,12 +585,14 @@ pub async fn run_spider_receipt<S: Spider>(spider: S, limits: CrawlLimits) -> Re
                             .and_then(|v| v.to_str().ok());
                         let target = location.and_then(|v| parsed.join(v).ok());
                         if target.as_ref().is_some_and(|target| {
-                            target.host_str().is_some_and(|h| {
-                                allowed_origins.contains(&(
-                                    h.to_ascii_lowercase(),
-                                    target.port_or_known_default().unwrap_or_default(),
-                                ))
-                            })
+                            target.username().is_empty()
+                                && target.password().is_none()
+                                && target.host_str().is_some_and(|h| {
+                                    allowed_origins.contains(&(
+                                        h.to_ascii_lowercase(),
+                                        target.port_or_known_default().unwrap_or_default(),
+                                    ))
+                                })
                         }) {
                             let target = target.unwrap();
                             if target.scheme() != "https" && target.scheme() != "http" {
@@ -1061,6 +1080,1660 @@ fn parse_retry_after(value: &str) -> Option<u64> {
                 .as_secs()
                 .saturating_add(u64::from(delay.subsec_nanos() > 0))
         })
+}
+
+struct AdapterRunState {
+    began: tokio::time::Instant,
+    origin_ready: HashMap<(String, u16), OriginCooldown>,
+    resolved_clients: HashMap<(String, u16), reqwest::Client>,
+    aggregate_requests: usize,
+    aggregate_pages: usize,
+}
+
+/// Executes a multi-source [`ProviderSourceAdapter`] under one shared
+/// [`CrawlLimits`] budget, one shared origin cooldown table, strict
+/// `allowed_hosts` / SSRF / DNS pinning, and optional conditional HTTP caching.
+pub async fn run_provider_adapter<A: ProviderSourceAdapter>(
+    adapter: &A,
+    limits: CrawlLimits,
+    cache: Option<&dyn ConditionalCache>,
+) -> Result<(ProviderMultiSourceReceipt, Vec<ModelObservationBundle>)> {
+    let sources = adapter.sources();
+    let mut state = AdapterRunState {
+        began: tokio::time::Instant::now(),
+        origin_ready: HashMap::new(),
+        resolved_clients: HashMap::new(),
+        aggregate_requests: 0,
+        aggregate_pages: 0,
+    };
+    let mut source_receipts = Vec::with_capacity(sources.len());
+    let mut all_observations = Vec::new();
+
+    for source in &sources {
+        let (receipt, observations) =
+            run_single_source(adapter, source, &limits, cache, &mut state).await?;
+        source_receipts.push(receipt);
+        all_observations.extend(observations);
+    }
+
+    let multi_receipt = ProviderMultiSourceReceipt::from_sources(
+        adapter.provider_id(),
+        source_receipts,
+        all_observations.len(),
+    );
+    Ok((multi_receipt, all_observations))
+}
+
+async fn run_single_source<A: ProviderSourceAdapter>(
+    adapter: &A,
+    source: &SourceDescriptor,
+    limits: &CrawlLimits,
+    cache: Option<&dyn ConditionalCache>,
+    state: &mut AdapterRunState,
+) -> Result<(SourceRunReceipt, Vec<ModelObservationBundle>)> {
+    let source_retrieved_at = now_rfc3339()?;
+
+    match &source.disposition {
+        SourceDisposition::Unsupported { reason } => {
+            return Ok((
+                build_source_receipt(
+                    source,
+                    SourceOutcome::Unsupported,
+                    SourceCoverageClaim::Unverified,
+                    source_retrieved_at,
+                    Vec::new(),
+                    0,
+                    Vec::new(),
+                    Some(reason.clone()),
+                ),
+                Vec::new(),
+            ));
+        }
+        SourceDisposition::BlockedByPolicy { reason } => {
+            return Ok((
+                build_source_receipt(
+                    source,
+                    SourceOutcome::Blocked,
+                    SourceCoverageClaim::Unverified,
+                    source_retrieved_at,
+                    Vec::new(),
+                    0,
+                    Vec::new(),
+                    Some(reason.clone()),
+                ),
+                Vec::new(),
+            ));
+        }
+        SourceDisposition::Active => {}
+    }
+
+    let start_parsed = match Url::parse(&source.url) {
+        Ok(url)
+            if matches!(url.scheme(), "https" | "http")
+                && url.username().is_empty()
+                && url.password().is_none() =>
+        {
+            url
+        }
+        _ => {
+            let msg = format!(
+                "source URL is invalid, embeds credentials, or uses unsupported scheme: {}",
+                source.url
+            );
+            return Ok((
+                build_source_receipt(
+                    source,
+                    SourceOutcome::Blocked,
+                    SourceCoverageClaim::Unverified,
+                    source_retrieved_at,
+                    vec![receipt(
+                        &source.url,
+                        FetchOutcome::HostBlocked,
+                        0,
+                        None,
+                        Some(msg.clone()),
+                    )],
+                    0,
+                    Vec::new(),
+                    Some(msg),
+                ),
+                Vec::new(),
+            ));
+        }
+    };
+
+    let Some(start_host) = normalized_url_host(&start_parsed) else {
+        let msg = format!("source URL has no host: {}", source.url);
+        return Ok((
+            build_source_receipt(
+                source,
+                SourceOutcome::Blocked,
+                SourceCoverageClaim::Unverified,
+                source_retrieved_at,
+                vec![receipt(
+                    &source.url,
+                    FetchOutcome::HostBlocked,
+                    0,
+                    None,
+                    Some(msg.clone()),
+                )],
+                0,
+                Vec::new(),
+                Some(msg),
+            ),
+            Vec::new(),
+        ));
+    };
+    let Some(start_port) = start_parsed.port_or_known_default() else {
+        let msg = format!("source URL has no known port: {}", source.url);
+        return Ok((
+            build_source_receipt(
+                source,
+                SourceOutcome::Blocked,
+                SourceCoverageClaim::Unverified,
+                source_retrieved_at,
+                vec![receipt(
+                    &source.url,
+                    FetchOutcome::HostBlocked,
+                    0,
+                    None,
+                    Some(msg.clone()),
+                )],
+                0,
+                Vec::new(),
+                Some(msg),
+            ),
+            Vec::new(),
+        ));
+    };
+
+    let allowed_hosts = effective_allowed_hosts(&source.allowed_hosts, &start_host);
+    if !allowed_hosts.contains(&start_host) {
+        let msg = format!("source URL host '{start_host}' is not in allowed_hosts");
+        return Ok((
+            build_source_receipt(
+                source,
+                SourceOutcome::Blocked,
+                SourceCoverageClaim::Unverified,
+                source_retrieved_at,
+                vec![receipt(
+                    &source.url,
+                    FetchOutcome::HostBlocked,
+                    0,
+                    None,
+                    Some(msg.clone()),
+                )],
+                0,
+                Vec::new(),
+                Some(msg),
+            ),
+            Vec::new(),
+        ));
+    }
+
+    if limits.cancellation.is_cancelled() {
+        let msg = "cancelled before DNS or fetch".to_string();
+        return Ok((
+            build_source_receipt(
+                source,
+                SourceOutcome::NotRun,
+                SourceCoverageClaim::Unverified,
+                source_retrieved_at,
+                vec![receipt(
+                    &source.url,
+                    FetchOutcome::Cancelled,
+                    0,
+                    None,
+                    Some(msg.clone()),
+                )],
+                0,
+                Vec::new(),
+                Some(msg),
+            ),
+            Vec::new(),
+        ));
+    }
+
+    if limits.max_requests == 0
+        || limits.max_pages == 0
+        || limits.run_timeout.is_zero()
+        || state.aggregate_requests >= limits.max_requests
+        || state.aggregate_pages >= limits.max_pages
+        || state.began.elapsed() >= limits.run_timeout
+    {
+        let msg = "request/page/time budget exhausted before DNS or fetch".to_string();
+        return Ok((
+            build_source_receipt(
+                source,
+                SourceOutcome::NotRun,
+                SourceCoverageClaim::Unverified,
+                source_retrieved_at,
+                vec![receipt(
+                    &source.url,
+                    FetchOutcome::NotRun,
+                    0,
+                    None,
+                    Some(msg.clone()),
+                )],
+                0,
+                Vec::new(),
+                Some(msg),
+            ),
+            Vec::new(),
+        ));
+    }
+
+    let start_origin = (start_host, start_port);
+    let start_scheme = start_parsed.scheme().to_string();
+    let mut start_url_clean = start_parsed.clone();
+    start_url_clean.set_fragment(None);
+    let mut queue: VecDeque<Page> = VecDeque::from([Page {
+        url: source.url.clone(),
+        depth: 0,
+    }]);
+    let mut visited: HashSet<String> = HashSet::new();
+    let mut enqueued_urls: HashSet<String> = HashSet::from([start_url_clean.to_string()]);
+    let mut fetches: Vec<FetchReceipt> = Vec::new();
+    let mut observations: Vec<ModelObservationBundle> = Vec::new();
+    let mut warnings: Vec<String> = Vec::new();
+    let mut coverage_claims: Vec<SourceCoverageClaim> = Vec::new();
+    let mut partial = false;
+    let mut blocked = false;
+    let mut source_pages_started: usize = 0;
+    let mut follow_urls_enqueued: usize = 0;
+
+    while let Some(page) = queue.pop_front() {
+        if visited.contains(&page.url) {
+            continue;
+        }
+        if limits.cancellation.is_cancelled() {
+            partial = true;
+            fetches.push(receipt(
+                &page.url,
+                FetchOutcome::Cancelled,
+                0,
+                None,
+                Some("cancelled before fetch".into()),
+            ));
+            record_unresolved(
+                &mut fetches,
+                &mut queue,
+                FetchOutcome::Cancelled,
+                "cancelled before fetch",
+            );
+            break;
+        }
+        if state.began.elapsed() >= limits.run_timeout {
+            partial = true;
+            fetches.push(receipt(
+                &page.url,
+                FetchOutcome::NotRun,
+                0,
+                None,
+                Some("run time budget exhausted before fetch".into()),
+            ));
+            record_unresolved(
+                &mut fetches,
+                &mut queue,
+                FetchOutcome::NotRun,
+                "run time budget exhausted before fetch",
+            );
+            break;
+        }
+        if state.aggregate_requests >= limits.max_requests
+            || state.aggregate_pages >= limits.max_pages
+        {
+            partial = true;
+            fetches.push(receipt(
+                &page.url,
+                FetchOutcome::NotRun,
+                0,
+                None,
+                Some("request/page budget exhausted before fetch".into()),
+            ));
+            record_unresolved(
+                &mut fetches,
+                &mut queue,
+                FetchOutcome::NotRun,
+                "request/page budget exhausted before fetch",
+            );
+            break;
+        }
+        if let FollowLinkPolicy::PaginationNextLink { max_pages } = source.follow_policy
+            && source_pages_started >= max_pages
+        {
+            partial = true;
+            fetches.push(receipt(
+                &page.url,
+                FetchOutcome::NotRun,
+                0,
+                None,
+                Some("source pagination max_pages budget exhausted".into()),
+            ));
+            record_unresolved(
+                &mut fetches,
+                &mut queue,
+                FetchOutcome::NotRun,
+                "source pagination max_pages budget exhausted",
+            );
+            break;
+        }
+
+        let parsed = match Url::parse(&page.url) {
+            Ok(url)
+                if matches!(url.scheme(), "https" | "http")
+                    && url.username().is_empty()
+                    && url.password().is_none() =>
+            {
+                url
+            }
+            _ => {
+                blocked = true;
+                partial = true;
+                fetches.push(receipt(
+                    &page.url,
+                    FetchOutcome::HostBlocked,
+                    0,
+                    None,
+                    Some("invalid URL, embedded credentials, or unsupported scheme".into()),
+                ));
+                continue;
+            }
+        };
+        let Some(host) = normalized_url_host(&parsed) else {
+            blocked = true;
+            partial = true;
+            fetches.push(receipt(
+                &page.url,
+                FetchOutcome::HostBlocked,
+                0,
+                None,
+                Some("URL has no host".into()),
+            ));
+            continue;
+        };
+        let Some(port) = parsed.port_or_known_default() else {
+            blocked = true;
+            partial = true;
+            fetches.push(receipt(
+                &page.url,
+                FetchOutcome::HostBlocked,
+                0,
+                None,
+                Some("URL has no known port".into()),
+            ));
+            continue;
+        };
+        if !allowed_hosts.contains(&host) {
+            blocked = true;
+            partial = true;
+            fetches.push(receipt(
+                &page.url,
+                FetchOutcome::HostBlocked,
+                0,
+                None,
+                Some(format!("host '{host}' is not in allowed_hosts")),
+            ));
+            continue;
+        }
+
+        let mut parsed_no_fragment = parsed.clone();
+        parsed_no_fragment.set_fragment(None);
+        visited.insert(parsed_no_fragment.to_string());
+        state.aggregate_pages += 1;
+        source_pages_started += 1;
+
+        let origin = (host.clone(), port);
+        let client =
+            match ensure_pinned_client(&mut state.resolved_clients, &origin, limits, state.began)
+                .await
+            {
+                Ok(client) => client,
+                Err(PinnedClientError::PrivateAddress) => {
+                    blocked = true;
+                    partial = true;
+                    fetches.push(receipt(
+                        &page.url,
+                        FetchOutcome::PrivateAddress,
+                        0,
+                        None,
+                        Some("host resolved to a non-public address".into()),
+                    ));
+                    continue;
+                }
+                Err(PinnedClientError::Network(msg)) => {
+                    partial = true;
+                    fetches.push(receipt(
+                        &page.url,
+                        FetchOutcome::NetworkError,
+                        0,
+                        None,
+                        Some(msg),
+                    ));
+                    continue;
+                }
+                Err(PinnedClientError::TimedOut) => {
+                    partial = true;
+                    fetches.push(receipt(
+                        &page.url,
+                        FetchOutcome::TimedOut,
+                        0,
+                        None,
+                        Some("DNS lookup exceeded run budget".into()),
+                    ));
+                    continue;
+                }
+                Err(PinnedClientError::Cancelled) => {
+                    partial = true;
+                    fetches.push(receipt(
+                        &page.url,
+                        FetchOutcome::Cancelled,
+                        0,
+                        None,
+                        Some("cancelled during DNS lookup".into()),
+                    ));
+                    record_unresolved(
+                        &mut fetches,
+                        &mut queue,
+                        FetchOutcome::Cancelled,
+                        "cancelled during DNS lookup",
+                    );
+                    break;
+                }
+            };
+
+        match wait_for_origin_pacing(&state.origin_ready, &origin, limits, state.began).await {
+            PacingStatus::Ready => {}
+            PacingStatus::ExceedsBudget => {
+                partial = true;
+                fetches.push(receipt(
+                    &page.url,
+                    FetchOutcome::NotRun,
+                    0,
+                    None,
+                    Some("origin pacing exceeds remaining run budget".into()),
+                ));
+                continue;
+            }
+            PacingStatus::Cancelled => {
+                partial = true;
+                fetches.push(receipt(
+                    &page.url,
+                    FetchOutcome::Cancelled,
+                    0,
+                    None,
+                    Some("cancelled during origin pacing".into()),
+                ));
+                record_unresolved(
+                    &mut fetches,
+                    &mut queue,
+                    FetchOutcome::Cancelled,
+                    "cancelled during origin pacing",
+                );
+                break;
+            }
+        }
+
+        let cache_key = ConditionalCacheKey::from_source(source, parsed.as_str());
+        let cached_before = if let Some(cache) = cache {
+            match cache.load(&cache_key) {
+                Ok(found) => found,
+                Err(err) => {
+                    warnings.push(format!(
+                        "rejected invalid or untrusted conditional cache entry for {}: {err}",
+                        parsed
+                    ));
+                    None
+                }
+            }
+        } else {
+            None
+        };
+
+        let mut req = client.get(parsed.clone());
+        let same_origin_as_start = (parsed.scheme(), host.as_str(), port)
+            == (
+                start_scheme.as_str(),
+                start_origin.0.as_str(),
+                start_origin.1,
+            );
+        for (name, value) in &source.request_headers {
+            if !same_origin_as_start && is_sensitive_auth_header(name) {
+                continue;
+            }
+            req = req.header(name, value);
+        }
+        if let Some(ref cached) = cached_before {
+            if let Some(ref etag) = cached.etag
+                && let Ok(hv) = reqwest::header::HeaderValue::from_str(etag)
+            {
+                req = req.header(reqwest::header::IF_NONE_MATCH, hv);
+            }
+            if let Some(ref last_modified) = cached.last_modified
+                && let Ok(hv) = reqwest::header::HeaderValue::from_str(last_modified)
+            {
+                req = req.header(reqwest::header::IF_MODIFIED_SINCE, hv);
+            }
+        }
+
+        let mut attempt: u8 = 0;
+        let terminal: Option<FetchReceipt>;
+        loop {
+            attempt += 1;
+            match wait_for_origin_pacing(&state.origin_ready, &origin, limits, state.began).await {
+                PacingStatus::Ready => {}
+                PacingStatus::ExceedsBudget => {
+                    partial = true;
+                    terminal = Some(receipt(
+                        &page.url,
+                        FetchOutcome::NotRun,
+                        attempt.saturating_sub(1),
+                        None,
+                        Some("origin pacing exceeds remaining run budget".into()),
+                    ));
+                    break;
+                }
+                PacingStatus::Cancelled => {
+                    partial = true;
+                    terminal = Some(receipt(
+                        &page.url,
+                        FetchOutcome::Cancelled,
+                        attempt.saturating_sub(1),
+                        None,
+                        Some("cancelled during origin pacing".into()),
+                    ));
+                    break;
+                }
+            }
+            if state.aggregate_requests >= limits.max_requests {
+                partial = true;
+                terminal = Some(receipt(
+                    &page.url,
+                    FetchOutcome::NotRun,
+                    attempt.saturating_sub(1),
+                    None,
+                    Some("request budget exhausted".into()),
+                ));
+                break;
+            }
+            state.aggregate_requests += 1;
+            update_origin_cooldown(
+                &mut state.origin_ready,
+                &origin,
+                tokio::time::Instant::now(),
+                limits.min_retry_delay,
+            );
+            let left = limits.run_timeout.saturating_sub(state.began.elapsed());
+            if left.is_zero() {
+                terminal = Some(receipt(
+                    &page.url,
+                    FetchOutcome::TimedOut,
+                    attempt,
+                    None,
+                    None,
+                ));
+                break;
+            }
+            let send_result = tokio::select! {
+                _ = limits.cancellation.cancelled() => None,
+                result = tokio::time::timeout(left, req.try_clone().expect("GET request is cloneable").send()) => Some(result),
+            };
+            let Some(send_result) = send_result else {
+                partial = true;
+                terminal = Some(receipt(
+                    &page.url,
+                    FetchOutcome::Cancelled,
+                    attempt,
+                    None,
+                    Some("cancelled during request".into()),
+                ));
+                break;
+            };
+            match send_result {
+                Err(_) => {
+                    terminal = Some(receipt(
+                        &page.url,
+                        FetchOutcome::TimedOut,
+                        attempt,
+                        None,
+                        None,
+                    ));
+                    break;
+                }
+                Ok(Err(error)) => {
+                    let outcome = if error.is_timeout() {
+                        FetchOutcome::TimedOut
+                    } else {
+                        FetchOutcome::NetworkError
+                    };
+                    if attempt < limits.max_attempts {
+                        if !retry_delay(attempt, None, limits, state.began).await {
+                            partial = true;
+                            terminal = Some(receipt(
+                                &page.url,
+                                if limits.cancellation.is_cancelled() {
+                                    FetchOutcome::Cancelled
+                                } else {
+                                    outcome
+                                },
+                                attempt,
+                                None,
+                                Some(if limits.cancellation.is_cancelled() {
+                                    "cancelled during retry delay".into()
+                                } else {
+                                    "retry delay exceeded remaining run budget".into()
+                                }),
+                            ));
+                            break;
+                        }
+                        continue;
+                    }
+                    terminal = Some(receipt(
+                        &page.url,
+                        outcome,
+                        attempt,
+                        None,
+                        Some(error.to_string()),
+                    ));
+                    break;
+                }
+                Ok(Ok(response)) => {
+                    let status = response.status();
+                    if status.is_redirection() {
+                        if !source.allow_redirects_within_allowed_hosts {
+                            blocked = true;
+                            terminal = Some(receipt(
+                                &page.url,
+                                FetchOutcome::RedirectBlocked,
+                                attempt,
+                                Some(status),
+                                Some("redirects disabled by source policy".into()),
+                            ));
+                            break;
+                        }
+                        let location = response
+                            .headers()
+                            .get(reqwest::header::LOCATION)
+                            .and_then(|v| v.to_str().ok());
+                        let target = location.and_then(|v| parsed.join(v).ok());
+                        let valid_target = target.as_ref().and_then(|t| {
+                            let scheme_ok = matches!(t.scheme(), "https" | "http")
+                                && !(parsed.scheme() == "https" && t.scheme() == "http");
+                            let userinfo_ok = t.username().is_empty() && t.password().is_none();
+                            let host = normalized_url_host(t)?;
+                            if scheme_ok && userinfo_ok && allowed_hosts.contains(&host) {
+                                let mut clean = t.clone();
+                                clean.set_fragment(None);
+                                Some(clean)
+                            } else {
+                                None
+                            }
+                        });
+                        if let Some(target) = valid_target {
+                            if page.depth >= limits.max_depth {
+                                partial = true;
+                                fetches.push(receipt(
+                                    target.as_str(),
+                                    FetchOutcome::NotRun,
+                                    0,
+                                    None,
+                                    Some("redirect target omitted at depth limit".into()),
+                                ));
+                                terminal = Some(receipt(
+                                    &page.url,
+                                    FetchOutcome::RedirectBlocked,
+                                    attempt,
+                                    Some(status),
+                                    Some("redirect depth limit".into()),
+                                ));
+                                break;
+                            }
+                            if visited.contains(target.as_str())
+                                || enqueued_urls.contains(target.as_str())
+                            {
+                                partial = true;
+                                terminal = Some(receipt(
+                                    &page.url,
+                                    FetchOutcome::RedirectBlocked,
+                                    attempt,
+                                    Some(status),
+                                    Some("redirect loop detected".into()),
+                                ));
+                                break;
+                            }
+                            enqueued_urls.insert(target.to_string());
+                            queue.push_back(Page {
+                                url: target.to_string(),
+                                depth: page.depth + 1,
+                            });
+                            terminal = Some(receipt(
+                                &page.url,
+                                FetchOutcome::RedirectFollowed,
+                                attempt,
+                                Some(status),
+                                None,
+                            ));
+                            break;
+                        }
+                        blocked = true;
+                        terminal = Some(receipt(
+                            &page.url,
+                            FetchOutcome::RedirectBlocked,
+                            attempt,
+                            Some(status),
+                            Some("redirect target outside allowed_hosts or unsafe scheme".into()),
+                        ));
+                        break;
+                    }
+
+                    if status == StatusCode::TOO_MANY_REQUESTS || status.is_server_error() {
+                        let retry_after = response
+                            .headers()
+                            .get(reqwest::header::RETRY_AFTER)
+                            .and_then(|v| v.to_str().ok())
+                            .and_then(parse_retry_after);
+                        let mut r = receipt(
+                            &page.url,
+                            FetchOutcome::HttpError,
+                            attempt,
+                            Some(status),
+                            None,
+                        );
+                        r.retry_after_seconds = retry_after;
+                        if let Some(seconds) = retry_after {
+                            let delay = Duration::from_secs(seconds);
+                            update_origin_cooldown(
+                                &mut state.origin_ready,
+                                &origin,
+                                tokio::time::Instant::now(),
+                                delay,
+                            );
+                        }
+                        if attempt >= limits.max_attempts {
+                            terminal = Some(r);
+                            break;
+                        }
+                        if !retry_delay(attempt, retry_after, limits, state.began).await {
+                            partial = true;
+                            if limits.cancellation.is_cancelled() {
+                                r.outcome = FetchOutcome::Cancelled;
+                                r.message = Some("cancelled during retry delay".into());
+                            } else {
+                                r.message = Some("Retry-After exceeds remaining run budget".into());
+                            }
+                            terminal = Some(r);
+                            break;
+                        }
+                        continue;
+                    }
+
+                    if status == StatusCode::NOT_MODIFIED {
+                        let loaded = match cache {
+                            Some(cache) => match cache.load(&cache_key) {
+                                Ok(Some(rep)) => Ok(rep),
+                                Ok(None) => Err(anyhow::anyhow!(
+                                    "received 304 Not Modified without a cached representation"
+                                )),
+                                Err(err) => Err(anyhow::anyhow!(
+                                    "received 304 Not Modified with invalid or untrusted cache entry: {err}"
+                                )),
+                            },
+                            None => Err(anyhow::anyhow!(
+                                "received 304 Not Modified without a configured conditional cache"
+                            )),
+                        };
+                        let cached = match loaded {
+                            Ok(rep) => rep,
+                            Err(err) => {
+                                partial = true;
+                                terminal = Some(receipt(
+                                    &page.url,
+                                    FetchOutcome::HttpError,
+                                    attempt,
+                                    Some(status),
+                                    Some(err.to_string()),
+                                ));
+                                break;
+                            }
+                        };
+
+                        let final_url = response.url().to_string();
+                        let updated_etag =
+                            extract_safe_header(response.headers(), reqwest::header::ETAG)
+                                .or(cached.etag);
+                        let updated_last_modified =
+                            extract_safe_header(response.headers(), reqwest::header::LAST_MODIFIED)
+                                .or(cached.last_modified);
+                        let updated_content_type =
+                            extract_safe_header(response.headers(), reqwest::header::CONTENT_TYPE)
+                                .or(cached.content_type);
+                        let retrieved_at = now_rfc3339()?;
+
+                        // Preserve prior_verified_at verbatim; never promote retrieved_at.
+                        let refreshed = CachedRepresentation::new(
+                            &cache_key,
+                            updated_etag,
+                            updated_last_modified,
+                            updated_content_type,
+                            cached.body,
+                            retrieved_at.clone(),
+                            cached.prior_verified_at,
+                        );
+                        if let Some(cache) = cache
+                            && let Err(err) = cache.store(&cache_key, &refreshed)
+                        {
+                            warnings.push(format!(
+                                "failed to refresh conditional cache metadata for {}: {err}",
+                                parsed
+                            ));
+                        }
+
+                        let source_response = SourceResponse {
+                            source,
+                            requested_url: &page.url,
+                            final_url: &final_url,
+                            status_code: status.as_u16(),
+                            content_type: refreshed.content_type.as_deref(),
+                            body: &refreshed.body,
+                            retrieved_at: &retrieved_at,
+                            from_conditional_cache: true,
+                        };
+                        let remaining = limits.run_timeout.saturating_sub(state.began.elapsed());
+                        let extract_result = tokio::select! {
+                            _ = limits.cancellation.cancelled() => None,
+                            result = tokio::time::timeout(remaining, adapter.extract(&source_response)) => Some(result),
+                        };
+                        let Some(extract_result) = extract_result else {
+                            partial = true;
+                            terminal = Some(receipt(
+                                &page.url,
+                                FetchOutcome::Cancelled,
+                                attempt,
+                                Some(status),
+                                Some("cancelled during extraction".into()),
+                            ));
+                            break;
+                        };
+                        match extract_result {
+                            Err(_) => {
+                                partial = true;
+                                terminal = Some(receipt(
+                                    &page.url,
+                                    FetchOutcome::TimedOut,
+                                    attempt,
+                                    Some(status),
+                                    Some("extraction exceeded run budget".into()),
+                                ));
+                            }
+                            Ok(Ok(output)) => {
+                                observations.extend(output.observations);
+                                warnings.extend(output.warnings);
+                                coverage_claims.push(output.coverage_claim);
+                                enqueue_follow_urls(
+                                    source,
+                                    &parsed,
+                                    output.follow_urls,
+                                    page.depth,
+                                    &start_origin,
+                                    &start_scheme,
+                                    &allowed_hosts,
+                                    limits,
+                                    &visited,
+                                    &mut enqueued_urls,
+                                    &mut queue,
+                                    &mut fetches,
+                                    &mut warnings,
+                                    &mut follow_urls_enqueued,
+                                    &mut partial,
+                                    &mut blocked,
+                                );
+                                let mut r = receipt(
+                                    &page.url,
+                                    FetchOutcome::NotModifiedCached,
+                                    attempt,
+                                    Some(status),
+                                    None,
+                                );
+                                r.final_url = Some(final_url);
+                                r.bytes = refreshed.body.len();
+                                terminal = Some(r);
+                            }
+                            Ok(Err(error)) => {
+                                partial = true;
+                                terminal = Some(receipt(
+                                    &page.url,
+                                    FetchOutcome::ParseError,
+                                    attempt,
+                                    Some(status),
+                                    Some(error.to_string()),
+                                ));
+                            }
+                        }
+                        break;
+                    }
+
+                    if !status.is_success() {
+                        terminal = Some(receipt(
+                            &page.url,
+                            FetchOutcome::HttpError,
+                            attempt,
+                            Some(status),
+                            None,
+                        ));
+                        break;
+                    }
+
+                    if response
+                        .content_length()
+                        .is_some_and(|n| n as usize > limits.max_response_bytes)
+                    {
+                        terminal = Some(receipt(
+                            &page.url,
+                            FetchOutcome::BodyTooLarge,
+                            attempt,
+                            Some(status),
+                            None,
+                        ));
+                        break;
+                    }
+
+                    let final_url = response.url().to_string();
+                    let etag = extract_safe_header(response.headers(), reqwest::header::ETAG);
+                    let last_modified =
+                        extract_safe_header(response.headers(), reqwest::header::LAST_MODIFIED);
+                    let content_type =
+                        extract_safe_header(response.headers(), reqwest::header::CONTENT_TYPE);
+                    let mut response = response;
+                    let mut bytes = Vec::new();
+                    let mut too_large = false;
+                    let mut body_error = None;
+                    let mut body_timed_out = false;
+                    let mut body_cancelled = false;
+                    loop {
+                        let remaining = limits.run_timeout.saturating_sub(state.began.elapsed());
+                        let chunk_result = tokio::select! {
+                            _ = limits.cancellation.cancelled() => None,
+                            result = tokio::time::timeout(remaining, response.chunk()) => Some(result),
+                        };
+                        let Some(chunk_result) = chunk_result else {
+                            body_cancelled = true;
+                            break;
+                        };
+                        match chunk_result {
+                            Err(_) => {
+                                body_timed_out = true;
+                                break;
+                            }
+                            Ok(Ok(Some(chunk)))
+                                if bytes.len() + chunk.len() <= limits.max_response_bytes =>
+                            {
+                                bytes.extend_from_slice(&chunk)
+                            }
+                            Ok(Ok(Some(_))) => {
+                                too_large = true;
+                                break;
+                            }
+                            Ok(Ok(None)) => break,
+                            Ok(Err(error)) => {
+                                body_error = Some(error.to_string());
+                                break;
+                            }
+                        }
+                    }
+                    if body_cancelled {
+                        terminal = Some(receipt(
+                            &page.url,
+                            FetchOutcome::Cancelled,
+                            attempt,
+                            Some(status),
+                            Some("cancelled while reading response".into()),
+                        ));
+                        break;
+                    }
+                    if body_timed_out {
+                        terminal = Some(receipt(
+                            &page.url,
+                            FetchOutcome::TimedOut,
+                            attempt,
+                            Some(status),
+                            Some("body read exceeded run budget".into()),
+                        ));
+                        break;
+                    }
+                    if let Some(error) = body_error {
+                        terminal = Some(receipt(
+                            &page.url,
+                            FetchOutcome::NetworkError,
+                            attempt,
+                            Some(status),
+                            Some(error),
+                        ));
+                        break;
+                    }
+                    if too_large {
+                        terminal = Some(receipt(
+                            &page.url,
+                            FetchOutcome::BodyTooLarge,
+                            attempt,
+                            Some(status),
+                            None,
+                        ));
+                        break;
+                    }
+
+                    let body = String::from_utf8_lossy(&bytes).into_owned();
+                    let retrieved_at = now_rfc3339()?;
+
+                    if let Some(cache) = cache {
+                        if etag.is_some() || last_modified.is_some() {
+                            let prior_verified_at = cached_before
+                                .as_ref()
+                                .and_then(|c| c.prior_verified_at.clone());
+                            let rep = CachedRepresentation::new(
+                                &cache_key,
+                                etag,
+                                last_modified,
+                                content_type.clone(),
+                                body.clone(),
+                                retrieved_at.clone(),
+                                prior_verified_at,
+                            );
+                            if let Err(err) = cache.store(&cache_key, &rep) {
+                                warnings.push(format!(
+                                    "skipped conditional cache write for {}: {err}",
+                                    parsed
+                                ));
+                            }
+                        } else if cached_before.is_some() {
+                            let _ = cache.remove(&cache_key);
+                        }
+                    }
+
+                    let source_response = SourceResponse {
+                        source,
+                        requested_url: &page.url,
+                        final_url: &final_url,
+                        status_code: status.as_u16(),
+                        content_type: content_type.as_deref(),
+                        body: &body,
+                        retrieved_at: &retrieved_at,
+                        from_conditional_cache: false,
+                    };
+                    let remaining = limits.run_timeout.saturating_sub(state.began.elapsed());
+                    let extract_result = tokio::select! {
+                        _ = limits.cancellation.cancelled() => None,
+                        result = tokio::time::timeout(remaining, adapter.extract(&source_response)) => Some(result),
+                    };
+                    let Some(extract_result) = extract_result else {
+                        partial = true;
+                        terminal = Some(receipt(
+                            &page.url,
+                            FetchOutcome::Cancelled,
+                            attempt,
+                            Some(status),
+                            Some("cancelled during extraction".into()),
+                        ));
+                        break;
+                    };
+                    match extract_result {
+                        Err(_) => {
+                            partial = true;
+                            terminal = Some(receipt(
+                                &page.url,
+                                FetchOutcome::TimedOut,
+                                attempt,
+                                Some(status),
+                                Some("extraction exceeded run budget".into()),
+                            ));
+                        }
+                        Ok(Ok(output)) => {
+                            observations.extend(output.observations);
+                            warnings.extend(output.warnings);
+                            coverage_claims.push(output.coverage_claim);
+                            enqueue_follow_urls(
+                                source,
+                                &parsed,
+                                output.follow_urls,
+                                page.depth,
+                                &start_origin,
+                                &start_scheme,
+                                &allowed_hosts,
+                                limits,
+                                &visited,
+                                &mut enqueued_urls,
+                                &mut queue,
+                                &mut fetches,
+                                &mut warnings,
+                                &mut follow_urls_enqueued,
+                                &mut partial,
+                                &mut blocked,
+                            );
+                            let mut r = receipt(
+                                &page.url,
+                                FetchOutcome::Fetched,
+                                attempt,
+                                Some(status),
+                                None,
+                            );
+                            r.final_url = Some(final_url);
+                            r.bytes = bytes.len();
+                            terminal = Some(r);
+                        }
+                        Ok(Err(error)) => {
+                            partial = true;
+                            terminal = Some(receipt(
+                                &page.url,
+                                FetchOutcome::ParseError,
+                                attempt,
+                                Some(status),
+                                Some(error.to_string()),
+                            ));
+                        }
+                    }
+                    break;
+                }
+            }
+        }
+        if let Some(r) = terminal {
+            if !matches!(
+                r.outcome,
+                FetchOutcome::Fetched
+                    | FetchOutcome::NotModifiedCached
+                    | FetchOutcome::RedirectFollowed
+            ) {
+                partial = true;
+            }
+            fetches.push(r);
+        }
+    }
+
+    let any_success = fetches.iter().any(|f| {
+        matches!(
+            f.outcome,
+            FetchOutcome::Fetched | FetchOutcome::NotModifiedCached
+        )
+    });
+    let all_not_run = !fetches.is_empty()
+        && fetches
+            .iter()
+            .all(|f| matches!(f.outcome, FetchOutcome::NotRun | FetchOutcome::Cancelled));
+
+    let outcome = if !any_success && all_not_run {
+        SourceOutcome::NotRun
+    } else if blocked && !any_success {
+        SourceOutcome::Blocked
+    } else if !any_success {
+        SourceOutcome::Failed
+    } else if partial {
+        SourceOutcome::Partial
+    } else if fetches.is_empty() {
+        SourceOutcome::Failed
+    } else if observations.is_empty() {
+        SourceOutcome::NoDiscovery
+    } else {
+        SourceOutcome::Complete
+    };
+
+    let coverage_claim = combine_coverage_claims(&coverage_claims, any_success, partial);
+    let primary_error = if matches!(
+        outcome,
+        SourceOutcome::Complete | SourceOutcome::NoDiscovery
+    ) {
+        None
+    } else {
+        fetches.iter().find_map(|f| {
+            if matches!(
+                f.outcome,
+                FetchOutcome::Fetched
+                    | FetchOutcome::NotModifiedCached
+                    | FetchOutcome::RedirectFollowed
+            ) {
+                None
+            } else {
+                f.message
+                    .clone()
+                    .or_else(|| Some(format!("fetch ended with {:?}", f.outcome)))
+            }
+        })
+    };
+
+    Ok((
+        build_source_receipt(
+            source,
+            outcome,
+            coverage_claim,
+            source_retrieved_at,
+            fetches,
+            observations.len(),
+            warnings,
+            primary_error,
+        ),
+        observations,
+    ))
+}
+
+#[allow(clippy::too_many_arguments)]
+fn build_source_receipt(
+    source: &SourceDescriptor,
+    outcome: SourceOutcome,
+    coverage_claim: SourceCoverageClaim,
+    retrieved_at: String,
+    fetches: Vec<FetchReceipt>,
+    discovered_models: usize,
+    warnings: Vec<String>,
+    error: Option<String>,
+) -> SourceRunReceipt {
+    SourceRunReceipt {
+        source_id: source.source_id.clone(),
+        provider_id: source.provider_id.clone(),
+        source_url: source.url.clone(),
+        source_kind: source.kind,
+        parser_id: source.parser_id.clone(),
+        parser_version: source.parser_version.clone(),
+        outcome,
+        coverage_claim,
+        retrieved_at,
+        fetches,
+        discovered_models,
+        warnings,
+        error,
+    }
+}
+
+fn now_rfc3339() -> Result<String> {
+    time::OffsetDateTime::now_utc()
+        .format(&time::format_description::well_known::Rfc3339)
+        .map_err(|err| anyhow::anyhow!("failed to format UTC timestamp: {err}"))
+}
+
+fn normalized_url_host(url: &Url) -> Option<String> {
+    let raw = url.host_str()?;
+    let trimmed = raw
+        .trim()
+        .trim_start_matches('[')
+        .trim_end_matches(']')
+        .trim_end_matches('.')
+        .to_ascii_lowercase();
+    if trimmed.is_empty() {
+        None
+    } else {
+        Some(trimmed)
+    }
+}
+
+fn effective_allowed_hosts(configured: &[String], start_host: &str) -> HashSet<String> {
+    let mut set: HashSet<String> = configured
+        .iter()
+        .map(|h| {
+            h.trim()
+                .trim_start_matches('[')
+                .trim_end_matches(']')
+                .trim_end_matches('.')
+                .to_ascii_lowercase()
+        })
+        .filter(|h| !h.is_empty())
+        .collect();
+    if set.is_empty() {
+        set.insert(start_host.to_string());
+    }
+    set
+}
+
+fn is_sensitive_auth_header(name: &str) -> bool {
+    let lower = name.trim().to_ascii_lowercase();
+    matches!(
+        lower.as_str(),
+        "authorization"
+            | "proxy-authorization"
+            | "cookie"
+            | "proxy-cookie"
+            | "x-api-key"
+            | "api-key"
+            | "x-auth-token"
+            | "x-api-token"
+    )
+}
+
+fn extract_safe_header(
+    headers: &reqwest::header::HeaderMap,
+    name: reqwest::header::HeaderName,
+) -> Option<String> {
+    let value = headers.get(name)?.to_str().ok()?.trim();
+    if value.is_empty() || value.bytes().any(|b| b == b'\r' || b == b'\n' || b == 0) {
+        return None;
+    }
+    Some(value.to_string())
+}
+
+fn combine_coverage_claims(
+    claims: &[SourceCoverageClaim],
+    any_success: bool,
+    partial: bool,
+) -> SourceCoverageClaim {
+    if !any_success || claims.is_empty() {
+        return SourceCoverageClaim::Unverified;
+    }
+    if claims.contains(&SourceCoverageClaim::Unverified) {
+        return SourceCoverageClaim::Unverified;
+    }
+    if claims.contains(&SourceCoverageClaim::CandidateDiscoveryOnly) {
+        return SourceCoverageClaim::CandidateDiscoveryOnly;
+    }
+    if !partial
+        && claims
+            .iter()
+            .all(|c| *c == SourceCoverageClaim::EnumeratedListedModelsOnly)
+    {
+        SourceCoverageClaim::EnumeratedListedModelsOnly
+    } else {
+        SourceCoverageClaim::PartialOrSubset
+    }
+}
+
+#[allow(clippy::too_many_arguments)]
+fn enqueue_follow_urls(
+    source: &SourceDescriptor,
+    base_url: &Url,
+    follow_urls: Vec<String>,
+    page_depth: usize,
+    start_origin: &(String, u16),
+    start_scheme: &str,
+    allowed_hosts: &HashSet<String>,
+    limits: &CrawlLimits,
+    visited: &HashSet<String>,
+    enqueued_urls: &mut HashSet<String>,
+    queue: &mut VecDeque<Page>,
+    fetches: &mut Vec<FetchReceipt>,
+    warnings: &mut Vec<String>,
+    follow_urls_enqueued: &mut usize,
+    partial: &mut bool,
+    blocked: &mut bool,
+) {
+    if follow_urls.is_empty() {
+        return;
+    }
+
+    match &source.follow_policy {
+        FollowLinkPolicy::None => {
+            *partial = true;
+            warnings.push(format!(
+                "ignored {} follow URL(s) under FollowLinkPolicy::None",
+                follow_urls.len()
+            ));
+            for url in follow_urls {
+                fetches.push(receipt(
+                    &url,
+                    FetchOutcome::NotRun,
+                    0,
+                    None,
+                    Some("follow URL disallowed by FollowLinkPolicy::None".into()),
+                ));
+            }
+        }
+        FollowLinkPolicy::SameOriginPathPrefix {
+            prefixes,
+            max_depth,
+            max_follow_urls,
+        } => {
+            for raw_url in follow_urls {
+                let Ok(mut target) = base_url.join(&raw_url) else {
+                    *partial = true;
+                    fetches.push(receipt(
+                        &raw_url,
+                        FetchOutcome::HostBlocked,
+                        0,
+                        None,
+                        Some("invalid follow URL".into()),
+                    ));
+                    continue;
+                };
+                if !target.username().is_empty() || target.password().is_some() {
+                    *blocked = true;
+                    *partial = true;
+                    fetches.push(receipt(
+                        &raw_url,
+                        FetchOutcome::HostBlocked,
+                        0,
+                        None,
+                        Some("follow URL must not embed credentials".into()),
+                    ));
+                    continue;
+                }
+                target.set_fragment(None);
+                let Some(host) = normalized_url_host(&target) else {
+                    *blocked = true;
+                    *partial = true;
+                    fetches.push(receipt(
+                        target.as_str(),
+                        FetchOutcome::HostBlocked,
+                        0,
+                        None,
+                        Some("follow URL has no host".into()),
+                    ));
+                    continue;
+                };
+                let Some(port) = target.port_or_known_default() else {
+                    *blocked = true;
+                    *partial = true;
+                    fetches.push(receipt(
+                        target.as_str(),
+                        FetchOutcome::HostBlocked,
+                        0,
+                        None,
+                        Some("follow URL has no known port".into()),
+                    ));
+                    continue;
+                };
+                if target.scheme() != start_scheme
+                    || (host.clone(), port) != *start_origin
+                    || !allowed_hosts.contains(&host)
+                {
+                    *blocked = true;
+                    *partial = true;
+                    fetches.push(receipt(
+                        target.as_str(),
+                        FetchOutcome::HostBlocked,
+                        0,
+                        None,
+                        Some("follow URL outside same-origin policy".into()),
+                    ));
+                    continue;
+                }
+                if !prefixes.iter().any(|p| target.path().starts_with(p)) {
+                    *partial = true;
+                    fetches.push(receipt(
+                        target.as_str(),
+                        FetchOutcome::NotRun,
+                        0,
+                        None,
+                        Some("follow URL path outside allowed prefixes".into()),
+                    ));
+                    continue;
+                }
+                if page_depth >= *max_depth || page_depth >= limits.max_depth {
+                    *partial = true;
+                    fetches.push(receipt(
+                        target.as_str(),
+                        FetchOutcome::NotRun,
+                        0,
+                        None,
+                        Some("follow URL omitted at depth limit".into()),
+                    ));
+                    continue;
+                }
+                if *follow_urls_enqueued >= *max_follow_urls {
+                    *partial = true;
+                    fetches.push(receipt(
+                        target.as_str(),
+                        FetchOutcome::NotRun,
+                        0,
+                        None,
+                        Some("follow URL omitted at max_follow_urls limit".into()),
+                    ));
+                    continue;
+                }
+                let target_str = target.to_string();
+                if visited.contains(&target_str) || enqueued_urls.contains(&target_str) {
+                    continue;
+                }
+                enqueued_urls.insert(target_str.clone());
+                *follow_urls_enqueued += 1;
+                queue.push_back(Page {
+                    url: target_str,
+                    depth: page_depth + 1,
+                });
+            }
+        }
+        FollowLinkPolicy::PaginationNextLink { max_pages } => {
+            for raw_url in follow_urls {
+                let Ok(mut target) = base_url.join(&raw_url) else {
+                    *partial = true;
+                    fetches.push(receipt(
+                        &raw_url,
+                        FetchOutcome::HostBlocked,
+                        0,
+                        None,
+                        Some("invalid pagination follow URL".into()),
+                    ));
+                    continue;
+                };
+                if !target.username().is_empty() || target.password().is_some() {
+                    *blocked = true;
+                    *partial = true;
+                    fetches.push(receipt(
+                        &raw_url,
+                        FetchOutcome::HostBlocked,
+                        0,
+                        None,
+                        Some("pagination URL must not embed credentials".into()),
+                    ));
+                    continue;
+                }
+                target.set_fragment(None);
+                let scheme_ok = matches!(target.scheme(), "https" | "http")
+                    && !(base_url.scheme() == "https" && target.scheme() == "http");
+                let Some(host) = normalized_url_host(&target) else {
+                    *blocked = true;
+                    *partial = true;
+                    fetches.push(receipt(
+                        target.as_str(),
+                        FetchOutcome::HostBlocked,
+                        0,
+                        None,
+                        Some("pagination URL has no host".into()),
+                    ));
+                    continue;
+                };
+                if !scheme_ok || !allowed_hosts.contains(&host) {
+                    *blocked = true;
+                    *partial = true;
+                    fetches.push(receipt(
+                        target.as_str(),
+                        FetchOutcome::HostBlocked,
+                        0,
+                        None,
+                        Some("pagination URL outside allowed_hosts or unsafe scheme".into()),
+                    ));
+                    continue;
+                }
+                if page_depth >= limits.max_depth {
+                    *partial = true;
+                    fetches.push(receipt(
+                        target.as_str(),
+                        FetchOutcome::NotRun,
+                        0,
+                        None,
+                        Some("pagination URL omitted at depth limit".into()),
+                    ));
+                    continue;
+                }
+                if enqueued_urls.len() >= *max_pages {
+                    *partial = true;
+                    fetches.push(receipt(
+                        target.as_str(),
+                        FetchOutcome::NotRun,
+                        0,
+                        None,
+                        Some("pagination URL omitted at source max_pages limit".into()),
+                    ));
+                    continue;
+                }
+                let target_str = target.to_string();
+                if visited.contains(&target_str) || enqueued_urls.contains(&target_str) {
+                    continue;
+                }
+                enqueued_urls.insert(target_str.clone());
+                queue.push_back(Page {
+                    url: target_str,
+                    depth: page_depth + 1,
+                });
+            }
+        }
+    }
+}
+
+enum PinnedClientError {
+    PrivateAddress,
+    Network(String),
+    TimedOut,
+    Cancelled,
+}
+
+async fn ensure_pinned_client(
+    resolved_clients: &mut HashMap<(String, u16), reqwest::Client>,
+    origin: &(String, u16),
+    limits: &CrawlLimits,
+    began: tokio::time::Instant,
+) -> std::result::Result<reqwest::Client, PinnedClientError> {
+    if let Some(client) = resolved_clients.get(origin) {
+        return Ok(client.clone());
+    }
+
+    let (host, port) = origin;
+    let mut addresses: Vec<SocketAddr> = if let Ok(ip) = host.parse::<IpAddr>() {
+        vec![SocketAddr::new(ip, *port)]
+    } else {
+        let lookup = tokio::net::lookup_host((host.as_str(), *port));
+        let remaining = limits.run_timeout.saturating_sub(began.elapsed());
+        let lookup = tokio::select! {
+            _ = limits.cancellation.cancelled() => None,
+            result = tokio::time::timeout(remaining, lookup) => Some(result),
+        };
+        match lookup {
+            Some(Ok(Ok(addresses))) => addresses.collect(),
+            Some(Ok(Err(error))) => {
+                return Err(PinnedClientError::Network(format!(
+                    "DNS lookup failed: {error}"
+                )));
+            }
+            Some(Err(_)) => return Err(PinnedClientError::TimedOut),
+            None => return Err(PinnedClientError::Cancelled),
+        }
+    };
+
+    addresses.sort();
+    addresses.dedup();
+
+    if addresses.is_empty() || addresses.iter().any(|address| is_private(address.ip())) {
+        #[cfg(not(test))]
+        return Err(PinnedClientError::PrivateAddress);
+        #[cfg(test)]
+        if !limits.allow_private_hosts {
+            return Err(PinnedClientError::PrivateAddress);
+        }
+    }
+
+    let client = reqwest::Client::builder()
+        .user_agent("almanac-scraper/0.1")
+        .timeout(limits.request_timeout)
+        .no_proxy()
+        .redirect(reqwest::redirect::Policy::none())
+        .resolve_to_addrs(host, &addresses)
+        .build()
+        .map_err(|err| PinnedClientError::Network(format!("HTTP client build failed: {err}")))?;
+
+    resolved_clients.insert(origin.clone(), client.clone());
+    Ok(client)
 }
 
 #[cfg(test)]

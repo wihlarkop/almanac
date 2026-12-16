@@ -22,6 +22,11 @@ cli = ["dep:clap", "dep:tracing-subscriber"]
 # HTTP client
 reqwest.workspace = true
 
+jsonschema.workspace = true
+sha2.workspace = true
+hex.workspace = true
+time.workspace = true
+
 # HTML parsing
 scraper.workspace = true
 httpdate.workspace = true
@@ -41,6 +46,5 @@ tracing.workspace = true
 tracing-subscriber = { workspace = true, optional = true }
 
 [dev-dependencies]
-jsonschema.workspace = true
 tempfile.workspace = true
 tokio = { workspace = true, features = ["io-util"] }
