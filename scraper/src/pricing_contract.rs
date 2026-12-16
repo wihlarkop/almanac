@@ -37,6 +37,8 @@ pub enum PricingContractError {
     IncompatibleMeterAndScale,
     IncompatibleDimensions(String),
     InvalidOfferSeller,
+    EmptyOfferComponents,
+    InvalidEffectiveDate,
     InvalidEffectiveRange,
 }
 
@@ -57,7 +59,10 @@ impl fmt::Display for PricingContractError {
             }
             Self::InvalidCustomUnit => write!(f, "custom billing unit must not be empty"),
             Self::InvalidPromptBounds => {
-                write!(f, "prompt_min_tokens cannot exceed prompt_max_tokens")
+                write!(
+                    f,
+                    "prompt_min_tokens cannot exceed prompt_max_tokens and prompt_max_tokens must be >= 1"
+                )
             }
             Self::AmountNotAllowedForState(state) => {
                 write!(f, "amount is prohibited for component state {state:?}")
@@ -85,6 +90,12 @@ impl fmt::Display for PricingContractError {
             }
             Self::IncompatibleDimensions(reason) => write!(f, "incompatible dimensions: {reason}"),
             Self::InvalidOfferSeller => write!(f, "pricing offer seller_id must not be empty"),
+            Self::EmptyOfferComponents => {
+                write!(f, "pricing offer must contain at least one component")
+            }
+            Self::InvalidEffectiveDate => {
+                write!(f, "effective date must be formatted as YYYY-MM-DD")
+            }
             Self::InvalidEffectiveRange => {
                 write!(f, "effective_from cannot be later than effective_until")
             }
@@ -685,6 +696,7 @@ pub enum PricingModality {
     Audio,
     Video,
     Document,
+    #[serde(alias = "3d")]
     ThreeD,
     Decision,
     Multimodal,
@@ -983,6 +995,9 @@ pub struct BillingQualifiers {
 
 impl BillingQualifiers {
     pub fn validate(&self) -> Result<(), PricingContractError> {
+        if self.prompt_max_tokens == Some(0) {
+            return Err(PricingContractError::InvalidPromptBounds);
+        }
         if let (Some(min), Some(max)) = (self.prompt_min_tokens, self.prompt_max_tokens)
             && min > max
         {
@@ -1450,6 +1465,19 @@ impl PricingOffer {
     pub fn validate(&self) -> Result<(), PricingContractError> {
         if self.seller_id.trim().is_empty() {
             return Err(PricingContractError::InvalidOfferSeller);
+        }
+        if self.components.is_empty() {
+            return Err(PricingContractError::EmptyOfferComponents);
+        }
+        if let Some(from) = &self.effective_from
+            && !crate::catalog_validate::is_valid_ymd(from)
+        {
+            return Err(PricingContractError::InvalidEffectiveDate);
+        }
+        if let Some(until) = &self.effective_until
+            && !crate::catalog_validate::is_valid_ymd(until)
+        {
+            return Err(PricingContractError::InvalidEffectiveDate);
         }
         if let (Some(from), Some(until)) = (&self.effective_from, &self.effective_until)
             && from > until
