@@ -24,6 +24,9 @@ jobs:
 
       - uses: Swatinem/rust-cache@v2
 
+      - name: Check scraper provider registry parity
+        run: python scripts/check_scraper_registry.py
+
       - name: Check formatting
         run: cargo fmt --check
 

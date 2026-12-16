@@ -24,8 +24,8 @@ on:
           - deepgram
           - deepseek
           - elevenlabs
-          - fireworks
           - google
+          - haiper
           - heygen
           - hidream
           - ibm
@@ -57,7 +57,6 @@ on:
           - reka
           - reve
           - runway
-          - snowflake
           - stabilityai
           - stepfun
           - suno
