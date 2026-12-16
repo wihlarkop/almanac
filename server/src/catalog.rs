@@ -105,7 +105,8 @@ impl Model {
             offers.iter().any(|offer| {
                 offer.components.iter().any(|component| {
                     component.state == PricingState::Published
-                        && (!is_text_token_meter(&component.meter) || component.modality != "text")
+                        && (!is_text_token_meter(&component.meter)
+                            || component.modality != PricingModalityDto::Text)
                 })
             })
         })
@@ -151,14 +152,17 @@ impl Model {
                 None => self.pricing.is_none(),
             },
             Some(_) => {
-                if self.pricing_state == Some(PricingState::Free) || self.pricing_is_available() {
+                if self.pricing_state == Some(PricingState::Free) {
                     return false;
                 }
                 if matches!(
                     self.pricing_state,
                     Some(PricingState::Unknown | PricingState::NotPublished)
                 ) {
-                    return true;
+                    return !self.has_published_offer_component();
+                }
+                if self.pricing_is_available() {
+                    return false;
                 }
                 !self.all_offer_components_not_applicable()
             }
@@ -178,21 +182,55 @@ impl Model {
         let Some(pricing) = self.pricing.as_ref() else {
             return false;
         };
-        if pricing.has_non_token_charges() {
+        if !is_iso_currency(&pricing.currency)
+            || !pricing.input.is_finite()
+            || pricing.input < 0.0
+            || !pricing.output.is_finite()
+            || pricing.output < 0.0
+            || pricing.has_non_token_charges()
+            || pricing
+                .tiers
+                .as_ref()
+                .is_some_and(|tiers| !tiers.is_empty())
+        {
             return false;
         }
         let offers_compatible = self.pricing_offers.as_ref().is_none_or(|offers| {
-            offers.iter().all(|offer| {
-                offer.components.iter().all(|component| {
-                    component.state != PricingState::Published
-                        || (is_text_token_meter(&component.meter)
-                            && component.modality == "text"
-                            && component.credit_issuer.is_none()
-                            && component
-                                .currency
-                                .as_deref()
-                                .is_none_or(|currency| currency == pricing.currency))
-                })
+            let active_offers: Vec<&PricingOfferDto> = offers
+                .iter()
+                .filter(|offer| offer_has_published_or_free_component(offer))
+                .collect();
+            if active_offers.len() > 1 {
+                return false;
+            }
+            active_offers.into_iter().all(|offer| {
+                if offer_has_commercial_scope_restrictions(offer) {
+                    return false;
+                }
+                offer
+                    .components
+                    .iter()
+                    .all(|component| match component.state {
+                        PricingState::Published => {
+                            is_text_token_meter(&component.meter)
+                                && component.modality == PricingModalityDto::Text
+                                && component.credit_issuer.is_none()
+                                && component.prompt_min_tokens.is_none()
+                                && component.prompt_max_tokens.is_none()
+                                && component
+                                    .qualifiers
+                                    .as_ref()
+                                    .is_none_or(BillingQualifiersDto::is_empty)
+                                && component.currency.as_deref() == Some(pricing.currency.as_str())
+                                && !component_has_rate_conflict_with_legacy(component, pricing)
+                        }
+                        PricingState::Free => {
+                            !component_has_rate_conflict_with_legacy(component, pricing)
+                        }
+                        PricingState::Unknown
+                        | PricingState::NotPublished
+                        | PricingState::NotApplicable => true,
+                    })
             })
         });
 
@@ -200,9 +238,30 @@ impl Model {
     }
 
     pub fn is_known_free(&self) -> bool {
-        self.pricing_state == Some(PricingState::Free)
-            && self.pricing.as_ref().is_none_or(Pricing::is_free)
-            && !self.has_published_offer_component()
+        if self.pricing_state != Some(PricingState::Free) {
+            return false;
+        }
+        if !self.pricing.as_ref().is_none_or(Pricing::is_free) {
+            return false;
+        }
+        match self.pricing_offers.as_ref() {
+            None => true,
+            Some(offers) => {
+                let mut has_free = false;
+                for offer in offers {
+                    for component in &offer.components {
+                        match component.state {
+                            PricingState::Free => has_free = true,
+                            PricingState::NotApplicable => {}
+                            PricingState::Published
+                            | PricingState::Unknown
+                            | PricingState::NotPublished => return false,
+                        }
+                    }
+                }
+                has_free
+            }
+        }
     }
 
     pub fn is_known_paid(&self) -> bool {
@@ -384,12 +443,308 @@ impl Pricing {
     }
 }
 
-#[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq, utoipa::ToSchema)]
+#[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq, Eq, Hash, utoipa::ToSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum SellerRoleDto {
     Creator,
     FirstPartyHost,
     ThirdPartyHost,
+}
+
+#[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq, Eq, utoipa::ToSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum BillingDirectionDto {
+    Input,
+    Output,
+    CachedRead,
+    CachedWrite,
+    Storage,
+    Operation,
+    Request,
+    Credit,
+}
+
+#[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq, Eq, utoipa::ToSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum PricingModalityDto {
+    Text,
+    Image,
+    Audio,
+    Video,
+    Document,
+    #[serde(rename = "3d")]
+    #[serde(alias = "three_d")]
+    ThreeD,
+    Decision,
+    Multimodal,
+    Generic,
+}
+
+#[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq, Eq, Hash, utoipa::ToSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum BillingModeDto {
+    Sync,
+    Batch,
+    Realtime,
+    Streaming,
+}
+
+#[derive(Clone, Debug, Default, Deserialize, Serialize, PartialEq, Eq, utoipa::ToSchema)]
+#[serde(deny_unknown_fields)]
+pub struct BillingQualifiersDto {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[schema(nullable = false)]
+    pub region: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[schema(nullable = false)]
+    pub tier_name: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[schema(nullable = false)]
+    pub resolution: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[schema(nullable = false)]
+    pub quality: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[schema(nullable = false)]
+    pub voice_tier: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[schema(nullable = false)]
+    pub rounding_rule: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[schema(nullable = false)]
+    pub plan_eligibility: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[schema(nullable = false)]
+    pub notes: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[schema(nullable = false)]
+    pub minimum_billable_quantity: Option<String>,
+}
+
+impl BillingQualifiersDto {
+    pub fn is_empty(&self) -> bool {
+        self.region.is_none()
+            && self.tier_name.is_none()
+            && self.resolution.is_none()
+            && self.quality.is_none()
+            && self.voice_tier.is_none()
+            && self.rounding_rule.is_none()
+            && self.plan_eligibility.is_none()
+            && self.notes.is_none()
+            && self.minimum_billable_quantity.is_none()
+    }
+}
+
+pub(crate) fn is_iso_currency(currency: &str) -> bool {
+    currency.len() == 3 && currency.bytes().all(|byte| byte.is_ascii_uppercase())
+}
+
+pub(crate) fn offer_has_published_or_free_component(offer: &PricingOfferDto) -> bool {
+    offer.components.iter().any(|component| {
+        matches!(
+            component.state,
+            PricingState::Published | PricingState::Free
+        )
+    })
+}
+
+pub(crate) fn offer_has_commercial_scope_restrictions(offer: &PricingOfferDto) -> bool {
+    offer.route.is_some()
+        || offer.operation.is_some()
+        || offer.region.is_some()
+        || offer.tier_name.is_some()
+        || offer.effective_from.is_some()
+        || offer.effective_until.is_some()
+        || !matches!(offer.billing_mode, None | Some(BillingModeDto::Sync))
+        || offer.seller_role == SellerRoleDto::ThirdPartyHost
+}
+
+pub(crate) fn component_has_rate_conflict_with_legacy(
+    component: &ChargeComponentDto,
+    pricing: &Pricing,
+) -> bool {
+    let legacy_rate = match component.meter.as_str() {
+        "input_tokens" => pricing.input,
+        "output_tokens" => pricing.output,
+        _ => return false,
+    };
+
+    match component.state {
+        PricingState::Published => {
+            component.unit != "tokens"
+                || !published_token_rate_matches_legacy(component, legacy_rate)
+        }
+        PricingState::Free => !legacy_rate.is_finite() || legacy_rate != 0.0,
+        PricingState::Unknown | PricingState::NotPublished | PricingState::NotApplicable => false,
+    }
+}
+
+fn published_token_rate_matches_legacy(
+    component: &ChargeComponentDto,
+    legacy_per_million: f64,
+) -> bool {
+    if component.denominator == 0 {
+        return false;
+    }
+    let Some(rate_str) = component.rate.as_deref() else {
+        return false;
+    };
+    let Some(offer_dec) = parse_exact_decimal(rate_str) else {
+        return false;
+    };
+    let Some(legacy_dec) = exact_decimal_from_f64(legacy_per_million) else {
+        return false;
+    };
+    decimals_equal_rescaled(
+        offer_dec,
+        legacy_dec,
+        1_000_000,
+        u128::from(component.denominator),
+    )
+    .unwrap_or(false)
+}
+
+fn gcd_u128(mut a: u128, mut b: u128) -> u128 {
+    while b != 0 {
+        let r = a % b;
+        a = b;
+        b = r;
+    }
+    a
+}
+
+fn normalize_decimal(mut mantissa: u128, mut scale: u8) -> (u128, u8) {
+    if mantissa == 0 {
+        return (0, 0);
+    }
+    while scale > 0 && mantissa.is_multiple_of(10) {
+        mantissa /= 10;
+        scale -= 1;
+    }
+    (mantissa, scale)
+}
+
+fn rescale_decimal_pow10(mantissa: u128, scale: u8, exp10: i32) -> Option<(u128, u8)> {
+    let (norm_m, norm_s) = normalize_decimal(mantissa, scale);
+    if norm_m == 0 {
+        return Some((0, 0));
+    }
+    let net_scale = i32::from(norm_s).checked_sub(exp10)?;
+    if net_scale >= 0 {
+        let s = u8::try_from(net_scale).ok()?;
+        Some(normalize_decimal(norm_m, s))
+    } else {
+        let shift = u32::try_from(-net_scale).ok()?;
+        let factor = 10u128.checked_pow(shift)?;
+        let m = norm_m.checked_mul(factor)?;
+        Some((m, 0))
+    }
+}
+
+fn parse_exact_decimal(input: &str) -> Option<(u128, u8)> {
+    if input.is_empty() {
+        return None;
+    }
+    let (significand, exp) = match input.find(['e', 'E']) {
+        Some(idx) => {
+            let exp_str = &input[idx + 1..];
+            if exp_str.is_empty() || exp_str.bytes().any(|b| b.is_ascii_whitespace()) {
+                return None;
+            }
+            let parsed_exp = exp_str.parse::<i32>().ok()?;
+            (&input[..idx], parsed_exp)
+        }
+        None => (input, 0),
+    };
+    let (int_part, mut frac_part) = match significand.find('.') {
+        Some(dot_idx) => {
+            let frac = &significand[dot_idx + 1..];
+            if frac.is_empty() || frac.contains('.') {
+                return None;
+            }
+            (&significand[..dot_idx], frac)
+        }
+        None => (significand, ""),
+    };
+    if int_part.is_empty()
+        || !int_part.bytes().all(|b| b.is_ascii_digit())
+        || !frac_part.bytes().all(|b| b.is_ascii_digit())
+    {
+        return None;
+    }
+    let int_trimmed = int_part.trim_start_matches('0');
+    if frac_part.len() > usize::from(u8::MAX) || int_trimmed.len() + frac_part.len() > 38 {
+        frac_part = frac_part.trim_end_matches('0');
+    }
+    let scale = u8::try_from(frac_part.len()).ok()?;
+    let mut mantissa: u128 = 0;
+    for b in int_trimmed.bytes().chain(frac_part.bytes()) {
+        let digit = u128::from(b - b'0');
+        mantissa = mantissa.checked_mul(10)?.checked_add(digit)?;
+    }
+    let (norm_m, norm_s) = normalize_decimal(mantissa, scale);
+    if exp == 0 {
+        Some((norm_m, norm_s))
+    } else {
+        rescale_decimal_pow10(norm_m, norm_s, exp)
+    }
+}
+
+fn exact_decimal_from_f64(value: f64) -> Option<(u128, u8)> {
+    if !value.is_finite() || value < 0.0 {
+        return None;
+    }
+    if value == 0.0 {
+        return Some((0, 0));
+    }
+    parse_exact_decimal(&value.to_string())
+}
+
+fn decimals_equal_rescaled(
+    (m1, s1): (u128, u8),
+    (m2, s2): (u128, u8),
+    mul_num: u128,
+    mul_den: u128,
+) -> Option<bool> {
+    if mul_den == 0 {
+        return None;
+    }
+    let (m1, s1) = normalize_decimal(m1, s1);
+    let (m2, s2) = normalize_decimal(m2, s2);
+    if m1 == 0 || mul_num == 0 {
+        return Some(m2 == 0);
+    }
+    if m2 == 0 {
+        return Some(false);
+    }
+    let g = gcd_u128(mul_num, mul_den);
+    let num = mul_num / g;
+    let den = mul_den / g;
+    let lhs = m1.checked_mul(num)?;
+    let rhs = m2.checked_mul(den)?;
+    match s1.cmp(&s2) {
+        std::cmp::Ordering::Equal => Some(lhs == rhs),
+        std::cmp::Ordering::Greater => {
+            let diff = u32::from(s1 - s2);
+            if diff >= 39 {
+                return Some(false);
+            }
+            match 10u128.checked_pow(diff).and_then(|p| rhs.checked_mul(p)) {
+                Some(scaled_rhs) => Some(lhs == scaled_rhs),
+                None => Some(false),
+            }
+        }
+        std::cmp::Ordering::Less => {
+            let diff = u32::from(s2 - s1);
+            if diff >= 39 {
+                return Some(false);
+            }
+            match 10u128.checked_pow(diff).and_then(|p| lhs.checked_mul(p)) {
+                Some(scaled_lhs) => Some(scaled_lhs == rhs),
+                None => Some(false),
+            }
+        }
+    }
 }
 
 fn is_text_token_meter(meter: &str) -> bool {
@@ -425,7 +780,7 @@ pub struct PricingOfferDto {
     pub tier_name: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[schema(nullable = false)]
-    pub billing_mode: Option<String>,
+    pub billing_mode: Option<BillingModeDto>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[schema(nullable = false)]
     pub effective_from: Option<String>,
@@ -438,8 +793,8 @@ pub struct PricingOfferDto {
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq, utoipa::ToSchema)]
 pub struct ChargeComponentDto {
     pub meter: String,
-    pub direction: String,
-    pub modality: String,
+    pub direction: BillingDirectionDto,
+    pub modality: PricingModalityDto,
     pub state: PricingState,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[schema(nullable = false)]
@@ -460,7 +815,7 @@ pub struct ChargeComponentDto {
     pub prompt_max_tokens: Option<u64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[schema(nullable = false)]
-    pub qualifiers: Option<HashMap<String, String>>,
+    pub qualifiers: Option<BillingQualifiersDto>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[schema(nullable = false)]
     pub reason: Option<String>,
