@@ -2359,7 +2359,7 @@ fn extract_openapi_schema_node(
             .get("default")
             .and_then(Value::as_str)
             .map(str::trim)
-            .filter(|s| !s.is_empty() && s != "string")
+            .filter(|s| !s.is_empty() && *s != "string")
     {
         record_openapi_model(
             default_id,

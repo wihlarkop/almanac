@@ -2506,6 +2506,6 @@ fn parse_month_name(s: &str) -> Option<u8> {
     }
 }
 
-const fn is_valid_ymd(year: u16, month: u8, day: u8) -> bool {
+fn is_valid_ymd(year: u16, month: u8, day: u8) -> bool {
     (1990..=2100).contains(&year) && (1..=12).contains(&month) && (1..=31).contains(&day)
 }

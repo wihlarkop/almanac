@@ -969,7 +969,7 @@ fn reconcile_scalar<'a, T, FGet, FNorm, R>(
     has_conflict: &mut bool,
 ) -> Option<T>
 where
-    T: Clone + PartialEq + Serialize + std::fmt::Debug,
+    T: Clone + PartialEq + Serialize + std::fmt::Debug + 'a,
     FGet: Fn(&'a ModelObservationBundle) -> Option<&'a ObservedField<T>>,
     FNorm: Fn(T) -> Option<T>,
     R: Fn(&ModelObservationBundle, &str) -> Option<String>,

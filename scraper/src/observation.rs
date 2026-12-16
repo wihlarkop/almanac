@@ -204,33 +204,44 @@ impl ModelObservationBundle {
         parser_id: &str,
         parser_version: &str,
     ) -> Self {
-        let make_field =
-            |state, raw_excerpt: Option<&str>, unsupported_reason: Option<String>| ObservedField {
-                state,
-                raw_excerpt: bound_optional_excerpt(raw_excerpt),
-                source_id: source_id.to_string(),
-                source_url: m.source_url.clone(),
-                source_kind: SourceKind::LegacySpider,
-                retrieved_at: retrieved_at.to_string(),
-                parser_id: parser_id.to_string(),
-                parser_version: parser_version.to_string(),
-                confidence: Confidence::Unknown,
-                unsupported_reason,
-            };
-
         let display_name = m
             .display_name
             .as_deref()
             .map(str::trim)
             .filter(|s| !s.is_empty())
-            .map(|name| make_field(FieldState::Known(name.to_string()), Some(name), None));
+            .map(|name| {
+                make_legacy_observed_field(
+                    &m.source_url,
+                    source_id,
+                    retrieved_at,
+                    parser_id,
+                    parser_version,
+                    FieldState::Known(name.to_string()),
+                    Some(name),
+                    None,
+                )
+            });
 
         let context_window = m.context_window.map(|limit| {
             let raw = limit.to_string();
             if limit > 0 {
-                make_field(FieldState::Known(limit), Some(&raw), None)
+                make_legacy_observed_field(
+                    &m.source_url,
+                    source_id,
+                    retrieved_at,
+                    parser_id,
+                    parser_version,
+                    FieldState::Known(limit),
+                    Some(&raw),
+                    None,
+                )
             } else {
-                make_field(
+                make_legacy_observed_field(
+                    &m.source_url,
+                    source_id,
+                    retrieved_at,
+                    parser_id,
+                    parser_version,
                     FieldState::Unknown,
                     Some(&raw),
                     Some(
@@ -244,9 +255,23 @@ impl ModelObservationBundle {
         let max_output_tokens = m.max_output_tokens.map(|limit| {
             let raw = limit.to_string();
             if limit > 0 {
-                make_field(FieldState::Known(limit), Some(&raw), None)
+                make_legacy_observed_field(
+                    &m.source_url,
+                    source_id,
+                    retrieved_at,
+                    parser_id,
+                    parser_version,
+                    FieldState::Known(limit),
+                    Some(&raw),
+                    None,
+                )
             } else {
-                make_field(
+                make_legacy_observed_field(
+                    &m.source_url,
+                    source_id,
+                    retrieved_at,
+                    parser_id,
+                    parser_version,
                     FieldState::Unknown,
                     Some(&raw),
                     Some(
@@ -304,8 +329,21 @@ impl ModelObservationBundle {
             ),
         ];
 
+        let make_pricing_field =
+            |state, raw_excerpt: Option<&str>, unsupported_reason: Option<String>| {
+                make_legacy_observed_field(
+                    &m.source_url,
+                    source_id,
+                    retrieved_at,
+                    parser_id,
+                    parser_version,
+                    state,
+                    raw_excerpt,
+                    unsupported_reason,
+                )
+            };
         let pricing_dimensions =
-            legacy_pricing_observations(m, &make_field, &mut unsupported_fields);
+            legacy_pricing_observations(m, &make_pricing_field, &mut unsupported_fields);
 
         Self {
             provider: m.provider.clone(),
@@ -334,6 +372,30 @@ impl ModelObservationBundle {
             creator_attribution: None,
             unsupported_fields,
         }
+    }
+}
+
+fn make_legacy_observed_field<T>(
+    source_url: &str,
+    source_id: &str,
+    retrieved_at: &str,
+    parser_id: &str,
+    parser_version: &str,
+    state: FieldState<T>,
+    raw_excerpt: Option<&str>,
+    unsupported_reason: Option<String>,
+) -> ObservedField<T> {
+    ObservedField {
+        state,
+        raw_excerpt: bound_optional_excerpt(raw_excerpt),
+        source_id: source_id.to_string(),
+        source_url: source_url.to_string(),
+        source_kind: SourceKind::LegacySpider,
+        retrieved_at: retrieved_at.to_string(),
+        parser_id: parser_id.to_string(),
+        parser_version: parser_version.to_string(),
+        confidence: Confidence::Unknown,
+        unsupported_reason,
     }
 }
 
