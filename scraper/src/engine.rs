@@ -1,6 +1,6 @@
 use crate::model::ScrapedModel;
 use crate::spider::{HtmlResponse, Spider};
-use anyhow::{Context, Result};
+use anyhow::Result;
 use reqwest::{StatusCode, Url};
 use serde::{Deserialize, Serialize};
 use std::collections::{HashSet, VecDeque};
@@ -104,23 +104,33 @@ pub async fn run_spider<S: Spider>(spider: S) -> Result<Vec<ScrapedModel>> {
 }
 
 pub async fn run_spider_receipt<S: Spider>(spider: S, limits: CrawlLimits) -> Result<RunReceipt> {
+    let began = tokio::time::Instant::now();
     let starts = spider.start_urls();
-    let allowed_hosts: HashSet<String> = starts
+    let allowed_origins: HashSet<(String, u16)> = starts
         .iter()
         .filter_map(|u| Url::parse(u).ok())
-        .filter_map(|u| u.host_str().map(str::to_ascii_lowercase))
+        .filter(|u| matches!(u.scheme(), "https" | "http"))
+        .filter_map(|u| {
+            Some((
+                u.host_str()?.to_ascii_lowercase(),
+                u.port_or_known_default()?,
+            ))
+        })
         .collect();
     // Resolve once, reject non-public results, and pin those validated addresses
     // into reqwest. The URL host remains unchanged for Host and TLS SNI.
     let mut resolved_hosts = Vec::new();
-    for host in &allowed_hosts {
+    for (host, port) in &allowed_origins {
         let mut addresses: Vec<SocketAddr> = if let Ok(ip) = host.parse::<IpAddr>() {
-            vec![SocketAddr::new(ip, 443)]
+            vec![SocketAddr::new(ip, *port)]
         } else {
-            tokio::net::lookup_host((host.as_str(), 443))
-                .await
-                .context("resolving allowlisted scraper host")?
-                .collect()
+            tokio::time::timeout(
+                limits.run_timeout.saturating_sub(began.elapsed()),
+                tokio::net::lookup_host((host.as_str(), *port)),
+            )
+            .await
+            .map_err(|_| anyhow::anyhow!("DNS lookup exceeded scraper run budget"))??
+            .collect()
         };
         addresses.sort();
         addresses.dedup();
@@ -171,12 +181,12 @@ pub async fn run_spider_receipt<S: Spider>(spider: S, limits: CrawlLimits) -> Re
     let mut builder = reqwest::Client::builder()
         .user_agent("almanac-scraper/0.1")
         .timeout(limits.request_timeout)
+        .no_proxy()
         .redirect(reqwest::redirect::Policy::none());
     for (host, addresses) in &resolved_hosts {
         builder = builder.resolve_to_addrs(host, addresses);
     }
     let client = builder.build()?;
-    let began = tokio::time::Instant::now();
     let mut queue: VecDeque<Page> = starts
         .into_iter()
         .map(|url| Page { url, depth: 0 })
@@ -210,7 +220,11 @@ pub async fn run_spider_receipt<S: Spider>(spider: S, limits: CrawlLimits) -> Re
             }
         };
         let host = parsed.host_str().unwrap_or_default().to_ascii_lowercase();
-        if !allowed_hosts.contains(&host) {
+        let origin = (
+            host.clone(),
+            parsed.port_or_known_default().unwrap_or_default(),
+        );
+        if !allowed_origins.contains(&origin) {
             blocked = true;
             partial = true;
             fetches.push(receipt(&page.url, FetchOutcome::HostBlocked, 0, None, None));
@@ -270,7 +284,17 @@ pub async fn run_spider_receipt<S: Spider>(spider: S, limits: CrawlLimits) -> Re
                         FetchOutcome::NetworkError
                     };
                     if attempt < limits.max_attempts {
-                        retry_delay(attempt, None, &limits).await;
+                        if !retry_delay(attempt, None, &limits, began).await {
+                            partial = true;
+                            terminal = Some(receipt(
+                                &page.url,
+                                outcome,
+                                attempt,
+                                None,
+                                Some("retry delay exceeded remaining run budget".into()),
+                            ));
+                            break;
+                        }
                         continue;
                     }
                     terminal = Some(receipt(
@@ -290,12 +314,14 @@ pub async fn run_spider_receipt<S: Spider>(spider: S, limits: CrawlLimits) -> Re
                             .get(reqwest::header::LOCATION)
                             .and_then(|v| v.to_str().ok());
                         let target = location.and_then(|v| parsed.join(v).ok());
-                        if target
-                            .as_ref()
-                            .and_then(Url::host_str)
-                            .map(|h| allowed_hosts.contains(&h.to_ascii_lowercase()))
-                            .unwrap_or(false)
-                        {
+                        if target.as_ref().is_some_and(|target| {
+                            target.host_str().is_some_and(|h| {
+                                allowed_origins.contains(&(
+                                    h.to_ascii_lowercase(),
+                                    target.port_or_known_default().unwrap_or_default(),
+                                ))
+                            })
+                        }) {
                             let target = target.unwrap();
                             if target.scheme() != "https" && target.scheme() != "http" {
                                 blocked = true;
@@ -360,7 +386,12 @@ pub async fn run_spider_receipt<S: Spider>(spider: S, limits: CrawlLimits) -> Re
                             terminal = Some(r);
                             break;
                         }
-                        retry_delay(attempt, retry_after, &limits).await;
+                        if !retry_delay(attempt, retry_after, &limits, began).await {
+                            partial = true;
+                            r.message = Some("Retry-After exceeds remaining run budget".into());
+                            terminal = Some(r);
+                            break;
+                        }
                         continue;
                     }
                     if !status.is_success() {
@@ -390,6 +421,7 @@ pub async fn run_spider_receipt<S: Spider>(spider: S, limits: CrawlLimits) -> Re
                     let mut response = response;
                     let mut bytes = Vec::new();
                     let mut too_large = false;
+                    let mut body_error = None;
                     loop {
                         match response.chunk().await {
                             Ok(Some(chunk))
@@ -403,16 +435,20 @@ pub async fn run_spider_receipt<S: Spider>(spider: S, limits: CrawlLimits) -> Re
                             }
                             Ok(None) => break,
                             Err(error) => {
-                                terminal = Some(receipt(
-                                    &page.url,
-                                    FetchOutcome::NetworkError,
-                                    attempt,
-                                    Some(status),
-                                    Some(error.to_string()),
-                                ));
+                                body_error = Some(error.to_string());
                                 break;
                             }
                         }
+                    }
+                    if let Some(error) = body_error {
+                        terminal = Some(receipt(
+                            &page.url,
+                            FetchOutcome::NetworkError,
+                            attempt,
+                            Some(status),
+                            Some(error),
+                        ));
+                        break;
                     }
                     if too_large {
                         terminal = Some(receipt(
@@ -486,11 +522,14 @@ pub async fn run_spider_receipt<S: Spider>(spider: S, limits: CrawlLimits) -> Re
             fetches.push(r);
         }
     }
-    let status = if blocked && models.is_empty() {
+    let any_success = fetches.iter().any(|f| f.outcome == FetchOutcome::Fetched);
+    let status = if blocked && !any_success {
         RunStatus::Blocked
     } else if partial {
         RunStatus::Partial
-    } else if fetches.is_empty() || models.is_empty() {
+    } else if fetches.is_empty() || !any_success {
+        RunStatus::Failed
+    } else if models.is_empty() {
         RunStatus::NoDiscovery
     } else {
         RunStatus::Complete
@@ -523,26 +562,20 @@ fn receipt(
     }
 }
 
-async fn host_resolves_private(url: &Url) -> bool {
-    let Some(host) = url.host_str() else {
-        return true;
-    };
-    if let Ok(ip) = host.parse::<IpAddr>() {
-        return is_private(ip);
-    }
-    let port = url.port_or_known_default().unwrap_or(443);
-    match tokio::net::lookup_host((host, port)).await {
-        Ok(ips) => {
-            let addresses: Vec<_> = ips.map(|a| a.ip()).collect();
-            addresses.is_empty() || addresses.into_iter().any(is_private)
-        }
-        Err(_) => true,
-    }
-}
-
 fn is_private(ip: IpAddr) -> bool {
     match ip {
         IpAddr::V4(ip) => {
+            let octets = ip.octets();
+            let in_cidr = |network: [u8; 4], mask: u8| {
+                let bits = u32::from_be_bytes(octets);
+                let net = u32::from_be_bytes(network);
+                let mask = if mask == 0 {
+                    0
+                } else {
+                    u32::MAX << (32 - mask)
+                };
+                bits & mask == net & mask
+            };
             ip.is_private()
                 || ip.is_loopback()
                 || ip.is_link_local()
@@ -550,9 +583,21 @@ fn is_private(ip: IpAddr) -> bool {
                 || ip.is_unspecified()
                 || ip.octets()[0] == 0
                 || ip.octets()[0] >= 224
+                || in_cidr([100, 64, 0, 0], 10)
+                || in_cidr([192, 0, 0, 0], 24)
+                || in_cidr([192, 0, 2, 0], 24)
+                || in_cidr([198, 18, 0, 0], 15)
+                || in_cidr([198, 51, 100, 0], 24)
+                || in_cidr([203, 0, 113, 0], 24)
         }
         IpAddr::V6(ip) => {
-            ip.is_loopback()
+            let octets = ip.octets();
+            !(octets[0] & 0xe0 == 0x20)
+                || (octets[0] == 0x20
+                    && octets[1] == 0x01
+                    && octets[2] == 0x0d
+                    && octets[3] == 0xb8)
+                || ip.is_loopback()
                 || ip.is_unique_local()
                 || ip.is_unicast_link_local()
                 || ip.is_unspecified()
@@ -653,13 +698,23 @@ mod tests {
     }
 }
 
-async fn retry_delay(attempt: u8, retry_after: Option<u64>, limits: &CrawlLimits) {
+async fn retry_delay(
+    attempt: u8,
+    retry_after: Option<u64>,
+    limits: &CrawlLimits,
+    began: tokio::time::Instant,
+) -> bool {
     let delay = retry_after.map(Duration::from_secs).unwrap_or_else(|| {
         limits
             .min_retry_delay
             .saturating_mul(2u32.saturating_pow(attempt.saturating_sub(1) as u32))
     });
-    tokio::time::sleep(delay.min(limits.max_retry_delay)).await;
+    let remaining = limits.run_timeout.saturating_sub(began.elapsed());
+    if delay > limits.max_retry_delay || delay >= remaining {
+        return false;
+    }
+    tokio::time::sleep(delay).await;
+    true
 }
 
 fn parse_retry_after(value: &str) -> Option<u64> {
