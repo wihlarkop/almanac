@@ -1,9 +1,15 @@
 pub mod catalog;
+pub mod catalog_validate;
 pub mod diff;
 pub mod engine;
+pub mod evidence;
 pub mod model;
+pub mod observation;
 pub mod pricing;
+pub mod pricing_contract;
 pub mod registry;
+pub mod sources;
 pub mod spider;
 pub mod spiders;
+pub mod staging_fs;
 pub mod writer;

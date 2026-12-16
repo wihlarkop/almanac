@@ -105,7 +105,7 @@ impl Model {
             offers.iter().any(|offer| {
                 offer.components.iter().any(|component| {
                     component.state == PricingState::Published
-                        && (component.meter != "token" || component.modality != "text")
+                        && (!is_text_token_meter(&component.meter) || component.modality != "text")
                 })
             })
         })
@@ -184,16 +184,14 @@ impl Model {
         let offers_compatible = self.pricing_offers.as_ref().is_none_or(|offers| {
             offers.iter().all(|offer| {
                 offer.components.iter().all(|component| {
-                    if component.state != PricingState::Published {
-                        return true;
-                    }
-                    component.meter == "token"
-                        && component.modality == "text"
-                        && component.credit_issuer.is_none()
-                        && component
-                            .currency
-                            .as_deref()
-                            .is_none_or(|currency| currency == pricing.currency)
+                    component.state != PricingState::Published
+                        || (is_text_token_meter(&component.meter)
+                            && component.modality == "text"
+                            && component.credit_issuer.is_none()
+                            && component
+                                .currency
+                                .as_deref()
+                                .is_none_or(|currency| currency == pricing.currency))
                 })
             })
         });
@@ -390,12 +388,28 @@ impl Pricing {
 #[serde(rename_all = "snake_case")]
 pub enum SellerRoleDto {
     Creator,
+    FirstPartyHost,
     ThirdPartyHost,
+}
+
+fn is_text_token_meter(meter: &str) -> bool {
+    matches!(
+        meter,
+        "token"
+            | "input_tokens"
+            | "output_tokens"
+            | "cached_input_tokens"
+            | "cached_output_tokens"
+            | "cache_write_tokens"
+            | "batch_input_tokens"
+            | "batch_output_tokens"
+            | "reasoning_tokens"
+    )
 }
 
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq, utoipa::ToSchema)]
 pub struct PricingOfferDto {
-    pub seller: String,
+    pub seller_id: String,
     pub seller_role: SellerRoleDto,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[schema(nullable = false)]
@@ -408,7 +422,7 @@ pub struct PricingOfferDto {
     pub region: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[schema(nullable = false)]
-    pub tier: Option<String>,
+    pub tier_name: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[schema(nullable = false)]
     pub billing_mode: Option<String>,
@@ -418,19 +432,7 @@ pub struct PricingOfferDto {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[schema(nullable = false)]
     pub effective_until: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[schema(nullable = false)]
-    pub qualifiers: Option<HashMap<String, String>>,
     pub components: Vec<ChargeComponentDto>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[schema(nullable = false)]
-    pub confidence: Option<Confidence>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[schema(nullable = false)]
-    pub source_url: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[schema(nullable = false)]
-    pub last_verified: Option<String>,
 }
 
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq, utoipa::ToSchema)]

@@ -1,7 +1,7 @@
 use crate::model::ScrapedModel;
 use crate::pricing_contract::{
-    BillingDirection, BillingMeter, BillingQualifiers, BillingScale, ComponentState, Denomination,
-    ExactDecimal, PricingModality, SellerRole,
+    BillingDirection, BillingMeter, BillingQualifiers, BillingScale, BillingUnitKind,
+    ComponentState, Denomination, ExactDecimal, PricingModality, SellerRole,
 };
 use crate::sources::{FieldCapability, SourceAuthority, SourceKind};
 use serde::{Deserialize, Serialize};
@@ -107,7 +107,7 @@ pub struct CreatorAttribution {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct PricingDimensionObservation {
     pub seller_id: String,
-    pub seller_role: SellerRole,
+    pub seller_role: Option<SellerRole>,
     pub route: Option<String>,
     pub operation: Option<String>,
     pub meter: BillingMeter,
@@ -204,8 +204,8 @@ impl ModelObservationBundle {
         parser_id: &str,
         parser_version: &str,
     ) -> Self {
-        let make_field = |state, raw_excerpt: Option<&str>, unsupported_reason: Option<String>| {
-            ObservedField {
+        let make_field =
+            |state, raw_excerpt: Option<&str>, unsupported_reason: Option<String>| ObservedField {
                 state,
                 raw_excerpt: bound_optional_excerpt(raw_excerpt),
                 source_id: source_id.to_string(),
@@ -216,8 +216,7 @@ impl ModelObservationBundle {
                 parser_version: parser_version.to_string(),
                 confidence: Confidence::Unknown,
                 unsupported_reason,
-            }
-        };
+            };
 
         let display_name = m
             .display_name
@@ -361,18 +360,13 @@ where
         .map(str::trim)
         .filter(|s| !s.is_empty());
 
-    let has_numeric = m.input_price.is_some()
-        || m.output_price.is_some()
-        || !m.input_price_candidates.is_empty();
+    let has_numeric =
+        m.input_price.is_some() || m.output_price.is_some() || !m.input_price_candidates.is_empty();
 
     let raw_summary = if has_numeric {
         Some(format!(
             "input={:?}, output={:?}, candidates={:?}, currency={:?}, unit={:?}",
-            m.input_price,
-            m.output_price,
-            m.input_price_candidates,
-            m.price_currency,
-            m.price_unit
+            m.input_price, m.output_price, m.input_price_candidates, m.price_currency, m.price_unit
         ))
     } else {
         None
@@ -393,7 +387,8 @@ where
     };
 
     if !has_numeric {
-        let reason = "legacy ScrapedModel specifies currency/unit without numeric rates".to_string();
+        let reason =
+            "legacy ScrapedModel specifies currency/unit without numeric rates".to_string();
         unsupported_fields.push((FieldCapability::Pricing, reason.clone()));
         return vec![make_field(FieldState::Unknown, None, Some(reason))];
     }
@@ -411,11 +406,16 @@ where
     let mut observations = Vec::new();
 
     if let Some(input_rate) = m.input_price {
+        let input_meter = if matches!(meter, BillingMeter::OutputTokens) {
+            BillingMeter::InputTokens
+        } else {
+            meter.clone()
+        };
         observations.push(build_legacy_rate_observation(
             m,
             currency,
             unit,
-            &meter,
+            &input_meter,
             &modality,
             scale.as_ref(),
             BillingDirection::Input,
@@ -431,11 +431,16 @@ where
         {
             continue;
         }
+        let input_meter = if matches!(meter, BillingMeter::OutputTokens) {
+            BillingMeter::InputTokens
+        } else {
+            meter.clone()
+        };
         observations.push(build_legacy_rate_observation(
             m,
             currency,
             unit,
-            &meter,
+            &input_meter,
             &modality,
             scale.as_ref(),
             BillingDirection::Input,
@@ -446,11 +451,16 @@ where
     }
 
     if let Some(output_rate) = m.output_price {
+        let output_meter = if matches!(meter, BillingMeter::InputTokens) {
+            BillingMeter::OutputTokens
+        } else {
+            meter.clone()
+        };
         observations.push(build_legacy_rate_observation(
             m,
             currency,
             unit,
-            &meter,
+            &output_meter,
             &modality,
             scale.as_ref(),
             BillingDirection::Output,
@@ -519,9 +529,19 @@ where
         );
     };
 
+    let Ok(denomination) = Denomination::iso_currency(currency.to_ascii_uppercase()) else {
+        return make_field(
+            FieldState::Unknown,
+            Some(&raw),
+            Some(format!(
+                "invalid legacy ISO currency '{currency}'; treated as unknown"
+            )),
+        );
+    };
+
     let observation = PricingDimensionObservation {
         seller_id: m.provider.clone(),
-        seller_role: SellerRole::Unknown,
+        seller_role: None,
         route,
         operation: None,
         meter: meter.clone(),
@@ -529,7 +549,7 @@ where
         modality: modality.clone(),
         state: ComponentState::KnownPrice,
         rate: Some(parsed_rate),
-        denomination: Some(Denomination::Currency(currency.to_ascii_uppercase())),
+        denomination: Some(denomination),
         scale: scale.cloned(),
         qualifiers: BillingQualifiers::default(),
     };
@@ -540,39 +560,39 @@ where
 fn parse_legacy_unit(unit: &str) -> Option<(BillingMeter, PricingModality, Option<BillingScale>)> {
     match unit.to_ascii_lowercase().as_str() {
         "per_million_tokens" | "per_1m_tokens" => Some((
-            BillingMeter::Token,
+            BillingMeter::InputTokens,
             PricingModality::Text,
-            Some(BillingScale::PerMillion),
+            Some(BillingScale::per_million_tokens()),
         )),
         "per_thousand_tokens" | "per_1k_tokens" => Some((
-            BillingMeter::Token,
+            BillingMeter::InputTokens,
             PricingModality::Text,
-            Some(BillingScale::PerThousand),
+            Some(BillingScale::per_1k_tokens()),
         )),
         "per_minute" => Some((
-            BillingMeter::AudioMinute,
+            BillingMeter::AudioMinutes,
             PricingModality::Audio,
-            Some(BillingScale::PerUnit),
+            Some(BillingScale::per_one(BillingUnitKind::AudioMinutes)),
         )),
         "per_second" => Some((
-            BillingMeter::AudioSecond,
+            BillingMeter::AudioSeconds,
             PricingModality::Audio,
-            Some(BillingScale::PerUnit),
+            Some(BillingScale::per_one(BillingUnitKind::AudioSeconds)),
         )),
         "per_million_chars" | "per_million_characters" => Some((
-            BillingMeter::Character,
+            BillingMeter::Characters,
             PricingModality::Audio,
-            Some(BillingScale::PerMillion),
+            Some(BillingScale::per_million(BillingUnitKind::Characters)),
         )),
         "per_image" => Some((
-            BillingMeter::Image,
+            BillingMeter::Images,
             PricingModality::Image,
-            Some(BillingScale::PerUnit),
+            Some(BillingScale::per_one(BillingUnitKind::Images)),
         )),
         "per_request" => Some((
-            BillingMeter::Request,
-            PricingModality::Text,
-            Some(BillingScale::PerUnit),
+            BillingMeter::Requests,
+            PricingModality::Generic,
+            Some(BillingScale::per_one(BillingUnitKind::Requests)),
         )),
         _ => None,
     }

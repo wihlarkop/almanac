@@ -281,7 +281,7 @@
       "description": "Optional explanatory annotation when pricing is absent or intentionally unpublished; never replaces pricing_state."
     },
     "pricing_offers": {
-      "type": "array",
+      "type": ["array", "null"],
       "description": "Seller-scoped pricing offers and typed charge components matching the BE-10 pricing contract.",
       "items": {
         "type": "object",
@@ -486,7 +486,20 @@
     },
     {
       "if": { "properties": { "pricing_state": { "const": "published" } }, "required": ["pricing_state"] },
-      "then": { "required": ["pricing"], "properties": { "pricing": { "type": "object" } } }
+      "then": {
+        "anyOf": [
+          { "required": ["pricing"], "properties": { "pricing": { "type": "object" } } },
+          {
+            "required": ["pricing_offers"],
+            "properties": {
+              "pricing_offers": {
+                "type": "array",
+                "minItems": 1
+              }
+            }
+          }
+        ]
+      }
     },
     {
       "if": { "properties": { "pricing_state": { "enum": ["unknown", "not_published", "not_applicable"] } }, "required": ["pricing_state"] },
