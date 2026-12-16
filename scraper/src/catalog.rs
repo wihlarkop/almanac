@@ -1,16 +1,24 @@
+use crate::observation::{ObservedModalities, ObservedParameters};
+use crate::pricing_contract::{
+    BillingDirection, BillingMeter, BillingMode, BillingQualifiers, BillingScale, BillingUnitKind,
+    ChargeComponent, ComponentState, Denomination, ExactDecimal, OfferConfidence, PricingModality,
+    PricingOffer, SellerRole,
+};
 use anyhow::{Context, Result};
-use serde::Deserialize;
-use std::collections::HashMap;
+use serde::{Deserialize, Deserializer, Serialize, de};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::path::Path;
 use walkdir::WalkDir;
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
 pub struct CatalogEntry {
     pub id: String,
     pub provider: String,
     #[serde(default)]
     pub status: String,
+    #[serde(default)]
     pub context_window: Option<u64>,
+    #[serde(default)]
     pub max_output_tokens: Option<u64>,
     #[serde(default)]
     pub pricing: Option<PricingEntry>,
@@ -22,9 +30,42 @@ pub struct CatalogEntry {
     pub confidence: String,
     #[serde(default)]
     pub pricing_state: Option<PricingState>,
+    #[serde(default)]
+    pub display_name: Option<String>,
+    #[serde(default)]
+    pub model_family: Option<String>,
+    #[serde(default)]
+    pub release_date: Option<String>,
+    #[serde(default)]
+    pub deprecation_date: Option<String>,
+    #[serde(default)]
+    pub sunset_date: Option<String>,
+    #[serde(default)]
+    pub replacement: Option<String>,
+    #[serde(default)]
+    pub modalities: Option<ObservedModalities>,
+    #[serde(default)]
+    pub capabilities: Option<BTreeMap<String, bool>>,
+    #[serde(default)]
+    pub parameters: Option<ObservedParameters>,
+    #[serde(default)]
+    pub last_verified: Option<String>,
+    #[serde(default)]
+    pub endpoint_family: Option<String>,
+    #[serde(default)]
+    pub unpriced_reason: Option<String>,
+    #[serde(default, deserialize_with = "deserialize_opt_pricing_offers")]
+    pub pricing_offers: Option<Vec<PricingOffer>>,
 }
 
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct CatalogSnapshot {
+    pub models: BTreeMap<String, CatalogEntry>,
+    pub providers: BTreeSet<String>,
+    pub aliases: BTreeMap<String, String>,
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum PricingState {
     Published,
@@ -53,7 +94,7 @@ impl CatalogEntry {
     }
 }
 
-#[derive(Debug, Deserialize, Default)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
 pub struct PricingEntry {
     #[serde(default)]
     pub currency: Option<String>,
@@ -131,6 +172,313 @@ pub fn load_catalog(models_dir: &Path) -> Result<HashMap<String, CatalogEntry>> 
     Ok(map)
 }
 
+pub fn load_catalog_snapshot(root: &Path) -> Result<CatalogSnapshot> {
+    anyhow::ensure!(
+        root.is_dir(),
+        "catalog snapshot root is missing or unreadable: {}",
+        root.display()
+    );
+
+    let mut providers = BTreeSet::new();
+    let providers_dir = root.join("providers");
+    if providers_dir.exists() {
+        anyhow::ensure!(
+            providers_dir.is_dir(),
+            "providers path is not a directory: {}",
+            providers_dir.display()
+        );
+        let mut paths = Vec::new();
+        for entry in WalkDir::new(&providers_dir).max_depth(1).into_iter() {
+            let entry =
+                entry.with_context(|| format!("walking providers {}", providers_dir.display()))?;
+            if entry.file_type().is_file()
+                && entry.path().extension().is_some_and(|ext| ext == "yaml")
+            {
+                paths.push(entry.path().to_path_buf());
+            }
+        }
+        paths.sort();
+
+        #[derive(Deserialize)]
+        struct ProviderHeader {
+            id: String,
+        }
+
+        for path in paths {
+            let content = std::fs::read_to_string(&path)
+                .with_context(|| format!("reading {}", path.display()))?;
+            let header: ProviderHeader = serde_saphyr::from_str(&content)
+                .with_context(|| format!("parsing {}", path.display()))?;
+            let file_id = path.file_stem().and_then(|s| s.to_str());
+            anyhow::ensure!(
+                file_id == Some(header.id.as_str()),
+                "provider id/path mismatch for {}",
+                path.display()
+            );
+            anyhow::ensure!(
+                providers.insert(header.id.clone()),
+                "duplicate provider id: {}",
+                header.id
+            );
+        }
+    }
+
+    let models_dir = root.join("models");
+    let models = if models_dir.exists() {
+        load_catalog(&models_dir)?.into_iter().collect()
+    } else {
+        BTreeMap::new()
+    };
+
+    let aliases_path = root.join("aliases.yaml");
+    let aliases = if aliases_path.exists() {
+        anyhow::ensure!(
+            aliases_path.is_file(),
+            "aliases path is not a regular file: {}",
+            aliases_path.display()
+        );
+        let content = std::fs::read_to_string(&aliases_path)
+            .with_context(|| format!("reading {}", aliases_path.display()))?;
+        let dups = crate::catalog_validate::duplicate_alias_keys(&content);
+        anyhow::ensure!(
+            dups.is_empty(),
+            "duplicate alias keys in {}: {}",
+            aliases_path.display(),
+            dups.join(", ")
+        );
+
+        #[derive(Deserialize, Default)]
+        struct AliasesFile {
+            #[serde(default)]
+            aliases: Option<BTreeMap<String, String>>,
+        }
+
+        let parsed: AliasesFile = serde_saphyr::from_str(&content)
+            .with_context(|| format!("parsing {}", aliases_path.display()))?;
+        parsed.aliases.unwrap_or_default()
+    } else {
+        BTreeMap::new()
+    };
+
+    Ok(CatalogSnapshot {
+        models,
+        providers,
+        aliases,
+    })
+}
+
+#[derive(Deserialize)]
+struct SchemaPricingOffer {
+    seller_id: String,
+    seller_role: SellerRole,
+    #[serde(default)]
+    route: Option<String>,
+    #[serde(default)]
+    operation: Option<String>,
+    #[serde(default)]
+    region: Option<String>,
+    #[serde(default)]
+    tier_name: Option<String>,
+    #[serde(default)]
+    billing_mode: Option<BillingMode>,
+    #[serde(default)]
+    effective_from: Option<String>,
+    #[serde(default)]
+    effective_until: Option<String>,
+    components: Vec<SchemaChargeComponent>,
+    #[serde(default)]
+    source_url: Option<String>,
+    #[serde(default)]
+    last_verified: Option<String>,
+    #[serde(default)]
+    confidence: OfferConfidence,
+}
+
+#[derive(Deserialize)]
+struct SchemaChargeComponent {
+    meter: String,
+    direction: BillingDirection,
+    modality: String,
+    state: PricingState,
+    #[serde(default)]
+    rate: Option<String>,
+    #[serde(default)]
+    currency: Option<String>,
+    #[serde(default)]
+    credit_issuer: Option<String>,
+    denominator: u64,
+    unit: String,
+    #[serde(default)]
+    prompt_min_tokens: Option<u64>,
+    #[serde(default)]
+    prompt_max_tokens: Option<u64>,
+    #[serde(default)]
+    qualifiers: Option<BTreeMap<String, String>>,
+    #[serde(default)]
+    reason: Option<String>,
+    #[serde(default)]
+    source_url: Option<String>,
+    #[serde(default)]
+    last_verified: Option<String>,
+}
+
+fn deserialize_opt_pricing_offers<'de, D>(
+    deserializer: D,
+) -> std::result::Result<Option<Vec<PricingOffer>>, D::Error>
+where
+    D: Deserializer<'de>,
+{
+    let raw: Option<Vec<serde_json::Value>> = Option::deserialize(deserializer)?;
+    let Some(items) = raw else {
+        return Ok(None);
+    };
+    let mut offers = Vec::with_capacity(items.len());
+    for item in items {
+        if let Ok(offer) = serde_json::from_value::<PricingOffer>(item.clone()) {
+            offers.push(offer);
+            continue;
+        }
+        let schema_offer: SchemaPricingOffer =
+            serde_json::from_value(item).map_err(de::Error::custom)?;
+        let offer = convert_schema_offer(schema_offer).map_err(de::Error::custom)?;
+        offers.push(offer);
+    }
+    Ok(Some(offers))
+}
+
+fn convert_schema_offer(raw: SchemaPricingOffer) -> Result<PricingOffer> {
+    let mut components = Vec::with_capacity(raw.components.len());
+    let mut offer_source_url = raw.source_url;
+    let mut offer_last_verified = raw.last_verified;
+
+    for comp in raw.components {
+        if offer_source_url.is_none() {
+            offer_source_url = comp.source_url.clone();
+        }
+        if offer_last_verified.is_none() {
+            offer_last_verified = comp.last_verified.clone();
+        }
+        let meter = parse_billing_meter(&comp.meter)?;
+        let modality = parse_pricing_modality(&comp.modality)?;
+        let unit = parse_billing_unit(&comp.unit)?;
+        let scale = BillingScale::new(comp.denominator, unit)?;
+        let state = ComponentState::from_legacy_state(comp.state);
+        let rate = comp.rate.as_deref().map(ExactDecimal::parse).transpose()?;
+        let denomination = match (comp.currency, comp.credit_issuer) {
+            (Some(_), Some(_)) => {
+                anyhow::bail!("component cannot specify both currency and credit_issuer")
+            }
+            (Some(curr), None) => Some(Denomination::iso_currency(curr)?),
+            (None, Some(issuer)) => Some(Denomination::provider_credits(issuer)?),
+            (None, None) => None,
+        };
+        let mut qualifiers = BillingQualifiers {
+            region: raw.region.clone(),
+            tier_name: raw.tier_name.clone(),
+            prompt_min_tokens: comp.prompt_min_tokens,
+            prompt_max_tokens: comp.prompt_max_tokens,
+            billing_mode: raw.billing_mode,
+            ..Default::default()
+        };
+        if let Some(map) = comp.qualifiers {
+            if let Some(v) = map.get("region") {
+                qualifiers.region = Some(v.clone());
+            }
+            if let Some(v) = map.get("tier_name") {
+                qualifiers.tier_name = Some(v.clone());
+            }
+            if let Some(v) = map.get("resolution") {
+                qualifiers.resolution = Some(v.clone());
+            }
+            if let Some(v) = map.get("quality") {
+                qualifiers.quality = Some(v.clone());
+            }
+            if let Some(v) = map.get("voice_tier") {
+                qualifiers.voice_tier = Some(v.clone());
+            }
+            if let Some(v) = map.get("rounding_rule") {
+                qualifiers.rounding_rule = Some(v.clone());
+            }
+            if let Some(v) = map.get("plan_eligibility") {
+                qualifiers.plan_eligibility = Some(v.clone());
+            }
+            if let Some(v) = map.get("notes") {
+                qualifiers.notes = Some(v.clone());
+            }
+            if let Some(v) = map.get("minimum_billable_quantity") {
+                qualifiers.minimum_billable_quantity = Some(ExactDecimal::parse(v)?);
+            }
+        }
+
+        let built = ChargeComponent {
+            meter,
+            direction: comp.direction,
+            modality,
+            state,
+            rate,
+            denomination,
+            scale: Some(scale),
+            qualifiers,
+            included_allowance: None,
+            additive: true,
+            reason: comp.reason,
+        };
+        built.validate()?;
+        components.push(built);
+    }
+
+    let offer = PricingOffer {
+        seller_id: raw.seller_id,
+        seller_role: raw.seller_role,
+        route: raw.route,
+        operation: raw.operation,
+        effective_from: raw.effective_from,
+        effective_until: raw.effective_until,
+        components,
+        source_url: offer_source_url,
+        source_location: None,
+        observed_at: None,
+        last_verified: offer_last_verified,
+        confidence: raw.confidence,
+    };
+    offer.validate()?;
+    Ok(offer)
+}
+
+fn parse_billing_meter(raw: &str) -> Result<BillingMeter> {
+    if let Some(custom) = raw.strip_prefix("custom:") {
+        return Ok(BillingMeter::Custom(custom.to_string()));
+    }
+    match serde_json::from_value::<BillingMeter>(serde_json::Value::String(raw.to_string())) {
+        Ok(m) => Ok(m),
+        Err(_) => {
+            anyhow::ensure!(!raw.trim().is_empty(), "billing meter must not be empty");
+            Ok(BillingMeter::Custom(raw.to_string()))
+        }
+    }
+}
+
+fn parse_pricing_modality(raw: &str) -> Result<PricingModality> {
+    if raw == "3d" {
+        return Ok(PricingModality::ThreeD);
+    }
+    serde_json::from_value::<PricingModality>(serde_json::Value::String(raw.to_string()))
+        .with_context(|| format!("unknown pricing modality '{raw}'"))
+}
+
+fn parse_billing_unit(raw: &str) -> Result<BillingUnitKind> {
+    if let Some(custom) = raw.strip_prefix("custom:") {
+        return Ok(BillingUnitKind::Custom(custom.to_string()));
+    }
+    match serde_json::from_value::<BillingUnitKind>(serde_json::Value::String(raw.to_string())) {
+        Ok(u) => Ok(u),
+        Err(_) => {
+            anyhow::ensure!(!raw.trim().is_empty(), "billing unit must not be empty");
+            Ok(BillingUnitKind::Custom(raw.to_string()))
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -151,6 +499,7 @@ mod tests {
             }),
             confidence: "official".into(),
             pricing_state: Some(PricingState::Published),
+            ..Default::default()
         }
     }
 
