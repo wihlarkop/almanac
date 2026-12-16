@@ -1,5 +1,8 @@
 use crate::{
-    catalog::Model, error::ApiError, request::RequestContext, response::ApiResponse,
+    catalog::{EndpointFamily, Model, Pricing, PricingOfferDto, PricingState},
+    error::ApiError,
+    request::RequestContext,
+    response::ApiResponse,
     state::AppState,
 };
 use axum::{
@@ -32,6 +35,9 @@ pub struct CompareSummary {
     cheapest_input: Option<CheapestModel>,
     cheapest_output: Option<CheapestOutputModel>,
     pricing_breakdown: Vec<PricingBreakdownEntry>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[schema(nullable = false)]
+    comparability_note: Option<String>,
 }
 
 #[derive(Serialize, utoipa::ToSchema)]
@@ -69,6 +75,15 @@ pub struct PricingBreakdownEntry {
     per_million_chars: Option<f64>,
     per_page: Option<f64>,
     comparable_cost: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[schema(nullable = false)]
+    pricing_state: Option<PricingState>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[schema(nullable = false)]
+    unpriced_reason: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[schema(nullable = false)]
+    pricing_offers: Option<Vec<PricingOfferDto>>,
 }
 
 #[utoipa::path(
@@ -257,6 +272,7 @@ pub async fn compare(
             None
         },
         pricing_breakdown: build_pricing_breakdown(&models),
+        comparability_note: comparability_note(&models),
     };
 
     Ok(Json(ApiResponse::ok_with_context(
@@ -275,6 +291,75 @@ fn has_one_comparable_currency(models: &[Model]) -> bool {
             .collect::<std::collections::HashSet<_>>()
             .len()
             == 1
+}
+
+fn comparability_note(models: &[Model]) -> Option<String> {
+    if has_one_comparable_currency(models) {
+        return None;
+    }
+
+    let mut reasons: Vec<&'static str> = Vec::new();
+
+    let has_missing_or_unpriced = models.iter().any(|model| {
+        model.pricing_is_missing()
+            || matches!(
+                model.pricing_state,
+                Some(PricingState::Unknown | PricingState::NotPublished)
+            )
+            || (model.pricing.is_none() && !model.is_known_free() && !model.pricing_is_available())
+    });
+    if has_missing_or_unpriced {
+        reasons.push("unknown or unpublished pricing");
+    }
+
+    let has_non_token_or_multimodal = models.iter().any(|model| {
+        let token_endpoint = matches!(
+            model.endpoint_family,
+            EndpointFamily::ChatCompletions | EndpointFamily::Responses
+        );
+        let text_only = model.modalities.as_ref().is_some_and(|modalities| {
+            modalities.input.as_slice() == ["text"] && modalities.output.as_slice() == ["text"]
+        });
+        let has_non_token_pricing = model
+            .pricing
+            .as_ref()
+            .is_some_and(Pricing::has_non_token_charges);
+        let has_non_token_offers = model.has_non_token_published_offer_component();
+        !token_endpoint || !text_only || has_non_token_pricing || has_non_token_offers
+    });
+    if has_non_token_or_multimodal {
+        reasons.push("non-token modalities or charges");
+    }
+
+    let currencies: HashSet<&str> = models
+        .iter()
+        .filter(|model| model.has_comparable_token_pricing())
+        .filter_map(|model| {
+            model
+                .pricing
+                .as_ref()
+                .map(|pricing| pricing.currency.as_str())
+        })
+        .collect();
+    if currencies.len() > 1 {
+        reasons.push("mixed currencies");
+    }
+
+    let has_free_or_not_applicable = models.iter().any(|model| {
+        model.is_known_free() || model.pricing_state == Some(PricingState::NotApplicable)
+    });
+    if has_free_or_not_applicable {
+        reasons.push("free or inapplicable token pricing");
+    }
+
+    if reasons.is_empty() {
+        reasons.push("non-comparable pricing terms");
+    }
+
+    Some(format!(
+        "Models cannot be ranked by token price: {}.",
+        reasons.join("; ")
+    ))
 }
 
 fn comparable_cost(pricing: &crate::catalog::Pricing) -> Option<f64> {
@@ -305,6 +390,9 @@ fn build_pricing_breakdown(models: &[crate::catalog::Model]) -> Vec<PricingBreak
                 per_million_chars: None,
                 per_page: None,
                 comparable_cost: None,
+                pricing_state: model.pricing_state.clone(),
+                unpriced_reason: model.unpriced_reason.clone(),
+                pricing_offers: model.pricing_offers.clone(),
             };
             if !model.pricing_is_available() {
                 return no_price();
@@ -329,6 +417,9 @@ fn build_pricing_breakdown(models: &[crate::catalog::Model]) -> Vec<PricingBreak
                     per_million_chars: p.per_million_chars,
                     per_page: p.per_page,
                     comparable_cost: comparable_cost(p),
+                    pricing_state: model.pricing_state.clone(),
+                    unpriced_reason: model.unpriced_reason.clone(),
+                    pricing_offers: model.pricing_offers.clone(),
                 },
             }
         })

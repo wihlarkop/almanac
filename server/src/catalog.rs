@@ -61,6 +61,12 @@ pub struct Model {
     #[serde(skip_serializing_if = "Option::is_none")]
     #[schema(nullable = false)]
     pub pricing_state: Option<PricingState>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[schema(nullable = false)]
+    pub unpriced_reason: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[schema(nullable = false)]
+    pub pricing_offers: Option<Vec<PricingOfferDto>>,
     #[serde(skip_serializing_if = "Option::is_none")]
     #[schema(nullable = false)]
     pub last_verified: Option<String>,
@@ -70,24 +76,92 @@ pub struct Model {
 }
 
 impl Model {
+    pub fn has_published_offer_component(&self) -> bool {
+        self.pricing_offers.as_ref().is_some_and(|offers| {
+            offers.iter().any(|offer| {
+                offer
+                    .components
+                    .iter()
+                    .any(|component| component.state == PricingState::Published)
+            })
+        })
+    }
+
+    pub fn has_available_offer_component(&self) -> bool {
+        self.pricing_offers.as_ref().is_some_and(|offers| {
+            offers.iter().any(|offer| {
+                offer.components.iter().any(|component| {
+                    matches!(
+                        component.state,
+                        PricingState::Published | PricingState::Free
+                    )
+                })
+            })
+        })
+    }
+
+    pub fn has_non_token_published_offer_component(&self) -> bool {
+        self.pricing_offers.as_ref().is_some_and(|offers| {
+            offers.iter().any(|offer| {
+                offer.components.iter().any(|component| {
+                    component.state == PricingState::Published
+                        && (component.meter != "token" || component.modality != "text")
+                })
+            })
+        })
+    }
+
+    fn all_offer_components_not_applicable(&self) -> bool {
+        self.pricing_offers.as_ref().is_some_and(|offers| {
+            !offers.is_empty()
+                && offers.iter().all(|offer| {
+                    !offer.components.is_empty()
+                        && offer
+                            .components
+                            .iter()
+                            .all(|component| component.state == PricingState::NotApplicable)
+                })
+        })
+    }
+
     pub fn pricing_is_available(&self) -> bool {
+        if self.pricing_state == Some(PricingState::NotApplicable) {
+            return false;
+        }
+        let has_offer_pricing = self.has_available_offer_component();
         match self.pricing_state {
             Some(PricingState::Free) => true,
-            Some(PricingState::Published) => self.pricing.is_some(),
-            Some(
-                PricingState::Unknown | PricingState::NotPublished | PricingState::NotApplicable,
-            ) => false,
-            None => self.pricing.is_some(),
+            Some(PricingState::Published) => self.pricing.is_some() || has_offer_pricing,
+            Some(PricingState::Unknown | PricingState::NotPublished) => has_offer_pricing,
+            Some(PricingState::NotApplicable) => false,
+            None => self.pricing.is_some() || has_offer_pricing,
         }
     }
 
     pub fn pricing_is_missing(&self) -> bool {
-        match self.pricing_state {
-            Some(PricingState::Unknown | PricingState::NotPublished) => true,
-            Some(PricingState::Free | PricingState::NotApplicable | PricingState::Published) => {
-                false
+        if self.pricing_state == Some(PricingState::NotApplicable) {
+            return false;
+        }
+        match self.pricing_offers.as_ref() {
+            None => match self.pricing_state {
+                Some(PricingState::Unknown | PricingState::NotPublished) => true,
+                Some(
+                    PricingState::Free | PricingState::NotApplicable | PricingState::Published,
+                ) => false,
+                None => self.pricing.is_none(),
+            },
+            Some(_) => {
+                if self.pricing_state == Some(PricingState::Free) || self.pricing_is_available() {
+                    return false;
+                }
+                if matches!(
+                    self.pricing_state,
+                    Some(PricingState::Unknown | PricingState::NotPublished)
+                ) {
+                    return true;
+                }
+                !self.all_offer_components_not_applicable()
             }
-            None => self.pricing.is_none(),
         }
     }
 
@@ -101,20 +175,49 @@ impl Model {
         });
         let price_state_known =
             self.pricing_state.is_none() || self.pricing_state == Some(PricingState::Published);
+        let Some(pricing) = self.pricing.as_ref() else {
+            return false;
+        };
+        if pricing.has_non_token_charges() {
+            return false;
+        }
+        let offers_compatible = self.pricing_offers.as_ref().is_none_or(|offers| {
+            offers.iter().all(|offer| {
+                offer.components.iter().all(|component| {
+                    if component.state != PricingState::Published {
+                        return true;
+                    }
+                    component.meter == "token"
+                        && component.modality == "text"
+                        && component.credit_issuer.is_none()
+                        && component
+                            .currency
+                            .as_deref()
+                            .is_none_or(|currency| currency == pricing.currency)
+                })
+            })
+        });
 
-        token_endpoint && text_only && self.pricing.is_some() && price_state_known
+        token_endpoint && text_only && price_state_known && offers_compatible
     }
 
     pub fn is_known_free(&self) -> bool {
         self.pricing_state == Some(PricingState::Free)
+            && self.pricing.as_ref().is_none_or(Pricing::is_free)
+            && !self.has_published_offer_component()
     }
 
     pub fn is_known_paid(&self) -> bool {
-        (self.pricing_state.is_none() || self.pricing_state == Some(PricingState::Published))
+        if self.pricing_state == Some(PricingState::NotApplicable) {
+            return false;
+        }
+        let legacy_paid = (self.pricing_state.is_none()
+            || self.pricing_state == Some(PricingState::Published))
             && self
                 .pricing
                 .as_ref()
-                .is_some_and(|pricing| !pricing.is_free())
+                .is_some_and(|pricing| !pricing.is_free());
+        legacy_paid || self.has_published_offer_component()
     }
 }
 
@@ -262,6 +365,112 @@ impl Pricing {
                 })
             })
     }
+
+    pub fn has_non_token_charges(&self) -> bool {
+        [
+            self.request_fee,
+            self.search_fee,
+            self.per_image,
+            self.per_second,
+            self.per_minute,
+            self.per_million_chars,
+            self.per_page,
+            self.input_audio,
+            self.input_image,
+            self.input_video,
+            self.output_audio,
+        ]
+        .into_iter()
+        .flatten()
+        .any(|price| price > 0.0)
+    }
+}
+
+#[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq, utoipa::ToSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum SellerRoleDto {
+    Creator,
+    ThirdPartyHost,
+}
+
+#[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq, utoipa::ToSchema)]
+pub struct PricingOfferDto {
+    pub seller: String,
+    pub seller_role: SellerRoleDto,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[schema(nullable = false)]
+    pub route: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[schema(nullable = false)]
+    pub operation: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[schema(nullable = false)]
+    pub region: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[schema(nullable = false)]
+    pub tier: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[schema(nullable = false)]
+    pub billing_mode: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[schema(nullable = false)]
+    pub effective_from: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[schema(nullable = false)]
+    pub effective_until: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[schema(nullable = false)]
+    pub qualifiers: Option<HashMap<String, String>>,
+    pub components: Vec<ChargeComponentDto>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[schema(nullable = false)]
+    pub confidence: Option<Confidence>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[schema(nullable = false)]
+    pub source_url: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[schema(nullable = false)]
+    pub last_verified: Option<String>,
+}
+
+#[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq, utoipa::ToSchema)]
+pub struct ChargeComponentDto {
+    pub meter: String,
+    pub direction: String,
+    pub modality: String,
+    pub state: PricingState,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[schema(nullable = false)]
+    pub rate: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[schema(nullable = false)]
+    pub currency: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[schema(nullable = false)]
+    pub credit_issuer: Option<String>,
+    pub denominator: u64,
+    pub unit: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[schema(nullable = false)]
+    pub prompt_min_tokens: Option<u64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[schema(nullable = false)]
+    pub prompt_max_tokens: Option<u64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[schema(nullable = false)]
+    pub qualifiers: Option<HashMap<String, String>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[schema(nullable = false)]
+    pub reason: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[schema(nullable = false)]
+    pub confidence: Option<Confidence>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[schema(nullable = false)]
+    pub source_url: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[schema(nullable = false)]
+    pub last_verified: Option<String>,
 }
 
 /// A single prompt-length pricing tier (see `Pricing::tiers`).
@@ -278,13 +487,24 @@ pub struct PricingTier {
     pub cached_input: Option<f64>,
 }
 
-#[derive(Clone, Debug, Deserialize, Serialize, utoipa::ToSchema)]
+#[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq, utoipa::ToSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum Confidence {
     Official,
     Inferred,
     Community,
     Unknown,
+}
+
+impl Confidence {
+    pub fn as_str(&self) -> &'static str {
+        match self {
+            Self::Official => "official",
+            Self::Inferred => "inferred",
+            Self::Community => "community",
+            Self::Unknown => "unknown",
+        }
+    }
 }
 
 #[derive(Clone, Debug, Deserialize, Serialize, utoipa::ToSchema)]
@@ -355,6 +575,7 @@ pub struct CatalogStats {
     pub models_by_endpoint_family: std::collections::HashMap<String, usize>,
     pub models_by_input_modality: std::collections::HashMap<String, usize>,
     pub models_by_output_modality: std::collections::HashMap<String, usize>,
+    pub models_by_confidence: std::collections::HashMap<String, usize>,
     pub free_models: usize,
     pub models_without_pricing: usize,
     pub cheapest_input: Option<ModelPriceStat>,

@@ -571,6 +571,8 @@ mod pricing_filter_tests {
                 pricing_notes: None,
             }),
             pricing_state: currency.map(|_| PricingState::Published),
+            unpriced_reason: None,
+            pricing_offers: None,
             last_verified: None,
             confidence: Confidence::Unknown,
             endpoint_family: EndpointFamily::ChatCompletions,

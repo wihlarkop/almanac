@@ -1,94 +1,25 @@
 use std::{
-    collections::{BTreeMap, BTreeSet, HashMap, HashSet},
+    collections::{BTreeMap, BTreeSet, HashSet},
     path::{Path, PathBuf},
     time::Duration,
 };
 
-use almanac_scraper::registry::{CUSTOM_PROVIDER_IDS, SIMPLE_PROVIDERS};
+use almanac_scraper::{
+    catalog_validate::{
+        CatalogValidationOptions, RegistryProviderInput, ValidationEvent, days_between,
+        load_and_validate_providers, load_schema, load_yaml, parse_yaml_str, today_date_string,
+        validate_catalog_tree_detailed,
+    },
+    registry::{CUSTOM_PROVIDER_IDS, SIMPLE_PROVIDERS},
+};
 use anyhow::{Context, Result};
 use serde::Serialize;
-use walkdir::WalkDir;
 
 fn repo_root() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .parent()
         .expect("validator/ must have a parent directory")
         .to_path_buf()
-}
-
-fn load_schema(path: &Path) -> Result<jsonschema::Validator> {
-    let raw = std::fs::read_to_string(path)
-        .with_context(|| format!("reading schema {}", path.display()))?;
-    let schema: serde_json::Value =
-        serde_json::from_str(&raw).with_context(|| format!("parsing schema {}", path.display()))?;
-    jsonschema::validator_for(&schema)
-        .with_context(|| format!("compiling schema {}", path.display()))
-}
-
-fn parse_yaml_str(raw: &str, label: &str) -> Result<serde_json::Value> {
-    let opts = serde_saphyr::options! {
-        strict_booleans: true,
-    };
-    serde_saphyr::from_str_with_options(raw, opts).with_context(|| format!("parsing YAML {label}"))
-}
-
-fn load_yaml(path: &Path) -> Result<serde_json::Value> {
-    let raw =
-        std::fs::read_to_string(path).with_context(|| format!("reading {}", path.display()))?;
-    parse_yaml_str(&raw, &path.display().to_string())
-}
-
-fn yaml_files_in(dir: &Path) -> Vec<PathBuf> {
-    if !dir.exists() {
-        return vec![];
-    }
-    let mut paths: Vec<_> = WalkDir::new(dir)
-        .max_depth(1)
-        .into_iter()
-        .filter_map(|e| e.ok())
-        .filter(|e| e.path().extension().is_some_and(|x| x == "yaml"))
-        .map(|e| e.path().to_path_buf())
-        .collect();
-    paths.sort();
-    paths
-}
-
-fn yaml_files_recursive(dir: &Path) -> Vec<PathBuf> {
-    if !dir.exists() {
-        return vec![];
-    }
-    let mut paths: Vec<_> = WalkDir::new(dir)
-        .into_iter()
-        .filter_map(|e| e.ok())
-        .filter(|e| e.path().extension().is_some_and(|x| x == "yaml"))
-        .map(|e| e.path().to_path_buf())
-        .collect();
-    paths.sort();
-    paths
-}
-
-fn stem(path: &Path) -> &str {
-    path.file_stem()
-        .and_then(|s| s.to_str())
-        .unwrap_or_default()
-}
-
-#[derive(Clone)]
-struct ModelMeta {
-    path: PathBuf,
-    status: String,
-    replacement: Option<String>,
-    release_date: Option<String>,
-    deprecation_date: Option<String>,
-    sunset_date: Option<String>,
-    parameters_supported: Vec<String>,
-    parameters_rejected: Vec<String>,
-    parameters_deprecated: Vec<String>,
-}
-
-struct ProviderMeta {
-    website: Option<String>,
-    api_docs: Option<String>,
 }
 
 #[cfg(test)]
@@ -100,348 +31,23 @@ struct FreshnessStats {
     missing_last_verified: usize,
 }
 
-fn optional_string(data: &serde_json::Value, key: &str) -> Option<String> {
-    data[key]
-        .as_str()
-        .filter(|s| !s.is_empty())
-        .map(|s| s.to_string())
-}
-
-fn string_array(data: &serde_json::Value, path: &[&str]) -> Vec<String> {
-    let mut current = data;
-    for key in path {
-        current = &current[*key];
-    }
-    current
-        .as_array()
-        .map(|items| {
-            items
-                .iter()
-                .filter_map(|item| item.as_str().map(|s| s.to_string()))
-                .collect()
-        })
-        .unwrap_or_default()
-}
-
-fn rel_path(root: &Path, path: &Path) -> String {
-    path.strip_prefix(root)
-        .unwrap_or(path)
-        .display()
-        .to_string()
-}
-
 fn report_error(errors: &mut Vec<String>, message: String) {
     println!("  \u{2717} {message}");
     errors.push(message);
 }
 
-fn is_http_url(value: &str) -> bool {
-    let Some(rest) = value
-        .strip_prefix("https://")
-        .or_else(|| value.strip_prefix("http://"))
-    else {
-        return false;
-    };
-
-    rest.contains('.') && !rest.contains(char::is_whitespace)
+fn report_warning(message: &str) {
+    println!("  \u{26a0} {message}");
 }
 
-fn validate_url(errors: &mut Vec<String>, rel: &str, field: &str, value: Option<&str>) {
-    let Some(value) = value else {
-        return;
-    };
-
-    if !is_http_url(value) {
-        report_error(
-            errors,
-            format!("{rel}: {field} '{value}' must be an http(s) URL"),
-        );
-    }
-}
-
-fn validate_sources(errors: &mut Vec<String>, rel: &str, data: &serde_json::Value) {
-    let Some(sources) = data["sources"].as_array() else {
-        return;
-    };
-
-    for (index, source) in sources.iter().enumerate() {
-        validate_url(
-            errors,
-            rel,
-            &format!("sources[{index}].url"),
-            source["url"].as_str(),
-        );
-    }
-}
-
-fn url_host(url: &str) -> Option<String> {
-    let host = url
-        .strip_prefix("https://")
-        .or_else(|| url.strip_prefix("http://"))?
-        .split('/')
-        .next()?
-        .split(':')
-        .next()?
-        .trim()
-        .trim_start_matches("www.");
-
-    if host.is_empty() {
-        None
-    } else {
-        Some(host.to_string())
-    }
-}
-
-fn registrable_domain(host: &str) -> Option<String> {
-    let parts: Vec<_> = host.split('.').filter(|part| !part.is_empty()).collect();
-    if parts.len() < 2 {
-        return None;
-    }
-
-    Some(format!(
-        "{}.{}",
-        parts[parts.len() - 2],
-        parts[parts.len() - 1]
-    ))
-}
-
-fn official_source_roots(provider: &str, providers: &HashMap<String, ProviderMeta>) -> Vec<String> {
-    let mut roots = Vec::new();
-
-    if let Some(meta) = providers.get(provider) {
-        for url in [&meta.website, &meta.api_docs].into_iter().flatten() {
-            if let Some(host) = url_host(url)
-                && let Some(root) = registrable_domain(&host)
-            {
-                roots.push(root);
-            }
+fn print_events(events: &[ValidationEvent]) {
+    for event in events {
+        match event {
+            ValidationEvent::Ok(msg) => println!("  \u{2713} {msg}"),
+            ValidationEvent::Error(msg) => println!("  \u{2717} {msg}"),
+            ValidationEvent::Warning(msg) => report_warning(msg),
         }
     }
-
-    // Some providers publish authoritative docs/pricing on more than one
-    // first-party domain (e.g. a regional or international portal). These are
-    // all owned by the provider and count as official sources.
-    match provider {
-        "anthropic" => roots.push("claude.com".to_string()),
-        "google" => roots.push("google.com".to_string()),
-        // Alibaba's China portal (Model Studio / Bailian docs + pricing).
-        "alibaba" => roots.push("aliyun.com".to_string()),
-        // ByteDance's international AI platform (BytePlus ModelArk).
-        "bytedance" => roots.push("byteplus.com".to_string()),
-        _ => {}
-    }
-
-    roots.sort();
-    roots.dedup();
-    roots
-}
-
-fn is_official_provider_url(url: &str, allowed_roots: &[String]) -> bool {
-    url_host(url)
-        .and_then(|host| registrable_domain(&host))
-        .is_some_and(|root| allowed_roots.iter().any(|allowed| allowed == &root))
-}
-
-fn validate_official_confidence_sources(
-    errors: &mut Vec<String>,
-    rel: &str,
-    data: &serde_json::Value,
-    providers: &HashMap<String, ProviderMeta>,
-) {
-    if data["confidence"].as_str() != Some("official") {
-        return;
-    }
-
-    let provider = data["provider"].as_str().unwrap_or_default();
-    let allowed_roots = official_source_roots(provider, providers);
-    if allowed_roots.is_empty() {
-        return;
-    }
-
-    let has_official_source = data["sources"]
-        .as_array()
-        .map(|sources| {
-            sources
-                .iter()
-                .filter_map(|source| source["url"].as_str())
-                .any(|url| is_official_provider_url(url, &allowed_roots))
-        })
-        .unwrap_or(false);
-
-    if !has_official_source {
-        report_error(
-            errors,
-            format!(
-                "{rel}: official {provider} model must cite an official provider source ({})",
-                allowed_roots.join(", ")
-            ),
-        );
-    }
-}
-
-fn validate_lifecycle_replacement(
-    errors: &mut Vec<String>,
-    rel: &str,
-    meta: &ModelMeta,
-    model_ids: &HashMap<String, String>,
-) {
-    if let Some(replacement) = &meta.replacement {
-        if !model_ids.contains_key(replacement) {
-            report_error(
-                errors,
-                format!("{rel}: replacement '{replacement}' does not match any model id"),
-            );
-        }
-        return;
-    }
-
-    if matches!(
-        meta.status.as_str(),
-        "deprecating" | "deprecated" | "retired"
-    ) {
-        report_error(
-            errors,
-            format!(
-                "{rel}: {} model must define replacement model id",
-                meta.status
-            ),
-        );
-    }
-}
-
-fn validate_alias_target_status(
-    errors: &mut Vec<String>,
-    alias: &str,
-    target: &str,
-    meta: &ModelMeta,
-) {
-    if alias.ends_with("-latest") && meta.status != "active" {
-        report_error(
-            errors,
-            format!(
-                "aliases.yaml: '{alias}' -> '{target}' latest alias must point to an active model, found {}",
-                meta.status
-            ),
-        );
-    }
-}
-
-fn duplicate_alias_keys(raw: &str) -> Vec<String> {
-    let mut in_aliases = false;
-    let mut seen = HashSet::new();
-    let mut duplicates = Vec::new();
-
-    for line in raw.lines() {
-        let trimmed = line.trim();
-        if trimmed.is_empty() || trimmed.starts_with('#') {
-            continue;
-        }
-
-        if trimmed == "aliases:" {
-            in_aliases = true;
-            continue;
-        }
-
-        if in_aliases && !line.starts_with(' ') && !line.starts_with('\t') {
-            break;
-        }
-
-        if !in_aliases {
-            continue;
-        }
-
-        let Some((key, _)) = trimmed.split_once(':') else {
-            continue;
-        };
-        let key = key.trim().trim_matches('"').trim_matches('\'').to_string();
-        if !seen.insert(key.clone()) {
-            duplicates.push(key);
-        }
-    }
-
-    duplicates.sort();
-    duplicates.dedup();
-    duplicates
-}
-
-fn validate_date_order(
-    errors: &mut Vec<String>,
-    rel: &str,
-    left_name: &str,
-    left: &Option<String>,
-    right_name: &str,
-    right: &Option<String>,
-) {
-    if let (Some(left), Some(right)) = (left, right)
-        && left > right
-    {
-        report_error(
-            errors,
-            format!("{rel}: {left_name} '{left}' must be on or before {right_name} '{right}'"),
-        );
-    }
-}
-
-fn validate_no_parameter_overlap(errors: &mut Vec<String>, rel: &str, meta: &ModelMeta) {
-    let supported: HashSet<_> = meta.parameters_supported.iter().collect();
-    let rejected: HashSet<_> = meta.parameters_rejected.iter().collect();
-    let deprecated: HashSet<_> = meta.parameters_deprecated.iter().collect();
-
-    for param in supported.intersection(&rejected) {
-        report_error(
-            errors,
-            format!("{rel}: parameter '{param}' cannot be both supported and rejected"),
-        );
-    }
-
-    for param in supported.intersection(&deprecated) {
-        report_error(
-            errors,
-            format!(
-                "{rel}: parameter '{param}' cannot be both supported and deprecated for this model"
-            ),
-        );
-    }
-
-    for param in rejected.intersection(&deprecated) {
-        report_error(
-            errors,
-            format!(
-                "{rel}: parameter '{param}' cannot be both rejected and deprecated for this model"
-            ),
-        );
-    }
-}
-
-fn parse_ymd(value: &str) -> Option<(i32, u32, u32)> {
-    let mut parts = value.split('-');
-    let year = parts.next()?.parse().ok()?;
-    let month = parts.next()?.parse().ok()?;
-    let day = parts.next()?.parse().ok()?;
-    if parts.next().is_some() || !(1..=12).contains(&month) || !(1..=31).contains(&day) {
-        return None;
-    }
-    Some((year, month, day))
-}
-
-fn days_from_civil(year: i32, month: u32, day: u32) -> i64 {
-    let year = year - i32::from(month <= 2);
-    let era = if year >= 0 { year } else { year - 399 } / 400;
-    let yoe = year - era * 400;
-    let month = month as i32;
-    let day = day as i32;
-    let doy = (153 * (month + if month > 2 { -3 } else { 9 }) + 2) / 5 + day - 1;
-    let doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
-    (era * 146097 + doe - 719468) as i64
-}
-
-fn days_between(left: &str, right: &str) -> Option<i64> {
-    let (left_year, left_month, left_day) = parse_ymd(left)?;
-    let (right_year, right_month, right_day) = parse_ymd(right)?;
-    Some(
-        days_from_civil(right_year, right_month, right_day)
-            - days_from_civil(left_year, left_month, left_day),
-    )
 }
 
 #[cfg(test)]
@@ -475,41 +81,7 @@ fn freshness_stats(
     stats
 }
 
-// --- Date helpers ---
-
-fn today_date_string() -> String {
-    let secs = std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .unwrap_or_default()
-        .as_secs() as i64;
-    let z = secs / 86400 + 719_468;
-    let era = if z >= 0 { z } else { z - 146_096 } / 146_097;
-    let doe = z - era * 146_097;
-    let yoe = (doe - doe / 1460 + doe / 36524 - doe / 146_096) / 365;
-    let y = yoe + era * 400;
-    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
-    let mp = (5 * doy + 2) / 153;
-    let d = doy - (153 * mp + 2) / 5 + 1;
-    let m = if mp < 10 { mp + 3 } else { mp - 9 };
-    let y = if m <= 2 { y + 1 } else { y };
-    format!("{y:04}-{m:02}-{d:02}")
-}
-
 // --- URL reachability ---
-
-fn collect_sources(data: &serde_json::Value, rel: &str, index: &mut BTreeMap<String, Vec<String>>) {
-    let Some(sources) = data["sources"].as_array() else {
-        return;
-    };
-    for source in sources {
-        if let Some(url) = source["url"].as_str() {
-            index
-                .entry(url.to_string())
-                .or_default()
-                .push(rel.to_string());
-        }
-    }
-}
 
 enum UrlStatus {
     Ok(u16),
@@ -706,17 +278,6 @@ fn parse_cli_options() -> Result<CliOptions> {
     Ok(opts)
 }
 
-struct RegistryProviderInput {
-    display_name: Option<String>,
-    api_docs: Option<String>,
-}
-
-struct LoadedProviders {
-    ids: HashSet<String>,
-    meta: HashMap<String, ProviderMeta>,
-    registry_inputs: BTreeMap<String, RegistryProviderInput>,
-}
-
 #[derive(Serialize)]
 struct RegistryFile {
     schema_version: u8,
@@ -731,68 +292,6 @@ struct RegistryProvider {
     registration: &'static str,
     extraction_status: &'static str,
     disposition: &'static str,
-}
-
-fn load_and_validate_providers(
-    root: &Path,
-    provider_validator: &jsonschema::Validator,
-    errors: &mut Vec<String>,
-    source_index: &mut BTreeMap<String, Vec<String>>,
-) -> LoadedProviders {
-    println!("Validating providers...");
-    let mut loaded = LoadedProviders {
-        ids: HashSet::new(),
-        meta: HashMap::new(),
-        registry_inputs: BTreeMap::new(),
-    };
-
-    for path in yaml_files_in(&root.join("providers")) {
-        let rel = rel_path(root, &path);
-        match load_yaml(&path) {
-            Err(e) => {
-                report_error(errors, format!("{rel}: {e}"));
-            }
-            Ok(data) => {
-                let errs: Vec<_> = provider_validator.iter_errors(&data).collect();
-                if !errs.is_empty() {
-                    for e in errs {
-                        report_error(errors, format!("{rel}: {e}"));
-                    }
-                } else {
-                    let expected = stem(&path);
-                    let actual = data["id"].as_str().unwrap_or_default();
-                    if actual != expected {
-                        report_error(
-                            errors,
-                            format!("{rel}: id '{actual}' must match filename '{expected}'"),
-                        );
-                    } else {
-                        validate_url(errors, &rel, "website", data["website"].as_str());
-                        validate_url(errors, &rel, "api_docs", data["api_docs"].as_str());
-                        collect_sources(&data, &rel, source_index);
-                        loaded.ids.insert(actual.to_string());
-                        loaded.meta.insert(
-                            actual.to_string(),
-                            ProviderMeta {
-                                website: optional_string(&data, "website"),
-                                api_docs: optional_string(&data, "api_docs"),
-                            },
-                        );
-                        loaded.registry_inputs.insert(
-                            actual.to_string(),
-                            RegistryProviderInput {
-                                display_name: optional_string(&data, "display_name"),
-                                api_docs: optional_string(&data, "api_docs"),
-                            },
-                        );
-                        println!("  \u{2713} {rel}");
-                    }
-                }
-            }
-        }
-    }
-
-    loaded
 }
 
 fn find_duplicate_ids<'a>(ids: impl Iterator<Item = &'a str>) -> Vec<String> {
@@ -1236,16 +735,23 @@ fn main() -> Result<()> {
 
     let root = repo_root();
     let today = today_date_string();
-    let provider_validator = load_schema(&root.join("schema/provider.schema.json"))?;
-
-    let mut errors: Vec<String> = Vec::new();
-    let mut source_index: BTreeMap<String, Vec<String>> = BTreeMap::new();
-
-    // --- Providers ---
-    let loaded_providers =
-        load_and_validate_providers(&root, &provider_validator, &mut errors, &mut source_index);
 
     if registry_only {
+        let provider_validator = load_schema(&root.join("schema/provider.schema.json"))?;
+        let mut errors: Vec<String> = Vec::new();
+        let mut source_index: BTreeMap<String, Vec<String>> = BTreeMap::new();
+        let mut provider_events: Vec<ValidationEvent> = Vec::new();
+
+        println!("Validating providers...");
+        let loaded_providers = load_and_validate_providers(
+            &root,
+            &provider_validator,
+            &mut errors,
+            &mut source_index,
+            &mut provider_events,
+        );
+        print_events(&provider_events);
+
         validate_and_sync_registry(&root, &loaded_providers.registry_inputs, &opts, &mut errors)?;
         if opts.check_urls {
             run_url_checks(&source_index);
@@ -1258,232 +764,54 @@ fn main() -> Result<()> {
         std::process::exit(1);
     }
 
-    let model_validator = load_schema(&root.join("schema/model.schema.json"))?;
-    let provider_ids = loaded_providers.ids;
-    let provider_meta = loaded_providers.meta;
-    let mut model_ids: HashMap<String, String> = HashMap::new();
-    let mut model_meta: HashMap<String, ModelMeta> = HashMap::new();
-    let mut model_values: Vec<serde_json::Value> = Vec::new();
-    let mut alias_count = 0usize;
+    let details = validate_catalog_tree_detailed(
+        &root,
+        &CatalogValidationOptions {
+            check_urls: opts.check_urls,
+        },
+    )?;
 
-    // --- Models ---
+    println!("Validating providers...");
+    print_events(&details.provider_events);
+
     println!("\nValidating models...");
-    for path in yaml_files_recursive(&root.join("models")) {
-        let rel = path
-            .strip_prefix(&root)
-            .unwrap_or(&path)
-            .display()
-            .to_string();
-        match load_yaml(&path) {
-            Err(e) => {
-                println!("  \u{2717} {rel}: {e}");
-                errors.push(format!("{rel}: {e}"));
-            }
-            Ok(data) => {
-                let errs: Vec<_> = model_validator.iter_errors(&data).collect();
-                if !errs.is_empty() {
-                    for e in errs {
-                        println!("  \u{2717} {rel}: {e}");
-                        errors.push(format!("{rel}: {e}"));
-                    }
-                } else {
-                    let expected = stem(&path);
-                    let actual = data["id"].as_str().unwrap_or_default();
-                    if actual != expected {
-                        let msg = format!("{rel}: id '{actual}' must match filename '{expected}'");
-                        println!("  \u{2717} {msg}");
-                        errors.push(msg);
-                    } else {
-                        let provider = data["provider"].as_str().unwrap_or_default();
-                        if !provider_ids.is_empty() && !provider_ids.contains(provider) {
-                            let msg =
-                                format!("{rel}: provider '{provider}' not found in providers/");
-                            println!("  \u{2717} {msg}");
-                            errors.push(msg);
-                        } else {
-                            let provider_dir = path
-                                .parent()
-                                .and_then(|p| p.file_name())
-                                .and_then(|s| s.to_str())
-                                .unwrap_or_default();
-
-                            if provider != provider_dir {
-                                report_error(
-                                    &mut errors,
-                                    format!(
-                                        "{rel}: provider '{provider}' must match directory '{provider_dir}'"
-                                    ),
-                                );
-                                continue;
-                            }
-
-                            if let Some(previous) = model_ids.get(actual) {
-                                report_error(
-                                    &mut errors,
-                                    format!(
-                                        "{rel}: duplicate model id '{actual}' already defined in {previous}"
-                                    ),
-                                );
-                                continue;
-                            }
-
-                            model_ids.insert(actual.to_string(), rel.clone());
-                            validate_sources(&mut errors, &rel, &data);
-                            validate_official_confidence_sources(
-                                &mut errors,
-                                &rel,
-                                &data,
-                                &provider_meta,
-                            );
-                            collect_sources(&data, &rel, &mut source_index);
-                            model_meta.insert(
-                                actual.to_string(),
-                                ModelMeta {
-                                    path: path.clone(),
-                                    status: data["status"].as_str().unwrap_or_default().to_string(),
-                                    replacement: optional_string(&data, "replacement"),
-                                    release_date: optional_string(&data, "release_date"),
-                                    deprecation_date: optional_string(&data, "deprecation_date"),
-                                    sunset_date: optional_string(&data, "sunset_date"),
-                                    parameters_supported: string_array(
-                                        &data,
-                                        &["parameters", "supported"],
-                                    ),
-                                    parameters_rejected: string_array(
-                                        &data,
-                                        &["parameters", "rejected"],
-                                    ),
-                                    parameters_deprecated: string_array(
-                                        &data,
-                                        &["parameters", "deprecated_for_this_model"],
-                                    ),
-                                },
-                            );
-                            model_values.push(data);
-                            println!("  \u{2713} {rel}");
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    // --- Aliases ---
-    for meta in model_meta.values() {
-        let rel = rel_path(&root, &meta.path);
-
-        validate_lifecycle_replacement(&mut errors, &rel, meta, &model_ids);
-
-        validate_date_order(
-            &mut errors,
-            &rel,
-            "release_date",
-            &meta.release_date,
-            "deprecation_date",
-            &meta.deprecation_date,
-        );
-        validate_date_order(
-            &mut errors,
-            &rel,
-            "deprecation_date",
-            &meta.deprecation_date,
-            "sunset_date",
-            &meta.sunset_date,
-        );
-        validate_date_order(
-            &mut errors,
-            &rel,
-            "release_date",
-            &meta.release_date,
-            "sunset_date",
-            &meta.sunset_date,
-        );
-        validate_no_parameter_overlap(&mut errors, &rel, meta);
-    }
+    print_events(&details.model_events);
 
     println!("\nValidating aliases...");
-    let aliases_path = root.join("aliases.yaml");
-    if aliases_path.exists() {
-        let known_ids: HashSet<String> = model_meta.keys().cloned().collect();
-        let raw_aliases = std::fs::read_to_string(&aliases_path)
-            .with_context(|| format!("reading {}", aliases_path.display()))?;
+    print_events(&details.alias_events);
 
-        for alias in duplicate_alias_keys(&raw_aliases) {
-            report_error(
-                &mut errors,
-                format!("aliases.yaml: duplicate alias '{alias}'"),
-            );
-        }
-
-        match load_yaml(&aliases_path) {
-            Err(e) => {
-                println!("  \u{2717} aliases.yaml: {e}");
-                errors.push(format!("aliases.yaml: {e}"));
-            }
-            Ok(data) => {
-                if let Some(aliases) = data["aliases"].as_object() {
-                    alias_count = aliases.len();
-                    let mut entries: Vec<_> = aliases.iter().collect();
-                    entries.sort_by_key(|(k, _)| k.as_str());
-                    let alias_keys: HashSet<_> = aliases.keys().map(|key| key.as_str()).collect();
-                    for (alias, target) in entries {
-                        let t = target.as_str().unwrap_or_default();
-                        if known_ids.contains(alias.as_str()) {
-                            let msg =
-                                format!("aliases.yaml: alias '{alias}' must not shadow a model id");
-                            println!("  \u{2717} {msg}");
-                            errors.push(msg);
-                            continue;
-                        }
-                        if alias_keys.contains(t) {
-                            let msg = format!(
-                                "aliases.yaml: '{alias}' \u{2192} '{t}' creates an alias chain"
-                            );
-                            println!("  \u{2717} {msg}");
-                            errors.push(msg);
-                            continue;
-                        }
-                        if !known_ids.contains(t) {
-                            let msg = format!(
-                                "aliases.yaml: '{alias}' \u{2192} '{t}' does not match any model id"
-                            );
-                            println!("  \u{2717} {msg}");
-                            errors.push(msg);
-                        } else if let Some(target) = model_meta.get(t) {
-                            if target.status == "retired" {
-                                let msg = format!(
-                                    "aliases.yaml: '{alias}' \u{2192} '{t}' points to retired model"
-                                );
-                                println!("  \u{2717} {msg}");
-                                errors.push(msg);
-                                continue;
-                            }
-                            validate_alias_target_status(&mut errors, alias, t, target);
-                            println!("  \u{2713} {alias} \u{2192} {t}");
-                        } else {
-                            println!("  \u{2713} {alias} \u{2192} {t}");
-                        }
-                    }
-                }
-            }
-        }
-    }
+    let mut errors = details.report.errors;
+    let warnings = details.report.warnings;
 
     // --- Scraper registry ---
-    validate_and_sync_registry(&root, &loaded_providers.registry_inputs, &opts, &mut errors)?;
+    validate_and_sync_registry(
+        &root,
+        &details.providers.registry_inputs,
+        &opts,
+        &mut errors,
+    )?;
 
     // --- URL reachability (optional) ---
     if opts.check_urls {
-        run_url_checks(&source_index);
+        run_url_checks(&details.source_index);
     }
 
     // --- Summary ---
-    let provider_count = provider_ids.len();
-    let file_total = provider_count + model_values.len() + usize::from(aliases_path.exists());
+    let provider_count = details.report.provider_count;
+    let file_total =
+        provider_count + details.model_values.len() + usize::from(details.aliases_exists);
 
-    print_catalog_summary(&model_values, provider_count, alias_count, &today);
+    print_catalog_summary(
+        &details.model_values,
+        provider_count,
+        details.report.alias_count,
+        &today,
+    );
 
     if errors.is_empty() {
+        if !warnings.is_empty() {
+            println!("Found {} warning(s) (non-fatal)", warnings.len());
+        }
         println!("All {file_total} file(s) valid");
         Ok(())
     } else {
@@ -1498,6 +826,13 @@ fn main() -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use almanac_scraper::catalog_validate::{
+        ModelMeta, ProviderMeta, duplicate_alias_keys, optional_string, string_array,
+        validate_alias_target_status, validate_date_order, validate_lifecycle_replacement,
+        validate_no_parameter_overlap, validate_official_confidence_sources, validate_url,
+    };
+    use serde_json::json;
+    use std::collections::HashMap;
 
     #[test]
     fn schema_accepts_explicit_unknown_candidate_and_rejects_inconsistent_state() {
@@ -1590,7 +925,6 @@ sources:
         missing_published_price["pricing_state"] = serde_json::json!("free");
         assert!(!validator.is_valid(&missing_published_price));
     }
-    use serde_json::json;
 
     fn meta_with_parameters(
         supported: Vec<&str>,

@@ -276,6 +276,173 @@
       "enum": ["published", "free", "unknown", "not_published", "not_applicable"],
       "description": "Explicit interpretation of pricing. Legacy numeric pricing values are preserved, but missing legacy state is exposed as unknown; zero values alone do not establish a free offer."
     },
+    "unpriced_reason": {
+      "type": ["string", "null"],
+      "description": "Optional explanatory annotation when pricing is absent or intentionally unpublished; never replaces pricing_state."
+    },
+    "pricing_offers": {
+      "type": "array",
+      "description": "Seller-scoped pricing offers and typed charge components matching the BE-10 pricing contract.",
+      "items": {
+        "type": "object",
+        "required": ["seller_id", "seller_role", "components"],
+        "additionalProperties": false,
+        "properties": {
+          "seller_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "seller_role": {
+            "type": "string",
+            "enum": ["creator", "first_party_host", "third_party_host"]
+          },
+          "route": {
+            "type": ["string", "null"]
+          },
+          "operation": {
+            "type": ["string", "null"]
+          },
+          "region": {
+            "type": ["string", "null"]
+          },
+          "tier_name": {
+            "type": ["string", "null"]
+          },
+          "billing_mode": {
+            "type": ["string", "null"],
+            "enum": ["sync", "batch", "realtime", "streaming", null]
+          },
+          "effective_from": {
+            "type": ["string", "null"],
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "effective_until": {
+            "type": ["string", "null"],
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "components": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "required": ["meter", "direction", "modality", "state", "denominator", "unit"],
+              "additionalProperties": false,
+              "properties": {
+                "meter": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "direction": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "modality": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "state": {
+                  "type": "string",
+                  "enum": ["published", "free", "unknown", "not_published", "not_applicable"]
+                },
+                "rate": {
+                  "type": ["string", "null"],
+                  "pattern": "^\\d+(\\.\\d+)?$"
+                },
+                "currency": {
+                  "type": ["string", "null"],
+                  "pattern": "^[A-Z]{3}$"
+                },
+                "credit_issuer": {
+                  "type": ["string", "null"],
+                  "minLength": 1
+                },
+                "denominator": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "unit": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "prompt_min_tokens": {
+                  "type": ["integer", "null"],
+                  "minimum": 0
+                },
+                "prompt_max_tokens": {
+                  "type": ["integer", "null"],
+                  "minimum": 1
+                },
+                "qualifiers": {
+                  "type": ["object", "null"],
+                  "additionalProperties": { "type": "string" }
+                },
+                "reason": {
+                  "type": ["string", "null"]
+                },
+                "confidence": {
+                  "type": ["string", "null"],
+                  "enum": ["official", "inferred", "community", "unknown", null]
+                },
+                "source_url": {
+                  "type": ["string", "null"]
+                },
+                "last_verified": {
+                  "type": ["string", "null"],
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                }
+              },
+              "allOf": [
+                {
+                  "if": {
+                    "properties": { "state": { "enum": ["unknown", "not_published", "not_applicable"] } },
+                    "required": ["state"]
+                  },
+                  "then": {
+                    "anyOf": [
+                      { "not": { "required": ["rate"] } },
+                      { "properties": { "rate": { "type": "null" } } }
+                    ]
+                  }
+                },
+                {
+                  "if": {
+                    "properties": { "state": { "const": "published" } },
+                    "required": ["state"]
+                  },
+                  "then": {
+                    "required": ["rate"],
+                    "properties": { "rate": { "type": "string" } },
+                    "anyOf": [
+                      {
+                        "required": ["currency"],
+                        "properties": { "currency": { "type": "string" } }
+                      },
+                      {
+                        "required": ["credit_issuer"],
+                        "properties": { "credit_issuer": { "type": "string" } }
+                      }
+                    ]
+                  }
+                },
+                {
+                  "if": {
+                    "properties": { "state": { "const": "free" } },
+                    "required": ["state"]
+                  },
+                  "then": {
+                    "anyOf": [
+                      { "not": { "required": ["rate"] } },
+                      { "properties": { "rate": { "type": "null" } } },
+                      { "properties": { "rate": { "type": "string", "pattern": "^0+(\\.0+)?$" } } }
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
     "sources": {
       "type": "array",
       "minItems": 1,
