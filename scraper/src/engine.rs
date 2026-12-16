@@ -101,6 +101,27 @@ struct Page {
     depth: usize,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum OriginCooldown {
+    Until(tokio::time::Instant),
+    Saturated,
+}
+
+impl OriginCooldown {
+    fn later(self, other: Self) -> Self {
+        match (self, other) {
+            (Self::Saturated, _) | (_, Self::Saturated) => Self::Saturated,
+            (Self::Until(a), Self::Until(b)) => Self::Until(a.max(b)),
+        }
+    }
+}
+
+enum PacingStatus {
+    Ready,
+    ExceedsBudget,
+    Cancelled,
+}
+
 /// Compatibility entry point for existing callers. New integrations should
 /// consume `run_spider_receipt` so blocked/partial/failed states remain visible.
 pub async fn run_spider<S: Spider>(spider: S) -> Result<Vec<ScrapedModel>> {
@@ -305,7 +326,7 @@ pub async fn run_spider_receipt<S: Spider>(spider: S, limits: CrawlLimits) -> Re
     let mut requests = 0;
     let mut partial = false;
     let mut blocked = false;
-    let mut origin_ready: HashMap<(String, u16), tokio::time::Instant> = HashMap::new();
+    let mut origin_ready: HashMap<(String, u16), OriginCooldown> = HashMap::new();
     while let Some(page) = queue.pop_front() {
         if visited.contains(&page.url) {
             continue;
@@ -382,12 +403,9 @@ pub async fn run_spider_receipt<S: Spider>(spider: S, limits: CrawlLimits) -> Re
             fetches.push(receipt(&page.url, FetchOutcome::HostBlocked, 0, None, None));
             continue;
         }
-        let now = tokio::time::Instant::now();
-        let pacing = origin_ready.get(&origin).copied().unwrap_or(now).max(now);
-        if pacing > now {
-            let delay = pacing - now;
-            let remaining = limits.run_timeout.saturating_sub(began.elapsed());
-            if delay >= remaining {
+        match wait_for_origin_pacing(&origin_ready, &origin, &limits, began).await {
+            PacingStatus::Ready => {}
+            PacingStatus::ExceedsBudget => {
                 partial = true;
                 fetches.push(receipt(
                     &page.url,
@@ -396,16 +414,9 @@ pub async fn run_spider_receipt<S: Spider>(spider: S, limits: CrawlLimits) -> Re
                     None,
                     Some("origin pacing exceeds remaining run budget".into()),
                 ));
-                record_unresolved(
-                    &mut fetches,
-                    &mut queue,
-                    FetchOutcome::NotRun,
-                    "origin pacing exceeds remaining run budget",
-                );
-                break;
+                continue;
             }
-            let slept = tokio::select! { _ = limits.cancellation.cancelled() => false, _ = tokio::time::sleep(delay) => true };
-            if !slept {
+            PacingStatus::Cancelled => {
                 partial = true;
                 fetches.push(receipt(
                     &page.url,
@@ -431,12 +442,9 @@ pub async fn run_spider_receipt<S: Spider>(spider: S, limits: CrawlLimits) -> Re
         let terminal: Option<FetchReceipt>;
         loop {
             attempt += 1;
-            let now = tokio::time::Instant::now();
-            let pace_until = origin_ready.get(&origin).copied().unwrap_or(now).max(now);
-            if pace_until > now {
-                let delay = pace_until - now;
-                let remaining = limits.run_timeout.saturating_sub(began.elapsed());
-                if delay >= remaining {
+            match wait_for_origin_pacing(&origin_ready, &origin, &limits, began).await {
+                PacingStatus::Ready => {}
+                PacingStatus::ExceedsBudget => {
                     partial = true;
                     terminal = Some(receipt(
                         &page.url,
@@ -447,8 +455,7 @@ pub async fn run_spider_receipt<S: Spider>(spider: S, limits: CrawlLimits) -> Re
                     ));
                     break;
                 }
-                let slept = tokio::select! { _ = limits.cancellation.cancelled() => false, _ = tokio::time::sleep(delay) => true };
-                if !slept {
+                PacingStatus::Cancelled => {
                     partial = true;
                     terminal = Some(receipt(
                         &page.url,
@@ -472,9 +479,11 @@ pub async fn run_spider_receipt<S: Spider>(spider: S, limits: CrawlLimits) -> Re
                 break;
             }
             requests += 1;
-            origin_ready.insert(
-                origin.clone(),
-                tokio::time::Instant::now() + limits.min_retry_delay,
+            update_origin_cooldown(
+                &mut origin_ready,
+                &origin,
+                tokio::time::Instant::now(),
+                limits.min_retry_delay,
             );
             let left = limits.run_timeout.saturating_sub(began.elapsed());
             if left.is_zero() {
@@ -646,8 +655,12 @@ pub async fn run_spider_receipt<S: Spider>(spider: S, limits: CrawlLimits) -> Re
                         r.retry_after_seconds = retry_after;
                         if let Some(seconds) = retry_after {
                             let delay = Duration::from_secs(seconds);
-                            origin_ready
-                                .insert(origin.clone(), tokio::time::Instant::now() + delay);
+                            update_origin_cooldown(
+                                &mut origin_ready,
+                                &origin,
+                                tokio::time::Instant::now(),
+                                delay,
+                            );
                         }
                         if attempt >= limits.max_attempts {
                             terminal = Some(r);
@@ -958,6 +971,58 @@ fn is_private(ip: IpAddr) -> bool {
     }
 }
 
+fn update_origin_cooldown(
+    origin_ready: &mut HashMap<(String, u16), OriginCooldown>,
+    origin: &(String, u16),
+    now: tokio::time::Instant,
+    delay: Duration,
+) {
+    let candidate = match now.checked_add(delay) {
+        Some(until) => OriginCooldown::Until(until),
+        None => OriginCooldown::Saturated,
+    };
+    origin_ready
+        .entry(origin.clone())
+        .and_modify(|existing| *existing = existing.later(candidate))
+        .or_insert(candidate);
+}
+
+async fn wait_for_origin_pacing(
+    origin_ready: &HashMap<(String, u16), OriginCooldown>,
+    origin: &(String, u16),
+    limits: &CrawlLimits,
+    began: tokio::time::Instant,
+) -> PacingStatus {
+    if limits.cancellation.is_cancelled() {
+        return PacingStatus::Cancelled;
+    }
+    let Some(cooldown) = origin_ready.get(origin).copied() else {
+        return PacingStatus::Ready;
+    };
+    let until = match cooldown {
+        OriginCooldown::Saturated => return PacingStatus::ExceedsBudget,
+        OriginCooldown::Until(until) => until,
+    };
+    let now = tokio::time::Instant::now();
+    if until <= now {
+        return PacingStatus::Ready;
+    }
+    let delay = until.saturating_duration_since(now);
+    let remaining = limits.run_timeout.saturating_sub(began.elapsed());
+    if delay >= remaining {
+        return PacingStatus::ExceedsBudget;
+    }
+    let slept = tokio::select! {
+        _ = limits.cancellation.cancelled() => false,
+        _ = tokio::time::sleep_until(until) => true,
+    };
+    if slept {
+        PacingStatus::Ready
+    } else {
+        PacingStatus::Cancelled
+    }
+}
+
 async fn retry_delay(
     attempt: u8,
     retry_after: Option<u64>,
@@ -973,24 +1038,29 @@ async fn retry_delay(
     if delay > limits.max_retry_delay || delay >= remaining {
         return false;
     }
+    let Some(until) = tokio::time::Instant::now().checked_add(delay) else {
+        return false;
+    };
     tokio::select! {
         _ = limits.cancellation.cancelled() => false,
-        _ = tokio::time::sleep(delay) => true,
+        _ = tokio::time::sleep_until(until) => true,
     }
 }
 
 fn parse_retry_after(value: &str) -> Option<u64> {
-    value.parse::<u64>().ok().or_else(|| {
-        let retry_at = httpdate::parse_http_date(value).ok()?;
-        retry_at
-            .duration_since(std::time::SystemTime::now())
-            .ok()
-            .map(|delay| {
-                delay
-                    .as_secs()
-                    .saturating_add(u64::from(delay.subsec_nanos() > 0))
-            })
-    })
+    let value = value.trim();
+    if !value.is_empty() && value.bytes().all(|b| b.is_ascii_digit()) {
+        return value.parse::<u64>().ok();
+    }
+    let retry_at = httpdate::parse_http_date(value).ok()?;
+    retry_at
+        .duration_since(std::time::SystemTime::now())
+        .ok()
+        .map(|delay| {
+            delay
+                .as_secs()
+                .saturating_add(u64::from(delay.subsec_nanos() > 0))
+        })
 }
 
 #[cfg(test)]
