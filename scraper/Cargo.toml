@@ -15,10 +15,11 @@ path = "src/main.rs"
 
 [dependencies]
 # HTTP client
-reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "json"] }
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "json", "stream"] }
 
 # HTML parsing
 scraper = "0.23"
+httpdate = "1"
 
 # Async trait support (mirrors kumo's interface for easy future migration)
 async-trait = "0.1"

@@ -1,62 +1,673 @@
 use crate::model::ScrapedModel;
 use crate::spider::{HtmlResponse, Spider};
-use anyhow::Result;
+use anyhow::{Context, Result};
+use reqwest::{StatusCode, Url};
+use serde::{Deserialize, Serialize};
 use std::collections::{HashSet, VecDeque};
+use std::net::{IpAddr, SocketAddr};
+use std::time::Duration;
 
-/// Fetches all start_urls, then any follow_urls returned by the spider,
-/// until the queue is empty or all URLs have been visited.
+/// Hard upper bounds for one provider run. These caps intentionally favor a
+/// partial receipt over unbounded discovery.
+#[derive(Debug, Clone)]
+pub struct CrawlLimits {
+    pub max_requests: usize,
+    pub max_pages: usize,
+    pub max_depth: usize,
+    pub max_response_bytes: usize,
+    pub request_timeout: Duration,
+    pub run_timeout: Duration,
+    pub max_attempts: u8,
+    pub min_retry_delay: Duration,
+    pub max_retry_delay: Duration,
+    #[cfg(test)]
+    allow_private_hosts: bool,
+}
+
+impl Default for CrawlLimits {
+    fn default() -> Self {
+        Self {
+            max_requests: 40,
+            max_pages: 20,
+            max_depth: 3,
+            max_response_bytes: 2 * 1024 * 1024,
+            request_timeout: Duration::from_secs(15),
+            run_timeout: Duration::from_secs(120),
+            max_attempts: 3,
+            min_retry_delay: Duration::from_millis(250),
+            max_retry_delay: Duration::from_secs(5),
+            #[cfg(test)]
+            allow_private_hosts: false,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum RunStatus {
+    Complete,
+    Partial,
+    Failed,
+    Blocked,
+    NoDiscovery,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum FetchOutcome {
+    Fetched,
+    HttpError,
+    NetworkError,
+    RedirectBlocked,
+    HostBlocked,
+    PrivateAddress,
+    BodyTooLarge,
+    TimedOut,
+    ParseError,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct FetchReceipt {
+    pub requested_url: String,
+    pub final_url: Option<String>,
+    pub status_code: Option<u16>,
+    pub attempts: u8,
+    pub bytes: usize,
+    pub outcome: FetchOutcome,
+    pub retry_after_seconds: Option<u64>,
+    pub message: Option<String>,
+}
+
+/// A provider-run receipt is the authoritative outcome; an empty model list
+/// alone never means that the source had no models.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct RunReceipt {
+    pub provider: String,
+    pub status: RunStatus,
+    pub models: Vec<ScrapedModel>,
+    pub fetches: Vec<FetchReceipt>,
+    pub discovered: usize,
+}
+
+#[derive(Debug)]
+struct Page {
+    url: String,
+    depth: usize,
+}
+
+/// Compatibility entry point for existing callers. New integrations should
+/// consume `run_spider_receipt` so blocked/partial/failed states remain visible.
 pub async fn run_spider<S: Spider>(spider: S) -> Result<Vec<ScrapedModel>> {
-    let client = reqwest::Client::builder()
+    Ok(run_spider_receipt(spider, CrawlLimits::default())
+        .await?
+        .models)
+}
+
+pub async fn run_spider_receipt<S: Spider>(spider: S, limits: CrawlLimits) -> Result<RunReceipt> {
+    let starts = spider.start_urls();
+    let allowed_hosts: HashSet<String> = starts
+        .iter()
+        .filter_map(|u| Url::parse(u).ok())
+        .filter_map(|u| u.host_str().map(str::to_ascii_lowercase))
+        .collect();
+    // Resolve once, reject non-public results, and pin those validated addresses
+    // into reqwest. The URL host remains unchanged for Host and TLS SNI.
+    let mut resolved_hosts = Vec::new();
+    for host in &allowed_hosts {
+        let mut addresses: Vec<SocketAddr> = if let Ok(ip) = host.parse::<IpAddr>() {
+            vec![SocketAddr::new(ip, 443)]
+        } else {
+            tokio::net::lookup_host((host.as_str(), 443))
+                .await
+                .context("resolving allowlisted scraper host")?
+                .collect()
+        };
+        addresses.sort();
+        addresses.dedup();
+        if addresses.is_empty() || addresses.iter().any(|address| is_private(address.ip())) {
+            #[cfg(not(test))]
+            return Ok(RunReceipt {
+                provider: spider.name().to_string(),
+                status: RunStatus::Blocked,
+                models: vec![],
+                fetches: starts
+                    .iter()
+                    .map(|url| {
+                        receipt(
+                            url,
+                            FetchOutcome::PrivateAddress,
+                            0,
+                            None,
+                            Some("host resolved to a non-public address".into()),
+                        )
+                    })
+                    .collect(),
+                discovered: 0,
+            });
+            #[cfg(test)]
+            if !limits.allow_private_hosts {
+                return Ok(RunReceipt {
+                    provider: spider.name().to_string(),
+                    status: RunStatus::Blocked,
+                    models: vec![],
+                    fetches: starts
+                        .iter()
+                        .map(|url| {
+                            receipt(
+                                url,
+                                FetchOutcome::PrivateAddress,
+                                0,
+                                None,
+                                Some("host resolved to a non-public address".into()),
+                            )
+                        })
+                        .collect(),
+                    discovered: 0,
+                });
+            }
+        }
+        resolved_hosts.push((host.clone(), addresses));
+    }
+    let mut builder = reqwest::Client::builder()
         .user_agent("almanac-scraper/0.1")
-        .timeout(std::time::Duration::from_secs(30))
-        .build()?;
-
-    let mut queue: VecDeque<String> = spider.start_urls().into_iter().collect();
-    let mut visited: HashSet<String> = HashSet::new();
-    let mut results: Vec<ScrapedModel> = Vec::new();
-
-    while let Some(url) = queue.pop_front() {
-        if visited.contains(&url) {
+        .timeout(limits.request_timeout)
+        .redirect(reqwest::redirect::Policy::none());
+    for (host, addresses) in &resolved_hosts {
+        builder = builder.resolve_to_addrs(host, addresses);
+    }
+    let client = builder.build()?;
+    let began = tokio::time::Instant::now();
+    let mut queue: VecDeque<Page> = starts
+        .into_iter()
+        .map(|url| Page { url, depth: 0 })
+        .collect();
+    let mut visited = HashSet::new();
+    let mut models = Vec::new();
+    let mut fetches = Vec::new();
+    let mut requests = 0;
+    let mut partial = false;
+    let mut blocked = false;
+    while let Some(page) = queue.pop_front() {
+        if visited.contains(&page.url) {
             continue;
         }
-        visited.insert(url.clone());
-
-        let mut req = client.get(&url);
-        for (name, value) in spider.headers() {
-            req = req.header(name, value);
+        if began.elapsed() >= limits.run_timeout {
+            partial = true;
+            break;
         }
-
-        let body = match req.send().await {
-            Ok(resp) => match resp.text().await {
-                Ok(text) => text,
-                Err(e) => {
-                    tracing::warn!("failed to read body for {url}: {e}");
-                    continue;
-                }
-            },
-            Err(e) => {
-                tracing::warn!("failed to fetch {url}: {e}");
+        if requests >= limits.max_requests || visited.len() >= limits.max_pages {
+            partial = true;
+            break;
+        }
+        visited.insert(page.url.clone());
+        let parsed = match Url::parse(&page.url) {
+            Ok(url) if url.scheme() == "https" || url.scheme() == "http" => url,
+            _ => {
+                blocked = true;
+                partial = true;
+                fetches.push(receipt(&page.url, FetchOutcome::HostBlocked, 0, None, None));
                 continue;
             }
         };
-
-        let response = HtmlResponse {
-            url: &url,
-            body: &body,
-        };
-
-        match spider.scrape(&response).await {
-            Ok(output) => {
-                results.extend(output.items);
-                for follow_url in output.follow_urls {
-                    if !visited.contains(&follow_url) {
-                        queue.push_back(follow_url);
+        let host = parsed.host_str().unwrap_or_default().to_ascii_lowercase();
+        if !allowed_hosts.contains(&host) {
+            blocked = true;
+            partial = true;
+            fetches.push(receipt(&page.url, FetchOutcome::HostBlocked, 0, None, None));
+            continue;
+        }
+        let mut req = client.get(parsed.clone());
+        for (name, value) in spider.headers() {
+            req = req.header(name, value);
+        }
+        let mut attempt = 0;
+        let mut terminal = None;
+        loop {
+            attempt += 1;
+            if requests >= limits.max_requests {
+                partial = true;
+                terminal = Some(receipt(
+                    &page.url,
+                    FetchOutcome::HttpError,
+                    attempt,
+                    None,
+                    Some("request budget exhausted".into()),
+                ));
+                break;
+            }
+            requests += 1;
+            let left = limits.run_timeout.saturating_sub(began.elapsed());
+            if left.is_zero() {
+                terminal = Some(receipt(
+                    &page.url,
+                    FetchOutcome::TimedOut,
+                    attempt,
+                    None,
+                    None,
+                ));
+                break;
+            }
+            match tokio::time::timeout(
+                left,
+                req.try_clone().expect("GET request is cloneable").send(),
+            )
+            .await
+            {
+                Err(_) => {
+                    terminal = Some(receipt(
+                        &page.url,
+                        FetchOutcome::TimedOut,
+                        attempt,
+                        None,
+                        None,
+                    ));
+                    break;
+                }
+                Ok(Err(error)) => {
+                    let outcome = if error.is_timeout() {
+                        FetchOutcome::TimedOut
+                    } else {
+                        FetchOutcome::NetworkError
+                    };
+                    if attempt < limits.max_attempts {
+                        retry_delay(attempt, None, &limits).await;
+                        continue;
                     }
+                    terminal = Some(receipt(
+                        &page.url,
+                        outcome,
+                        attempt,
+                        None,
+                        Some(error.to_string()),
+                    ));
+                    break;
+                }
+                Ok(Ok(response)) => {
+                    let status = response.status();
+                    if status.is_redirection() {
+                        let location = response
+                            .headers()
+                            .get(reqwest::header::LOCATION)
+                            .and_then(|v| v.to_str().ok());
+                        let target = location.and_then(|v| parsed.join(v).ok());
+                        if target
+                            .as_ref()
+                            .and_then(Url::host_str)
+                            .map(|h| allowed_hosts.contains(&h.to_ascii_lowercase()))
+                            .unwrap_or(false)
+                        {
+                            let target = target.unwrap();
+                            if target.scheme() != "https" && target.scheme() != "http" {
+                                blocked = true;
+                                terminal = Some(receipt(
+                                    &page.url,
+                                    FetchOutcome::RedirectBlocked,
+                                    attempt,
+                                    Some(status),
+                                    None,
+                                ));
+                                break;
+                            }
+                            if page.depth >= limits.max_depth {
+                                partial = true;
+                                terminal = Some(receipt(
+                                    &page.url,
+                                    FetchOutcome::RedirectBlocked,
+                                    attempt,
+                                    Some(status),
+                                    Some("redirect depth limit".into()),
+                                ));
+                                break;
+                            }
+                            queue.push_back(Page {
+                                url: target.to_string(),
+                                depth: page.depth + 1,
+                            });
+                            terminal = Some(receipt(
+                                &page.url,
+                                FetchOutcome::Fetched,
+                                attempt,
+                                Some(status),
+                                None,
+                            ));
+                            break;
+                        }
+                        blocked = true;
+                        terminal = Some(receipt(
+                            &page.url,
+                            FetchOutcome::RedirectBlocked,
+                            attempt,
+                            Some(status),
+                            None,
+                        ));
+                        break;
+                    }
+                    if status == StatusCode::TOO_MANY_REQUESTS || status.is_server_error() {
+                        let retry_after = response
+                            .headers()
+                            .get(reqwest::header::RETRY_AFTER)
+                            .and_then(|v| v.to_str().ok())
+                            .and_then(parse_retry_after);
+                        let mut r = receipt(
+                            &page.url,
+                            FetchOutcome::HttpError,
+                            attempt,
+                            Some(status),
+                            None,
+                        );
+                        r.retry_after_seconds = retry_after;
+                        if attempt >= limits.max_attempts {
+                            terminal = Some(r);
+                            break;
+                        }
+                        retry_delay(attempt, retry_after, &limits).await;
+                        continue;
+                    }
+                    if !status.is_success() {
+                        terminal = Some(receipt(
+                            &page.url,
+                            FetchOutcome::HttpError,
+                            attempt,
+                            Some(status),
+                            None,
+                        ));
+                        break;
+                    }
+                    if response
+                        .content_length()
+                        .is_some_and(|n| n as usize > limits.max_response_bytes)
+                    {
+                        terminal = Some(receipt(
+                            &page.url,
+                            FetchOutcome::BodyTooLarge,
+                            attempt,
+                            Some(status),
+                            None,
+                        ));
+                        break;
+                    }
+                    let final_url = response.url().to_string();
+                    let mut response = response;
+                    let mut bytes = Vec::new();
+                    let mut too_large = false;
+                    loop {
+                        match response.chunk().await {
+                            Ok(Some(chunk))
+                                if bytes.len() + chunk.len() <= limits.max_response_bytes =>
+                            {
+                                bytes.extend_from_slice(&chunk)
+                            }
+                            Ok(Some(_)) => {
+                                too_large = true;
+                                break;
+                            }
+                            Ok(None) => break,
+                            Err(error) => {
+                                terminal = Some(receipt(
+                                    &page.url,
+                                    FetchOutcome::NetworkError,
+                                    attempt,
+                                    Some(status),
+                                    Some(error.to_string()),
+                                ));
+                                break;
+                            }
+                        }
+                    }
+                    if too_large {
+                        terminal = Some(receipt(
+                            &page.url,
+                            FetchOutcome::BodyTooLarge,
+                            attempt,
+                            Some(status),
+                            None,
+                        ));
+                        break;
+                    }
+                    let body = String::from_utf8_lossy(&bytes).into_owned();
+                    let response = HtmlResponse {
+                        url: &final_url,
+                        body: &body,
+                    };
+                    let remaining = limits.run_timeout.saturating_sub(began.elapsed());
+                    match tokio::time::timeout(remaining, spider.scrape(&response)).await {
+                        Err(_) => {
+                            partial = true;
+                            terminal = Some(receipt(
+                                &page.url,
+                                FetchOutcome::TimedOut,
+                                attempt,
+                                Some(status),
+                                None,
+                            ));
+                        }
+                        Ok(Ok(output)) => {
+                            models.extend(output.items);
+                            for url in output.follow_urls {
+                                if page.depth < limits.max_depth {
+                                    queue.push_back(Page {
+                                        url,
+                                        depth: page.depth + 1,
+                                    });
+                                } else {
+                                    partial = true;
+                                }
+                            }
+                            let mut r = receipt(
+                                &page.url,
+                                FetchOutcome::Fetched,
+                                attempt,
+                                Some(status),
+                                None,
+                            );
+                            r.final_url = Some(final_url);
+                            r.bytes = bytes.len();
+                            terminal = Some(r);
+                        }
+                        Ok(Err(error)) => {
+                            partial = true;
+                            terminal = Some(receipt(
+                                &page.url,
+                                FetchOutcome::ParseError,
+                                attempt,
+                                Some(status),
+                                Some(error.to_string()),
+                            ));
+                        }
+                    }
+                    break;
                 }
             }
-            Err(e) => tracing::warn!("spider {} failed on {url}: {e}", spider.name()),
+        }
+        if let Some(r) = terminal {
+            if r.outcome != FetchOutcome::Fetched {
+                partial = true;
+            }
+            fetches.push(r);
+        }
+    }
+    let status = if blocked && models.is_empty() {
+        RunStatus::Blocked
+    } else if partial {
+        RunStatus::Partial
+    } else if fetches.is_empty() || models.is_empty() {
+        RunStatus::NoDiscovery
+    } else {
+        RunStatus::Complete
+    };
+    Ok(RunReceipt {
+        provider: spider.name().to_string(),
+        status,
+        discovered: models.len(),
+        models,
+        fetches,
+    })
+}
+
+fn receipt(
+    url: &str,
+    outcome: FetchOutcome,
+    attempts: u8,
+    status: Option<StatusCode>,
+    message: Option<String>,
+) -> FetchReceipt {
+    FetchReceipt {
+        requested_url: url.to_string(),
+        final_url: None,
+        status_code: status.map(|s| s.as_u16()),
+        attempts,
+        bytes: 0,
+        outcome,
+        retry_after_seconds: None,
+        message,
+    }
+}
+
+async fn host_resolves_private(url: &Url) -> bool {
+    let Some(host) = url.host_str() else {
+        return true;
+    };
+    if let Ok(ip) = host.parse::<IpAddr>() {
+        return is_private(ip);
+    }
+    let port = url.port_or_known_default().unwrap_or(443);
+    match tokio::net::lookup_host((host, port)).await {
+        Ok(ips) => {
+            let addresses: Vec<_> = ips.map(|a| a.ip()).collect();
+            addresses.is_empty() || addresses.into_iter().any(is_private)
+        }
+        Err(_) => true,
+    }
+}
+
+fn is_private(ip: IpAddr) -> bool {
+    match ip {
+        IpAddr::V4(ip) => {
+            ip.is_private()
+                || ip.is_loopback()
+                || ip.is_link_local()
+                || ip.is_broadcast()
+                || ip.is_unspecified()
+                || ip.octets()[0] == 0
+                || ip.octets()[0] >= 224
+        }
+        IpAddr::V6(ip) => {
+            ip.is_loopback()
+                || ip.is_unique_local()
+                || ip.is_unicast_link_local()
+                || ip.is_unspecified()
+                || ip.is_multicast()
+                || ip.to_ipv4_mapped().is_some_and(|v4| is_private(v4.into()))
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::spider::SpiderOutput;
+    use std::sync::atomic::{AtomicUsize, Ordering};
+
+    struct FixtureSpider {
+        url: String,
+    }
+
+    #[async_trait::async_trait]
+    impl Spider for FixtureSpider {
+        fn name(&self) -> &str {
+            "fixture"
+        }
+        fn start_urls(&self) -> Vec<String> {
+            vec![self.url.clone()]
+        }
+        async fn scrape(&self, _response: &HtmlResponse<'_>) -> Result<SpiderOutput> {
+            Ok(SpiderOutput::new())
         }
     }
 
-    Ok(results)
+    #[test]
+    fn rejects_non_public_addresses() {
+        for ip in [
+            "127.0.0.1",
+            "10.0.0.1",
+            "172.16.0.1",
+            "192.168.1.1",
+            "169.254.1.1",
+            "::1",
+            "fc00::1",
+            "fe80::1",
+        ] {
+            assert!(is_private(ip.parse().unwrap()), "{ip}");
+        }
+        for ip in ["8.8.8.8", "1.1.1.1", "2606:4700:4700::1111"] {
+            assert!(!is_private(ip.parse().unwrap()), "{ip}");
+        }
+    }
+
+    #[tokio::test]
+    async fn retries_rate_limit_and_reports_final_receipt_without_provider_network() {
+        use tokio::io::{AsyncReadExt, AsyncWriteExt};
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let addr = listener.local_addr().unwrap();
+        let calls = std::sync::Arc::new(AtomicUsize::new(0));
+        let server_calls = calls.clone();
+        let server = tokio::spawn(async move {
+            for _ in 0..2 {
+                let (mut stream, _) = listener.accept().await.unwrap();
+                let mut request = [0; 1024];
+                let _ = stream.read(&mut request).await;
+                let n = server_calls.fetch_add(1, Ordering::SeqCst);
+                if n == 0 {
+                    stream.write_all(b"HTTP/1.1 429 Too Many Requests\r\nRetry-After: 0\r\nContent-Length: 0\r\nConnection: close\r\n\r\n").await.unwrap();
+                } else {
+                    stream
+                        .write_all(
+                            b"HTTP/1.1 200 OK\r\nContent-Length: 2\r\nConnection: close\r\n\r\nOK",
+                        )
+                        .await
+                        .unwrap();
+                }
+            }
+        });
+        let mut limits = CrawlLimits::default();
+        limits.allow_private_hosts = true;
+        limits.min_retry_delay = Duration::ZERO;
+        let receipt = run_spider_receipt(
+            FixtureSpider {
+                url: format!("http://{addr}/"),
+            },
+            limits,
+        )
+        .await
+        .unwrap();
+        server.await.unwrap();
+        assert_eq!(calls.load(Ordering::SeqCst), 2);
+        assert_eq!(receipt.fetches[0].attempts, 2);
+        assert_eq!(receipt.fetches[0].outcome, FetchOutcome::Fetched);
+    }
+
+    #[test]
+    fn parses_retry_after_seconds_and_http_date() {
+        assert_eq!(parse_retry_after("17"), Some(17));
+        assert!(parse_retry_after("Wed, 21 Oct 2037 07:28:00 GMT").unwrap() > 0);
+    }
+}
+
+async fn retry_delay(attempt: u8, retry_after: Option<u64>, limits: &CrawlLimits) {
+    let delay = retry_after.map(Duration::from_secs).unwrap_or_else(|| {
+        limits
+            .min_retry_delay
+            .saturating_mul(2u32.saturating_pow(attempt.saturating_sub(1) as u32))
+    });
+    tokio::time::sleep(delay.min(limits.max_retry_delay)).await;
+}
+
+fn parse_retry_after(value: &str) -> Option<u64> {
+    value.parse::<u64>().ok().or_else(|| {
+        let retry_at = httpdate::parse_http_date(value).ok()?;
+        retry_at
+            .duration_since(std::time::SystemTime::now())
+            .ok()
+            .map(|delay| delay.as_secs())
+    })
 }
