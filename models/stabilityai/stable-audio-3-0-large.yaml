@@ -9,7 +9,7 @@ replacement: null
 context_window: 1024
 max_output_tokens: 1
 modalities:
-  input: [text]
+  input: [text, audio]
   output: [audio, music]
 capabilities:
   tools: false
@@ -19,17 +19,38 @@ capabilities:
   music_generation: true
   sound_design: true
 parameters:
-  supported: [prompt, negative_prompt, seconds_total, steps, cfg_scale, seed]
+  supported: [model, prompt, duration, audio, strength, mask_start, mask_end, steps, cfg_scale, seed, output_format]
   rejected: []
   deprecated_for_this_model: []
-pricing: null
-pricing_state: not_published
-unpriced_reason: "2.7B open-weight / Stability API and enterprise-licensed audio model; public per-second USD API rate not published."
+pricing:
+  currency: USD
+  pricing_notes: "$0.08 per successful generation (8 API credits); duration-dependent rate not published as per-second pricing."
+pricing_state: published
+pricing_offers:
+  - seller_id: stabilityai
+    seller_role: creator
+    components:
+      - meter: generation
+        direction: operation
+        modality: audio
+        state: published
+        rate: "0.08"
+        currency: USD
+        denominator: 1
+        unit: generations
+        qualifiers:
+          credits: 8
+          note: "Flat per successful generation; duration 1-380 seconds."
+        confidence: official
+        source_url: https://platform.stability.ai/playground
+        last_verified: 2026-12-17
 last_verified: 2026-12-17
 confidence: official
 endpoint_family: music_generation
 sources:
   - url: https://stability.ai/news-updates/meet-stable-audio-3-the-model-family-built-for-artistic-experimentation-with-open-weight-models
     last_verified: 2026-12-17
-  - url: https://platform.stability.ai/docs/api-reference
+  - url: https://platform.stability.ai/docs/api-reference/
+    last_verified: 2026-12-17
+  - url: https://platform.stability.ai/playground
     last_verified: 2026-12-17

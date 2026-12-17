@@ -6,11 +6,15 @@ release_date: null
 deprecation_date: null
 sunset_date: null
 replacement: null
-context_window: 4096
-max_output_tokens: 1
+context_window: null
+max_output_tokens: null
 modalities:
-  input: [text, image]
-  output: [video]
+  input:
+  - text
+  - image
+  - video
+  output:
+  - video
 capabilities:
   tools: false
   vision: true
@@ -18,30 +22,607 @@ capabilities:
   json_mode: false
   camera_control: true
 parameters:
-  supported: [prompt, aspect_ratio, duration, keyframes, loop, resolution, callback_url]
+  supported:
+  - model
+  - type
+  - prompt
+  - aspect_ratio
+  - duration
+  - loop
+  - resolution
+  - video.start_frame
+  - video.end_frame
+  - video.keyframes
+  - video.keyframe_indexes
+  - video.hdr
+  - video.exr_export
+  - video.edit
+  - video.reframe
+  - source.generation_id
+  - source.url
+  - source.data
   rejected: []
   deprecated_for_this_model: []
 pricing: null
-pricing_state: unknown
-unpriced_reason: "Credit-based pricing; exact Luma credit tariff pending verification against Luma API docs."
+pricing_state: published
 pricing_offers:
-  - seller_id: luma
-    seller_role: creator
-    components:
-      - meter: credits
-        direction: credit
-        modality: video
-        state: unknown
-        credit_issuer: luma
-        denominator: 1
-        unit: credits
-        reason: "Credit-based pricing; exact credit tariff pending verification against Luma API docs."
-        confidence: unknown
-        source_url: https://docs.lumalabs.ai/
-        last_verified: 2026-12-17
-last_verified: 2026-12-17
+- seller_id: luma
+  seller_role: creator
+  operation: video_generation
+  components:
+  - meter: credits
+    direction: credit
+    modality: video
+    state: published
+    credit_issuer: luma
+    rate: '20'
+    denominator: 1
+    unit: credits
+    qualifiers:
+      notes: video_generation; SDR text-to-video/image-to-video; 360p, 5s output.
+    confidence: official
+    source_url: https://docs.agents.lumalabs.ai/guides/pricing/
+    last_verified: '2026-12-17'
+  - meter: credits
+    direction: credit
+    modality: video
+    state: published
+    credit_issuer: luma
+    rate: '60'
+    denominator: 1
+    unit: credits
+    qualifiers:
+      notes: video_generation; SDR text-to-video/image-to-video; 360p, 10s output.
+    confidence: official
+    source_url: https://docs.agents.lumalabs.ai/guides/pricing/
+    last_verified: '2026-12-17'
+  - meter: credits
+    direction: credit
+    modality: video
+    state: published
+    credit_issuer: luma
+    rate: '180'
+    denominator: 1
+    unit: credits
+    qualifiers:
+      notes: video_edit; SDR video edit (V2V); 360p, 5s output.
+    confidence: official
+    source_url: https://docs.agents.lumalabs.ai/guides/pricing/
+    last_verified: '2026-12-17'
+  - meter: credits
+    direction: credit
+    modality: video
+    state: published
+    credit_issuer: luma
+    rate: '360'
+    denominator: 1
+    unit: credits
+    qualifiers:
+      notes: video_edit; SDR video edit (V2V); 360p, 10s output.
+    confidence: official
+    source_url: https://docs.agents.lumalabs.ai/guides/pricing/
+    last_verified: '2026-12-17'
+  - meter: credits
+    direction: credit
+    modality: video
+    state: published
+    credit_issuer: luma
+    rate: '50'
+    denominator: 1
+    unit: credits
+    qualifiers:
+      notes: video_generation; SDR text-to-video/image-to-video; 540p, 5s output.
+    confidence: official
+    source_url: https://docs.agents.lumalabs.ai/guides/pricing/
+    last_verified: '2026-12-17'
+  - meter: credits
+    direction: credit
+    modality: video
+    state: published
+    credit_issuer: luma
+    rate: '150'
+    denominator: 1
+    unit: credits
+    qualifiers:
+      notes: video_generation; SDR text-to-video/image-to-video; 540p, 10s output.
+    confidence: official
+    source_url: https://docs.agents.lumalabs.ai/guides/pricing/
+    last_verified: '2026-12-17'
+  - meter: credits
+    direction: credit
+    modality: video
+    state: published
+    credit_issuer: luma
+    rate: '240'
+    denominator: 1
+    unit: credits
+    qualifiers:
+      notes: video_edit; SDR video edit (V2V); 540p, 5s output.
+    confidence: official
+    source_url: https://docs.agents.lumalabs.ai/guides/pricing/
+    last_verified: '2026-12-17'
+  - meter: credits
+    direction: credit
+    modality: video
+    state: published
+    credit_issuer: luma
+    rate: '480'
+    denominator: 1
+    unit: credits
+    qualifiers:
+      notes: video_edit; SDR video edit (V2V); 540p, 10s output.
+    confidence: official
+    source_url: https://docs.agents.lumalabs.ai/guides/pricing/
+    last_verified: '2026-12-17'
+  - meter: credits
+    direction: credit
+    modality: video
+    state: published
+    credit_issuer: luma
+    rate: '100'
+    denominator: 1
+    unit: credits
+    qualifiers:
+      notes: video_generation; SDR text-to-video/image-to-video; 720p, 5s output.
+    confidence: official
+    source_url: https://docs.agents.lumalabs.ai/guides/pricing/
+    last_verified: '2026-12-17'
+  - meter: credits
+    direction: credit
+    modality: video
+    state: published
+    credit_issuer: luma
+    rate: '300'
+    denominator: 1
+    unit: credits
+    qualifiers:
+      notes: video_generation; SDR text-to-video/image-to-video; 720p, 10s output.
+    confidence: official
+    source_url: https://docs.agents.lumalabs.ai/guides/pricing/
+    last_verified: '2026-12-17'
+  - meter: credits
+    direction: credit
+    modality: video
+    state: published
+    credit_issuer: luma
+    rate: '360'
+    denominator: 1
+    unit: credits
+    qualifiers:
+      notes: video_edit; SDR video edit (V2V); 720p, 5s output.
+    confidence: official
+    source_url: https://docs.agents.lumalabs.ai/guides/pricing/
+    last_verified: '2026-12-17'
+  - meter: credits
+    direction: credit
+    modality: video
+    state: published
+    credit_issuer: luma
+    rate: '720'
+    denominator: 1
+    unit: credits
+    qualifiers:
+      notes: video_edit; SDR video edit (V2V); 720p, 10s output.
+    confidence: official
+    source_url: https://docs.agents.lumalabs.ai/guides/pricing/
+    last_verified: '2026-12-17'
+  - meter: credits
+    direction: credit
+    modality: video
+    state: published
+    credit_issuer: luma
+    rate: '400'
+    denominator: 1
+    unit: credits
+    qualifiers:
+      notes: video_generation; SDR text-to-video/image-to-video; 1080p, 5s output.
+    confidence: official
+    source_url: https://docs.agents.lumalabs.ai/guides/pricing/
+    last_verified: '2026-12-17'
+  - meter: credits
+    direction: credit
+    modality: video
+    state: published
+    credit_issuer: luma
+    rate: '1200'
+    denominator: 1
+    unit: credits
+    qualifiers:
+      notes: video_generation; SDR text-to-video/image-to-video; 1080p, 10s output.
+    confidence: official
+    source_url: https://docs.agents.lumalabs.ai/guides/pricing/
+    last_verified: '2026-12-17'
+  - meter: credits
+    direction: credit
+    modality: video
+    state: published
+    credit_issuer: luma
+    rate: '720'
+    denominator: 1
+    unit: credits
+    qualifiers:
+      notes: video_edit; SDR video edit (V2V); 1080p, 5s output.
+    confidence: official
+    source_url: https://docs.agents.lumalabs.ai/guides/pricing/
+    last_verified: '2026-12-17'
+  - meter: credits
+    direction: credit
+    modality: video
+    state: published
+    credit_issuer: luma
+    rate: '1440'
+    denominator: 1
+    unit: credits
+    qualifiers:
+      notes: video_edit; SDR video edit (V2V); 1080p, 10s output.
+    confidence: official
+    source_url: https://docs.agents.lumalabs.ai/guides/pricing/
+    last_verified: '2026-12-17'
+  - meter: credits
+    direction: credit
+    modality: video
+    state: published
+    credit_issuer: luma
+    rate: '200'
+    denominator: 1
+    unit: credits
+    qualifiers:
+      notes: video_generation; HDR T2V/I2V; 720p, 5s only.
+    confidence: official
+    source_url: https://docs.agents.lumalabs.ai/guides/pricing/
+    last_verified: '2026-12-17'
+  - meter: credits
+    direction: credit
+    modality: video
+    state: published
+    credit_issuer: luma
+    rate: '300'
+    denominator: 1
+    unit: credits
+    qualifiers:
+      notes: video_generation; HDR+EXR T2V/I2V; 720p, 5s only.
+    confidence: official
+    source_url: https://docs.agents.lumalabs.ai/guides/pricing/
+    last_verified: '2026-12-17'
+  - meter: credits
+    direction: credit
+    modality: video
+    state: published
+    credit_issuer: luma
+    rate: '720'
+    denominator: 1
+    unit: credits
+    qualifiers:
+      notes: video_edit; HDR video edit; 720p, 5s.
+    confidence: official
+    source_url: https://docs.agents.lumalabs.ai/guides/pricing/
+    last_verified: '2026-12-17'
+  - meter: credits
+    direction: credit
+    modality: video
+    state: published
+    credit_issuer: luma
+    rate: '1440'
+    denominator: 1
+    unit: credits
+    qualifiers:
+      notes: video_edit; HDR video edit; 720p, 10s.
+    confidence: official
+    source_url: https://docs.agents.lumalabs.ai/guides/pricing/
+    last_verified: '2026-12-17'
+  - meter: credits
+    direction: credit
+    modality: video
+    state: published
+    credit_issuer: luma
+    rate: '1080'
+    denominator: 1
+    unit: credits
+    qualifiers:
+      notes: video_edit; HDR+EXR video edit; 720p, 5s.
+    confidence: official
+    source_url: https://docs.agents.lumalabs.ai/guides/pricing/
+    last_verified: '2026-12-17'
+  - meter: credits
+    direction: credit
+    modality: video
+    state: published
+    credit_issuer: luma
+    rate: '2160'
+    denominator: 1
+    unit: credits
+    qualifiers:
+      notes: video_edit; HDR+EXR video edit; 720p, 10s.
+    confidence: official
+    source_url: https://docs.agents.lumalabs.ai/guides/pricing/
+    last_verified: '2026-12-17'
+  - meter: credits
+    direction: credit
+    modality: video
+    state: published
+    credit_issuer: luma
+    rate: '800'
+    denominator: 1
+    unit: credits
+    qualifiers:
+      notes: video_generation; HDR T2V/I2V; 1080p, 5s only.
+    confidence: official
+    source_url: https://docs.agents.lumalabs.ai/guides/pricing/
+    last_verified: '2026-12-17'
+  - meter: credits
+    direction: credit
+    modality: video
+    state: published
+    credit_issuer: luma
+    rate: '1200'
+    denominator: 1
+    unit: credits
+    qualifiers:
+      notes: video_generation; HDR+EXR T2V/I2V; 1080p, 5s only.
+    confidence: official
+    source_url: https://docs.agents.lumalabs.ai/guides/pricing/
+    last_verified: '2026-12-17'
+  - meter: credits
+    direction: credit
+    modality: video
+    state: published
+    credit_issuer: luma
+    rate: '1440'
+    denominator: 1
+    unit: credits
+    qualifiers:
+      notes: video_edit; HDR video edit; 1080p, 5s.
+    confidence: official
+    source_url: https://docs.agents.lumalabs.ai/guides/pricing/
+    last_verified: '2026-12-17'
+  - meter: credits
+    direction: credit
+    modality: video
+    state: published
+    credit_issuer: luma
+    rate: '2880'
+    denominator: 1
+    unit: credits
+    qualifiers:
+      notes: video_edit; HDR video edit; 1080p, 10s.
+    confidence: official
+    source_url: https://docs.agents.lumalabs.ai/guides/pricing/
+    last_verified: '2026-12-17'
+  - meter: credits
+    direction: credit
+    modality: video
+    state: published
+    credit_issuer: luma
+    rate: '2160'
+    denominator: 1
+    unit: credits
+    qualifiers:
+      notes: video_edit; HDR+EXR video edit; 1080p, 5s.
+    confidence: official
+    source_url: https://docs.agents.lumalabs.ai/guides/pricing/
+    last_verified: '2026-12-17'
+  - meter: credits
+    direction: credit
+    modality: video
+    state: published
+    credit_issuer: luma
+    rate: '4320'
+    denominator: 1
+    unit: credits
+    qualifiers:
+      notes: video_edit; HDR+EXR video edit; 1080p, 10s.
+    confidence: official
+    source_url: https://docs.agents.lumalabs.ai/guides/pricing/
+    last_verified: '2026-12-17'
+  - meter: credits
+    direction: credit
+    modality: video
+    state: published
+    credit_issuer: luma
+    rate: '50'
+    denominator: 1
+    unit: credits
+    qualifiers:
+      notes: video_extend; SDR single-keyframe extend; 540p, one 5-second billable
+        block.
+    confidence: official
+    source_url: https://docs.agents.lumalabs.ai/guides/pricing/
+    last_verified: '2026-12-17'
+  - meter: credits
+    direction: credit
+    modality: video
+    state: published
+    credit_issuer: luma
+    rate: '100'
+    denominator: 1
+    unit: credits
+    qualifiers:
+      notes: video_extend; SDR single-keyframe extend; 720p, one 5-second billable
+        block.
+    confidence: official
+    source_url: https://docs.agents.lumalabs.ai/guides/pricing/
+    last_verified: '2026-12-17'
+  - meter: credits
+    direction: credit
+    modality: video
+    state: published
+    credit_issuer: luma
+    rate: '400'
+    denominator: 1
+    unit: credits
+    qualifiers:
+      notes: video_extend; SDR single-keyframe extend; 1080p, one 5-second billable
+        block.
+    confidence: official
+    source_url: https://docs.agents.lumalabs.ai/guides/pricing/
+    last_verified: '2026-12-17'
+  - meter: credits
+    direction: credit
+    modality: video
+    state: published
+    credit_issuer: luma
+    rate: '10'
+    denominator: 1
+    unit: credits
+    qualifiers:
+      notes: video_reframe; SDR video reframe; 360p, per second.
+    confidence: official
+    source_url: https://docs.agents.lumalabs.ai/guides/pricing/
+    last_verified: '2026-12-17'
+  - meter: credits
+    direction: credit
+    modality: video
+    state: published
+    credit_issuer: luma
+    rate: '20'
+    denominator: 1
+    unit: credits
+    qualifiers:
+      notes: video_reframe; SDR video reframe; 540p, per second.
+    confidence: official
+    source_url: https://docs.agents.lumalabs.ai/guides/pricing/
+    last_verified: '2026-12-17'
+  - meter: credits
+    direction: credit
+    modality: video
+    state: published
+    credit_issuer: luma
+    rate: '40'
+    denominator: 1
+    unit: credits
+    qualifiers:
+      notes: video_reframe; SDR video reframe; 720p, per second.
+    confidence: official
+    source_url: https://docs.agents.lumalabs.ai/guides/pricing/
+    last_verified: '2026-12-17'
+  - meter: credits
+    direction: credit
+    modality: video
+    state: published
+    credit_issuer: luma
+    rate: '120'
+    denominator: 1
+    unit: credits
+    qualifiers:
+      notes: video_reframe; SDR video reframe; 1080p, per second.
+    confidence: official
+    source_url: https://docs.agents.lumalabs.ai/guides/pricing/
+    last_verified: '2026-12-17'
+  - meter: credits
+    direction: credit
+    modality: video
+    state: published
+    credit_issuer: luma
+    rate: '360'
+    denominator: 1
+    unit: credits
+    qualifiers:
+      notes: video_edit; HDR video edit; 360p, 5-second output.
+    confidence: official
+    source_url: https://docs.agents.lumalabs.ai/guides/pricing/
+    last_verified: '2026-12-17'
+  - meter: credits
+    direction: credit
+    modality: video
+    state: published
+    credit_issuer: luma
+    rate: '360'
+    denominator: 1
+    unit: credits
+    qualifiers:
+      notes: video_edit; HDR video edit; 360p, 10-second output.
+    confidence: official
+    source_url: https://docs.agents.lumalabs.ai/guides/pricing/
+    last_verified: '2026-12-17'
+  - meter: credits
+    direction: credit
+    modality: video
+    state: published
+    credit_issuer: luma
+    rate: '540'
+    denominator: 1
+    unit: credits
+    qualifiers:
+      notes: video_edit; HDR+EXR video edit; 360p, 5-second output.
+    confidence: official
+    source_url: https://docs.agents.lumalabs.ai/guides/pricing/
+    last_verified: '2026-12-17'
+  - meter: credits
+    direction: credit
+    modality: video
+    state: published
+    credit_issuer: luma
+    rate: '540'
+    denominator: 1
+    unit: credits
+    qualifiers:
+      notes: video_edit; HDR+EXR video edit; 360p, 10-second output.
+    confidence: official
+    source_url: https://docs.agents.lumalabs.ai/guides/pricing/
+    last_verified: '2026-12-17'
+  - meter: credits
+    direction: credit
+    modality: video
+    state: published
+    credit_issuer: luma
+    rate: '480'
+    denominator: 1
+    unit: credits
+    qualifiers:
+      notes: video_edit; HDR video edit; 540p, 5-second output.
+    confidence: official
+    source_url: https://docs.agents.lumalabs.ai/guides/pricing/
+    last_verified: '2026-12-17'
+  - meter: credits
+    direction: credit
+    modality: video
+    state: published
+    credit_issuer: luma
+    rate: '480'
+    denominator: 1
+    unit: credits
+    qualifiers:
+      notes: video_edit; HDR video edit; 540p, 10-second output.
+    confidence: official
+    source_url: https://docs.agents.lumalabs.ai/guides/pricing/
+    last_verified: '2026-12-17'
+  - meter: credits
+    direction: credit
+    modality: video
+    state: published
+    credit_issuer: luma
+    rate: '720'
+    denominator: 1
+    unit: credits
+    qualifiers:
+      notes: video_edit; HDR+EXR video edit; 540p, 5-second output.
+    confidence: official
+    source_url: https://docs.agents.lumalabs.ai/guides/pricing/
+    last_verified: '2026-12-17'
+  - meter: credits
+    direction: credit
+    modality: video
+    state: published
+    credit_issuer: luma
+    rate: '720'
+    denominator: 1
+    unit: credits
+    qualifiers:
+      notes: video_edit; HDR+EXR video edit; 540p, 10-second output.
+    confidence: official
+    source_url: https://docs.agents.lumalabs.ai/guides/pricing/
+    last_verified: '2026-12-17'
+last_verified: '2026-12-17'
 confidence: official
 endpoint_family: video_generation
 sources:
-  - url: https://docs.lumalabs.ai/
-    last_verified: 2026-12-17
+- url: https://docs.agents.lumalabs.ai/guides/model/
+  last_verified: '2026-12-17'
+- url: https://docs.agents.lumalabs.ai/guides/pricing/
+  last_verified: '2026-12-17'
+- url: https://lumalabs.ai/api
+  last_verified: '2026-12-17'
+- url: https://lumalabs.ai/llm-info
+  last_verified: '2026-12-17'
+context_window_state: unknown
+max_output_tokens_state: not_applicable

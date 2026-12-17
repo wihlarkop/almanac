@@ -22,10 +22,8 @@ parameters:
   deprecated_for_this_model: []
 pricing:
   currency: USD
-  input: 0.00
-  output: 0.00
   per_image: 0.035
-  pricing_notes: "$0.035/image."
+  pricing_notes: "$0.035/image, published API unit rate."
 pricing_state: published
 pricing_offers:
   - seller_id: recraft
@@ -40,11 +38,11 @@ pricing_offers:
         denominator: 1
         unit: images
         confidence: official
-        source_url: https://www.recraft.ai/docs
+        source_url: https://www.recraft.ai/pricing?tab=api
         last_verified: 2026-12-17
 last_verified: 2026-12-17
 confidence: official
 endpoint_family: image_generation
 sources:
-  - url: https://www.recraft.ai/docs
+  - url: https://www.recraft.ai/pricing?tab=api
     last_verified: 2026-12-17

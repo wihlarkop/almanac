@@ -1,13 +1,15 @@
 id: meshy-6
 provider: meshy
 display_name: Meshy 6
-status: active
-release_date: 2026-02-01
-deprecation_date: null
-sunset_date: null
-replacement: null
-context_window: 2048
-max_output_tokens: 1
+status: deprecated
+release_date: null
+deprecation_date: 2026-12-16
+sunset_date: 2027-01-28
+replacement: meshy-7.5
+context_window: null
+context_window_state: unknown
+max_output_tokens: null
+max_output_tokens_state: not_applicable
 modalities:
   input: [text, image]
   output: [3d]
@@ -17,20 +19,248 @@ capabilities:
   streaming: false
   json_mode: false
   pbr_textures: true
-  rigging: true
 parameters:
   supported: [prompt, negative_prompt, art_style, topology, target_polycount, seed]
   rejected: []
   deprecated_for_this_model: []
-pricing:
-  currency: USD
-  input: 0.00
-  output: 0.00
-  request_fee: 0.60
-  pricing_notes: "~$0.60 per 3D model. Meshy 6 — improved geometry quality and material fidelity; rigging support; outputs .glb/.fbx/.obj with PBR textures"
-last_verified: 2026-05-15
+pricing: null
+pricing_state: published
+pricing_offers:
+  - seller_id: meshy
+    seller_role: creator
+    operation: generate_3d
+    components:
+      - meter: credits
+        direction: credit
+        modality: "3d"
+        state: published
+        rate: "20"
+        credit_issuer: meshy
+        denominator: 1
+        unit: credits
+        qualifiers:
+          api: "text_to_3d"
+          texture_model: "meshy-7"
+          texture_option: "mesh_only"
+        confidence: official
+        source_url: https://docs.meshy.ai/en/api/pricing
+        last_verified: 2026-12-17
+  - seller_id: meshy
+    seller_role: creator
+    operation: generate_3d
+    components:
+      - meter: credits
+        direction: credit
+        modality: "3d"
+        state: published
+        rate: "30"
+        credit_issuer: meshy
+        denominator: 1
+        unit: credits
+        qualifiers:
+          api: "text_to_3d"
+          texture_model: "meshy-7"
+          texture_option: "2k"
+        confidence: official
+        source_url: https://docs.meshy.ai/en/api/pricing
+        last_verified: 2026-12-17
+  - seller_id: meshy
+    seller_role: creator
+    operation: generate_3d
+    components:
+      - meter: credits
+        direction: credit
+        modality: "3d"
+        state: published
+        rate: "30"
+        credit_issuer: meshy
+        denominator: 1
+        unit: credits
+        qualifiers:
+          api: "text_to_3d"
+          texture_model: "meshy-7"
+          texture_option: "4k"
+        confidence: official
+        source_url: https://docs.meshy.ai/en/api/pricing
+        last_verified: 2026-12-17
+  - seller_id: meshy
+    seller_role: creator
+    operation: generate_3d
+    components:
+      - meter: credits
+        direction: credit
+        modality: "3d"
+        state: published
+        rate: "35"
+        credit_issuer: meshy
+        denominator: 1
+        unit: credits
+        qualifiers:
+          api: "text_to_3d"
+          texture_model: "meshy-7"
+          texture_option: "8k"
+        confidence: official
+        source_url: https://docs.meshy.ai/en/api/pricing
+        last_verified: 2026-12-17
+  - seller_id: meshy
+    seller_role: creator
+    operation: generate_3d
+    components:
+      - meter: credits
+        direction: credit
+        modality: "3d"
+        state: published
+        rate: "20"
+        credit_issuer: meshy
+        denominator: 1
+        unit: credits
+        qualifiers:
+          api: "image_to_3d"
+          texture_model: "meshy-7"
+          texture_option: "mesh_only"
+        confidence: official
+        source_url: https://docs.meshy.ai/en/api/pricing
+        last_verified: 2026-12-17
+  - seller_id: meshy
+    seller_role: creator
+    operation: generate_3d
+    components:
+      - meter: credits
+        direction: credit
+        modality: "3d"
+        state: published
+        rate: "30"
+        credit_issuer: meshy
+        denominator: 1
+        unit: credits
+        qualifiers:
+          api: "image_to_3d"
+          texture_model: "meshy-7"
+          texture_option: "2k"
+        confidence: official
+        source_url: https://docs.meshy.ai/en/api/pricing
+        last_verified: 2026-12-17
+  - seller_id: meshy
+    seller_role: creator
+    operation: generate_3d
+    components:
+      - meter: credits
+        direction: credit
+        modality: "3d"
+        state: published
+        rate: "30"
+        credit_issuer: meshy
+        denominator: 1
+        unit: credits
+        qualifiers:
+          api: "image_to_3d"
+          texture_model: "meshy-7"
+          texture_option: "4k"
+        confidence: official
+        source_url: https://docs.meshy.ai/en/api/pricing
+        last_verified: 2026-12-17
+  - seller_id: meshy
+    seller_role: creator
+    operation: generate_3d
+    components:
+      - meter: credits
+        direction: credit
+        modality: "3d"
+        state: published
+        rate: "35"
+        credit_issuer: meshy
+        denominator: 1
+        unit: credits
+        qualifiers:
+          api: "image_to_3d"
+          texture_model: "meshy-7"
+          texture_option: "8k"
+        confidence: official
+        source_url: https://docs.meshy.ai/en/api/pricing
+        last_verified: 2026-12-17
+  - seller_id: meshy
+    seller_role: creator
+    operation: generate_3d
+    components:
+      - meter: credits
+        direction: credit
+        modality: "3d"
+        state: published
+        rate: "20"
+        credit_issuer: meshy
+        denominator: 1
+        unit: credits
+        qualifiers:
+          api: "multi_image_to_3d"
+          texture_model: "meshy-7"
+          texture_option: "mesh_only"
+        confidence: official
+        source_url: https://docs.meshy.ai/en/api/pricing
+        last_verified: 2026-12-17
+  - seller_id: meshy
+    seller_role: creator
+    operation: generate_3d
+    components:
+      - meter: credits
+        direction: credit
+        modality: "3d"
+        state: published
+        rate: "30"
+        credit_issuer: meshy
+        denominator: 1
+        unit: credits
+        qualifiers:
+          api: "multi_image_to_3d"
+          texture_model: "meshy-7"
+          texture_option: "2k"
+        confidence: official
+        source_url: https://docs.meshy.ai/en/api/pricing
+        last_verified: 2026-12-17
+  - seller_id: meshy
+    seller_role: creator
+    operation: generate_3d
+    components:
+      - meter: credits
+        direction: credit
+        modality: "3d"
+        state: published
+        rate: "30"
+        credit_issuer: meshy
+        denominator: 1
+        unit: credits
+        qualifiers:
+          api: "multi_image_to_3d"
+          texture_model: "meshy-7"
+          texture_option: "4k"
+        confidence: official
+        source_url: https://docs.meshy.ai/en/api/pricing
+        last_verified: 2026-12-17
+  - seller_id: meshy
+    seller_role: creator
+    operation: generate_3d
+    components:
+      - meter: credits
+        direction: credit
+        modality: "3d"
+        state: published
+        rate: "35"
+        credit_issuer: meshy
+        denominator: 1
+        unit: credits
+        qualifiers:
+          api: "multi_image_to_3d"
+          texture_model: "meshy-7"
+          texture_option: "8k"
+        confidence: official
+        source_url: https://docs.meshy.ai/en/api/pricing
+        last_verified: 2026-12-17
+last_verified: 2026-12-17
 confidence: inferred
 endpoint_family: mesh_generation
 sources:
-  - url: https://docs.meshy.ai/api-text-to-3d
-    last_verified: 2026-05-15
+  - url: https://docs.meshy.ai/en/api/v2/models/api-text-to-3d
+    last_verified: 2026-12-17
+  - url: https://docs.meshy.ai/en/api/pricing
+    last_verified: 2026-12-17
+  - url: https://docs.meshy.ai/en/api/deprecations
+    last_verified: 2026-12-17

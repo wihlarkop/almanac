@@ -6,8 +6,10 @@ release_date: 2025-04-24
 deprecation_date: null
 sunset_date: null
 replacement: null
-context_window: 4096
-max_output_tokens: 1
+context_window: null
+context_window_state: unknown
+max_output_tokens: null
+max_output_tokens_state: not_applicable
 modalities:
   input: [text, image]
   output: [image]
@@ -19,15 +21,15 @@ capabilities:
   style_reference: true
   structure_reference: true
 parameters:
-  supported: [prompt, negative_prompt, size, style, structure_strength, style_strength, seeds]
+  supported: [x-model-version, prompt, negativePrompt, contentClass, numVariations, promptBiasingLocaleCode, seeds, size, style, structure]
   rejected: []
   deprecated_for_this_model: []
 pricing: null
 pricing_state: not_published
-unpriced_reason: "Enterprise Firefly Services API; public USD per-image rates not published."
+unpriced_reason: "Adobe API OpenAPI has no model-specific rate; Adobe terms reference an operation rate card that was inaccessible in this pass."
 last_verified: 2026-12-17
 confidence: official
 endpoint_family: image_generation
 sources:
-  - url: https://developer.adobe.com/firefly-api/docs/guides/models/
+  - url: https://raw.githubusercontent.com/AdobeDocs/ffs-firefly-api/main/static/firefly-api.json
     last_verified: 2026-12-17

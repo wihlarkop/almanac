@@ -6,8 +6,10 @@ release_date: 2025-08-01
 deprecation_date: 2026-06-01
 sunset_date: 2026-12-17
 replacement: aleph2
-context_window: 4096
-max_output_tokens: 1
+context_window: null
+context_window_state: unknown
+max_output_tokens: null
+max_output_tokens_state: not_applicable
 modalities:
   input: [text, image, video]
   output: [video]

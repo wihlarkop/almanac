@@ -6,11 +6,14 @@ release_date: 2025-09-18
 deprecation_date: null
 sunset_date: null
 replacement: null
-context_window: 4096
-max_output_tokens: 1
+context_window: null
+max_output_tokens: null
 modalities:
-  input: [text, image]
-  output: [video]
+  input:
+  - text
+  - image
+  output:
+  - video
 capabilities:
   tools: false
   vision: true
@@ -18,30 +21,28 @@ capabilities:
   json_mode: false
   camera_control: true
 parameters:
-  supported: [prompt, aspect_ratio, duration, keyframes, loop, resolution, callback_url]
+  supported:
+  - prompt
+  - aspect_ratio
+  - duration
+  - keyframes
+  - loop
+  - resolution
+  - callback_url
   rejected: []
   deprecated_for_this_model: []
 pricing: null
 pricing_state: unknown
-unpriced_reason: "Credit-based pricing; exact Luma credit tariff pending verification against Luma API docs."
-pricing_offers:
-  - seller_id: luma
-    seller_role: creator
-    components:
-      - meter: credits
-        direction: credit
-        modality: video
-        state: unknown
-        credit_issuer: luma
-        denominator: 1
-        unit: credits
-        reason: "Credit-based pricing; exact credit tariff pending verification against Luma API docs."
-        confidence: unknown
-        source_url: https://docs.lumalabs.ai/
-        last_verified: 2026-12-17
-last_verified: 2026-12-17
+unpriced_reason: Current official source identifies this Luma model/family but the
+  checked API pricing guide does not publish a model-specific tariff or confirm this
+  exact API route.
+last_verified: '2026-12-17'
 confidence: official
 endpoint_family: video_generation
 sources:
-  - url: https://docs.lumalabs.ai/
-    last_verified: 2026-12-17
+- url: https://lumalabs.ai/llm-info
+  last_verified: '2026-12-17'
+- url: https://docs.agents.lumalabs.ai/guides/model/
+  last_verified: '2026-12-17'
+context_window_state: unknown
+max_output_tokens_state: not_applicable

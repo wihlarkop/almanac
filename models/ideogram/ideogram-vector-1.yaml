@@ -6,26 +6,143 @@ release_date: null
 deprecation_date: null
 sunset_date: null
 replacement: null
-context_window: 2048
-max_output_tokens: 1
+context_window: null
+max_output_tokens: null
 modalities:
-  input: [text]
-  output: [image]
+  input:
+  - text
+  - image
+  output:
+  - image
 capabilities:
   tools: false
   vision: false
   streaming: false
   json_mode: false
 parameters:
-  supported: [prompt, negative_prompt, aspect_ratio, seed, style_type, color_palette]
+  supported:
+  - prompt
+  - source_image
+  - image_reference
+  - quality
+  - mode
+  - seed
+  - num_images
   rejected: []
   deprecated_for_this_model: []
 pricing: null
-pricing_state: unknown
-unpriced_reason: "Exact per-image SVG/vector USD rates pending verification against official Ideogram API pricing."
-last_verified: 2026-12-17
+pricing_state: published
+last_verified: '2026-12-17'
 confidence: official
 endpoint_family: image_generation
 sources:
-  - url: https://developer.ideogram.ai
-    last_verified: 2026-12-17
+- url: https://developer.ideogram.ai/ideogram-api/models
+  last_verified: '2026-12-17'
+- url: https://ideogram.ai/pricing/api/?pricing_tab=api
+  last_verified: '2026-12-17'
+pricing_offers:
+- seller_id: ideogram
+  seller_role: creator
+  operation: vector_generation
+  components:
+  - meter: images
+    direction: operation
+    modality: image
+    state: published
+    rate: '0.13'
+    currency: USD
+    denominator: 1
+    unit: images
+    qualifiers:
+      quality: low
+      notes: Text-to-SVG generation, billed per generated SVG.
+    confidence: official
+    source_url: https://ideogram.ai/pricing/api/?pricing_tab=api
+    last_verified: '2026-12-17'
+  - meter: images
+    direction: operation
+    modality: image
+    state: published
+    rate: '0.16'
+    currency: USD
+    denominator: 1
+    unit: images
+    qualifiers:
+      quality: medium
+      notes: Text-to-SVG generation, billed per generated SVG.
+    confidence: official
+    source_url: https://ideogram.ai/pricing/api/?pricing_tab=api
+    last_verified: '2026-12-17'
+  - meter: images
+    direction: operation
+    modality: image
+    state: published
+    rate: '0.2'
+    currency: USD
+    denominator: 1
+    unit: images
+    qualifiers:
+      quality: high
+      notes: Text-to-SVG generation, billed per generated SVG.
+    confidence: official
+    source_url: https://ideogram.ai/pricing/api/?pricing_tab=api
+    last_verified: '2026-12-17'
+  - meter: images
+    direction: operation
+    modality: image
+    state: published
+    rate: '0.13'
+    currency: USD
+    denominator: 1
+    unit: images
+    qualifiers:
+      quality: low
+      notes: Image-reference-to-SVG generation, billed per generated SVG.
+    confidence: official
+    source_url: https://ideogram.ai/pricing/api/?pricing_tab=api
+    last_verified: '2026-12-17'
+  - meter: images
+    direction: operation
+    modality: image
+    state: published
+    rate: '0.16'
+    currency: USD
+    denominator: 1
+    unit: images
+    qualifiers:
+      quality: medium
+      notes: Image-reference-to-SVG generation, billed per generated SVG.
+    confidence: official
+    source_url: https://ideogram.ai/pricing/api/?pricing_tab=api
+    last_verified: '2026-12-17'
+  - meter: images
+    direction: operation
+    modality: image
+    state: published
+    rate: '0.32'
+    currency: USD
+    denominator: 1
+    unit: images
+    qualifiers:
+      quality: high
+      notes: Image-reference-to-SVG generation, billed per generated SVG.
+    confidence: official
+    source_url: https://ideogram.ai/pricing/api/?pricing_tab=api
+    last_verified: '2026-12-17'
+  - meter: images
+    direction: operation
+    modality: image
+    state: published
+    rate: '0.1'
+    currency: USD
+    denominator: 1
+    unit: images
+    qualifiers:
+      quality: auto
+      notes: Raster image to SVG vectorization, per input image; simple/default same
+        price.
+    confidence: official
+    source_url: https://ideogram.ai/pricing/api/?pricing_tab=api
+    last_verified: '2026-12-17'
+context_window_state: unknown
+max_output_tokens_state: not_applicable

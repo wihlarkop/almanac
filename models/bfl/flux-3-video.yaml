@@ -6,23 +6,24 @@ release_date: null
 deprecation_date: null
 sunset_date: null
 replacement: null
-context_window: 4096
-max_output_tokens: 1
+context_window: null
+context_window_state: unknown
+max_output_tokens: null
+max_output_tokens_state: not_applicable
 modalities:
-  input: [text, image]
-  output: [video]
+  input: [text, image, video]
+  output: [video, audio]
 capabilities:
   tools: false
   vision: true
   streaming: false
   json_mode: false
 parameters:
-  supported: [prompt, image, duration, aspect_ratio, resolution, seed]
+  supported: [mode, prompt, duration, keyframes, start_video, resolution, aspect_ratio, generate_audio, draft]
   rejected: []
   deprecated_for_this_model: []
 pricing: null
-pricing_state: unknown
-unpriced_reason: "Resolution/mode-tiered video generation pricing; exact per-second USD rates pending verification against official BFL pricing."
+pricing_state: published
 pricing_offers:
   - seller_id: bfl
     seller_role: creator
@@ -31,34 +32,173 @@ pricing_offers:
       - meter: video_seconds
         direction: operation
         modality: video
-        state: unknown
+        state: published
+        rate: "0.15"
+        currency: USD
         denominator: 1
         unit: video_seconds
         qualifiers:
-          resolution: "720p"
-          tier_name: standard
-          notes: "Resolution/mode-tiered video pricing; exact USD rate pending verification."
-        reason: "Exact per-second USD rate pending verification against official BFL pricing."
-        confidence: unknown
-        source_url: https://docs.bfl.ml
+          mode: "quality"
+          workflow: "text_image_to_video"
+          resolution: "HD"
+        confidence: official
+        source_url: https://bfl.ai/pricing
         last_verified: 2026-12-17
+  - seller_id: bfl
+    seller_role: creator
+    operation: generate
+    components:
       - meter: video_seconds
         direction: operation
         modality: video
-        state: unknown
+        state: published
+        rate: "0.24"
+        currency: USD
         denominator: 1
         unit: video_seconds
         qualifiers:
-          resolution: "1080p"
-          tier_name: pro
-          notes: "Resolution/mode-tiered video pricing; exact USD rate pending verification."
-        reason: "Exact per-second USD rate pending verification against official BFL pricing."
-        confidence: unknown
-        source_url: https://docs.bfl.ml
+          mode: "quality"
+          workflow: "text_image_to_video"
+          resolution: "FHD"
+        confidence: official
+        source_url: https://bfl.ai/pricing
+        last_verified: 2026-12-17
+  - seller_id: bfl
+    seller_role: creator
+    operation: generate
+    components:
+      - meter: video_seconds
+        direction: operation
+        modality: video
+        state: published
+        rate: "0.28"
+        currency: USD
+        denominator: 1
+        unit: video_seconds
+        qualifiers:
+          mode: "quality"
+          workflow: "text_image_to_video"
+          resolution: "QHD"
+        confidence: official
+        source_url: https://bfl.ai/pricing
+        last_verified: 2026-12-17
+  - seller_id: bfl
+    seller_role: creator
+    operation: generate
+    components:
+      - meter: video_seconds
+        direction: operation
+        modality: video
+        state: published
+        rate: "0.41"
+        currency: USD
+        denominator: 1
+        unit: video_seconds
+        qualifiers:
+          mode: "quality"
+          workflow: "text_image_to_video"
+          resolution: "UHD"
+        confidence: official
+        source_url: https://bfl.ai/pricing
+        last_verified: 2026-12-17
+  - seller_id: bfl
+    seller_role: creator
+    operation: generate
+    components:
+      - meter: video_seconds
+        direction: operation
+        modality: video
+        state: published
+        rate: "0.21"
+        currency: USD
+        denominator: 1
+        unit: video_seconds
+        qualifiers:
+          mode: "quality"
+          workflow: "video_to_video"
+          resolution: "HD"
+        confidence: official
+        source_url: https://bfl.ai/pricing
+        last_verified: 2026-12-17
+  - seller_id: bfl
+    seller_role: creator
+    operation: generate
+    components:
+      - meter: video_seconds
+        direction: operation
+        modality: video
+        state: published
+        rate: "0.27"
+        currency: USD
+        denominator: 1
+        unit: video_seconds
+        qualifiers:
+          mode: "quality"
+          workflow: "video_to_video"
+          resolution: "FHD"
+        confidence: official
+        source_url: https://bfl.ai/pricing
+        last_verified: 2026-12-17
+  - seller_id: bfl
+    seller_role: creator
+    operation: generate
+    components:
+      - meter: video_seconds
+        direction: operation
+        modality: video
+        state: published
+        rate: "0.31"
+        currency: USD
+        denominator: 1
+        unit: video_seconds
+        qualifiers:
+          mode: "quality"
+          workflow: "video_to_video"
+          resolution: "QHD"
+        confidence: official
+        source_url: https://bfl.ai/pricing
+        last_verified: 2026-12-17
+  - seller_id: bfl
+    seller_role: creator
+    operation: generate
+    components:
+      - meter: video_seconds
+        direction: operation
+        modality: video
+        state: published
+        rate: "0.45"
+        currency: USD
+        denominator: 1
+        unit: video_seconds
+        qualifiers:
+          mode: "quality"
+          workflow: "video_to_video"
+          resolution: "UHD"
+        confidence: official
+        source_url: https://bfl.ai/pricing
+        last_verified: 2026-12-17
+  - seller_id: bfl
+    seller_role: creator
+    operation: generate
+    components:
+      - meter: video_seconds
+        direction: operation
+        modality: video
+        state: published
+        rate: "0.06"
+        currency: USD
+        denominator: 1
+        unit: video_seconds
+        qualifiers:
+          mode: "draft"
+          workflow: "text_image_to_video"
+          resolution: "HD"
+        confidence: official
+        source_url: https://bfl.ai/pricing
         last_verified: 2026-12-17
 last_verified: 2026-12-17
 confidence: official
 endpoint_family: video_generation
 sources:
-  - url: https://docs.bfl.ml
+  - url: https://docs.bfl.ai/flux_3/flux3_overview
     last_verified: 2026-12-17

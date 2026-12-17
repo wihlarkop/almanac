@@ -1,34 +1,43 @@
 id: ray-2
 provider: luma
 display_name: Ray 2
-status: active
+status: deprecated
 release_date: null
 deprecation_date: null
 sunset_date: null
-replacement: ray-3.14
-context_window: 4096
-max_output_tokens: 1
+replacement: null
+context_window: null
+max_output_tokens: null
 modalities:
-  input: [text, image]
-  output: [video]
+  input:
+  - text
+  - image
+  output:
+  - video
 capabilities:
   tools: false
   vision: true
   streaming: false
   json_mode: false
 parameters:
-  supported: [prompt, aspect_ratio, duration, keyframes, loop, callback_url]
+  supported:
+  - prompt
+  - aspect_ratio
+  - duration
+  - keyframes
+  - loop
+  - callback_url
   rejected: []
   deprecated_for_this_model: []
-pricing:
-  currency: USD
-  input: 0.00
-  output: 0.00
-  per_second: 0.10
-  pricing_notes: "Standard quality video generation."
-last_verified: 2026-05-23
+pricing: null
+last_verified: '2026-12-17'
 confidence: official
 endpoint_family: video_generation
 sources:
-  - url: https://docs.lumalabs.ai/docs/video-generation
-    last_verified: 2026-05-23
+- url: https://lumalabs.ai/llm-info
+  last_verified: '2026-12-17'
+context_window_state: unknown
+max_output_tokens_state: not_applicable
+pricing_state: unknown
+unpriced_reason: Luma identifies Ray2 as deprecated; no current API tariff for this
+  historical model was published.

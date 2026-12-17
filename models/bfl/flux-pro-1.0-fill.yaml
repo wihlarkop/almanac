@@ -6,8 +6,10 @@ release_date: null
 deprecation_date: null
 sunset_date: null
 replacement: null
-context_window: 4096
-max_output_tokens: 1
+context_window: null
+context_window_state: unknown
+max_output_tokens: null
+max_output_tokens_state: not_applicable
 modalities:
   input: [text, image]
   output: [image]
@@ -42,11 +44,11 @@ pricing_offers:
         denominator: 1
         unit: images
         confidence: official
-        source_url: https://docs.bfl.ml
+        source_url: https://docs.bfl.ai/flux_1_fill
         last_verified: 2026-12-17
 last_verified: 2026-12-17
 confidence: official
 endpoint_family: image_generation
 sources:
-  - url: https://docs.bfl.ml
+  - url: https://docs.bfl.ai/flux_1_fill
     last_verified: 2026-12-17

@@ -1,0 +1,312 @@
+id: heygen-video-1
+provider: heygen
+display_name: HeyGen Video 1
+status: active
+release_date: null
+deprecation_date: null
+sunset_date: null
+replacement: null
+context_window: null
+context_window_state: unknown
+max_output_tokens: null
+max_output_tokens_state: not_applicable
+modalities:
+  input:
+  - text
+  - image
+  - video
+  - audio
+  output:
+  - video
+  - audio
+capabilities:
+  tools: false
+  vision: true
+  streaming: false
+  json_mode: false
+  audio_generation: true
+parameters:
+  supported:
+  - model
+  - mode
+  - prompt
+  - image
+  - reference_images
+  - reference_videos
+  - reference_audios
+  - duration
+  - resolution
+  - aspect_ratio
+  - enhancement
+  - seed
+  rejected: []
+  deprecated_for_this_model: []
+pricing: null
+pricing_state: published
+pricing_offers:
+- seller_id: heygen
+  seller_role: creator
+  operation: generate_video
+  components:
+  - meter: video_seconds
+    direction: operation
+    modality: video
+    state: published
+    rate: '0.02'
+    currency: USD
+    denominator: 1
+    unit: video_seconds
+    qualifiers:
+      workflow: text_to_video
+      resolution: 480p
+      billing: output_seconds
+    confidence: official
+    source_url: https://help.heygen.com/en/articles/10060327-heygen-api-pricing-credits-explained
+    last_verified: '2026-12-17'
+  - meter: video_seconds
+    direction: operation
+    modality: video
+    state: published
+    rate: '0.035'
+    currency: USD
+    denominator: 1
+    unit: video_seconds
+    qualifiers:
+      workflow: text_to_video
+      resolution: 768p
+      billing: output_seconds
+    confidence: official
+    source_url: https://help.heygen.com/en/articles/10060327-heygen-api-pricing-credits-explained
+    last_verified: '2026-12-17'
+  - meter: video_seconds
+    direction: operation
+    modality: video
+    state: published
+    rate: '0.075'
+    currency: USD
+    denominator: 1
+    unit: video_seconds
+    qualifiers:
+      workflow: text_to_video
+      resolution: 1080p
+      billing: output_seconds
+    confidence: official
+    source_url: https://help.heygen.com/en/articles/10060327-heygen-api-pricing-credits-explained
+    last_verified: '2026-12-17'
+  - meter: video_seconds
+    direction: operation
+    modality: video
+    state: published
+    rate: '0.075'
+    currency: USD
+    denominator: 1
+    unit: video_seconds
+    qualifiers:
+      workflow: text_to_video
+      resolution: 2k
+      billing: output_seconds
+    confidence: official
+    source_url: https://help.heygen.com/en/articles/10060327-heygen-api-pricing-credits-explained
+    last_verified: '2026-12-17'
+  - meter: video_seconds
+    direction: operation
+    modality: video
+    state: published
+    rate: '0.02'
+    currency: USD
+    denominator: 1
+    unit: video_seconds
+    qualifiers:
+      workflow: image_to_video
+      resolution: 480p
+      billing: output_seconds
+    confidence: official
+    source_url: https://help.heygen.com/en/articles/10060327-heygen-api-pricing-credits-explained
+    last_verified: '2026-12-17'
+  - meter: video_seconds
+    direction: operation
+    modality: video
+    state: published
+    rate: '0.035'
+    currency: USD
+    denominator: 1
+    unit: video_seconds
+    qualifiers:
+      workflow: image_to_video
+      resolution: 768p
+      billing: output_seconds
+    confidence: official
+    source_url: https://help.heygen.com/en/articles/10060327-heygen-api-pricing-credits-explained
+    last_verified: '2026-12-17'
+  - meter: video_seconds
+    direction: operation
+    modality: video
+    state: published
+    rate: '0.075'
+    currency: USD
+    denominator: 1
+    unit: video_seconds
+    qualifiers:
+      workflow: image_to_video
+      resolution: 1080p
+      billing: output_seconds
+    confidence: official
+    source_url: https://help.heygen.com/en/articles/10060327-heygen-api-pricing-credits-explained
+    last_verified: '2026-12-17'
+  - meter: video_seconds
+    direction: operation
+    modality: video
+    state: published
+    rate: '0.075'
+    currency: USD
+    denominator: 1
+    unit: video_seconds
+    qualifiers:
+      workflow: image_to_video
+      resolution: 2k
+      billing: output_seconds
+    confidence: official
+    source_url: https://help.heygen.com/en/articles/10060327-heygen-api-pricing-credits-explained
+    last_verified: '2026-12-17'
+  - meter: video_seconds
+    direction: operation
+    modality: video
+    state: published
+    rate: '0.025'
+    currency: USD
+    denominator: 1
+    unit: video_seconds
+    qualifiers:
+      workflow: reference_to_video
+      resolution: 480p
+      billing: output_seconds
+    confidence: official
+    source_url: https://help.heygen.com/en/articles/10060327-heygen-api-pricing-credits-explained
+    last_verified: '2026-12-17'
+  - meter: video_seconds
+    direction: operation
+    modality: video
+    state: published
+    rate: '0.05'
+    currency: USD
+    denominator: 1
+    unit: video_seconds
+    qualifiers:
+      workflow: reference_to_video
+      resolution: 768p
+      billing: output_seconds
+    confidence: official
+    source_url: https://help.heygen.com/en/articles/10060327-heygen-api-pricing-credits-explained
+    last_verified: '2026-12-17'
+  - meter: video_seconds
+    direction: operation
+    modality: video
+    state: published
+    rate: '0.08'
+    currency: USD
+    denominator: 1
+    unit: video_seconds
+    qualifiers:
+      workflow: reference_to_video
+      resolution: 1080p
+      billing: output_seconds
+    confidence: official
+    source_url: https://help.heygen.com/en/articles/10060327-heygen-api-pricing-credits-explained
+    last_verified: '2026-12-17'
+  - meter: video_seconds
+    direction: operation
+    modality: video
+    state: published
+    rate: '0.095'
+    currency: USD
+    denominator: 1
+    unit: video_seconds
+    qualifiers:
+      workflow: reference_to_video
+      resolution: 2k
+      billing: output_seconds
+    confidence: official
+    source_url: https://help.heygen.com/en/articles/10060327-heygen-api-pricing-credits-explained
+    last_verified: '2026-12-17'
+  - meter: images
+    direction: operation
+    modality: image
+    state: published
+    rate: '0.02'
+    currency: USD
+    denominator: 1
+    unit: images
+    qualifiers:
+      workflow: reference_to_video
+      applies_to: each_reference_image_after_first_two
+    confidence: official
+    source_url: https://help.heygen.com/en/articles/10060327-heygen-api-pricing-credits-explained
+    last_verified: '2026-12-17'
+  - meter: video_seconds
+    direction: input
+    modality: video
+    state: published
+    rate: '0.025'
+    currency: USD
+    denominator: 1
+    unit: video_seconds
+    qualifiers:
+      workflow: reference_to_video
+      resolution: 480p
+      billing: reference_video_seconds
+    confidence: official
+    source_url: https://help.heygen.com/en/articles/10060327-heygen-api-pricing-credits-explained
+    last_verified: '2026-12-17'
+  - meter: video_seconds
+    direction: input
+    modality: video
+    state: published
+    rate: '0.05'
+    currency: USD
+    denominator: 1
+    unit: video_seconds
+    qualifiers:
+      workflow: reference_to_video
+      resolution: 768p
+      billing: reference_video_seconds
+    confidence: official
+    source_url: https://help.heygen.com/en/articles/10060327-heygen-api-pricing-credits-explained
+    last_verified: '2026-12-17'
+  - meter: video_seconds
+    direction: input
+    modality: video
+    state: published
+    rate: '0.08'
+    currency: USD
+    denominator: 1
+    unit: video_seconds
+    qualifiers:
+      workflow: reference_to_video
+      resolution: 1080p
+      billing: reference_video_seconds
+    confidence: official
+    source_url: https://help.heygen.com/en/articles/10060327-heygen-api-pricing-credits-explained
+    last_verified: '2026-12-17'
+  - meter: video_seconds
+    direction: input
+    modality: video
+    state: published
+    rate: '0.095'
+    currency: USD
+    denominator: 1
+    unit: video_seconds
+    qualifiers:
+      workflow: reference_to_video
+      resolution: 2k
+      billing: reference_video_seconds
+    confidence: official
+    source_url: https://help.heygen.com/en/articles/10060327-heygen-api-pricing-credits-explained
+    last_verified: '2026-12-17'
+last_verified: '2026-12-17'
+confidence: official
+endpoint_family: audio_generation
+sources:
+- url: https://developers.heygen.com/docs/models/heygen-video.md
+  last_verified: '2026-12-17'
+- url: https://help.heygen.com/en/articles/10060327-heygen-api-pricing-credits-explained
+  last_verified: '2026-12-17'

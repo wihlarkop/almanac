@@ -2,12 +2,14 @@ id: tripo-h3-1
 provider: tripo
 display_name: Tripo H3.1
 status: active
-release_date: 2026-01-01
+release_date: null
 deprecation_date: null
 sunset_date: null
 replacement: null
-context_window: 2048
-max_output_tokens: 1
+context_window: null
+context_window_state: unknown
+max_output_tokens: null
+max_output_tokens_state: not_applicable
 modalities:
   input: [text, image]
   output: [3d]
@@ -20,30 +22,100 @@ capabilities:
   rigging: true
   animation: true
 parameters:
-  supported: [prompt, image_url, style, texture_quality, seed]
+  supported: [model, prompt, input, negative_prompt, model_seed, image_seed, face_limit, texture, pbr, texture_quality, texture_version, geometry_quality]
   rejected: []
   deprecated_for_this_model: []
 pricing: null
-pricing_state: unknown
-unpriced_reason: "Credit-based 3D generation; exact Tripo credit tariff pending verification against platform.tripo3d.ai/docs."
+pricing_state: published
 pricing_offers:
   - seller_id: tripo
     seller_role: creator
     components:
-      - meter: credits
-        direction: credit
-        modality: "3d"
-        state: unknown
-        credit_issuer: tripo
+      - meter: text_to_3d
+        direction: operation
+        modality: 3d
+        state: published
+        rate: "0.10"
+        currency: USD
         denominator: 1
-        unit: credits
-        reason: "Credit-based 3D generation; exact credit tariff pending verification against platform.tripo3d.ai/docs."
-        confidence: unknown
-        source_url: https://platform.tripo3d.ai/docs
+        unit: model_generation
+        qualifiers:
+          tier_name: no_texture
+        confidence: official
+        source_url: https://developers.tripo3d.ai/en/pricing
+        last_verified: 2026-12-17
+      - meter: text_to_3d
+        direction: operation
+        modality: 3d
+        state: published
+        rate: "0.20"
+        currency: USD
+        denominator: 1
+        unit: model_generation
+        qualifiers:
+          tier_name: standard_texture
+        confidence: official
+        source_url: https://developers.tripo3d.ai/en/pricing
+        last_verified: 2026-12-17
+      - meter: image_to_3d
+        direction: operation
+        modality: 3d
+        state: published
+        rate: "0.20"
+        currency: USD
+        denominator: 1
+        unit: model_generation
+        qualifiers:
+          tier_name: no_texture
+        confidence: official
+        source_url: https://developers.tripo3d.ai/en/pricing
+        last_verified: 2026-12-17
+      - meter: image_to_3d
+        direction: operation
+        modality: 3d
+        state: published
+        rate: "0.30"
+        currency: USD
+        denominator: 1
+        unit: model_generation
+        qualifiers:
+          tier_name: standard_texture
+        confidence: official
+        source_url: https://developers.tripo3d.ai/en/pricing
+        last_verified: 2026-12-17
+      - meter: multiview_to_3d
+        direction: operation
+        modality: 3d
+        state: published
+        rate: "0.20"
+        currency: USD
+        denominator: 1
+        unit: model_generation
+        qualifiers:
+          tier_name: no_texture
+        confidence: official
+        source_url: https://developers.tripo3d.ai/en/pricing
+        last_verified: 2026-12-17
+      - meter: multiview_to_3d
+        direction: operation
+        modality: 3d
+        state: published
+        rate: "0.30"
+        currency: USD
+        denominator: 1
+        unit: model_generation
+        qualifiers:
+          tier_name: standard_texture
+        confidence: official
+        source_url: https://developers.tripo3d.ai/en/pricing
         last_verified: 2026-12-17
 last_verified: 2026-12-17
 confidence: official
 endpoint_family: mesh_generation
 sources:
-  - url: https://platform.tripo3d.ai/docs
+  - url: https://developers.tripo3d.ai/en/docs/models-and-versions
+    last_verified: 2026-12-17
+  - url: https://developers.tripo3d.ai/en/docs/generation-text-to-model/standard
+    last_verified: 2026-12-17
+  - url: https://developers.tripo3d.ai/en/pricing
     last_verified: 2026-12-17

@@ -2,14 +2,16 @@ id: avatar-4
 provider: heygen
 display_name: HeyGen Avatar 4
 status: active
-release_date: 2025-01-01
+release_date: null
 deprecation_date: null
 sunset_date: null
 replacement: null
-context_window: 4096
-max_output_tokens: 1
+context_window: null
+context_window_state: unknown
+max_output_tokens: null
+max_output_tokens_state: not_applicable
 modalities:
-  input: [text, image]
+  input: [text, image, audio]
   output: [video]
 capabilities:
   tools: false
@@ -28,43 +30,41 @@ pricing_state: published
 pricing_offers:
   - seller_id: heygen
     seller_role: creator
-    operation: photo_avatar
+    operation: generate_avatar_video
     components:
-      - meter: video_seconds
+      - meter: video_minutes
         direction: operation
         modality: video
         state: published
-        rate: "0.05"
+        rate: "2.31"
         currency: USD
         denominator: 1
-        unit: video_seconds
+        unit: video_minutes
         qualifiers:
-          tier_name: photo_avatar
-          notes: "Photo Avatar video generation ($0.05/s)."
+          engine: "avatar-iv"
+          avatar_type: "photo_avatar"
         confidence: official
-        source_url: https://docs.heygen.com/reference/generate-video
+        source_url: https://help.heygen.com/en/articles/10060327-heygen-api-pricing-credits-explained
         last_verified: 2026-12-17
-  - seller_id: heygen
-    seller_role: creator
-    operation: digital_twin_avatar
-    components:
-      - meter: video_seconds
+      - meter: video_minutes
         direction: operation
         modality: video
         state: published
-        rate: "0.0667"
+        rate: "4.83"
         currency: USD
         denominator: 1
-        unit: video_seconds
+        unit: video_minutes
         qualifiers:
-          tier_name: digital_twin
-          notes: "Digital Twin avatar video generation ($0.0667/s)."
+          engine: "avatar-iv"
+          avatar_type: "digital_twin_or_studio_avatar"
         confidence: official
-        source_url: https://docs.heygen.com/reference/generate-video
+        source_url: https://help.heygen.com/en/articles/10060327-heygen-api-pricing-credits-explained
         last_verified: 2026-12-17
 last_verified: 2026-12-17
 confidence: official
 endpoint_family: video_generation
 sources:
-  - url: https://docs.heygen.com/reference/generate-video
+  - url: https://developers.heygen.com/docs/avatar-iv.md
+    last_verified: 2026-12-17
+  - url: https://help.heygen.com/en/articles/10060327-heygen-api-pricing-credits-explained
     last_verified: 2026-12-17

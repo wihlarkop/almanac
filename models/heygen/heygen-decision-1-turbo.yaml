@@ -1,0 +1,76 @@
+id: heygen-decision-1-turbo
+provider: heygen
+display_name: HeyGen Decision 1 Turbo
+status: active
+release_date: null
+deprecation_date: null
+sunset_date: null
+replacement: null
+context_window: 262144
+max_output_tokens: null
+max_output_tokens_state: not_applicable
+modalities:
+  input:
+  - text
+  - image
+  - video
+  - audio
+  output:
+  - decision
+capabilities:
+  tools: false
+  vision: true
+  streaming: false
+  json_mode: false
+  decision: true
+parameters:
+  supported:
+  - model
+  - state
+  - assets
+  - questions
+  rejected: []
+  deprecated_for_this_model: []
+pricing: null
+pricing_state: published
+pricing_offers:
+- seller_id: heygen
+  seller_role: creator
+  operation: classify_decide_score
+  components:
+  - meter: tokens
+    direction: input
+    modality: multimodal
+    state: published
+    rate: '0.042'
+    currency: USD
+    denominator: 1000000
+    unit: tokens
+    qualifiers:
+      model: heygen-decision-1-turbo
+      billing: input_tokens_only
+    confidence: official
+    source_url: https://help.heygen.com/en/articles/10060327-heygen-api-pricing-credits-explained
+    last_verified: '2026-12-17'
+  - meter: tokens
+    direction: output
+    modality: decision
+    state: free
+    rate: '0'
+    currency: USD
+    denominator: 1000000
+    unit: tokens
+    qualifiers:
+      model: heygen-decision-1-turbo
+      billing: output_tokens_free
+    confidence: official
+    source_url: https://help.heygen.com/en/articles/10060327-heygen-api-pricing-credits-explained
+    last_verified: '2026-12-17'
+last_verified: '2026-12-17'
+confidence: official
+endpoint_family: decision
+sources:
+- url: https://developers.heygen.com/docs/models/heygen-decision.md
+  last_verified: '2026-12-17'
+- url: https://help.heygen.com/en/articles/10060327-heygen-api-pricing-credits-explained
+  last_verified: '2026-12-17'

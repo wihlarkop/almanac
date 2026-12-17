@@ -2,12 +2,14 @@ id: pika-v2-5
 provider: pika
 display_name: Pika v2.5
 status: active
-release_date: 2026-02-01
+release_date: null
 deprecation_date: null
 sunset_date: null
 replacement: null
-context_window: 4096
-max_output_tokens: 1
+context_window: null
+context_window_state: unknown
+max_output_tokens: null
+max_output_tokens_state: not_applicable
 modalities:
   input: [text, image]
   output: [video]
@@ -17,7 +19,7 @@ capabilities:
   streaming: false
   json_mode: false
 parameters:
-  supported: [prompt, negative_prompt, image_url, duration, aspect_ratio, resolution, seed]
+  supported: [prompt, resolution, seed, duration_s, negative_prompt, aspect_ratio]
   rejected: []
   deprecated_for_this_model: []
 pricing: null
@@ -25,6 +27,7 @@ pricing_state: published
 pricing_offers:
   - seller_id: pika
     seller_role: creator
+    operation: generate
     components:
       - meter: video_seconds
         direction: operation
@@ -35,11 +38,34 @@ pricing_offers:
         denominator: 1
         unit: video_seconds
         qualifiers:
+          workflow: "text_to_video"
           resolution: "480p"
-          notes: "480p generation ($0.02/s)."
         confidence: official
-        source_url: https://dev.pika.art
+        source_url: https://dev.pika.art/pricing
         last_verified: 2026-12-17
+  - seller_id: pika
+    seller_role: creator
+    operation: generate
+    components:
+      - meter: video_seconds
+        direction: operation
+        modality: video
+        state: published
+        rate: "0.02"
+        currency: USD
+        denominator: 1
+        unit: video_seconds
+        qualifiers:
+          workflow: "text_to_video"
+          resolution: "480p"
+          duration: "5s"
+        confidence: official
+        source_url: https://dev.pika.art/pricing
+        last_verified: 2026-12-17
+  - seller_id: pika
+    seller_role: creator
+    operation: generate
+    components:
       - meter: video_seconds
         direction: operation
         modality: video
@@ -49,11 +75,34 @@ pricing_offers:
         denominator: 1
         unit: video_seconds
         qualifiers:
+          workflow: "text_to_video"
           resolution: "720p"
-          notes: "720p generation ($0.04/s)."
         confidence: official
-        source_url: https://dev.pika.art
+        source_url: https://dev.pika.art/pricing
         last_verified: 2026-12-17
+  - seller_id: pika
+    seller_role: creator
+    operation: generate
+    components:
+      - meter: video_seconds
+        direction: operation
+        modality: video
+        state: published
+        rate: "0.04"
+        currency: USD
+        denominator: 1
+        unit: video_seconds
+        qualifiers:
+          workflow: "text_to_video"
+          resolution: "720p"
+          duration: "5s"
+        confidence: official
+        source_url: https://dev.pika.art/pricing
+        last_verified: 2026-12-17
+  - seller_id: pika
+    seller_role: creator
+    operation: generate
+    components:
       - meter: video_seconds
         direction: operation
         modality: video
@@ -63,12 +112,15 @@ pricing_offers:
         denominator: 1
         unit: video_seconds
         qualifiers:
+          workflow: "text_to_video"
           resolution: "1080p"
-          tier_name: standard
-          notes: "1080p lower tier ($0.06-$0.09/s)."
         confidence: official
-        source_url: https://dev.pika.art
+        source_url: https://dev.pika.art/pricing
         last_verified: 2026-12-17
+  - seller_id: pika
+    seller_role: creator
+    operation: generate
+    components:
       - meter: video_seconds
         direction: operation
         modality: video
@@ -78,15 +130,126 @@ pricing_offers:
         denominator: 1
         unit: video_seconds
         qualifiers:
+          workflow: "text_to_video"
           resolution: "1080p"
-          tier_name: pro
-          notes: "1080p upper tier ($0.06-$0.09/s)."
+          duration: "5s"
         confidence: official
-        source_url: https://dev.pika.art
+        source_url: https://dev.pika.art/pricing
+        last_verified: 2026-12-17
+  - seller_id: pika
+    seller_role: creator
+    operation: generate
+    components:
+      - meter: video_seconds
+        direction: operation
+        modality: video
+        state: published
+        rate: "0.02"
+        currency: USD
+        denominator: 1
+        unit: video_seconds
+        qualifiers:
+          workflow: "image_to_video"
+          resolution: "480p"
+        confidence: official
+        source_url: https://dev.pika.art/pricing
+        last_verified: 2026-12-17
+  - seller_id: pika
+    seller_role: creator
+    operation: generate
+    components:
+      - meter: video_seconds
+        direction: operation
+        modality: video
+        state: published
+        rate: "0.02"
+        currency: USD
+        denominator: 1
+        unit: video_seconds
+        qualifiers:
+          workflow: "image_to_video"
+          resolution: "480p"
+          duration: "5s"
+        confidence: official
+        source_url: https://dev.pika.art/pricing
+        last_verified: 2026-12-17
+  - seller_id: pika
+    seller_role: creator
+    operation: generate
+    components:
+      - meter: video_seconds
+        direction: operation
+        modality: video
+        state: published
+        rate: "0.04"
+        currency: USD
+        denominator: 1
+        unit: video_seconds
+        qualifiers:
+          workflow: "image_to_video"
+          resolution: "720p"
+        confidence: official
+        source_url: https://dev.pika.art/pricing
+        last_verified: 2026-12-17
+  - seller_id: pika
+    seller_role: creator
+    operation: generate
+    components:
+      - meter: video_seconds
+        direction: operation
+        modality: video
+        state: published
+        rate: "0.04"
+        currency: USD
+        denominator: 1
+        unit: video_seconds
+        qualifiers:
+          workflow: "image_to_video"
+          resolution: "720p"
+          duration: "5s"
+        confidence: official
+        source_url: https://dev.pika.art/pricing
+        last_verified: 2026-12-17
+  - seller_id: pika
+    seller_role: creator
+    operation: generate
+    components:
+      - meter: video_seconds
+        direction: operation
+        modality: video
+        state: published
+        rate: "0.06"
+        currency: USD
+        denominator: 1
+        unit: video_seconds
+        qualifiers:
+          workflow: "image_to_video"
+          resolution: "1080p"
+        confidence: official
+        source_url: https://dev.pika.art/pricing
+        last_verified: 2026-12-17
+  - seller_id: pika
+    seller_role: creator
+    operation: generate
+    components:
+      - meter: video_seconds
+        direction: operation
+        modality: video
+        state: published
+        rate: "0.09"
+        currency: USD
+        denominator: 1
+        unit: video_seconds
+        qualifiers:
+          workflow: "image_to_video"
+          resolution: "1080p"
+          duration: "5s"
+        confidence: official
+        source_url: https://dev.pika.art/pricing
         last_verified: 2026-12-17
 last_verified: 2026-12-17
 confidence: official
 endpoint_family: video_generation
 sources:
-  - url: https://dev.pika.art
+  - url: https://dev.pika.art/models/pika/pika-2.5/text-to-video
     last_verified: 2026-12-17

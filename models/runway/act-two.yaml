@@ -6,8 +6,10 @@ release_date: 2025-07-21
 deprecation_date: null
 sunset_date: null
 replacement: null
-context_window: 4096
-max_output_tokens: 1
+context_window: null
+context_window_state: unknown
+max_output_tokens: null
+max_output_tokens_state: not_applicable
 modalities:
   input: [image, video]
   output: [video]
@@ -20,12 +22,7 @@ parameters:
   supported: [reference_image, prompt_video, duration, ratio, seed]
   rejected: []
   deprecated_for_this_model: []
-pricing:
-  currency: USD
-  input: 0.00
-  output: 0.00
-  per_second: 0.05
-  pricing_notes: "$0.05/second of video (5 credits/second at $0.01/credit). Motion capture / performance retargeting model."
+pricing: null
 pricing_state: published
 pricing_offers:
   - seller_id: runway

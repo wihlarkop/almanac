@@ -1,0 +1,88 @@
+id: gwm1_avatars
+provider: runway
+display_name: Runway Characters (GWM-1)
+status: active
+release_date: 2026-08-06
+deprecation_date: null
+sunset_date: null
+replacement: null
+context_window: null
+context_window_state: unknown
+max_output_tokens: null
+max_output_tokens_state: not_applicable
+modalities:
+  input: [text, image, audio]
+  output: [video, audio]
+capabilities:
+  tools: false
+  vision: true
+  streaming: true
+  json_mode: false
+parameters:
+  supported: [model, avatar, speech, voice, personality, startScript, tools]
+  rejected: []
+  deprecated_for_this_model: []
+pricing: null
+pricing_state: published
+pricing_offers:
+  - seller_id: runway
+    seller_role: creator
+    components:
+      - meter: realtime_session_start
+        direction: request
+        modality: video
+        state: published
+        rate: "2"
+        credit_issuer: runway
+        denominator: 1
+        unit: credits_per_session
+        confidence: official
+        source_url: https://docs.dev.runwayml.com/guides/pricing/
+        last_verified: 2026-12-17
+      - meter: realtime_session_time
+        direction: operation
+        modality: video
+        state: published
+        rate: "2"
+        credit_issuer: runway
+        denominator: 6
+        unit: video_seconds
+        confidence: official
+        source_url: https://docs.dev.runwayml.com/guides/pricing/
+        last_verified: 2026-12-17
+      - meter: avatar_video_time
+        direction: operation
+        modality: video
+        state: published
+        rate: "1"
+        credit_issuer: runway
+        denominator: 3
+        unit: video_seconds
+        confidence: official
+        source_url: https://docs.dev.runwayml.com/guides/pricing/
+        last_verified: 2026-12-17
+      - meter: text_script_length
+        direction: input
+        modality: text
+        state: published
+        rate: "1"
+        credit_issuer: runway
+        denominator: 50
+        unit: characters
+        qualifiers:
+          rounding_rule: rounded up; 2 credit minimum per generated avatar video
+        confidence: official
+        source_url: https://docs.dev.runwayml.com/guides/pricing/
+        last_verified: 2026-12-17
+last_verified: 2026-12-17
+confidence: official
+endpoint_family: video_generation
+sources:
+  - url: https://docs.dev.runwayml.com/guides/models/
+    last_verified: 2026-12-17
+  - url: https://docs.dev.runwayml.com/api/
+    last_verified: 2026-12-17
+  - url: https://docs.dev.runwayml.com/characters/
+    last_verified: 2026-12-17
+  - url: https://docs.dev.runwayml.com/guides/pricing/
+    last_verified: 2026-12-17

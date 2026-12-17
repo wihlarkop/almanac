@@ -6,8 +6,10 @@ release_date: null
 deprecation_date: null
 sunset_date: null
 replacement: null
-context_window: 4096
-max_output_tokens: 1
+context_window: null
+context_window_state: unknown
+max_output_tokens: null
+max_output_tokens_state: not_applicable
 modalities:
   input: [text, image, video]
   output: [video]
@@ -21,11 +23,29 @@ parameters:
   rejected: []
   deprecated_for_this_model: []
 pricing: null
-pricing_state: unknown
-unpriced_reason: "Exact per-second/per-generation USD rate pending verification against dev.pika.art."
+pricing_state: published
+pricing_offers:
+  - seller_id: pika
+    seller_role: creator
+    operation: video_to_video
+    components:
+      - meter: requests
+        direction: operation
+        modality: video
+        state: published
+        rate: "0.03"
+        currency: USD
+        denominator: 1
+        unit: requests
+        qualifiers:
+          api_operation: "video_to_video"
+          billing: "per_request"
+        confidence: official
+        source_url: https://dev.pika.art/pricing
+        last_verified: 2026-12-17
 last_verified: 2026-12-17
 confidence: official
 endpoint_family: video_generation
 sources:
-  - url: https://dev.pika.art
+  - url: https://dev.pika.art/models/pika/pikaswaps/video-to-video
     last_verified: 2026-12-17

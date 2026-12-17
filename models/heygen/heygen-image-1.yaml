@@ -1,0 +1,63 @@
+id: heygen-image-1
+provider: heygen
+display_name: HeyGen Image 1
+status: active
+release_date: null
+deprecation_date: null
+sunset_date: null
+replacement: null
+context_window: null
+context_window_state: unknown
+max_output_tokens: null
+max_output_tokens_state: not_applicable
+modalities:
+  input:
+  - text
+  - image
+  output:
+  - image
+capabilities:
+  tools: false
+  vision: true
+  streaming: false
+  json_mode: false
+  identity_preservation: true
+parameters:
+  supported:
+  - identity_images
+  - reference_images
+  - prompt
+  - aspect_ratio
+  - resolution
+  - seed
+  rejected: []
+  deprecated_for_this_model: []
+pricing: null
+pricing_state: published
+pricing_offers:
+- seller_id: heygen
+  seller_role: creator
+  operation: generate_image
+  components:
+  - meter: images
+    direction: operation
+    modality: image
+    state: published
+    rate: '0.28'
+    currency: USD
+    denominator: 1
+    unit: images
+    qualifiers:
+      billing: per_generated_image
+      outputs_per_request: 1-5
+    confidence: official
+    source_url: https://help.heygen.com/en/articles/10060327-heygen-api-pricing-credits-explained
+    last_verified: '2026-12-17'
+last_verified: '2026-12-17'
+confidence: official
+endpoint_family: image_generation
+sources:
+- url: https://developers.heygen.com/docs/models/heygen-image.md
+  last_verified: '2026-12-17'
+- url: https://help.heygen.com/en/articles/10060327-heygen-api-pricing-credits-explained
+  last_verified: '2026-12-17'

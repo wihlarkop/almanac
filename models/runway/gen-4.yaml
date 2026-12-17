@@ -6,8 +6,10 @@ release_date: 2025-03-01
 deprecation_date: null
 sunset_date: null
 replacement: gen-4.5
-context_window: 4096
-max_output_tokens: 1
+context_window: null
+context_window_state: unknown
+max_output_tokens: null
+max_output_tokens_state: not_applicable
 modalities:
   input: [text, image]
   output: [video]
@@ -20,12 +22,9 @@ parameters:
   supported: [prompt, image, duration, ratio, seed, motion]
   rejected: []
   deprecated_for_this_model: []
-pricing:
-  currency: USD
-  input: 0.00
-  output: 0.00
-  per_second: 0.20
-  pricing_notes: "20 credits per second of video at $0.01/credit."
+pricing: null
+pricing_state: unknown
+unpriced_reason: "The checked current Runway API model index does not list this exact Gen-4 model ID; current API pricing and lifecycle could not be confirmed."
 last_verified: 2026-05-11
 confidence: official
 endpoint_family: video_generation

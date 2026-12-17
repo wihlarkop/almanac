@@ -2,15 +2,17 @@ id: kling-v2.6
 provider: kling
 display_name: Kling v2.6
 status: active
-release_date: null
+release_date: 2025-12-03
 deprecation_date: null
 sunset_date: null
 replacement: kling-v3.0
-context_window: 2048
-max_output_tokens: 1
+context_window: null
+context_window_state: unknown
+max_output_tokens: null
+max_output_tokens_state: unknown
 modalities:
   input: [text, image]
-  output: [video]
+  output: [video, audio]
 capabilities:
   tools: false
   vision: true
@@ -20,15 +22,12 @@ parameters:
   supported: [prompt, image, duration, aspect_ratio, mode, cfg_scale]
   rejected: []
   deprecated_for_this_model: []
-pricing:
-  currency: USD
-  input: 0.00
-  output: 0.00
-  per_second: 0.09
-  pricing_notes: "Pro version with motion control. Successor to v2.1."
-last_verified: 2026-05-23
+pricing: null
+pricing_state: unknown
+unpriced_reason: "Official sources checked 2026-12-17 do not publish an exact public API tariff for this model; Kling 2.5 Turbo app credits are not an API unit price."
+last_verified: 2026-12-17
 confidence: community
 endpoint_family: video_generation
 sources:
-  - url: https://klingai.com/global/dev/docs
-    last_verified: 2026-05-23
+  - url: https://ir.kuaishou.com/system/files-encrypted/nasdaq_kms/assets/2026/05/07/20-07-51/4Q25%20MP_EN_20260326.pdf#page=10
+    last_verified: 2026-12-17
