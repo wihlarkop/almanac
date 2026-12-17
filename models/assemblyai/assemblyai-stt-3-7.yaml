@@ -1,0 +1,53 @@
+id: assemblyai-stt-3-7
+provider: assemblyai
+display_name: AssemblyAI STT 3.7
+status: active
+release_date: null
+deprecation_date: null
+sunset_date: null
+replacement: null
+context_window: 1
+max_output_tokens: 1
+modalities:
+  input: [audio]
+  output: [text]
+capabilities:
+  tools: false
+  vision: false
+  streaming: false
+  json_mode: false
+parameters:
+  supported: [language_code, punctuate, format_text, disfluencies, speaker_labels]
+  rejected: []
+  deprecated_for_this_model: []
+pricing:
+  currency: USD
+  input: 0.00
+  output: 0.00
+  per_minute: 0.0035
+  pricing_notes: "$0.0035/min pre-recorded async speech-to-text."
+pricing_state: published
+pricing_offers:
+  - seller_id: assemblyai
+    seller_role: creator
+    billing_mode: sync
+    components:
+      - meter: audio_minutes
+        direction: operation
+        modality: audio
+        state: published
+        rate: "0.0035"
+        currency: USD
+        denominator: 1
+        unit: audio_minutes
+        confidence: official
+        source_url: https://www.assemblyai.com/pricing
+        last_verified: 2026-12-17
+last_verified: 2026-12-17
+confidence: official
+endpoint_family: transcription
+sources:
+  - url: https://www.assemblyai.com/docs
+    last_verified: 2026-12-17
+  - url: https://www.assemblyai.com/pricing
+    last_verified: 2026-12-17

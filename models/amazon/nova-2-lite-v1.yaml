@@ -24,10 +24,110 @@ parameters:
   deprecated_for_this_model: []
 pricing:
   currency: USD
-  input: 0.08
-  output: 0.32
-  pricing_notes: "Bedrock model ID: amazon.nova-2-lite-v1:0. Thinking supports low/medium/high budget levels."
-last_verified: 2026-05-12
+  input: 0.30
+  output: 2.50
+  cached_input: 0.075
+  batch_input: 0.15
+  batch_output: 1.25
+  pricing_notes: "Bedrock Global CRIS pricing: $0.30/1M input, $2.50/1M output, $0.075/1M cached input; Global Batch 50% discount ($0.15/$1.25). Bedrock model ID: amazon.nova-2-lite-v1:0. Thinking supports low/medium/high budget levels."
+pricing_state: published
+pricing_offers:
+  - seller_id: amazon
+    seller_role: first_party_host
+    route: global-cris
+    region: global
+    billing_mode: sync
+    components:
+      - meter: input_tokens
+        direction: input
+        modality: text
+        state: published
+        rate: "0.30"
+        currency: USD
+        denominator: 1000000
+        unit: tokens
+        confidence: official
+        source_url: https://aws.amazon.com/bedrock/pricing/
+        last_verified: 2026-12-17
+      - meter: output_tokens
+        direction: output
+        modality: text
+        state: published
+        rate: "2.50"
+        currency: USD
+        denominator: 1000000
+        unit: tokens
+        confidence: official
+        source_url: https://aws.amazon.com/bedrock/pricing/
+        last_verified: 2026-12-17
+      - meter: cached_input_tokens
+        direction: cached_read
+        modality: text
+        state: published
+        rate: "0.075"
+        currency: USD
+        denominator: 1000000
+        unit: tokens
+        confidence: official
+        source_url: https://aws.amazon.com/bedrock/pricing/
+        last_verified: 2026-12-17
+  - seller_id: amazon
+    seller_role: first_party_host
+    route: global-cris-batch
+    region: global
+    billing_mode: batch
+    components:
+      - meter: batch_input_tokens
+        direction: input
+        modality: text
+        state: published
+        rate: "0.15"
+        currency: USD
+        denominator: 1000000
+        unit: tokens
+        confidence: official
+        source_url: https://aws.amazon.com/bedrock/pricing/
+        last_verified: 2026-12-17
+      - meter: batch_output_tokens
+        direction: output
+        modality: text
+        state: published
+        rate: "1.25"
+        currency: USD
+        denominator: 1000000
+        unit: tokens
+        confidence: official
+        source_url: https://aws.amazon.com/bedrock/pricing/
+        last_verified: 2026-12-17
+  - seller_id: amazon
+    seller_role: first_party_host
+    route: us-cris
+    region: us
+    billing_mode: sync
+    components:
+      - meter: input_tokens
+        direction: input
+        modality: text
+        state: unknown
+        rate: null
+        denominator: 1000000
+        unit: tokens
+        reason: "US regional CRIS carries a regional uplift over Global CRIS; verify regional rate on AWS Bedrock pricing."
+        confidence: official
+        source_url: https://aws.amazon.com/bedrock/pricing/
+        last_verified: 2026-12-17
+      - meter: output_tokens
+        direction: output
+        modality: text
+        state: unknown
+        rate: null
+        denominator: 1000000
+        unit: tokens
+        reason: "US regional CRIS carries a regional uplift over Global CRIS; verify regional rate on AWS Bedrock pricing."
+        confidence: official
+        source_url: https://aws.amazon.com/bedrock/pricing/
+        last_verified: 2026-12-17
+last_verified: 2026-12-17
 confidence: official
 endpoint_family: custom
 sources:
@@ -35,3 +135,5 @@ sources:
     last_verified: 2026-05-12
   - url: https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-amazon-nova-2-lite.html
     last_verified: 2026-05-12
+  - url: https://aws.amazon.com/bedrock/pricing/
+    last_verified: 2026-12-17

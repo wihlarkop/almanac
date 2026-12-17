@@ -1,0 +1,35 @@
+id: hume-evi-3
+provider: hume
+display_name: Hume EVI 3
+status: active
+release_date: null
+deprecation_date: null
+sunset_date: null
+replacement: null
+context_window: null
+context_window_state: unknown
+max_output_tokens: null
+max_output_tokens_state: unknown
+modalities:
+  input: [audio, text]
+  output: [audio, text]
+modalities_state: known
+capabilities:
+  streaming: true
+capabilities_state: known
+parameters:
+  supported: []
+  rejected: []
+  deprecated_for_this_model: []
+parameters_state: unknown
+pricing: null
+pricing_state: unknown
+unpriced_reason: "Subscription tiers with bundled minutes and plan-dependent overage rates rather than a single flat per-token or per-minute tariff."
+last_verified: 2026-12-17
+confidence: official
+endpoint_family: realtime
+sources:
+  - url: https://dev.hume.ai
+    last_verified: 2026-12-17
+  - url: https://www.hume.ai
+    last_verified: 2026-12-17

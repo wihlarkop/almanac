@@ -1,0 +1,49 @@
+id: tripo-v3.0
+provider: tripo
+display_name: Tripo v3.0
+status: active
+release_date: null
+deprecation_date: null
+sunset_date: null
+replacement: null
+context_window: 2048
+max_output_tokens: 1
+modalities:
+  input: [text, image]
+  output: [3d]
+capabilities:
+  tools: false
+  vision: true
+  streaming: false
+  json_mode: false
+  pbr_textures: true
+  rigging: true
+  animation: true
+parameters:
+  supported: [prompt, image_url, model_version, texture_quality, pbr, seed]
+  rejected: []
+  deprecated_for_this_model: []
+pricing: null
+pricing_state: unknown
+unpriced_reason: "Credit-based 3D generation; exact Tripo credit tariff pending verification against platform.tripo3d.ai/docs."
+pricing_offers:
+  - seller_id: tripo
+    seller_role: creator
+    components:
+      - meter: credits
+        direction: credit
+        modality: "3d"
+        state: unknown
+        credit_issuer: tripo
+        denominator: 1
+        unit: credits
+        reason: "Credit-based 3D generation; exact credit tariff pending verification against platform.tripo3d.ai/docs."
+        confidence: unknown
+        source_url: https://platform.tripo3d.ai/docs
+        last_verified: 2026-12-17
+last_verified: 2026-12-17
+confidence: official
+endpoint_family: mesh_generation
+sources:
+  - url: https://platform.tripo3d.ai/docs
+    last_verified: 2026-12-17

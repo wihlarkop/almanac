@@ -1,0 +1,48 @@
+id: meshy-7.5
+provider: meshy
+display_name: Meshy 7.5
+status: active
+release_date: null
+deprecation_date: null
+sunset_date: null
+replacement: null
+context_window: 2048
+max_output_tokens: 1
+modalities:
+  input: [text, image]
+  output: [3d]
+capabilities:
+  tools: false
+  vision: true
+  streaming: false
+  json_mode: false
+  pbr_textures: true
+  rigging: true
+parameters:
+  supported: [prompt, negative_prompt, art_style, topology, target_polycount, ai_model, seed]
+  rejected: []
+  deprecated_for_this_model: []
+pricing: null
+pricing_state: unknown
+unpriced_reason: "Credit-based 3D generation; exact Meshy credit tariff pending verification against docs.meshy.ai."
+pricing_offers:
+  - seller_id: meshy
+    seller_role: creator
+    components:
+      - meter: credits
+        direction: credit
+        modality: "3d"
+        state: unknown
+        credit_issuer: meshy
+        denominator: 1
+        unit: credits
+        reason: "Credit-based 3D generation; exact credit tariff pending verification against docs.meshy.ai."
+        confidence: unknown
+        source_url: https://docs.meshy.ai
+        last_verified: 2026-12-17
+last_verified: 2026-12-17
+confidence: official
+endpoint_family: mesh_generation
+sources:
+  - url: https://docs.meshy.ai
+    last_verified: 2026-12-17

@@ -1,11 +1,11 @@
 id: gpt-5.3-codex
 provider: openai
 display_name: GPT-5.3 Codex
-status: active
+status: deprecating
 release_date: 2025-12-01
 deprecation_date: null
 sunset_date: null
-replacement: null
+replacement: gpt-5.5
 context_window: 400000
 max_output_tokens: 65536
 modalities:
@@ -26,9 +26,9 @@ pricing:
   currency: USD
   input: 1.75
   output: 14.00
-last_verified: 2026-05-02
+last_verified: 2026-12-17
 confidence: official
 endpoint_family: responses
 sources:
   - url: https://developers.openai.com/api/docs/pricing
-    last_verified: 2026-05-02
+    last_verified: 2026-12-17

@@ -17,20 +17,35 @@ capabilities:
   streaming: false
   json_mode: false
 parameters:
-  supported: [prompt, image, duration, aspect_ratio, mode, cfg_scale]
+  supported: [prompt, image, duration, aspect_ratio, mode, cfg_scale, sound]
   rejected: []
   deprecated_for_this_model: []
-pricing:
-  currency: USD
-  input: 0.00
-  output: 0.00
-  per_second: 0.07
-  pricing_notes: "Credit-based. Omni One unified architecture. ~35 credits for 5-second pro video."
-last_verified: 2026-05-11
+pricing: null
+pricing_state: published
+pricing_offers:
+  - seller_id: kling
+    seller_role: creator
+    components:
+      - meter: credits
+        direction: credit
+        modality: video
+        state: published
+        rate: "7"
+        credit_issuer: kling
+        denominator: 1
+        unit: credits
+        qualifiers:
+          resolution: "1080p"
+          quality: pro
+          notes: "Unit/credit-based resolution and audio pricing; 35 credits per 5s pro video baseline (~7 credits/s)."
+        confidence: official
+        source_url: https://klingai.com/global/dev/pricing
+        last_verified: 2026-12-17
+last_verified: 2026-12-17
 confidence: official
 endpoint_family: video_generation
 sources:
   - url: https://klingai.com/global/dev/docs
-    last_verified: 2026-05-11
+    last_verified: 2026-12-17
   - url: https://klingai.com/global/dev/pricing
-    last_verified: 2026-05-11
+    last_verified: 2026-12-17

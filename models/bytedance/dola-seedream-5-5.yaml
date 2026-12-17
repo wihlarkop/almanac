@@ -1,0 +1,35 @@
+id: dola-seedream-5-5
+provider: bytedance
+display_name: Dola Seedream 5.5
+status: active
+release_date: null
+deprecation_date: null
+sunset_date: null
+replacement: null
+context_window: null
+context_window_state: unknown
+max_output_tokens: null
+max_output_tokens_state: not_applicable
+modalities:
+  input: [text, image]
+  output: [image]
+capabilities:
+  tools: false
+  vision: true
+  streaming: false
+  json_mode: false
+parameters:
+  supported: [prompt, size, seed, watermark]
+  rejected: []
+  deprecated_for_this_model: []
+pricing: null
+pricing_state: unknown
+unpriced_reason: "BytePlus ModelArk per-image pricing for Seedream 5.5 not verified in this update."
+last_verified: 2026-12-17
+confidence: official
+endpoint_family: image_generation
+sources:
+  - url: https://docs.byteplus.com/en/docs/ModelArk/1544106
+    last_verified: 2026-12-17
+  - url: https://www.volcengine.com/docs/82379/1174490
+    last_verified: 2026-12-17

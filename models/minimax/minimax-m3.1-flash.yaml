@@ -1,0 +1,33 @@
+id: minimax-m3.1-flash
+provider: minimax
+display_name: MiniMax M3.1 Flash
+status: active
+release_date: null
+deprecation_date: null
+sunset_date: null
+replacement: null
+context_window: null
+context_window_state: unknown
+max_output_tokens: null
+max_output_tokens_state: unknown
+modalities:
+  input: [text]
+  output: [text]
+capabilities:
+  tools: true
+  vision: false
+  streaming: true
+  json_mode: true
+parameters:
+  supported: [temperature, top_p, max_tokens, stream, stop, response_format, tools]
+  rejected: []
+  deprecated_for_this_model: []
+pricing: null
+pricing_state: unknown
+unpriced_reason: "Public USD token rates for minimax-m3.1-flash not yet confirmed on platform.minimax.io."
+last_verified: 2026-12-17
+confidence: official
+endpoint_family: chat_completions
+sources:
+  - url: https://platform.minimax.io/docs
+    last_verified: 2026-12-17

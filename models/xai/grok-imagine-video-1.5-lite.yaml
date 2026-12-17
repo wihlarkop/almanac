@@ -1,0 +1,33 @@
+id: grok-imagine-video-1.5-lite
+provider: xai
+display_name: Grok Imagine Video 1.5 Lite
+status: active
+release_date: null
+deprecation_date: null
+sunset_date: null
+replacement: null
+context_window: null
+context_window_state: not_applicable
+max_output_tokens: null
+max_output_tokens_state: not_applicable
+modalities:
+  input: [text, image]
+  output: [video]
+capabilities:
+  tools: false
+  vision: true
+  streaming: false
+  json_mode: false
+parameters:
+  supported: [prompt, duration_seconds, aspect_ratio, resolution, seed]
+  rejected: []
+  deprecated_for_this_model: []
+pricing: null
+pricing_state: unknown
+unpriced_reason: "Grok Imagine Video 1.5 Lite per-second pricing not yet verified from official xAI docs."
+last_verified: 2026-12-17
+confidence: official
+endpoint_family: video_generation
+sources:
+  - url: https://docs.x.ai/docs/models
+    last_verified: 2026-12-17

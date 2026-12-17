@@ -1,0 +1,148 @@
+id: gpt-6-luna
+provider: openai
+display_name: GPT-6 Luna
+status: active
+release_date: 2026-09-22
+deprecation_date: null
+sunset_date: null
+replacement: null
+context_window: 1050000
+context_window_state: known
+max_output_tokens: 128000
+max_output_tokens_state: known
+modalities:
+  input: [text, image]
+  output: [text, decision]
+modalities_state: known
+capabilities:
+  tools: true
+  vision: true
+  streaming: true
+  json_mode: true
+  prompt_caching: true
+  decisions: true
+capabilities_state: known
+parameters:
+  supported: [max_completion_tokens, stream, stop, tools, response_format, seed, reasoning_effort]
+  rejected: []
+  deprecated_for_this_model: []
+parameters_state: known
+pricing:
+  currency: USD
+  input: 0.10
+  cached_input: 0.01
+  output: 0.50
+pricing_state: published
+pricing_offers:
+  - seller_id: openai
+    seller_role: creator
+    route: "POST /v1/responses"
+    components:
+      - meter: input_tokens
+        direction: input
+        modality: text
+        state: published
+        rate: "0.10"
+        currency: USD
+        denominator: 1000000
+        unit: tokens
+        confidence: official
+        source_url: https://openai.com/api/pricing/
+        last_verified: 2026-12-17
+      - meter: cached_input_tokens
+        direction: cached_read
+        modality: text
+        state: published
+        rate: "0.01"
+        currency: USD
+        denominator: 1000000
+        unit: tokens
+        confidence: official
+        source_url: https://openai.com/api/pricing/
+        last_verified: 2026-12-17
+      - meter: output_tokens
+        direction: output
+        modality: text
+        state: published
+        rate: "0.50"
+        currency: USD
+        denominator: 1000000
+        unit: tokens
+        confidence: official
+        source_url: https://openai.com/api/pricing/
+        last_verified: 2026-12-17
+  - seller_id: openai
+    seller_role: creator
+    route: "POST /v1/decisions"
+    operation: decision
+    components:
+      - meter: input_tokens
+        direction: input
+        modality: decision
+        state: published
+        rate: "0.10"
+        currency: USD
+        denominator: 1000000
+        unit: tokens
+        confidence: official
+        source_url: https://developers.openai.com/api/docs/guides/decisions
+        last_verified: 2026-12-17
+      - meter: cached_input_tokens
+        direction: cached_read
+        modality: decision
+        state: published
+        rate: "0.01"
+        currency: USD
+        denominator: 1000000
+        unit: tokens
+        confidence: official
+        source_url: https://developers.openai.com/api/docs/guides/decisions
+        last_verified: 2026-12-17
+      - meter: cache_write_tokens
+        direction: cached_write
+        modality: decision
+        state: published
+        rate: "0.125"
+        currency: USD
+        denominator: 1000000
+        unit: tokens
+        confidence: official
+        source_url: https://developers.openai.com/api/docs/guides/decisions
+        last_verified: 2026-12-17
+      - meter: output_tokens
+        direction: output
+        modality: decision
+        state: free
+        currency: USD
+        denominator: 1
+        unit: tokens
+        qualifiers:
+          notes: "Zero output-token charge on /v1/decisions"
+        confidence: official
+        source_url: https://developers.openai.com/api/docs/guides/decisions
+        last_verified: 2026-12-17
+last_verified: 2026-12-17
+confidence: official
+endpoint_family: responses
+supported_endpoint_families: [responses, chat_completions, decisions]
+decision_api:
+  native: true
+  native_name: "Decisions API"
+  endpoints: ["POST /v1/decisions"]
+  availability: hosted_api
+  primitives: [predicate, choice, score]
+  supported_input_modalities: [text, json, image]
+  max_questions_per_request: 400
+  context_window: 1050000
+  probabilities_supported: true
+  confidence_semantics: "Calibrated probability in [0, 1] for predicate, option distribution + confidence for choice (2..255), probability-weighted score for rubric (2..10)."
+  sources:
+    - url: https://developers.openai.com/api/docs/guides/decisions
+      last_verified: 2026-12-17
+sources:
+  - url: https://developers.openai.com/api/docs/models
+    last_verified: 2026-12-17
+  - url: https://openai.com/api/pricing/
+    last_verified: 2026-12-17
+  - url: https://developers.openai.com/api/docs/guides/decisions
+    last_verified: 2026-12-17

@@ -6,7 +6,7 @@ release_date: 2026-05-11
 deprecation_date: null
 sunset_date: null
 replacement: null
-context_window: 32000
+context_window: 8192
 max_output_tokens: 768
 modalities:
   input: [text, image, video, audio]
@@ -26,9 +26,9 @@ pricing:
   input: 0.01
   output: 0.00
   pricing_notes: "<1B params; cost-efficient multimodal embeddings; same modality coverage as omni-small"
-last_verified: 2026-05-15
+last_verified: 2026-12-17
 confidence: official
 endpoint_family: embeddings
 sources:
   - url: https://jina.ai/news/jina-embeddings-v5-omni-multimodal-embeddings-for-text-image-audio-and-video/
-    last_verified: 2026-05-15
+    last_verified: 2026-12-17

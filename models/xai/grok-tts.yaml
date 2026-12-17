@@ -20,15 +20,29 @@ parameters:
   supported: [text, voice, audio_format, speed]
   rejected: []
   deprecated_for_this_model: []
-pricing:
-  currency: USD
-  input: 0.00
-  output: 0.00
-  per_million_chars: 4.20
-  pricing_notes: "$4.20/M characters. xAI text-to-speech."
-last_verified: 2026-05-11
-confidence: inferred
+pricing: null
+pricing_state: published
+pricing_offers:
+  - seller_id: xai
+    seller_role: creator
+    billing_mode: sync
+    components:
+      - meter: characters
+        direction: operation
+        modality: text
+        state: published
+        rate: "15.00"
+        currency: USD
+        denominator: 1000000
+        unit: characters
+        confidence: official
+        source_url: https://docs.x.ai/docs/models
+        last_verified: 2026-12-17
+last_verified: 2026-12-17
+confidence: official
 endpoint_family: speech
 sources:
+  - url: https://docs.x.ai/docs/models
+    last_verified: 2026-12-17
   - url: https://docs.x.ai/docs/audio
     last_verified: 2026-05-11

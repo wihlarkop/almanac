@@ -1,11 +1,11 @@
 id: gpt-4o-2024-05-13
 provider: openai
 display_name: GPT-4o (May 2024)
-status: deprecated
+status: retired
 release_date: 2024-05-13
 deprecation_date: 2025-06-01
 sunset_date: null
-replacement: gpt-4o-2024-11-20
+replacement: gpt-5.4
 context_window: 128000
 max_output_tokens: 4096
 modalities:
@@ -25,9 +25,9 @@ pricing:
   currency: USD
   input: 5.00
   output: 15.00
-last_verified: 2026-05-02
+last_verified: 2026-12-17
 confidence: official
 endpoint_family: chat_completions
 sources:
   - url: https://platform.openai.com/docs/models/gpt-4o
-    last_verified: 2026-05-02
+    last_verified: 2026-12-17

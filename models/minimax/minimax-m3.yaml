@@ -24,8 +24,15 @@ pricing:
   currency: USD
   input: 0.60
   output: 2.40
-  pricing_notes: "Open-weight frontier model with 1M context, native multimodal, MSA architecture (15.6× faster decoding). 59% SWE-bench Pro."
-last_verified: 2026-06-04
+  tiers:
+    - max_prompt_tokens: 200000
+      input: 0.60
+      output: 2.40
+    - max_prompt_tokens: 1000000
+      input: 1.20
+      output: 4.80
+  pricing_notes: "Open-weight frontier model with 1M context, native multimodal, MSA architecture (15.6× faster decoding). Base tier <=200K tokens ($0.60/$2.40); >200K tier ($1.20/$4.80)."
+last_verified: 2026-12-17
 confidence: inferred
 endpoint_family: chat_completions
 sources:

@@ -1,0 +1,39 @@
+id: gemini-4-live
+provider: google
+display_name: Gemini 4 Live
+status: active
+release_date: null
+deprecation_date: null
+sunset_date: null
+replacement: null
+context_window: null
+context_window_state: unknown
+max_output_tokens: null
+max_output_tokens_state: unknown
+modalities:
+  input: [text, audio, image, video]
+  output: [text, audio]
+modalities_state: known
+capabilities:
+  streaming: true
+  realtime: true
+  vision: true
+  audio: true
+  video: true
+capabilities_state: known
+parameters:
+  supported: []
+  rejected: []
+  deprecated_for_this_model: []
+parameters_state: unknown
+pricing: null
+pricing_state: unknown
+unpriced_reason: "Live API pricing and token limits not confirmed in W3-01 research snapshot; verify on https://ai.google.dev/gemini-api/docs/pricing."
+last_verified: 2026-12-17
+confidence: official
+endpoint_family: realtime
+sources:
+  - url: https://ai.google.dev/gemini-api/docs/models
+    last_verified: 2026-12-17
+  - url: https://aistudio.google.com/docs/pricing
+    last_verified: 2026-12-17

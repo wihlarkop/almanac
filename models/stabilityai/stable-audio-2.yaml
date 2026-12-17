@@ -28,10 +28,10 @@ pricing:
   input: 0.00
   output: 0.00
   per_second: 0.003
-  pricing_notes: "~$0.003/second of audio generated (~$0.018/clip at max 45s). Music and sound design via Stability AI API."
-last_verified: 2026-05-11
+  pricing_notes: "Flat per-generation credit billing on Stability API (historically ~20 credits / $0.20 per clip; ~$0.003/s effective rate at max clip length)."
+last_verified: 2026-12-17
 confidence: inferred
 endpoint_family: music_generation
 sources:
   - url: https://platform.stability.ai/docs/api-reference#tag/Generate/paths/~1v2beta~1audio~1stable-audio~1generate/post
-    last_verified: 2026-05-11
+    last_verified: 2026-12-17

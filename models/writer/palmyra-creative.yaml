@@ -1,7 +1,7 @@
 id: palmyra-creative
 provider: writer
 display_name: Palmyra Creative
-status: deprecating
+status: deprecated
 release_date: null
 deprecation_date: 2026-07-13
 sunset_date: 2026-07-13
@@ -25,9 +25,9 @@ pricing:
   input: 0.60
   output: 6.00
   pricing_notes: "Long-form creative writing specialized model."
-last_verified: 2026-05-24
+last_verified: 2026-12-17
 confidence: inferred
 endpoint_family: chat_completions
 sources:
   - url: https://dev.writer.com/api-guides/models
-    last_verified: 2026-05-24
+    last_verified: 2026-12-17

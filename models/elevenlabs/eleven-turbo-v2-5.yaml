@@ -24,11 +24,14 @@ pricing:
   currency: USD
   input: 0.00
   output: 0.00
-  per_million_chars: 60.00
-  pricing_notes: "$60 per 1M characters. Low latency, optimized for real-time."
-last_verified: 2026-05-11
+  per_million_chars: 40.00
+  pricing_notes: "$40 per 1M characters ($0.04/1k chars). Low latency, optimized for real-time."
+pricing_state: published
+last_verified: 2026-12-17
 confidence: official
 endpoint_family: speech
 sources:
   - url: https://elevenlabs.io/docs/api-reference
-    last_verified: 2026-05-11
+    last_verified: 2026-12-17
+  - url: https://elevenlabs.io/pricing/api
+    last_verified: 2026-12-17

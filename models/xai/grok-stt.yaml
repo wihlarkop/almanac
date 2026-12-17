@@ -14,21 +14,54 @@ modalities:
 capabilities:
   tools: false
   vision: false
-  streaming: false
+  streaming: true
   json_mode: false
 parameters:
   supported: [audio, language, response_format]
   rejected: []
   deprecated_for_this_model: []
-pricing:
-  currency: USD
-  input: 0.00
-  output: 0.00
-  per_minute: 0.0017
-  pricing_notes: "$0.0017/minute (~$0.10/hr batch). xAI speech-to-text."
-last_verified: 2026-05-11
-confidence: inferred
+pricing: null
+pricing_state: published
+pricing_offers:
+  - seller_id: xai
+    seller_role: creator
+    billing_mode: batch
+    components:
+      - meter: audio_minutes
+        direction: operation
+        modality: audio
+        state: published
+        rate: "0.10"
+        currency: USD
+        denominator: 60
+        unit: audio_minutes
+        qualifiers:
+          notes: "$0.10/hr batch transcription"
+        confidence: official
+        source_url: https://docs.x.ai/docs/models
+        last_verified: 2026-12-17
+  - seller_id: xai
+    seller_role: creator
+    billing_mode: streaming
+    components:
+      - meter: audio_minutes
+        direction: operation
+        modality: audio
+        state: published
+        rate: "0.20"
+        currency: USD
+        denominator: 60
+        unit: audio_minutes
+        qualifiers:
+          notes: "$0.20/hr streaming transcription"
+        confidence: official
+        source_url: https://docs.x.ai/docs/models
+        last_verified: 2026-12-17
+last_verified: 2026-12-17
+confidence: official
 endpoint_family: transcription
 sources:
+  - url: https://docs.x.ai/docs/models
+    last_verified: 2026-12-17
   - url: https://docs.x.ai/docs/audio
     last_verified: 2026-05-11

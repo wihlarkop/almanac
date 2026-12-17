@@ -1,0 +1,72 @@
+id: cf-cloudflare-clef-flash
+provider: cloudflare
+display_name: Cloudflare Clef Flash (9B)
+status: active
+release_date: 2026-10-01
+deprecation_date: null
+sunset_date: null
+replacement: null
+context_window: 24576
+max_output_tokens: null
+max_output_tokens_state: not_applicable
+modalities:
+  input: [text, image, video]
+  output: [decision]
+capabilities:
+  decisions: true
+  vision: true
+  video: true
+parameters:
+  supported: []
+  rejected: []
+  deprecated_for_this_model: []
+parameters_state: unknown
+pricing: null
+pricing_state: published
+pricing_offers:
+  - seller_id: cloudflare
+    seller_role: creator
+    route: "@cf/cloudflare/clef-flash"
+    operation: workers_ai_decision
+    components:
+      - meter: input_tokens
+        direction: input
+        modality: decision
+        state: published
+        rate: "0.038"
+        currency: USD
+        denominator: 1000000
+        unit: tokens
+        confidence: official
+        source_url: https://developers.cloudflare.com/workers-ai/models/
+        last_verified: 2026-12-17
+      - meter: output_tokens
+        direction: output
+        modality: decision
+        state: free
+        currency: USD
+        denominator: 1
+        unit: tokens
+        confidence: official
+        source_url: https://developers.cloudflare.com/workers-ai/models/
+        last_verified: 2026-12-17
+last_verified: 2026-12-17
+confidence: official
+endpoint_family: decisions
+decision_api:
+  native: true
+  native_name: Workers AI Clef
+  endpoints:
+    - "@cf/cloudflare/clef-flash"
+    - "POST /ai/run/@cf/cloudflare/clef-flash"
+  availability: hosted_and_open_weight
+  supported_input_modalities: [text, image, video]
+  context_window: 24576
+  base_model_lineage: "Qwen3.5-9B"
+  notes: "9B parameter low-latency native decision model on Cloudflare Workers AI (@cf/cloudflare/clef-flash) and open-weight release."
+  sources:
+    - url: https://developers.cloudflare.com/workers-ai/models/
+      last_verified: 2026-12-17
+sources:
+  - url: https://developers.cloudflare.com/workers-ai/models/
+    last_verified: 2026-12-17

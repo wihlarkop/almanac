@@ -1,0 +1,34 @@
+id: z-image-turbo
+provider: alibaba
+display_name: Z-Image-Turbo
+status: active
+release_date: null
+deprecation_date: null
+sunset_date: null
+replacement: null
+context_window: 512
+max_output_tokens: null
+max_output_tokens_state: not_applicable
+modalities:
+  input: [text]
+  output: [image]
+capabilities:
+  tools: false
+  vision: false
+  streaming: false
+  json_mode: false
+parameters:
+  supported: [prompt, negative_prompt, size, n, seed]
+  rejected: []
+  deprecated_for_this_model: []
+pricing: null
+pricing_state: unknown
+unpriced_reason: "Alibaba Tongyi Z-Image distilled 6B S3-DiT model; first-party Model Studio per-image rate not verified."
+last_verified: 2026-12-17
+confidence: official
+endpoint_family: image_generation
+sources:
+  - url: https://www.alibabacloud.com/help/en/model-studio/models
+    last_verified: 2026-12-17
+  - url: https://huggingface.co/Tongyi-MAI/Z-Image-Turbo
+    last_verified: 2026-12-17

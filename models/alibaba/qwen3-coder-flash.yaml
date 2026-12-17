@@ -22,12 +22,74 @@ parameters:
   deprecated_for_this_model: []
 pricing:
   currency: USD
-  input: 0.20
-  output: 0.60
-  pricing_notes: "Fast, cost-effective coding model via DashScope."
-last_verified: 2026-05-23
-confidence: community
+  input: 0.144
+  output: 0.574
+  pricing_notes: "Alibaba Cloud Model Studio Singapore base tier (0-32K): $0.144/1M input, $0.574/1M output."
+pricing_state: published
+pricing_offers:
+  - seller_id: alibaba
+    seller_role: first_party_host
+    route: modelstudio-singapore
+    region: ap-southeast-1
+    billing_mode: sync
+    components:
+      - meter: input_tokens
+        direction: input
+        modality: text
+        state: published
+        rate: "0.144"
+        currency: USD
+        denominator: 1000000
+        unit: tokens
+        prompt_min_tokens: 0
+        prompt_max_tokens: 32768
+        confidence: official
+        source_url: https://www.alibabacloud.com/help/en/model-studio/billing-for-model-studio
+        last_verified: 2026-12-17
+      - meter: output_tokens
+        direction: output
+        modality: text
+        state: published
+        rate: "0.574"
+        currency: USD
+        denominator: 1000000
+        unit: tokens
+        prompt_min_tokens: 0
+        prompt_max_tokens: 32768
+        confidence: official
+        source_url: https://www.alibabacloud.com/help/en/model-studio/billing-for-model-studio
+        last_verified: 2026-12-17
+      - meter: input_tokens
+        direction: input
+        modality: text
+        state: unknown
+        rate: null
+        denominator: 1000000
+        unit: tokens
+        prompt_min_tokens: 32769
+        prompt_max_tokens: 131072
+        reason: "Higher Singapore prompt tiers (>32K) not verified in this update."
+        confidence: official
+        source_url: https://www.alibabacloud.com/help/en/model-studio/billing-for-model-studio
+        last_verified: 2026-12-17
+      - meter: output_tokens
+        direction: output
+        modality: text
+        state: unknown
+        rate: null
+        denominator: 1000000
+        unit: tokens
+        prompt_min_tokens: 32769
+        prompt_max_tokens: 131072
+        reason: "Higher Singapore prompt tiers (>32K) not verified in this update."
+        confidence: official
+        source_url: https://www.alibabacloud.com/help/en/model-studio/billing-for-model-studio
+        last_verified: 2026-12-17
+last_verified: 2026-12-17
+confidence: official
 endpoint_family: chat_completions
 sources:
   - url: https://www.alibabacloud.com/help/en/model-studio/qwen-coder
     last_verified: 2026-05-23
+  - url: https://www.alibabacloud.com/help/en/model-studio/billing-for-model-studio
+    last_verified: 2026-12-17

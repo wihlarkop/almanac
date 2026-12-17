@@ -28,7 +28,122 @@ pricing:
   currency: USD
   input: 2.00
   output: 8.00
-last_verified: 2026-05-03
+  request_fee: 0.005
+  pricing_notes: "Base request_fee reflects Low search context ($5/1K requests); Medium is $8/1K and High is $12/1K."
+pricing_state: published
+pricing_offers:
+  - seller_id: perplexity
+    seller_role: creator
+    tier_name: low
+    components:
+      - meter: input_tokens
+        direction: input
+        modality: text
+        state: published
+        rate: "2.00"
+        currency: USD
+        denominator: 1000000
+        unit: tokens
+        confidence: official
+        source_url: https://docs.perplexity.ai/docs/getting-started/pricing
+        last_verified: 2026-12-17
+      - meter: output_tokens
+        direction: output
+        modality: text
+        state: published
+        rate: "8.00"
+        currency: USD
+        denominator: 1000000
+        unit: tokens
+        confidence: official
+        source_url: https://docs.perplexity.ai/docs/getting-started/pricing
+        last_verified: 2026-12-17
+      - meter: requests
+        direction: request
+        modality: generic
+        state: published
+        rate: "0.005"
+        currency: USD
+        denominator: 1
+        unit: requests
+        confidence: official
+        source_url: https://docs.perplexity.ai/docs/getting-started/pricing
+        last_verified: 2026-12-17
+  - seller_id: perplexity
+    seller_role: creator
+    tier_name: medium
+    components:
+      - meter: input_tokens
+        direction: input
+        modality: text
+        state: published
+        rate: "2.00"
+        currency: USD
+        denominator: 1000000
+        unit: tokens
+        confidence: official
+        source_url: https://docs.perplexity.ai/docs/getting-started/pricing
+        last_verified: 2026-12-17
+      - meter: output_tokens
+        direction: output
+        modality: text
+        state: published
+        rate: "8.00"
+        currency: USD
+        denominator: 1000000
+        unit: tokens
+        confidence: official
+        source_url: https://docs.perplexity.ai/docs/getting-started/pricing
+        last_verified: 2026-12-17
+      - meter: requests
+        direction: request
+        modality: generic
+        state: published
+        rate: "0.008"
+        currency: USD
+        denominator: 1
+        unit: requests
+        confidence: official
+        source_url: https://docs.perplexity.ai/docs/getting-started/pricing
+        last_verified: 2026-12-17
+  - seller_id: perplexity
+    seller_role: creator
+    tier_name: high
+    components:
+      - meter: input_tokens
+        direction: input
+        modality: text
+        state: published
+        rate: "2.00"
+        currency: USD
+        denominator: 1000000
+        unit: tokens
+        confidence: official
+        source_url: https://docs.perplexity.ai/docs/getting-started/pricing
+        last_verified: 2026-12-17
+      - meter: output_tokens
+        direction: output
+        modality: text
+        state: published
+        rate: "8.00"
+        currency: USD
+        denominator: 1000000
+        unit: tokens
+        confidence: official
+        source_url: https://docs.perplexity.ai/docs/getting-started/pricing
+        last_verified: 2026-12-17
+      - meter: requests
+        direction: request
+        modality: generic
+        state: published
+        rate: "0.012"
+        currency: USD
+        denominator: 1
+        unit: requests
+        confidence: official
+        source_url: https://docs.perplexity.ai/docs/getting-started/pricing
+        last_verified: 2026-12-17
+last_verified: 2026-12-17
 confidence: official
 endpoint_family: search
 sources:

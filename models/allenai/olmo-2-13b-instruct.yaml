@@ -1,0 +1,32 @@
+id: olmo-2-13b-instruct
+provider: allenai
+display_name: OLMo 2 13B Instruct
+status: active
+release_date: null
+deprecation_date: null
+sunset_date: null
+replacement: null
+context_window: 4096
+context_window_state: known
+max_output_tokens: null
+max_output_tokens_state: unknown
+modalities:
+  input: [text]
+  output: [text]
+modalities_state: known
+capabilities: {}
+capabilities_state: unknown
+parameters:
+  supported: []
+  rejected: []
+  deprecated_for_this_model: []
+parameters_state: unknown
+pricing: null
+pricing_state: not_published
+unpriced_reason: "Open-weight model released without a first-party hosted API tariff."
+last_verified: 2026-12-17
+confidence: official
+endpoint_family: chat_completions
+sources:
+  - url: https://huggingface.co/allenai/OLMo-2-1124-13B-Instruct
+    last_verified: 2026-12-17

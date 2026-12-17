@@ -1,11 +1,11 @@
 id: mistral-medium-3.5
 provider: mistral
 display_name: Mistral Medium 3.5
-status: active
+status: deprecated
 release_date: 2026-04-29
 deprecation_date: null
 sunset_date: null
-replacement: null
+replacement: mistral-large-2610
 context_window: 256000
 max_output_tokens: 8192
 modalities:
@@ -26,9 +26,9 @@ pricing:
   currency: USD
   input: 1.50
   output: 7.50
-last_verified: 2026-05-02
+last_verified: 2026-12-17
 confidence: official
 endpoint_family: chat_completions
 sources:
   - url: https://docs.mistral.ai/models/model-cards/mistral-medium-3-5-26-04
-    last_verified: 2026-05-02
+    last_verified: 2026-12-17

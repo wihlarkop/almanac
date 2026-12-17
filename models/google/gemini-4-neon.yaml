@@ -1,0 +1,34 @@
+id: gemini-4-neon
+provider: google
+display_name: Gemini 4 Neon
+status: active
+release_date: null
+deprecation_date: null
+sunset_date: null
+replacement: null
+context_window: null
+context_window_state: unknown
+max_output_tokens: null
+max_output_tokens_state: unknown
+modalities:
+  input: [text, image, audio, video]
+  output: [text]
+modalities_state: known
+capabilities: {}
+capabilities_state: unknown
+parameters:
+  supported: []
+  rejected: []
+  deprecated_for_this_model: []
+parameters_state: unknown
+pricing: null
+pricing_state: unknown
+unpriced_reason: "Pricing and token limits not confirmed in W3-01 research snapshot; verify on https://ai.google.dev/gemini-api/docs/pricing."
+last_verified: 2026-12-17
+confidence: official
+endpoint_family: custom
+sources:
+  - url: https://ai.google.dev/gemini-api/docs/models
+    last_verified: 2026-12-17
+  - url: https://aistudio.google.com/docs/pricing
+    last_verified: 2026-12-17

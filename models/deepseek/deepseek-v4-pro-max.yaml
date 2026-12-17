@@ -1,7 +1,7 @@
 id: deepseek-v4-pro-max
 provider: deepseek
 display_name: DeepSeek V4 Pro Max
-status: active
+status: unknown
 release_date: 2026-04-24
 deprecation_date: null
 sunset_date: null
@@ -22,14 +22,12 @@ parameters:
   supported: [temperature, top_p, max_tokens, stream, stop, tools, response_format, thinking_budget]
   rejected: []
   deprecated_for_this_model: []
-pricing:
-  currency: USD
-  input: 2.19
-  output: 4.38
-  pricing_notes: "Extended Think Max reasoning mode requiring 384K+ min context; highest-accuracy variant of DeepSeek V4 Pro"
-last_verified: 2026-05-15
+pricing: null
+pricing_state: unknown
+unpriced_reason: "Unverified model variant (deepseek-v4-pro-max); existence and pricing not confirmed on official DeepSeek docs."
+last_verified: 2026-12-17
 confidence: inferred
 endpoint_family: chat_completions
 sources:
   - url: https://api-docs.deepseek.com/quick_start/pricing
-    last_verified: 2026-05-15
+    last_verified: 2026-12-17

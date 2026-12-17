@@ -20,15 +20,45 @@ parameters:
   supported: [prompt, aspect_ratio, model, magic_prompt_option, negative_prompt, seed, style_type]
   rejected: []
   deprecated_for_this_model: []
-pricing:
-  currency: USD
-  input: 0.00
-  output: 0.00
-  per_image: 0.04
-  pricing_notes: "Lighter, faster variant of Ideogram 2.0. API model ID: V_2A"
-last_verified: 2026-05-23
+pricing: null
+pricing_state: published
+pricing_offers:
+  - seller_id: ideogram
+    seller_role: creator
+    components:
+      - meter: images
+        direction: operation
+        modality: image
+        state: published
+        rate: "0.04"
+        currency: USD
+        denominator: 1
+        unit: images
+        qualifiers:
+          quality: default
+          notes: "Default generation ($0.04/image)."
+        confidence: official
+        source_url: https://ideogram.ai/features/api-pricing
+        last_verified: 2026-12-17
+      - meter: images
+        direction: operation
+        modality: image
+        state: published
+        rate: "0.025"
+        currency: USD
+        denominator: 1
+        unit: images
+        qualifiers:
+          quality: turbo
+          notes: "Turbo generation ($0.025/image)."
+        confidence: official
+        source_url: https://ideogram.ai/features/api-pricing
+        last_verified: 2026-12-17
+last_verified: 2026-12-17
 confidence: official
 endpoint_family: image_generation
 sources:
-  - url: https://docs.ideogram.ai/using-ideogram/generation-settings/available-models
-    last_verified: 2026-05-23
+  - url: https://developer.ideogram.ai
+    last_verified: 2026-12-17
+  - url: https://ideogram.ai/features/api-pricing
+    last_verified: 2026-12-17

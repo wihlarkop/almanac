@@ -1,0 +1,35 @@
+id: sarvam-m
+provider: sarvam
+display_name: Sarvam-M
+status: deprecated
+release_date: null
+deprecation_date: null
+sunset_date: null
+replacement: sarvam-105b
+context_window: null
+context_window_state: unknown
+max_output_tokens: null
+max_output_tokens_state: unknown
+modalities:
+  input: [text]
+  output: [text]
+modalities_state: known
+capabilities:
+  reasoning: true
+capabilities_state: known
+parameters:
+  supported: []
+  rejected: []
+  deprecated_for_this_model: []
+parameters_state: unknown
+pricing: null
+pricing_state: not_published
+unpriced_reason: "Open-weight model deprecated on Sarvam API; replaced by sarvam-105b."
+last_verified: 2026-12-17
+confidence: official
+endpoint_family: chat_completions
+sources:
+  - url: https://docs.sarvam.ai
+    last_verified: 2026-12-17
+  - url: https://huggingface.co/sarvamai/sarvam-m
+    last_verified: 2026-12-17

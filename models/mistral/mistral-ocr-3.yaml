@@ -20,17 +20,29 @@ parameters:
   supported: [document, include_image_base64, pages]
   rejected: []
   deprecated_for_this_model: []
-pricing:
-  currency: USD
-  input: 0.00
-  output: 0.00
-  per_page: 0.001
-  pricing_notes: "$0.001/page ($1/1000 pages). Dedicated document OCR model."
-last_verified: 2026-05-11
+pricing: null
+pricing_state: published
+pricing_offers:
+  - seller_id: mistral
+    seller_role: creator
+    billing_mode: sync
+    components:
+      - meter: pages
+        direction: operation
+        modality: document
+        state: published
+        rate: "2.00"
+        currency: USD
+        denominator: 1000
+        unit: pages
+        confidence: official
+        source_url: https://mistral.ai/pricing
+        last_verified: 2026-12-17
+last_verified: 2026-12-17
 confidence: official
 endpoint_family: ocr
 sources:
-  - url: https://docs.mistral.ai/capabilities/document/
-    last_verified: 2026-05-11
   - url: https://mistral.ai/pricing
+    last_verified: 2026-12-17
+  - url: https://docs.mistral.ai/capabilities/document/
     last_verified: 2026-05-11

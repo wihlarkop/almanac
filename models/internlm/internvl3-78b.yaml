@@ -1,0 +1,33 @@
+id: internvl3-78b
+provider: internlm
+display_name: InternVL3 78B
+status: active
+release_date: 2025-04-11
+deprecation_date: null
+sunset_date: null
+replacement: null
+context_window: null
+context_window_state: unknown
+max_output_tokens: null
+max_output_tokens_state: unknown
+modalities:
+  input: [text, image, video]
+  output: [text]
+modalities_state: known
+capabilities:
+  vision: true
+capabilities_state: known
+parameters:
+  supported: []
+  rejected: []
+  deprecated_for_this_model: []
+parameters_state: unknown
+pricing: null
+pricing_state: not_published
+unpriced_reason: "Open-weight model released without a first-party hosted API tariff."
+last_verified: 2026-12-17
+confidence: official
+endpoint_family: chat_completions
+sources:
+  - url: https://huggingface.co/OpenGVLab/InternVL3-78B
+    last_verified: 2026-12-17

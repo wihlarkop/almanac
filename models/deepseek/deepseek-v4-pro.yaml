@@ -26,9 +26,95 @@ pricing:
   currency: USD
   input: 1.74
   output: 3.48
-last_verified: 2026-05-02
+pricing_state: published
+pricing_offers:
+  - seller_id: deepseek
+    seller_role: creator
+    tier_name: Peak
+    billing_mode: sync
+    components:
+      - meter: input_tokens
+        direction: input
+        modality: text
+        state: published
+        rate: "1.74"
+        currency: USD
+        denominator: 1000000
+        unit: tokens
+        qualifiers:
+          notes: "Peak window standard input rate ($1.74/1M)"
+        confidence: official
+        source_url: https://api-docs.deepseek.com/quick_start/pricing
+        last_verified: 2026-12-17
+      - meter: output_tokens
+        direction: output
+        modality: text
+        state: published
+        rate: "3.48"
+        currency: USD
+        denominator: 1000000
+        unit: tokens
+        qualifiers:
+          notes: "Peak window standard output rate ($3.48/1M)"
+        confidence: official
+        source_url: https://api-docs.deepseek.com/quick_start/pricing
+        last_verified: 2026-12-17
+      - meter: cached_input_tokens
+        direction: cached_read
+        modality: text
+        state: unknown
+        denominator: 1000000
+        unit: tokens
+        qualifiers:
+          notes: "Peak window cached input rate pending verification"
+        reason: "Cached input rate for deepseek-v4-pro not yet verified from DeepSeek pricing page."
+        confidence: unknown
+        source_url: https://api-docs.deepseek.com/quick_start/pricing
+        last_verified: 2026-12-17
+  - seller_id: deepseek
+    seller_role: creator
+    tier_name: Off-Peak
+    billing_mode: sync
+    components:
+      - meter: input_tokens
+        direction: input
+        modality: text
+        state: unknown
+        denominator: 1000000
+        unit: tokens
+        qualifiers:
+          notes: "Off-Peak window input rate pending verification"
+        reason: "Off-Peak input rate for deepseek-v4-pro not yet verified from DeepSeek pricing page."
+        confidence: unknown
+        source_url: https://api-docs.deepseek.com/quick_start/pricing
+        last_verified: 2026-12-17
+      - meter: cached_input_tokens
+        direction: cached_read
+        modality: text
+        state: unknown
+        denominator: 1000000
+        unit: tokens
+        qualifiers:
+          notes: "Off-Peak window cached input rate pending verification"
+        reason: "Off-Peak cached input rate for deepseek-v4-pro not yet verified from DeepSeek pricing page."
+        confidence: unknown
+        source_url: https://api-docs.deepseek.com/quick_start/pricing
+        last_verified: 2026-12-17
+      - meter: output_tokens
+        direction: output
+        modality: text
+        state: unknown
+        denominator: 1000000
+        unit: tokens
+        qualifiers:
+          notes: "Off-Peak window output rate pending verification"
+        reason: "Off-Peak output rate for deepseek-v4-pro not yet verified from DeepSeek pricing page."
+        confidence: unknown
+        source_url: https://api-docs.deepseek.com/quick_start/pricing
+        last_verified: 2026-12-17
+last_verified: 2026-12-17
 confidence: official
 endpoint_family: chat_completions
 sources:
   - url: https://api-docs.deepseek.com/quick_start/pricing
-    last_verified: 2026-05-02
+    last_verified: 2026-12-17

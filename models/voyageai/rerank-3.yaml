@@ -1,0 +1,36 @@
+id: rerank-3
+provider: voyageai
+display_name: Rerank 3
+status: active
+release_date: null
+deprecation_date: null
+sunset_date: null
+replacement: null
+context_window: null
+context_window_state: unknown
+max_output_tokens: null
+max_output_tokens_state: not_applicable
+modalities:
+  input: [text]
+  output: [text]
+capabilities:
+  tools: false
+  vision: false
+  streaming: false
+  json_mode: false
+  multilingual: true
+parameters:
+  supported: [query, documents, model, top_k, return_documents, truncation, instruction]
+  rejected: []
+  deprecated_for_this_model: []
+pricing: null
+pricing_state: unknown
+unpriced_reason: "Public USD token rate for rerank-3 not yet confirmed on docs.voyageai.com/docs/pricing."
+last_verified: 2026-12-17
+confidence: official
+endpoint_family: reranking
+sources:
+  - url: https://docs.voyageai.com/docs/reranker
+    last_verified: 2026-12-17
+  - url: https://docs.voyageai.com/docs/pricing
+    last_verified: 2026-12-17

@@ -10,14 +10,25 @@ impl Spider for IdeogramSpider {
     }
 
     fn start_urls(&self) -> Vec<String> {
-        vec!["https://developer.ideogram.ai/api-reference/api-reference/generate".into()]
+        vec![
+            "https://developer.ideogram.ai/api-reference/api-reference/generate".into(),
+            "https://developer.ideogram.ai/api-reference/api-reference/generate-v2".into(),
+        ]
     }
 
     async fn scrape(&self, res: &HtmlResponse<'_>) -> Result<SpiderOutput> {
         let mut models = extract_model_ids(res.body, "ideogram", res.url);
-        // Ideogram API reference pages include request/response field names
-        // (aspect_ratio, style_type, webhook_url, etc.) — keep only model IDs.
-        models.retain(|m| m.id.starts_with("ideogram-"));
+        // Keep only first-party Ideogram image/vector model IDs and exclude hosted partner video models.
+        models.retain(|m| {
+            m.id.starts_with("ideogram-")
+                && !m.id.contains("kling")
+                && !m.id.contains("veo")
+                && !m.id.contains("runway")
+                && !m.id.contains("luma")
+                && !m.id.contains("sora")
+                && !m.id.contains("wan")
+                && !m.id.contains("seedance")
+        });
         Ok(SpiderOutput::new().items(models))
     }
 }

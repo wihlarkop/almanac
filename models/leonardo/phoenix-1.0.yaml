@@ -1,0 +1,33 @@
+id: phoenix-1.0
+provider: leonardo
+display_name: Leonardo Phoenix 1.0
+status: active
+release_date: 2024-11-01
+deprecation_date: null
+sunset_date: null
+replacement: null
+context_window: 1024
+max_output_tokens: 1
+modalities:
+  input: [text, image]
+  output: [image]
+capabilities:
+  tools: false
+  vision: true
+  streaming: false
+  json_mode: false
+  style_reference: true
+  inpainting: true
+parameters:
+  supported: [prompt, negative_prompt, modelId, width, height, num_images, guidance_scale, seed, styleUUID, contrast]
+  rejected: []
+  deprecated_for_this_model: []
+pricing: null
+pricing_state: not_published
+unpriced_reason: "Dynamic cost object returned per API response; static flat USD rate table not published."
+last_verified: 2026-12-17
+confidence: official
+endpoint_family: image_generation
+sources:
+  - url: https://docs.leonardo.ai/docs/models
+    last_verified: 2026-12-17

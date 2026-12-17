@@ -1,0 +1,32 @@
+id: bge-reranker-v2-m3
+provider: baai
+display_name: BGE Reranker v2 M3
+status: active
+release_date: null
+deprecation_date: null
+sunset_date: null
+replacement: null
+context_window: 8192
+context_window_state: known
+max_output_tokens: null
+max_output_tokens_state: not_applicable
+modalities:
+  input: [text]
+  output: [text]
+modalities_state: known
+capabilities: {}
+capabilities_state: unknown
+parameters:
+  supported: []
+  rejected: []
+  deprecated_for_this_model: []
+parameters_state: unknown
+pricing: null
+pricing_state: not_published
+unpriced_reason: "Open-weight reranking model released without a first-party hosted API tariff."
+last_verified: 2026-12-17
+confidence: official
+endpoint_family: reranking
+sources:
+  - url: https://huggingface.co/BAAI/bge-reranker-v2-m3
+    last_verified: 2026-12-17

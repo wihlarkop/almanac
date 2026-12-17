@@ -21,12 +21,10 @@ parameters:
   supported: [temperature, top_p, max_tokens, stream, stop, tools, response_format]
   rejected: []
   deprecated_for_this_model: []
-pricing:
-  currency: USD
-  input: 0.00
-  output: 0.00
-  pricing_notes: "550B total / 55B active MoE. 300+ tokens/sec. #1 US open model on AI Analysis Intelligence Index. Free via NVIDIA NIM."
-last_verified: 2026-06-04
+pricing: null
+pricing_state: not_published
+unpriced_reason: "Open-weight 550B total / 55B active MoE model with free developer preview on build.nvidia.com (rate-limited NIM prototype); production self-hosted NIM requires NVIDIA AI Enterprise ($4,500/GPU/yr); first-party per-token API pricing is not published."
+last_verified: 2026-12-17
 confidence: official
 endpoint_family: chat_completions
 sources:

@@ -1,11 +1,11 @@
 id: nova-canvas-v1
 provider: amazon
 display_name: Amazon Nova Canvas
-status: active
+status: retired
 release_date: 2024-12-03
-deprecation_date: null
-sunset_date: null
-replacement: null
+deprecation_date: 2026-09-30
+sunset_date: 2026-09-30
+replacement: stable-image-ultra
 context_window: 512
 max_output_tokens: 1
 modalities:
@@ -25,7 +25,7 @@ pricing:
   input: 0.00
   output: 0.00
   pricing_notes: "$0.06 per image (standard quality, 512px), $0.08 per image (premium quality). Bedrock model ID: amazon.nova-canvas-v1:0"
-last_verified: 2026-05-23
+last_verified: 2026-12-17
 confidence: official
 endpoint_family: image_generation
 sources:
@@ -33,3 +33,5 @@ sources:
     last_verified: 2026-05-23
   - url: https://aws.amazon.com/nova/pricing/
     last_verified: 2026-05-23
+  - url: https://docs.aws.amazon.com/bedrock/latest/userguide/model-lifecycle.html
+    last_verified: 2026-12-17

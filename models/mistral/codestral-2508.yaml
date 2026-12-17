@@ -1,11 +1,11 @@
 id: codestral-2508
 provider: mistral
 display_name: Codestral
-status: active
+status: deprecated
 release_date: null
 deprecation_date: null
 sunset_date: null
-replacement: null
+replacement: mistral-small-2603
 context_window: 131072
 max_output_tokens: 4096
 modalities:
@@ -26,9 +26,9 @@ pricing:
   currency: USD
   input: 0.3
   output: 0.9
-last_verified: 2026-06-13
+last_verified: 2026-12-17
 confidence: official
 endpoint_family: chat_completions
 sources:
   - url: https://docs.mistral.ai/models/model-cards/codestral-25-08
-    last_verified: 2026-06-13
+    last_verified: 2026-12-17

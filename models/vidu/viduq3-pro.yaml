@@ -1,0 +1,31 @@
+id: viduq3-pro
+provider: vidu
+display_name: Vidu Q3 Pro
+status: active
+release_date: null
+deprecation_date: null
+sunset_date: null
+replacement: null
+context_window: 2048
+max_output_tokens: 1
+modalities:
+  input: [text, image]
+  output: [video]
+capabilities:
+  tools: false
+  vision: true
+  streaming: false
+  json_mode: false
+parameters:
+  supported: [model, prompt, image, duration, aspect_ratio, resolution, seed]
+  rejected: []
+  deprecated_for_this_model: []
+pricing: null
+pricing_state: unknown
+unpriced_reason: "Resolution/duration-tiered per-second USD tariff pending verification against platform.vidu.com/docs."
+last_verified: 2026-12-17
+confidence: official
+endpoint_family: video_generation
+sources:
+  - url: https://platform.vidu.com/docs
+    last_verified: 2026-12-17

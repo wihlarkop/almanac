@@ -1,0 +1,33 @@
+id: idefics3-8b-llama3
+provider: huggingface
+display_name: Idefics3 8B Llama3
+status: active
+release_date: 2024-08-22
+deprecation_date: null
+sunset_date: null
+replacement: null
+context_window: null
+context_window_state: unknown
+max_output_tokens: null
+max_output_tokens_state: unknown
+modalities:
+  input: [text, image]
+  output: [text]
+modalities_state: known
+capabilities:
+  vision: true
+capabilities_state: known
+parameters:
+  supported: []
+  rejected: []
+  deprecated_for_this_model: []
+parameters_state: unknown
+pricing: null
+pricing_state: not_published
+unpriced_reason: "Open-weight first-party model released without a dedicated first-party token tariff."
+last_verified: 2026-12-17
+confidence: official
+endpoint_family: chat_completions
+sources:
+  - url: https://huggingface.co/HuggingFaceM4/Idefics3-8B-Llama3
+    last_verified: 2026-12-17

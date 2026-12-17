@@ -1,0 +1,35 @@
+id: express-2
+provider: synthesia
+display_name: Synthesia Express-2
+status: active
+release_date: null
+deprecation_date: null
+sunset_date: null
+replacement: null
+context_window: 4096
+max_output_tokens: 1
+modalities:
+  input: [text]
+  output: [video]
+capabilities:
+  tools: false
+  vision: false
+  streaming: false
+  json_mode: false
+  avatar_animation: true
+  lip_sync: true
+  multilingual: true
+parameters:
+  supported: []
+  rejected: []
+  deprecated_for_this_model: []
+parameters_state: not_applicable
+pricing: null
+pricing_state: not_published
+unpriced_reason: "Synthesia Studio UI-only model (public REST API unsupported as of 2026-12-17); public API USD pricing not published."
+last_verified: 2026-12-17
+confidence: official
+endpoint_family: video_generation
+sources:
+  - url: https://docs.synthesia.io/reference
+    last_verified: 2026-12-17

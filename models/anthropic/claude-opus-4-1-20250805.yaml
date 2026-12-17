@@ -1,0 +1,32 @@
+id: claude-opus-4-1-20250805
+provider: anthropic
+display_name: Claude Opus 4.1
+status: retired
+release_date: 2025-08-05
+deprecation_date: null
+sunset_date: null
+replacement: claude-opus-4-7
+context_window: null
+context_window_state: unknown
+max_output_tokens: null
+max_output_tokens_state: unknown
+modalities:
+  input: [text, image]
+  output: [text]
+modalities_state: known
+capabilities: {}
+capabilities_state: unknown
+parameters:
+  supported: []
+  rejected: []
+  deprecated_for_this_model: []
+parameters_state: unknown
+pricing: null
+pricing_state: unknown
+unpriced_reason: "Retired model; historical pricing and limits not confirmed in W3-01 research snapshot."
+last_verified: 2026-12-17
+confidence: official
+endpoint_family: custom
+sources:
+  - url: https://platform.claude.com/docs/en/about-claude/models/all-models
+    last_verified: 2026-12-17

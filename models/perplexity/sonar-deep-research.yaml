@@ -29,7 +29,59 @@ pricing:
   currency: USD
   input: 2.00
   output: 8.00
-last_verified: 2026-05-03
+  reasoning: 3.00
+  search_fee: 0.005
+  pricing_notes: "$2/M input, $8/M output, $3/M reasoning tokens, $5/1K search queries ($0.005/search)."
+pricing_state: published
+pricing_offers:
+  - seller_id: perplexity
+    seller_role: creator
+    components:
+      - meter: input_tokens
+        direction: input
+        modality: text
+        state: published
+        rate: "2.00"
+        currency: USD
+        denominator: 1000000
+        unit: tokens
+        confidence: official
+        source_url: https://docs.perplexity.ai/docs/getting-started/pricing
+        last_verified: 2026-12-17
+      - meter: output_tokens
+        direction: output
+        modality: text
+        state: published
+        rate: "8.00"
+        currency: USD
+        denominator: 1000000
+        unit: tokens
+        confidence: official
+        source_url: https://docs.perplexity.ai/docs/getting-started/pricing
+        last_verified: 2026-12-17
+      - meter: reasoning_tokens
+        direction: output
+        modality: text
+        state: published
+        rate: "3.00"
+        currency: USD
+        denominator: 1000000
+        unit: tokens
+        confidence: official
+        source_url: https://docs.perplexity.ai/docs/getting-started/pricing
+        last_verified: 2026-12-17
+      - meter: search_operations
+        direction: operation
+        modality: generic
+        state: published
+        rate: "0.005"
+        currency: USD
+        denominator: 1
+        unit: search_operations
+        confidence: official
+        source_url: https://docs.perplexity.ai/docs/getting-started/pricing
+        last_verified: 2026-12-17
+last_verified: 2026-12-17
 confidence: official
 endpoint_family: search
 sources:

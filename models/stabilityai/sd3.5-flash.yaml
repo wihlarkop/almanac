@@ -1,0 +1,50 @@
+id: sd3.5-flash
+provider: stabilityai
+display_name: Stable Diffusion 3.5 Flash
+status: active
+release_date: null
+deprecation_date: null
+sunset_date: null
+replacement: null
+context_window: 10000
+max_output_tokens: 1
+modalities:
+  input: [text, image]
+  output: [image]
+capabilities:
+  tools: false
+  vision: false
+  streaming: false
+  json_mode: false
+parameters:
+  supported: [prompt, negative_prompt, aspect_ratio, seed, output_format, strength, mode]
+  rejected: []
+  deprecated_for_this_model: []
+pricing:
+  currency: USD
+  input: 0.00
+  output: 0.00
+  per_image: 0.025
+  pricing_notes: "$0.025/image (2.5 credits per image at $0.01/credit)."
+pricing_state: published
+pricing_offers:
+  - seller_id: stabilityai
+    seller_role: creator
+    components:
+      - meter: images
+        direction: operation
+        modality: image
+        state: published
+        rate: "0.025"
+        currency: USD
+        denominator: 1
+        unit: images
+        confidence: official
+        source_url: https://platform.stability.ai/docs/api-reference
+        last_verified: 2026-12-17
+last_verified: 2026-12-17
+confidence: official
+endpoint_family: image_generation
+sources:
+  - url: https://platform.stability.ai/docs/api-reference
+    last_verified: 2026-12-17

@@ -1,0 +1,31 @@
+id: ideogram-4-6
+provider: ideogram
+display_name: Ideogram 4.6
+status: active
+release_date: null
+deprecation_date: null
+sunset_date: null
+replacement: null
+context_window: 2048
+max_output_tokens: 1
+modalities:
+  input: [text, image]
+  output: [image]
+capabilities:
+  tools: false
+  vision: false
+  streaming: false
+  json_mode: false
+parameters:
+  supported: [prompt, negative_prompt, aspect_ratio, seed, style_type, resolution, rendering_speed]
+  rejected: []
+  deprecated_for_this_model: []
+pricing: null
+pricing_state: unknown
+unpriced_reason: "Exact per-image USD rates pending verification against official Ideogram API pricing."
+last_verified: 2026-12-17
+confidence: official
+endpoint_family: image_generation
+sources:
+  - url: https://developer.ideogram.ai
+    last_verified: 2026-12-17

@@ -1,0 +1,35 @@
+id: voyage-code-4
+provider: voyageai
+display_name: Voyage Code 4
+status: active
+release_date: null
+deprecation_date: null
+sunset_date: null
+replacement: null
+context_window: null
+context_window_state: unknown
+max_output_tokens: null
+max_output_tokens_state: not_applicable
+modalities:
+  input: [text]
+  output: [embedding]
+capabilities:
+  tools: false
+  vision: false
+  streaming: false
+  json_mode: false
+parameters:
+  supported: [input_type, truncation, output_dimension, output_dtype]
+  rejected: []
+  deprecated_for_this_model: []
+pricing: null
+pricing_state: unknown
+unpriced_reason: "Public USD token rate for voyage-code-4 not yet confirmed on docs.voyageai.com/docs/pricing."
+last_verified: 2026-12-17
+confidence: official
+endpoint_family: embeddings
+sources:
+  - url: https://docs.voyageai.com/docs/embeddings
+    last_verified: 2026-12-17
+  - url: https://docs.voyageai.com/docs/pricing
+    last_verified: 2026-12-17

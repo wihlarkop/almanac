@@ -21,12 +21,10 @@ parameters:
   supported: [messages, temperature, topP, topK, maxTokens, stop, stream]
   rejected: []
   deprecated_for_this_model: []
-pricing:
-  currency: USD
-  input: 0.50
-  output: 1.00
-  pricing_notes: "~$0.50/M input, $1.00/M output (inferred). Faster, lighter HyperCLOVA X variant."
-last_verified: 2026-05-11
+pricing: null
+pricing_state: not_published
+unpriced_reason: "CLOVA Studio bills in KRW inside the authenticated NCP console calculator; public USD rate card not published."
+last_verified: 2026-12-17
 confidence: inferred
 endpoint_family: chat_completions
 sources:

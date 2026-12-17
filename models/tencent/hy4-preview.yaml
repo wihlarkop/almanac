@@ -1,0 +1,34 @@
+id: hy4-preview
+provider: tencent
+display_name: Tencent Hunyuan Hy4 Preview
+status: active
+release_date: null
+deprecation_date: null
+sunset_date: null
+replacement: null
+context_window: 1000000
+max_output_tokens: 32768
+modalities:
+  input: [text, image]
+  output: [text]
+capabilities:
+  tools: true
+  vision: true
+  streaming: true
+  json_mode: true
+  thinking: true
+parameters:
+  supported: [temperature, top_p, max_tokens, stream, stop]
+  rejected: []
+  deprecated_for_this_model: []
+pricing: null
+pricing_state: unknown
+unpriced_reason: "Tencent Hy4-preview (770B total / 49B active MoE); TokenHub API pricing not verified in this update."
+last_verified: 2026-12-17
+confidence: official
+endpoint_family: chat_completions
+sources:
+  - url: https://cloud.tencent.com/document/product/1729
+    last_verified: 2026-12-17
+  - url: https://huggingface.co/tencent
+    last_verified: 2026-12-17

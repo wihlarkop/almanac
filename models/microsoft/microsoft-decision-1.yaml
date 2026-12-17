@@ -1,0 +1,81 @@
+id: microsoft-decision-1
+provider: microsoft
+display_name: Microsoft Decision 1 (System One)
+status: active
+release_date: null
+deprecation_date: null
+sunset_date: null
+replacement: null
+context_window: 32768
+max_output_tokens: null
+max_output_tokens_state: not_applicable
+modalities:
+  input: [text]
+  output: [decision]
+capabilities:
+  tools: false
+  vision: false
+  streaming: false
+  json_mode: false
+parameters:
+  supported: []
+  rejected: []
+  deprecated_for_this_model: []
+parameters_state: unknown
+pricing:
+  currency: USD
+  input: 0.042
+  output: 0.00
+  pricing_notes: "$0.042/1M input tokens; output tokens are free (System One typed probabilistic decision primitives)."
+pricing_state: published
+pricing_offers:
+  - seller_id: microsoft
+    seller_role: first_party_host
+    route: systemone
+    billing_mode: sync
+    components:
+      - meter: input_tokens
+        direction: input
+        modality: decision
+        state: published
+        rate: "0.042"
+        currency: USD
+        denominator: 1000000
+        unit: tokens
+        confidence: official
+        source_url: https://azure.microsoft.com/en-us/pricing/details/ai-foundry-models/microsoft/
+        last_verified: 2026-12-17
+      - meter: output_tokens
+        direction: output
+        modality: decision
+        state: free
+        rate: null
+        currency: USD
+        denominator: 1000000
+        unit: tokens
+        confidence: official
+        source_url: https://azure.microsoft.com/en-us/pricing/details/ai-foundry-models/microsoft/
+        last_verified: 2026-12-17
+endpoint_family: decisions
+decision_api:
+  native: true
+  native_name: "System One"
+  endpoints:
+    - "POST /providers/microsoft/v1/systemone"
+  availability: hosted_api
+  primitives: [noul, choice, score]
+  supported_input_modalities: [text, json]
+  context_window: 32768
+  probabilities_supported: true
+  base_model_lineage: "Alibaba Qwen3.5-9B (Microsoft post-trained)"
+  notes: "Launched approximately October 2026 in Microsoft Foundry as a native System One typed probabilistic decision model."
+  sources:
+    - url: https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/models-sold-directly-by-azure-region-availability
+      last_verified: 2026-12-17
+last_verified: 2026-12-17
+confidence: official
+sources:
+  - url: https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/models-sold-directly-by-azure-region-availability
+    last_verified: 2026-12-17
+  - url: https://azure.microsoft.com/en-us/pricing/details/ai-foundry-models/microsoft/
+    last_verified: 2026-12-17

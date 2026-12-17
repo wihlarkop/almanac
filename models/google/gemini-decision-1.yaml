@@ -1,0 +1,82 @@
+id: gemini-decision-1
+provider: google
+display_name: Gemini Decision 1
+status: active
+release_date: 2026-11-11
+deprecation_date: null
+sunset_date: null
+replacement: null
+context_window: 262144
+context_window_state: known
+max_output_tokens: null
+max_output_tokens_state: not_applicable
+modalities:
+  input: [text, image, audio, video, file]
+  output: [decision]
+modalities_state: known
+capabilities:
+  decisions: true
+  vision: true
+  audio: true
+  video: true
+capabilities_state: known
+parameters:
+  supported: []
+  rejected: []
+  deprecated_for_this_model: []
+parameters_state: unknown
+pricing: null
+pricing_state: published
+pricing_offers:
+  - seller_id: google
+    seller_role: creator
+    route: "POST /v1beta/decisions"
+    operation: decision
+    components:
+      - meter: input_tokens
+        direction: input
+        modality: decision
+        state: published
+        rate: "0.10"
+        currency: USD
+        denominator: 1000000
+        unit: tokens
+        confidence: official
+        source_url: https://aistudio.google.com/docs/pricing
+        last_verified: 2026-12-17
+      - meter: output_tokens
+        direction: output
+        modality: decision
+        state: free
+        currency: USD
+        denominator: 1
+        unit: tokens
+        qualifiers:
+          notes: "Zero output-token charge on Gemini Decisions API"
+        confidence: official
+        source_url: https://codelabs.developers.google.com/codelabs/discriminative-models
+        last_verified: 2026-12-17
+last_verified: 2026-12-17
+confidence: official
+endpoint_family: decisions
+decision_api:
+  native: true
+  native_name: "Gemini Decisions API"
+  endpoints: ["POST /v1beta/decisions"]
+  availability: hosted_api
+  primitives: [noul, choice, score]
+  supported_input_modalities: [text, json, image, audio, video, file]
+  max_questions_per_request: 1000
+  context_window: 262144
+  probabilities_supported: true
+  confidence_semantics: "Calibrated probabilities (noul in [0.01, 0.99], option distribution, rubric weighted score) and confidence score in [0.0, 1.0]."
+  sources:
+    - url: https://codelabs.developers.google.com/codelabs/discriminative-models
+      last_verified: 2026-12-17
+sources:
+  - url: https://codelabs.developers.google.com/codelabs/discriminative-models
+    last_verified: 2026-12-17
+  - url: https://ai.google.dev/gemini-api/docs/models
+    last_verified: 2026-12-17
+  - url: https://aistudio.google.com/docs/pricing
+    last_verified: 2026-12-17

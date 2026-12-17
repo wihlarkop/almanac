@@ -1,0 +1,33 @@
+id: minicpm-o-2.6
+provider: openbmb
+display_name: MiniCPM-o 2.6
+status: active
+release_date: null
+deprecation_date: null
+sunset_date: null
+replacement: null
+context_window: null
+context_window_state: unknown
+max_output_tokens: null
+max_output_tokens_state: unknown
+modalities:
+  input: [text, image, audio, video]
+  output: [text, audio]
+modalities_state: known
+capabilities:
+  vision: true
+capabilities_state: known
+parameters:
+  supported: []
+  rejected: []
+  deprecated_for_this_model: []
+parameters_state: unknown
+pricing: null
+pricing_state: not_published
+unpriced_reason: "Open-weight model released without a first-party hosted API tariff."
+last_verified: 2026-12-17
+confidence: official
+endpoint_family: chat_completions
+sources:
+  - url: https://huggingface.co/openbmb/MiniCPM-o-2_6
+    last_verified: 2026-12-17

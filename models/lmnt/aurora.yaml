@@ -1,10 +1,10 @@
 id: aurora
 provider: lmnt
 display_name: Aurora
-status: active
+status: retired
 release_date: 2025-01-01
 deprecation_date: null
-sunset_date: null
+sunset_date: 2026-09-01
 replacement: null
 context_window: 4096
 max_output_tokens: 1
@@ -22,15 +22,12 @@ parameters:
   supported: [text, voice, language, speed, sample_rate, format]
   rejected: []
   deprecated_for_this_model: []
-pricing:
-  currency: USD
-  input: 0.00
-  output: 0.00
-  per_million_chars: 12.00
-  pricing_notes: "$12/M characters. Ultra-low latency TTS (<100ms first audio), optimized for real-time applications."
-last_verified: 2026-05-11
+pricing: null
+pricing_state: not_applicable
+unpriced_reason: "LMNT permanently shut down and discontinued its public TTS API."
+last_verified: 2026-12-17
 confidence: inferred
 endpoint_family: speech
 sources:
   - url: https://docs.lmnt.com/api-reference/speech/synthesize-speech-bytes
-    last_verified: 2026-05-11
+    last_verified: 2026-12-17

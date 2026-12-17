@@ -1,11 +1,11 @@
 id: sonic-2-2025-06-11
 provider: cartesia
 display_name: Sonic 2 (2025-06-11)
-status: active
+status: deprecated
 release_date: 2025-06-11
-deprecation_date: null
+deprecation_date: 2026-12-17
 sunset_date: null
-replacement: sonic-3.5
+replacement: sonic-3.6
 context_window: 8192
 max_output_tokens: 1
 modalities:

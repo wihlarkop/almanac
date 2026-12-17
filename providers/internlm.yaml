@@ -1,0 +1,4 @@
+id: internlm
+display_name: InternLM
+website: https://internlm.intern-ai.org.cn
+api_docs: https://huggingface.co/internlm

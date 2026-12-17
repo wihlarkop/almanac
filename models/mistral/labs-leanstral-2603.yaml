@@ -5,7 +5,7 @@ status: deprecated
 release_date: 2026-03-16
 deprecation_date: null
 sunset_date: null
-replacement: codestral-2508
+replacement: labs-leanstral-1-5
 context_window: 131072
 max_output_tokens: 131072
 modalities:
@@ -20,14 +20,12 @@ parameters:
   supported: [temperature, top_p, max_tokens, stream, stop, tools, response_format]
   rejected: []
   deprecated_for_this_model: []
-pricing:
-  currency: USD
-  input: 0.00
-  output: 0.00
-  pricing_notes: "Available via Mistral Labs API (labs.mistral.ai). Specialized for Lean 4 formal proof generation and verification."
-last_verified: 2026-05-23
-confidence: community
+pricing: null
+pricing_state: not_published
+unpriced_reason: "Deprecated Mistral Labs experimental model; public list pricing was not published."
+last_verified: 2026-12-17
+confidence: official
 endpoint_family: chat_completions
 sources:
   - url: https://docs.mistral.ai/models/model-cards/leanstral-26-03
-    last_verified: 2026-05-23
+    last_verified: 2026-12-17

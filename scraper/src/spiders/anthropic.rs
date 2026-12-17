@@ -3,7 +3,7 @@ use crate::spider::{HtmlResponse, Spider, SpiderOutput};
 use anyhow::Result;
 use scraper::{Html, Selector};
 
-const START_URL: &str = "https://platform.claude.com/docs/en/docs/about-claude/models/all-models";
+const START_URL: &str = "https://platform.claude.com/docs/en/about-claude/models/all-models";
 
 pub struct AnthropicSpider;
 

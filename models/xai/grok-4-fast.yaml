@@ -1,11 +1,11 @@
 id: grok-4-fast
 provider: xai
 display_name: Grok 4 Fast
-status: deprecated
+status: retired
 release_date: 2025-09-19
 deprecation_date: 2026-05-06
 sunset_date: 2026-05-15
-replacement: grok-4.3
+replacement: grok-4.7
 context_window: 2000000
 max_output_tokens: 128000
 modalities:
@@ -26,9 +26,9 @@ pricing:
   currency: USD
   input: 0.20
   output: 0.50
-last_verified: 2026-05-11
+last_verified: 2026-12-17
 confidence: official
 endpoint_family: chat_completions
 sources:
   - url: https://docs.x.ai/developers/models
-    last_verified: 2026-05-11
+    last_verified: 2026-12-17

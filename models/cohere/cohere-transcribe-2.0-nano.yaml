@@ -1,0 +1,36 @@
+id: cohere-transcribe-2.0-nano
+provider: cohere
+display_name: Cohere Transcribe 2.0 Nano
+status: active
+release_date: null
+deprecation_date: null
+sunset_date: null
+replacement: null
+context_window: null
+context_window_state: not_applicable
+max_output_tokens: null
+max_output_tokens_state: not_applicable
+modalities:
+  input: [audio]
+  output: [text]
+capabilities:
+  tools: false
+  vision: false
+  streaming: false
+  json_mode: false
+  multilingual_stt: true
+parameters:
+  supported: [file, language, response_format]
+  rejected: []
+  deprecated_for_this_model: []
+pricing: null
+pricing_state: unknown
+unpriced_reason: "Cohere Transcribe 2.0 Nano pricing not yet verified from official Cohere docs/pricing."
+last_verified: 2026-12-17
+confidence: official
+endpoint_family: transcription
+sources:
+  - url: https://docs.cohere.com/v2/docs/models
+    last_verified: 2026-12-17
+  - url: https://cohere.com/pricing
+    last_verified: 2026-12-17

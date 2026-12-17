@@ -20,16 +20,42 @@ parameters:
   supported: [input_type, truncate, embedding_types, images]
   rejected: []
   deprecated_for_this_model: []
-pricing:
-  currency: USD
-  input: 0.12
-  output: 0.00
-  pricing_notes: "$0.12/1M text tokens. Image inputs: $0.47/1M tokens equivalent."
-last_verified: 2026-06-13
+pricing: null
+pricing_state: published
+pricing_offers:
+  - seller_id: cohere
+    seller_role: creator
+    billing_mode: sync
+    components:
+      - meter: input_tokens
+        direction: input
+        modality: text
+        state: published
+        rate: "0.12"
+        currency: USD
+        denominator: 1000000
+        unit: tokens
+        confidence: official
+        source_url: https://cohere.com/pricing
+        last_verified: 2026-12-17
+      - meter: multimodal_input_tokens_image
+        direction: input
+        modality: image
+        state: published
+        rate: "0.47"
+        currency: USD
+        denominator: 1000000
+        unit: tokens
+        qualifiers:
+          notes: "$0.47/1M tokens equivalent for image inputs"
+        confidence: official
+        source_url: https://cohere.com/pricing
+        last_verified: 2026-12-17
+last_verified: 2026-12-17
 confidence: official
 endpoint_family: embeddings
 sources:
   - url: https://docs.cohere.com/v2/docs/models
-    last_verified: 2026-06-13
+    last_verified: 2026-12-17
   - url: https://cohere.com/pricing
     last_verified: 2026-05-11

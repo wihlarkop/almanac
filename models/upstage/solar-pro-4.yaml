@@ -1,0 +1,33 @@
+id: solar-pro-4
+provider: upstage
+display_name: Solar Pro 4
+status: active
+release_date: null
+deprecation_date: null
+sunset_date: null
+replacement: null
+context_window: null
+context_window_state: unknown
+max_output_tokens: null
+max_output_tokens_state: unknown
+modalities:
+  input: [text]
+  output: [text]
+capabilities:
+  tools: true
+  vision: false
+  streaming: true
+  json_mode: true
+parameters:
+  supported: [messages, temperature, top_p, max_tokens, stream, tools]
+  rejected: []
+  deprecated_for_this_model: []
+pricing: null
+pricing_state: unknown
+unpriced_reason: "Public USD token rates for solar-pro-4 not yet confirmed against Upstage console pricing."
+last_verified: 2026-12-17
+confidence: official
+endpoint_family: chat_completions
+sources:
+  - url: https://console.upstage.ai/docs/models
+    last_verified: 2026-12-17

@@ -1,0 +1,31 @@
+id: firefly-video-1
+provider: adobe
+display_name: Firefly Video 1
+status: active
+release_date: 2025-02-12
+deprecation_date: null
+sunset_date: null
+replacement: null
+context_window: 4096
+max_output_tokens: 1
+modalities:
+  input: [text, image]
+  output: [video]
+capabilities:
+  tools: false
+  vision: true
+  streaming: false
+  json_mode: false
+parameters:
+  supported: [prompt, image, duration, aspect_ratio, seed]
+  rejected: []
+  deprecated_for_this_model: []
+pricing: null
+pricing_state: not_published
+unpriced_reason: "Enterprise Firefly Services API; public USD per-second rates not published."
+last_verified: 2026-12-17
+confidence: official
+endpoint_family: video_generation
+sources:
+  - url: https://developer.adobe.com/firefly-api/docs/guides/models/
+    last_verified: 2026-12-17

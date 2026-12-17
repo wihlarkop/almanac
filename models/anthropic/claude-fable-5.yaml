@@ -11,24 +11,19 @@ max_output_tokens: 128000
 modalities:
   input: [text]
   output: [text]
-capabilities:
-  tools: false
-  vision: false
-  streaming: true
-  json_mode: false
-  prompt_caching: false
-  thinking: false
+capabilities: {}
+capabilities_state: unknown
 parameters:
-  supported: []
-  rejected: []
+  supported: [max_tokens, stream, stop, tools]
+  rejected: [temperature, top_p, top_k]
   deprecated_for_this_model: []
-pricing:
-  currency: USD
-  input: 10
-  output: 0
-last_verified: 2026-06-09
+parameters_state: known
+pricing: null
+pricing_state: unknown
+unpriced_reason: "Stub output pricing (0) removed; verified pricing not confirmed on https://platform.claude.com/docs/en/about-claude/models/all-models."
+last_verified: 2026-12-17
 confidence: inferred
-endpoint_family: chat_completions
+endpoint_family: custom
 sources:
-  - url: https://platform.claude.com/docs/en/docs/about-claude/models/all-models
-    last_verified: 2026-06-09
+  - url: https://platform.claude.com/docs/en/about-claude/models/all-models
+    last_verified: 2026-12-17

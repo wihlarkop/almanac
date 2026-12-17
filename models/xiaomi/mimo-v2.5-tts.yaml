@@ -1,0 +1,44 @@
+id: mimo-v2.5-tts
+provider: xiaomi
+display_name: MiMo V2.5 TTS
+status: active
+release_date: null
+deprecation_date: null
+sunset_date: null
+replacement: null
+context_window: null
+context_window_state: unknown
+max_output_tokens: null
+max_output_tokens_state: not_applicable
+modalities:
+  input: [text]
+  output: [audio]
+capabilities:
+  tools: false
+  vision: false
+  streaming: true
+  json_mode: false
+parameters:
+  supported: [voice, speed, response_format]
+  rejected: []
+  deprecated_for_this_model: []
+pricing_state: free
+pricing_offers:
+  - seller_id: xiaomi
+    seller_role: creator
+    components:
+      - meter: characters
+        direction: operation
+        modality: text
+        state: free
+        denominator: 1000000
+        unit: characters
+        confidence: official
+        source_url: https://platform.xiaomimimo.com/docs
+        last_verified: 2026-12-17
+last_verified: 2026-12-17
+confidence: official
+endpoint_family: speech
+sources:
+  - url: https://platform.xiaomimimo.com/docs
+    last_verified: 2026-12-17
