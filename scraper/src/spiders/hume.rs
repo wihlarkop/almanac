@@ -449,7 +449,7 @@ fn trim_date_token_bounds(clean_lower: &str, start: usize, end: usize) -> Option
         .map(|(idx, _)| idx)?;
     let trimmed = &slice[lead..];
     let trail_len = trimmed
-        .trim_end_matches(|c: char| matches!(c, '.' | ':' | '!' | '?' | '[' | ']' | '"' | '\''))
+        .trim_end_matches(['.', ':', '!', '?', '[', ']', '"', '\''])
         .len();
     if trail_len == 0 {
         return None;
@@ -729,12 +729,14 @@ fn extract_sentence_retirement<'a>(
     for clause in split_contrasting_clauses(sentence) {
         let clause_lower = clause.replace(['*', '`'], "").to_ascii_lowercase();
         if contains_phrase(&clause_lower, needle) {
-            match extract_clause_retirement(sentence, &clause, needle, retrieved_date) {
-                Some(found) => matches.push(found),
-                // If a clause explicitly mentioning the model does not yield unambiguous retirement,
-                // do not fall back to another clause in the same sentence.
-                None => return None,
-            }
+            // If a clause explicitly mentioning the model does not yield unambiguous retirement,
+            // do not fall back to another clause in the same sentence.
+            matches.push(extract_clause_retirement(
+                sentence,
+                &clause,
+                needle,
+                retrieved_date,
+            )?);
         }
     }
     if matches.len() == 1 {
