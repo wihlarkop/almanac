@@ -1,14 +1,21 @@
 use crate::spider::{HtmlResponse, Spider, SpiderOutput};
-use crate::spiders::doc_page::{
-    extract_llms_txt_follow_links, extract_markdown_models, extract_model_ids,
-};
+use crate::spiders::doc_page::{extract_markdown_models, extract_model_ids};
 use crate::spiders::hf::extract_hf_models;
 use anyhow::Result;
 use std::collections::HashSet;
 
-const LLMS_TXT_URL: &str = "https://docs.nomic.ai/llms.txt";
+const LLMS_FULL_URL: &str = "https://www.nomic.ai/llms-full.txt";
 const HF_API_URL: &str =
     "https://huggingface.co/api/models?author=nomic-ai&sort=lastModified&direction=-1&limit=100";
+
+const NOMIC_HF_PREFIXES: &[&str] = &[
+    "nomic-embed-",
+    "colnomic-embed-",
+    "coderank",
+    "modernbert-embed-base",
+    "nomic-bert-",
+    "nomic-xlm-",
+];
 
 pub struct NomicSpider;
 
@@ -18,7 +25,7 @@ impl Spider for NomicSpider {
     }
 
     fn start_urls(&self) -> Vec<String> {
-        vec![LLMS_TXT_URL.into(), HF_API_URL.into()]
+        vec![LLMS_FULL_URL.into(), HF_API_URL.into()]
     }
 
     async fn scrape(&self, res: &HtmlResponse<'_>) -> Result<SpiderOutput> {
@@ -27,19 +34,9 @@ impl Spider for NomicSpider {
                 res.body,
                 "nomic",
                 &["nomic-ai/"],
-                &["nomic-embed-"],
+                NOMIC_HF_PREFIXES,
             )?));
         }
-
-        let follow_urls = if res.url == LLMS_TXT_URL {
-            extract_llms_txt_follow_links(res.body, res.url, &["nomic-embed", "embed"], 30)
-                .into_iter()
-                .filter(|u| u.ends_with(".md"))
-                .take(10)
-                .collect()
-        } else {
-            Vec::new()
-        };
 
         let mut seen = HashSet::new();
         let mut models = Vec::new();
@@ -56,9 +53,6 @@ impl Spider for NomicSpider {
             }
         }
 
-        Ok(SpiderOutput {
-            items: models,
-            follow_urls,
-        })
+        Ok(SpiderOutput::new().items(models))
     }
 }

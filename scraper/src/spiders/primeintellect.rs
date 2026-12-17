@@ -17,13 +17,13 @@ impl Spider for PrimeIntellectSpider {
     }
 
     async fn scrape(&self, res: &HtmlResponse<'_>) -> Result<SpiderOutput> {
-        Ok(
-            SpiderOutput::new().items(crate::spiders::hf::extract_hf_models(
-                res.body,
-                "primeintellect",
-                &["PrimeIntellect/"],
-                &["intellect-"],
-            )?),
-        )
+        let mut models = crate::spiders::hf::extract_hf_models(
+            res.body,
+            "primeintellect",
+            &["PrimeIntellect/"],
+            &["intellect-"],
+        )?;
+        models.retain(|m| !m.id.ends_with("-sft"));
+        Ok(SpiderOutput::new().items(models))
     }
 }
