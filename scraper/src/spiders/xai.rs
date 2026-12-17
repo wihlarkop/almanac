@@ -6,6 +6,10 @@ use std::collections::HashSet;
 
 const MODELS_URL: &str = "https://docs.grok.com/developers/models.md";
 const OPENAPI_URL: &str = "https://docs.grok.com/openapi.json";
+const MAY_15_RETIREMENT_URL: &str =
+    "https://docs.grok.com/developers/migration/may-15-retirement.md";
+const NOV_2_RETIREMENT_URL: &str =
+    "https://docs.grok.com/developers/migration/imagine-image-quality-nov-2.md";
 
 pub struct XaiSpider;
 
@@ -15,7 +19,12 @@ impl Spider for XaiSpider {
     }
 
     fn start_urls(&self) -> Vec<String> {
-        vec![MODELS_URL.into(), OPENAPI_URL.into()]
+        vec![
+            MODELS_URL.into(),
+            OPENAPI_URL.into(),
+            MAY_15_RETIREMENT_URL.into(),
+            NOV_2_RETIREMENT_URL.into(),
+        ]
     }
 
     async fn scrape(&self, res: &HtmlResponse<'_>) -> Result<SpiderOutput> {

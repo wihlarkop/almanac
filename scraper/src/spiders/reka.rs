@@ -4,7 +4,6 @@ use anyhow::Result;
 use std::collections::HashSet;
 
 const MODELS_MD_URL: &str = "https://docs.reka.ai/chat/models.md";
-const PRICING_MD_URL: &str = "https://docs.reka.ai/pricing.md";
 
 pub struct RekaSpider;
 
@@ -14,7 +13,11 @@ impl Spider for RekaSpider {
     }
 
     fn start_urls(&self) -> Vec<String> {
-        vec![MODELS_MD_URL.into(), PRICING_MD_URL.into()]
+        // Note: `https://docs.reka.ai/pricing.md` delegates per-model token rates
+        // to the JS-rendered `https://developer.reka.ai/models` catalog and
+        // authenticated `GET /v1/models`, so Reka token pricing stays unsupported
+        // under static scraping.
+        vec![MODELS_MD_URL.into()]
     }
 
     async fn scrape(&self, res: &HtmlResponse<'_>) -> Result<SpiderOutput> {
