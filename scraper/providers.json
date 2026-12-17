@@ -301,9 +301,9 @@
       "id": "kling",
       "display_name": "Kling AI",
       "api_docs": "https://klingai.com/global/dev/docs",
-      "registration": "none",
+      "registration": "custom",
       "extraction_status": "unverified",
-      "disposition": "unregistered_unverified"
+      "disposition": "registered_unverified"
     },
     {
       "id": "kyutai",

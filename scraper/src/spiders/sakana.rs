@@ -22,7 +22,14 @@ impl Spider for SakanaSpider {
                 res.body,
                 "sakana",
                 &["SakanaAI/"],
-                &["evollm-", "tinyswallow-", "taid-"],
+                &[
+                    "evollm-",
+                    "evovlm-",
+                    "evosdxl-",
+                    "evo-",
+                    "tinyswallow-",
+                    "taid-",
+                ],
             )?),
         )
     }

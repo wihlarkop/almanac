@@ -115,6 +115,12 @@ fn is_quant_or_packaging_variant(id: &str) -> bool {
         "-phase1",
         "-wosyn",
         "-random",
+        "-vllm",
+        "-dflash2",
+        "-sat",
+        "-mtps",
+        "-16bit",
+        "-8bit",
     ];
     if SUFFIXES.iter().any(|suffix| id.ends_with(suffix)) {
         return true;

@@ -2036,7 +2036,7 @@ fn tokenize_candidate_ids(text: &str) -> Vec<String> {
 }
 
 fn is_valid_candidate(token: &str, from_code: bool, model_id_prefixes: &[String]) -> bool {
-    if CHANGELOG_CODE_NOISE.contains(&token) {
+    if CHANGELOG_CODE_NOISE.contains(&token) || token.to_ascii_lowercase().ends_with("-latest") {
         return false;
     }
     if !model_id_prefixes.is_empty() {

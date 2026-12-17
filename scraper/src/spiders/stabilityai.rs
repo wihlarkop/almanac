@@ -6,7 +6,9 @@ use crate::spiders::hf::extract_hf_models;
 use anyhow::Result;
 use std::collections::HashSet;
 
-const LLMS_TXT_URL: &str = "https://platform.stability.ai/llms.txt";
+const PLATFORM_LLMS_TXT_URL: &str = "https://platform.stability.ai/llms.txt";
+const DOCS_LLMS_TXT_URL: &str = "https://docs.stability.ai/llms.txt";
+const RELEASE_NOTES_URL: &str = "https://docs.stability.ai/release-notes.md";
 const HF_API_URL: &str =
     "https://huggingface.co/api/models?author=stabilityai&sort=lastModified&direction=-1&limit=100";
 
@@ -26,7 +28,10 @@ const ALLOWED_PREFIXES: &[&str] = &[
 pub struct StabilityAiSpider;
 
 fn is_allowed_stability_id(id: &str) -> bool {
-    ALLOWED_PREFIXES.iter().any(|p| id.starts_with(p)) && !id.ends_with("-latest")
+    (ALLOWED_PREFIXES.iter().any(|p| id.starts_with(p))
+        && !id.ends_with("-latest")
+        && id != "stable-diffusion-3-5")
+        || matches!(id, "stable-audio-2" | "stable-audio-2.5" | "stable-audio-3")
 }
 
 impl Spider for StabilityAiSpider {
@@ -35,7 +40,12 @@ impl Spider for StabilityAiSpider {
     }
 
     fn start_urls(&self) -> Vec<String> {
-        vec![LLMS_TXT_URL.into(), HF_API_URL.into()]
+        vec![
+            PLATFORM_LLMS_TXT_URL.into(),
+            DOCS_LLMS_TXT_URL.into(),
+            RELEASE_NOTES_URL.into(),
+            HF_API_URL.into(),
+        ]
     }
 
     async fn scrape(&self, res: &HtmlResponse<'_>) -> Result<SpiderOutput> {
@@ -58,7 +68,7 @@ impl Spider for StabilityAiSpider {
             )?));
         }
 
-        let follow_urls = if res.url == LLMS_TXT_URL {
+        let follow_urls = if res.url == PLATFORM_LLMS_TXT_URL || res.url == DOCS_LLMS_TXT_URL {
             extract_llms_txt_follow_links(
                 res.body,
                 res.url,

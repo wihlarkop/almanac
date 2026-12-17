@@ -5,9 +5,10 @@ use anyhow::Result;
 use scraper::{Html, Selector};
 use std::collections::HashSet;
 
-const START_URL: &str = "https://docs.mistral.ai/getting-started/models/models_overview/";
-const PRICING_URL: &str = "https://docs.mistral.ai/deployment/pricing/";
-const DEPRECATIONS_URL: &str = "https://docs.mistral.ai/api/deprecations/";
+const START_URL: &str = "https://docs.mistral.ai/models";
+const MODELS_LLMS_URL: &str = "https://docs.mistral.ai/llms/models/llms.txt";
+const PRICING_LLMS_URL: &str = "https://docs.mistral.ai/llms/inference/pricing/llms.txt";
+const DEPRECATIONS_LLMS_URL: &str = "https://docs.mistral.ai/llms/resources/deprecated/llms.txt";
 const BASE: &str = "https://docs.mistral.ai";
 
 pub struct MistralSpider;
@@ -20,12 +21,17 @@ impl Spider for MistralSpider {
     fn start_urls(&self) -> Vec<String> {
         vec![
             START_URL.into(),
-            PRICING_URL.into(),
-            DEPRECATIONS_URL.into(),
+            MODELS_LLMS_URL.into(),
+            PRICING_LLMS_URL.into(),
+            DEPRECATIONS_LLMS_URL.into(),
         ]
     }
 
     async fn scrape(&self, res: &HtmlResponse<'_>) -> Result<SpiderOutput> {
+        if res.url.ends_with(".txt") {
+            return Ok(SpiderOutput::new().items(extract_llms_txt_models(res.body, res.url)));
+        }
+
         if is_model_detail_url(res.url) {
             return Ok(SpiderOutput::new().items(extract_model(res)));
         }
@@ -93,7 +99,7 @@ fn extract_model(res: &HtmlResponse<'_>) -> Vec<ScrapedModel> {
 
 /// Returns true if `s` looks like a canonical Mistral API model ID.
 /// Allows up to 5 hyphens so multi-part IDs like `voxtral-mini-transcribe-realtime-*`
-/// are retained while excluding verbose prose or `-latest` aliases.
+/// are retained while excluding verbose prose or `-latest` aliases and third-party hosted models.
 fn is_canonical_mistral_id(s: &str) -> bool {
     const PREFIXES: &[&str] = &[
         "mistral-",
@@ -105,10 +111,13 @@ fn is_canonical_mistral_id(s: &str) -> bool {
         "magistral-",
         "ministral-",
         "leanstral-",
+        "shieldstral-",
+        "timestral-",
         "labs-",
         "mathstral-",
         "open-mistral-",
         "open-mixtral-",
+        "open-codestral-",
         "ocr-",
     ];
     let hyphen_count = s.chars().filter(|&c| c == '-').count();
@@ -118,12 +127,64 @@ fn is_canonical_mistral_id(s: &str) -> bool {
         && PREFIXES.iter().any(|p| s.starts_with(p))
 }
 
+fn extract_llms_txt_models(body: &str, source_url: &str) -> Vec<ScrapedModel> {
+    let mut seen = HashSet::new();
+    let mut out = Vec::new();
+
+    for line in body.lines() {
+        let mut line_had_backtick_id = false;
+        let mut rest = line;
+        while let Some(open) = rest.find('`') {
+            let after = &rest[open + 1..];
+            let Some(close) = after.find('`') else {
+                break;
+            };
+            let snippet = &after[..close];
+            rest = &after[close + 1..];
+
+            for raw in snippet.split(|c: char| c.is_whitespace() || matches!(c, ',' | ';')) {
+                let id = raw.trim().to_ascii_lowercase();
+                if is_canonical_mistral_id(&id) {
+                    line_had_backtick_id = true;
+                    if seen.insert(id.clone()) {
+                        out.push(ScrapedModel {
+                            id,
+                            provider: "mistral".into(),
+                            source_url: source_url.into(),
+                            ..Default::default()
+                        });
+                    }
+                }
+            }
+        }
+
+        // Some model lines (e.g. Shieldstral, Timestral, Clipstral, Mathstral) only expose
+        // their slug in the `/llms/models/<slug>/llms.txt` link without backticked API IDs.
+        if !line_had_backtick_id && let Some(start) = line.find("(/llms/models/") {
+            let after = &line[start + "(/llms/models/".len()..];
+            if let Some(slug) = after.split('/').next() {
+                let slug_lower = slug.trim().to_ascii_lowercase();
+                if is_canonical_mistral_id(&slug_lower) && seen.insert(slug_lower.clone()) {
+                    out.push(ScrapedModel {
+                        id: slug_lower,
+                        provider: "mistral".into(),
+                        source_url: source_url.into(),
+                        ..Default::default()
+                    });
+                }
+            }
+        }
+    }
+
+    out
+}
+
 fn extract_links(res: &HtmlResponse<'_>) -> Vec<String> {
     const FOLLOW_FRAGMENTS: &[&str] = &[
         "/model-cards/",
         "/models/",
-        "/deployment/pricing/",
-        "/api/deprecations/",
+        "/inference/pricing",
+        "/resources/deprecated",
     ];
     let mut seen = HashSet::new();
     let mut links = Vec::new();
@@ -131,6 +192,9 @@ fn extract_links(res: &HtmlResponse<'_>) -> Vec<String> {
         for url in extract_follow_links(res.body, BASE, fragment) {
             if url.starts_with(BASE) && seen.insert(url.clone()) {
                 links.push(url);
+                if links.len() >= 20 {
+                    return links;
+                }
             }
         }
     }

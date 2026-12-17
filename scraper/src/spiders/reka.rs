@@ -14,6 +14,8 @@ impl Spider for RekaSpider {
     }
 
     fn start_urls(&self) -> Vec<String> {
+        // `docs.reka.ai/pricing.md` delegates per-model token rates to JS/auth docs;
+        // retain it so unextractable token pricing keeps an honest `partial` state.
         vec![MODELS_MD_URL.into(), PRICING_MD_URL.into()]
     }
 

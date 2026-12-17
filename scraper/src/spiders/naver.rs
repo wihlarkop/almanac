@@ -1,5 +1,6 @@
 use crate::spider::{HtmlResponse, Spider, SpiderOutput};
 use crate::spiders::doc_page::{extract_markdown_models, extract_model_ids};
+use crate::spiders::hf::extract_hf_models;
 use anyhow::Result;
 use std::collections::HashSet;
 
@@ -17,10 +18,18 @@ impl Spider for NaverSpider {
             "https://api.ncloud-docs.com/docs/en/clovastudio-chatcompletionsv3.md".into(),
             "https://api.ncloud-docs.com/docs/en/clovastudio-openaicompatibility.md".into(),
             "https://api.ncloud-docs.com/docs/en/clovastudio-chatcompletionsv3-thinking.md".into(),
+            "https://huggingface.co/api/models?author=naver-hyperclovax&sort=lastModified&direction=-1&limit=100".into(),
         ]
     }
 
     async fn scrape(&self, res: &HtmlResponse<'_>) -> Result<SpiderOutput> {
+        if res.url.starts_with("https://huggingface.co/api/models") {
+            let mut models =
+                extract_hf_models(res.body, "naver", &["naver-hyperclovax/"], &["hyperclova"])?;
+            models.retain(|m| !m.id.ends_with("-latest"));
+            return Ok(SpiderOutput::new().items(models));
+        }
+
         let mut seen = HashSet::new();
         let mut models = Vec::new();
         let candidates = if res.url.ends_with(".md") {
