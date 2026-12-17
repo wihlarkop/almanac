@@ -1778,49 +1778,47 @@ struct TypeSafeParsedDoc {
 fn parse_typesafe_models_sections(body: &str) -> TypeSafeParsedDoc {
     let mut doc = TypeSafeParsedDoc::default();
     let mut in_fence = false;
-    let mut in_current_models = false;
     let mut seen_any_h2 = false;
-    let mut section = TypeSafeModelsSection::default();
+    let mut section: Option<TypeSafeModelsSection> = None;
 
     for raw_line in body.lines() {
         let trimmed = raw_line.trim();
         if trimmed.starts_with("```") {
             in_fence = !in_fence;
-            if in_current_models {
-                section.lines.push(trimmed.to_string());
+            if let Some(sec) = section.as_mut() {
+                sec.lines.push(trimmed.to_string());
             }
             continue;
         }
         if !in_fence && let Some(heading_text) = trimmed.strip_prefix("## ") {
             seen_any_h2 = true;
-            if in_current_models {
-                doc.current_models = Some(section);
+            if let Some(done) = section.take() {
+                doc.current_models = Some(done);
                 break;
             }
             if heading_text.trim().eq_ignore_ascii_case("current models") {
-                in_current_models = true;
-                section = TypeSafeModelsSection::default();
+                section = Some(TypeSafeModelsSection::default());
             }
             continue;
         }
         if !seen_any_h2 && !in_fence && !trimmed.is_empty() {
             doc.intro_lines.push(trimmed.to_string());
-        } else if in_current_models {
-            section.lines.push(trimmed.to_string());
+        } else if let Some(sec) = section.as_mut() {
+            sec.lines.push(trimmed.to_string());
             if !in_fence && !trimmed.is_empty() {
-                section.non_code_lines.push(trimmed.to_string());
+                sec.non_code_lines.push(trimmed.to_string());
                 if let Some(quoted) = trimmed.strip_prefix('>') {
                     let q = quoted.trim();
                     if !q.is_empty() && !q.starts_with("[!") {
-                        section.callout_lines.push(q.to_string());
+                        sec.callout_lines.push(q.to_string());
                     }
                 }
             }
         }
     }
 
-    if in_current_models && doc.current_models.is_none() {
-        doc.current_models = Some(section);
+    if doc.current_models.is_none() {
+        doc.current_models = section;
     }
     doc
 }
