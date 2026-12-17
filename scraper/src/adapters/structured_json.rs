@@ -871,7 +871,7 @@ impl ProviderSourceAdapter for TypeSafePublicApiAdapter {
                 source_id: "typesafe_api_docs".to_string(),
                 provider_id: TYPESAFE_PROVIDER_ID.to_string(),
                 url: TYPESAFE_API_DOCS_URL.to_string(),
-                kind: SourceKind::HtmlDocs,
+                kind: SourceKind::StaticHtml,
                 declared_capabilities: vec![
                     FieldCapability::ModelId,
                     FieldCapability::DisplayName,
@@ -879,7 +879,7 @@ impl ProviderSourceAdapter for TypeSafePublicApiAdapter {
                     FieldCapability::DecisionApi,
                 ],
                 authority: SourceAuthority::FirstPartyCreator,
-                parser_id: OPENAPI_PARSER_ID.to_string(),
+                parser_id: "static_html".to_string(),
                 parser_version: PARSER_VERSION.to_string(),
                 allowed_hosts: vec!["api.typesafe.ai".to_string()],
                 allow_redirects_within_allowed_hosts: true,
