@@ -5,6 +5,16 @@ use std::collections::HashSet;
 
 pub struct InworldSpider;
 
+fn normalize_inworld_id(id: &str) -> String {
+    let trimmed = id.trim_end_matches('.');
+    // Official docs write `inworld-tts-1.5-{max,mini}` while catalog IDs use hyphens.
+    if let Some(rest) = trimmed.strip_prefix("inworld-tts-1.5-") {
+        format!("inworld-tts-1-5-{rest}")
+    } else {
+        trimmed.to_string()
+    }
+}
+
 fn is_allowed_inworld_id(id: &str) -> bool {
     id.starts_with("inworld-")
         && !id.ends_with("-latest")
@@ -18,6 +28,10 @@ fn is_allowed_inworld_id(id: &str) -> bool {
                 | "inworld-cloud"
                 | "inworld-pricing"
                 | "inworld-mcp"
+                | "inworld-cli"
+                | "inworld-tts"
+                | "inworld-router"
+                | "inworld-agents"
         )
 }
 
@@ -41,7 +55,7 @@ impl Spider for InworldSpider {
             .into_iter()
             .chain(extract_model_ids(res.body, "inworld", res.url))
         {
-            m.id = m.id.trim_end_matches('.').to_string();
+            m.id = normalize_inworld_id(&m.id);
             if is_allowed_inworld_id(&m.id) && seen.insert(m.id.clone()) {
                 models.push(m);
             }

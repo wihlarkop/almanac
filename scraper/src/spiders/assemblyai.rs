@@ -8,6 +8,9 @@ use std::collections::HashSet;
 
 const LLMS_TXT_URL: &str = "https://www.assemblyai.com/docs/llms.txt";
 const DOCS_URL: &str = "https://www.assemblyai.com/docs";
+const MODELS_MD_URL: &str = "https://www.assemblyai.com/docs/getting-started/models.md";
+const DEPRECATIONS_MD_URL: &str =
+    "https://www.assemblyai.com/docs/getting-started/model-versions-and-deprecations.md";
 
 pub struct AssemblyAiSpider;
 
@@ -22,8 +25,11 @@ fn is_allowed_assemblyai_id(id: &str) -> bool {
         || id.contains("-sagemaker")
         || id.contains("-documentation")
         || id.contains("-integration-")
+        || id.contains("-migration")
         || id.ends_with("-mdx")
         || id.ends_with("-streaming")
+        || id.ends_with("-api")
+        || id.ends_with("-guide")
     {
         return false;
     }
@@ -45,7 +51,12 @@ impl Spider for AssemblyAiSpider {
     }
 
     fn start_urls(&self) -> Vec<String> {
-        vec![LLMS_TXT_URL.into(), DOCS_URL.into()]
+        vec![
+            MODELS_MD_URL.into(),
+            DEPRECATIONS_MD_URL.into(),
+            LLMS_TXT_URL.into(),
+            DOCS_URL.into(),
+        ]
     }
 
     async fn scrape(&self, res: &HtmlResponse<'_>) -> Result<SpiderOutput> {
@@ -57,7 +68,10 @@ impl Spider for AssemblyAiSpider {
                 40,
             )
             .into_iter()
-            .filter(|u| u.contains("llms-full") || u.ends_with(".md") || u.ends_with(".txt"))
+            .filter(|u| {
+                !u.contains("llm-gateway")
+                    && (u.contains("llms-full") || u.ends_with(".md") || u.ends_with(".txt"))
+            })
             .take(10)
             .collect()
         } else {

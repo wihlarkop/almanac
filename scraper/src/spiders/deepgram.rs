@@ -5,12 +5,15 @@ use crate::spiders::doc_page::{
     extract_llms_txt_follow_links, extract_markdown_models, extract_model_ids,
 };
 use anyhow::Result;
+use scraper::{Html, Selector};
+use std::collections::BTreeMap;
 
-const DOCS_URL: &str = "https://developers.deepgram.com/docs/models-languages-overview";
+const DOCS_URL: &str = "https://developers.deepgram.com/docs/models-languages-overview.md";
 /// STT docs list Nova/Flux/etc.; the Aura (TTS) models live on a separate page.
 /// Safe to crawl now that `normalize_family_ids` collapses the 100+ per-voice
 /// variants down to the base family id (`aura-2`) instead of emitting each one.
-const TTS_DOCS_URL: &str = "https://developers.deepgram.com/docs/tts-models";
+const TTS_DOCS_URL: &str = "https://developers.deepgram.com/docs/tts-models.md";
+const FLUX_TTS_VOICES_URL: &str = "https://developers.deepgram.com/docs/flux-tts/voices.md";
 const LLMS_TXT_URL: &str = "https://developers.deepgram.com/llms.txt";
 const PRICING_URL: &str = "https://deepgram.com/pricing";
 
@@ -30,6 +33,7 @@ impl Spider for DeepgramSpider {
         vec![
             DOCS_URL.into(),
             TTS_DOCS_URL.into(),
+            FLUX_TTS_VOICES_URL.into(),
             LLMS_TXT_URL.into(),
             PRICING_URL.into(),
         ]
@@ -54,11 +58,15 @@ fn scrape_docs(res: &HtmlResponse<'_>) -> Result<SpiderOutput> {
             &[
                 "speech-to-text/models-and-languages",
                 "models-and-languages",
+                "text-to-speech/flux-tts",
+                "text-to-speech/aura",
                 "tts-models",
-                "models",
             ],
             12,
         )
+        .into_iter()
+        .filter(|u| !u.contains("/llm/"))
+        .collect()
     } else {
         Vec::new()
     };
@@ -200,8 +208,22 @@ fn aura_base_family(id: &str) -> Option<&'static str> {
 
 fn scrape_pricing(res: &HtmlResponse<'_>) -> Result<SpiderOutput> {
     let html = res.body;
-    let mut items = Vec::new();
+    let mut items = scrape_pricing_jsonld(html, res.url);
+    if !items.is_empty() {
+        if items.iter().any(|m| m.id.starts_with("flux-general-"))
+            && !items.iter().any(|m| m.id == "flux")
+        {
+            items.push(ScrapedModel {
+                id: "flux".into(),
+                provider: "deepgram".into(),
+                source_url: res.url.into(),
+                ..Default::default()
+            });
+        }
+        return Ok(SpiderOutput::new().items(items));
+    }
 
+    // Fallback HTML keyword/unit parser when OfferCatalog JSON-LD is absent.
     // Each tuple: (catalog_model_id, unique keyword from the tier description).
     // Deepgram lists two billing tiers ($/min) side by side per model row
     // (pay-as-you-go and growth), in an order that varies by row, so we capture
@@ -284,6 +306,132 @@ fn scrape_pricing(res: &HtmlResponse<'_>) -> Result<SpiderOutput> {
     }
 
     Ok(SpiderOutput::new().items(items))
+}
+
+fn scrape_pricing_jsonld(html: &str, source_url: &str) -> Vec<ScrapedModel> {
+    let Ok(sel) = Selector::parse("script[type='application/ld+json']") else {
+        return Vec::new();
+    };
+    let doc = Html::parse_document(html);
+    let mut grouped: BTreeMap<(&'static str, &'static str), Vec<f64>> = BTreeMap::new();
+
+    for el in doc.select(&sel) {
+        let raw: String = el.text().collect();
+        let Ok(val) = serde_json::from_str::<serde_json::Value>(raw.trim()) else {
+            continue;
+        };
+        collect_offers_from_jsonld(&val, &mut grouped);
+    }
+
+    grouped
+        .into_iter()
+        .filter_map(|((id, unit), mut rates)| {
+            if rates.is_empty() {
+                return None;
+            }
+            let primary = rates.remove(0);
+            Some(ScrapedModel {
+                id: id.into(),
+                provider: "deepgram".into(),
+                input_price: Some(primary),
+                input_price_candidates: rates,
+                price_currency: Some("USD".into()),
+                price_unit: Some(unit.into()),
+                source_url: source_url.into(),
+                ..Default::default()
+            })
+        })
+        .collect()
+}
+
+fn collect_offers_from_jsonld(
+    val: &serde_json::Value,
+    grouped: &mut BTreeMap<(&'static str, &'static str), Vec<f64>>,
+) {
+    match val {
+        serde_json::Value::Array(arr) => {
+            for item in arr {
+                collect_offers_from_jsonld(item, grouped);
+            }
+        }
+        serde_json::Value::Object(map) => {
+            if map.get("@type").and_then(|v| v.as_str()) == Some("Offer") {
+                record_deepgram_offer(val, grouped);
+            }
+            for key in ["@graph", "itemListElement", "hasOfferCatalog"] {
+                if let Some(child) = map.get(key) {
+                    collect_offers_from_jsonld(child, grouped);
+                }
+            }
+        }
+        _ => {}
+    }
+}
+
+fn record_deepgram_offer(
+    offer: &serde_json::Value,
+    grouped: &mut BTreeMap<(&'static str, &'static str), Vec<f64>>,
+) {
+    let Some(service_name) = offer["itemOffered"]["name"].as_str() else {
+        return;
+    };
+    // Explicitly exclude third-party hosted OpenAI Whisper Cloud offers.
+    if service_name.to_ascii_lowercase().contains("whisper") {
+        return;
+    }
+    let currency = offer["priceCurrency"]
+        .as_str()
+        .or_else(|| offer["priceSpecification"]["priceCurrency"].as_str());
+    if currency != Some("USD") {
+        return;
+    }
+    let Some(price) = offer["price"]
+        .as_f64()
+        .or_else(|| offer["priceSpecification"]["price"].as_f64())
+    else {
+        return;
+    };
+    let unit_text = offer["priceSpecification"]["unitText"]
+        .as_str()
+        .unwrap_or("");
+
+    let (ids, unit, normalized_price): (&[&'static str], &'static str, f64) =
+        match (service_name, unit_text) {
+            ("Flux STT English", "minute") if PER_MIN_RANGE.contains(&price) => {
+                (&["flux-general-en"], "per_minute", price)
+            }
+            ("Flux STT Multilingual", "minute") if PER_MIN_RANGE.contains(&price) => {
+                (&["flux-general-multi"], "per_minute", price)
+            }
+            ("Nova-3 Monolingual" | "Nova-3 Multilingual", "minute")
+                if PER_MIN_RANGE.contains(&price) =>
+            {
+                (&["nova-3-general", "nova-3"], "per_minute", price)
+            }
+            ("Flux TTS", "1,000 characters") if PER_1K_CHARS_RANGE.contains(&price) => {
+                let per_m = (price * 1000.0 * 100.0).round() / 100.0;
+                (&["flux-tts"], "per_million_chars", per_m)
+            }
+            ("Aura-2", "1,000 characters") if PER_1K_CHARS_RANGE.contains(&price) => {
+                let per_m = (price * 1000.0 * 100.0).round() / 100.0;
+                (&["aura-2"], "per_million_chars", per_m)
+            }
+            ("Aura-1", "1,000 characters") if PER_1K_CHARS_RANGE.contains(&price) => {
+                let per_m = (price * 1000.0 * 100.0).round() / 100.0;
+                (&["aura-1"], "per_million_chars", per_m)
+            }
+            _ => return,
+        };
+
+    for &id in ids {
+        let entry = grouped.entry((id, unit)).or_default();
+        if !entry
+            .iter()
+            .any(|existing| (*existing - normalized_price).abs() < 1e-9)
+        {
+            entry.push(normalized_price);
+        }
+    }
 }
 
 /// Number of $/min tiers Deepgram lists per model row (pay-as-you-go + growth).
