@@ -24,10 +24,12 @@ pricing_state: published
 pricing_offers:
   - seller_id: perplexity
     seller_role: creator
+    route: "POST /v1/decisions"
+    operation: decision
     components:
       - meter: input_tokens
         direction: input
-        modality: text
+        modality: decision
         state: published
         rate: "0.02"
         currency: USD
@@ -40,6 +42,7 @@ pricing_offers:
         direction: output
         modality: decision
         state: free
+        currency: USD
         denominator: 1000000
         unit: tokens
         qualifiers:
@@ -62,6 +65,11 @@ decision_api:
   context_window: 262144
   probabilities_supported: true
   base_model_lineage: "Qwen backbone (Apache 2.0)"
+  sources:
+    - url: https://docs.perplexity.ai/guides/model-cards
+      last_verified: 2026-12-17
+    - url: https://docs.perplexity.ai/docs/getting-started/pricing
+      last_verified: 2026-12-17
 sources:
   - url: https://docs.perplexity.ai/guides/model-cards
     last_verified: 2026-12-17

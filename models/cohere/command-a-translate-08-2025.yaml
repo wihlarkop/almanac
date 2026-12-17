@@ -22,6 +22,9 @@ parameters:
   supported: [temperature, max_tokens, stream, stop]
   rejected: []
   deprecated_for_this_model: []
+pricing: null
+pricing_state: unknown
+unpriced_reason: "Public USD per-token API pricing not verified in this catalog snapshot; check docs.cohere.com."
 last_verified: 2026-05-02
 confidence: official
 endpoint_family: custom

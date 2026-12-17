@@ -37,7 +37,7 @@ aliases:
   claude-3-5-haiku-latest: claude-haiku-4-5-20251001
 
   # Google shorthand aliases
-  gemini-pro: gemini-1.5-flash
+  gemini-pro: gemini-1.5-flash  # targets deprecating gemini-1.5-flash
   gemini-2.5-pro-latest: gemini-4-carbon
   gemini-2.5-flash-latest: gemini-3.8-flash
   gemini-3.1-pro-latest: gemini-3.1-pro-preview
@@ -56,6 +56,7 @@ aliases:
   pixtral-large-latest: pixtral-large-2411
   mistral-nemo-latest: open-mistral-nemo-2407
   codestral-latest: codestral-2501
+  codestral-embed-latest: codestral-embed-2505
 
   # Meta shorthand aliases
   llama-3.3-latest: llama-3.3-70b-instruct
@@ -148,6 +149,8 @@ aliases:
   doubao-thinking-latest: seed-1.6-thinking
   seed-latest: seed-2.0-pro
   seed-code-latest: seed-2.0-code
+  seedance-latest: seedance-2.0
+  seedance-1-latest: seedance-1.0
 
   # Reka shorthand aliases
   reka-latest: reka-core
@@ -189,9 +192,6 @@ aliases:
   palmyra-x5-latest: palmyra-x5
 
   # 01.AI (Yi) shorthand aliases
-  yi-latest: yi-lightning
-  yi-lightning-latest: yi-lightning
-  yi-large-latest: yi-lightning
 
   # OpenAI embedding aliases
   text-embedding-latest: text-embedding-3-large
@@ -328,8 +328,6 @@ aliases:
   wan-latest: wan3.0-video
   wan-2-latest: wan-2.7
   wan-2.1-latest: wan-2.1
-  seedance-latest: seedance-2.0
-  seedance-1-latest: seedance-1.0
 
   # Suno aliases
   suno-latest: suno-v5-5
@@ -392,7 +390,8 @@ aliases:
   jina-reranker-latest: jina-reranker-v3.5
   jina-reranker-v3-latest: jina-reranker-v3
   jina-reranker-en-latest: jina-reranker-v3
-  codestral-embed-latest: codestral-embed-2505
+
+  # Nomic AI aliases
   nomic-embed-latest: nomic-embed-text-v2
 
   # OpenAI o1-pro aliases
@@ -502,6 +501,7 @@ aliases:
   ink-latest: ink-2
   pplx-decider-latest: pplx-decider-v1.3
   jev-latest: jev-1.14.0
+  jev-preview: jev-1.16.0
   clef: cf-cloudflare-clef
   clef-flash: cf-cloudflare-clef-flash
   clef-omni: cf-cloudflare-clef-omni
@@ -532,7 +532,6 @@ aliases:
   falcon3-latest: falcon3-10b-instruct
   falcon-h1-latest: falcon-h1-34b-instruct
   exaone-latest: exaone-4.0-32b
-  hume-evi-latest: hume-evi-3
   sarvam-latest: sarvam-105b
   kanana-latest: kanana-1.5-8b-instruct-2505
   fish-speech-latest: s2-pro

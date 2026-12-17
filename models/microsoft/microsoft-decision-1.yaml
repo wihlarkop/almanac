@@ -13,6 +13,7 @@ modalities:
   input: [text]
   output: [decision]
 capabilities:
+  decisions: true
   tools: false
   vision: false
   streaming: false

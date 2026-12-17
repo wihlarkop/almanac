@@ -1,11 +1,18 @@
 id: octave-tts-2
 provider: hume
 display_name: Octave 2 TTS
-status: active
+status: retired
 release_date: null
 deprecation_date: null
-sunset_date: null
+sunset_date: 2026-11-13
 replacement: null
+replacement_absence:
+  reason_code: no_direct_successor
+  summary: "Hume AI retired its Octave TTS and EVI conversational voice APIs effective 2026-11-13 with no direct successor voice model."
+  effective_date: 2026-11-13
+  sources:
+    - url: https://dev.hume.ai/home/support/retired-voice-apis
+      last_verified: 2026-12-17
 context_window: null
 context_window_state: not_applicable
 max_output_tokens: null
@@ -23,12 +30,14 @@ parameters:
   deprecated_for_this_model: []
 parameters_state: unknown
 pricing: null
-pricing_state: unknown
-unpriced_reason: "Subscription tiers with bundled character allowances and plan-dependent overage rates rather than a single flat tariff."
+pricing_state: not_applicable
+unpriced_reason: "Hume AI retired Octave and EVI voice APIs effective 2026-11-13."
 last_verified: 2026-12-17
 confidence: official
 endpoint_family: speech
 sources:
+  - url: https://dev.hume.ai/home/support/retired-voice-apis
+    last_verified: 2026-12-17
   - url: https://dev.hume.ai
     last_verified: 2026-12-17
   - url: https://www.hume.ai
