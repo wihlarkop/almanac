@@ -8,6 +8,7 @@ use std::collections::HashSet;
 
 const OVERVIEW_URL: &str = "https://docs.ai21.com/docs/overview.md";
 const JAMBA_MODELS_URL: &str = "https://docs.ai21.com/docs/jamba-foundation-models.md";
+const PRICING_URL: &str = "https://www.ai21.com/pricing/";
 const LLMS_TXT_URL: &str = "https://docs.ai21.com/llms.txt";
 const HF_MODELS_URL: &str =
     "https://huggingface.co/api/models?author=ai21labs&sort=lastModified&direction=-1&limit=100";
@@ -23,6 +24,7 @@ impl Spider for Ai21Spider {
         vec![
             JAMBA_MODELS_URL.into(),
             OVERVIEW_URL.into(),
+            PRICING_URL.into(),
             LLMS_TXT_URL.into(),
             HF_MODELS_URL.into(),
         ]

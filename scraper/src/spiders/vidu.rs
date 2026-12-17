@@ -7,19 +7,35 @@ use std::collections::HashSet;
 pub struct ViduSpider;
 
 fn is_allowed_vidu_id(raw: &str) -> bool {
-    if raw.bytes().any(|b| b.is_ascii_uppercase()) {
+    if raw.len() < 5
+        || raw.len() > 80
+        || raw.bytes().any(|b| b.is_ascii_uppercase())
+        || !raw
+            .chars()
+            .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || matches!(c, '-' | '.' | '_'))
+        || !raw.chars().next().is_some_and(|c| c.is_ascii_lowercase())
+        || !raw
+            .chars()
+            .last()
+            .is_some_and(|c| c.is_ascii_lowercase() || c.is_ascii_digit())
+    {
         return false;
     }
-    if !looks_like_model_id(raw) {
-        return false;
-    }
+
     let valid_prefix = if let Some(rest) = raw.strip_prefix("viduq") {
-        rest.bytes().next().is_some_and(|b| b.is_ascii_digit())
+        // Accept documented undelimited canonical Vidu IDs (`viduq1`, `viduq2`, `viduq3`, ...)
+        // as well as delimited variants validated by `looks_like_model_id`.
+        if rest.len() <= 2 && !rest.is_empty() && rest.bytes().all(|b| b.is_ascii_digit()) {
+            true
+        } else {
+            rest.bytes().next().is_some_and(|b| b.is_ascii_digit()) && looks_like_model_id(raw)
+        }
     } else if let Some(rest) = raw.strip_prefix("vidu-") {
-        rest.bytes().next().is_some_and(|b| b.is_ascii_digit())
+        rest.bytes().next().is_some_and(|b| b.is_ascii_digit()) && looks_like_model_id(raw)
     } else {
         false
     };
+
     valid_prefix
         && !raw.ends_with("-latest")
         && !matches!(

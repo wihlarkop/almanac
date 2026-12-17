@@ -1,4 +1,7 @@
-use crate::adapters::feeds::{ChangelogExtractConfig, extract_changelog_entries};
+use crate::adapters::feeds::{
+    ChangelogExtractConfig, contains_phrase, detect_explicit_lifecycle, extract_changelog_entries,
+    extract_iso_date, split_sentences,
+};
 use crate::model::ScrapedModel;
 use crate::observation::{
     Confidence, CreatorAttribution, FieldState, ModelObservationBundle, ObservedDecisionApi,
@@ -238,33 +241,42 @@ impl ProviderSourceAdapter for HumeAudioDecisionsAdapter {
                     ..Default::default()
                 },
             )?;
-            let lower = response.body.to_ascii_lowercase();
-            if lower.contains("november 13, 2026") && lower.contains("retired") {
-                for (model_id, needle, label) in [
-                    ("octave-tts-2", "octave 2", "Octave 2"),
-                    ("hume-evi-3", "evi 3", "EVI 3"),
-                ] {
-                    if lower.contains(needle)
-                        && !out.observations.iter().any(|b| b.model_id == model_id)
-                    {
-                        let mut bundle = hume_empty_bundle(response);
-                        bundle.model_id = model_id.to_string();
-                        bundle.lifecycle_status = Some(hume_field(
-                            response,
-                            FieldState::Known(ObservedLifecycle::Retired),
-                            Some(&format!("{label} retired November 13, 2026")),
-                            Confidence::Official,
-                            None,
-                        ));
-                        bundle.sunset_date = Some(hume_field(
-                            response,
-                            FieldState::Known("2026-11-13".to_string()),
-                            Some("November 13, 2026"),
-                            Confidence::Official,
-                            None,
-                        ));
-                        out.observations.push(bundle);
-                    }
+            let lines: Vec<String> = response
+                .body
+                .lines()
+                .map(str::trim)
+                .filter(|line| !line.is_empty())
+                .map(str::to_string)
+                .collect();
+            let sentences = split_sentences(&lines);
+            let retrieved_date = extract_iso_date(response.retrieved_at);
+
+            for (model_id, needle) in [("octave-tts-2", "octave 2"), ("hume-evi-3", "evi 3")] {
+                if out.observations.iter().any(|b| b.model_id == model_id) {
+                    continue;
+                }
+                if let Some((sentence, effective_status, effective_date)) =
+                    sentences.iter().find_map(|sentence| {
+                        extract_sentence_retirement(sentence, needle, retrieved_date.as_deref())
+                    })
+                {
+                    let mut bundle = hume_empty_bundle(response);
+                    bundle.model_id = model_id.to_string();
+                    bundle.lifecycle_status = Some(hume_field(
+                        response,
+                        FieldState::Known(effective_status),
+                        Some(sentence),
+                        Confidence::Official,
+                        None,
+                    ));
+                    bundle.sunset_date = Some(hume_field(
+                        response,
+                        FieldState::Known(effective_date),
+                        Some(sentence),
+                        Confidence::Official,
+                        None,
+                    ));
+                    out.observations.push(bundle);
                 }
             }
             return Ok(out);
@@ -295,6 +307,55 @@ impl ProviderSourceAdapter for HumeAudioDecisionsAdapter {
             )),
         )
     }
+}
+
+fn extract_sentence_retirement<'a>(
+    sentence: &'a str,
+    needle: &str,
+    retrieved_date: Option<&str>,
+) -> Option<(&'a str, ObservedLifecycle, String)> {
+    let clean_lower = sentence.replace(['*', '`'], "").to_ascii_lowercase();
+    if !contains_phrase(&clean_lower, needle) {
+        return None;
+    }
+    if [
+        "not retired",
+        "not yet retired",
+        "never retired",
+        "not been retired",
+    ]
+    .iter()
+    .any(|kw| contains_phrase(&clean_lower, kw))
+    {
+        return None;
+    }
+
+    let lifecycle = detect_explicit_lifecycle(&clean_lower)?;
+    if !matches!(
+        lifecycle,
+        ObservedLifecycle::Retired | ObservedLifecycle::Deprecating
+    ) {
+        return None;
+    }
+
+    let effective_date = extract_iso_date(&clean_lower)?;
+    let resolved = match lifecycle {
+        ObservedLifecycle::Retired
+            if retrieved_date.is_some_and(|today| effective_date.as_str() > today) =>
+        {
+            ObservedLifecycle::Deprecated
+        }
+        ObservedLifecycle::Deprecating
+            if (contains_phrase(&clean_lower, "retire")
+                || contains_phrase(&clean_lower, "sunset"))
+                && retrieved_date.is_some_and(|today| effective_date.as_str() <= today) =>
+        {
+            ObservedLifecycle::Retired
+        }
+        other => other,
+    };
+
+    Some((sentence, resolved, effective_date))
 }
 
 fn hume_effective_url<'a>(response: &'a SourceResponse<'_>) -> &'a str {

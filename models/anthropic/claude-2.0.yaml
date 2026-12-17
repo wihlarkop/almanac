@@ -1,11 +1,11 @@
 id: claude-2.0
 provider: anthropic
 display_name: Claude 2.0
-status: deprecated
+status: retired
 release_date: 2023-07-11
-deprecation_date: 2024-03-07
-sunset_date: null
-replacement: claude-2.1
+deprecation_date: 2025-01-21
+sunset_date: 2025-07-21
+replacement: claude-opus-4-8
 context_window: 100000
 max_output_tokens: 4096
 modalities:
@@ -25,9 +25,11 @@ pricing:
   currency: USD
   input: 8.00
   output: 24.00
-last_verified: 2026-05-02
-confidence: community
+last_verified: 2026-12-17
+confidence: official
 endpoint_family: custom
 sources:
   - url: https://docs.anthropic.com/en/docs/about-claude/models
     last_verified: 2026-05-02
+  - url: https://platform.claude.com/docs/en/about-claude/model-deprecations
+    last_verified: 2026-12-17

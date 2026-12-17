@@ -25,6 +25,7 @@ impl Spider for CohereSpider {
     fn start_urls(&self) -> Vec<String> {
         vec![
             "https://docs.cohere.com/docs/models.md".into(),
+            "https://cohere.com/pricing".into(),
             "https://huggingface.co/api/models?author=CohereLabs&sort=lastModified&direction=-1&limit=100".into(),
         ]
     }

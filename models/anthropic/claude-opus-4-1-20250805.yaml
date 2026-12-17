@@ -3,9 +3,9 @@ provider: anthropic
 display_name: Claude Opus 4.1
 status: retired
 release_date: 2025-08-05
-deprecation_date: null
-sunset_date: null
-replacement: claude-opus-4-7
+deprecation_date: 2026-06-05
+sunset_date: 2026-08-05
+replacement: claude-opus-4-8
 context_window: null
 context_window_state: unknown
 max_output_tokens: null
@@ -29,4 +29,6 @@ confidence: official
 endpoint_family: custom
 sources:
   - url: https://platform.claude.com/docs/en/about-claude/models/all-models
+    last_verified: 2026-12-17
+  - url: https://platform.claude.com/docs/en/about-claude/model-deprecations
     last_verified: 2026-12-17

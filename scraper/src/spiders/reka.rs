@@ -4,6 +4,7 @@ use anyhow::Result;
 use std::collections::HashSet;
 
 const MODELS_MD_URL: &str = "https://docs.reka.ai/chat/models.md";
+const PRICING_MD_URL: &str = "https://docs.reka.ai/pricing.md";
 
 pub struct RekaSpider;
 
@@ -13,7 +14,7 @@ impl Spider for RekaSpider {
     }
 
     fn start_urls(&self) -> Vec<String> {
-        vec![MODELS_MD_URL.into()]
+        vec![MODELS_MD_URL.into(), PRICING_MD_URL.into()]
     }
 
     async fn scrape(&self, res: &HtmlResponse<'_>) -> Result<SpiderOutput> {

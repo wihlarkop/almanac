@@ -397,15 +397,12 @@ pub fn looks_like_model_id(s: &str) -> bool {
         "-documentation",
         "-cli",
         "-mcp",
-        "-class",
         "-artifacts",
         "-sagemaker",
         "-sagemaker-execution",
         "-sagemaker-samples",
         "-esp32",
         "-related",
-        "-generated",
-        "-streaming",
     ];
     if ARTIFACT_SUFFIXES.iter().any(|suf| s.ends_with(suf)) {
         return false;
