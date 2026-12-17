@@ -31,79 +31,79 @@ pricing_offers:
   - seller_id: tripo
     seller_role: creator
     components:
-      - meter: text_to_3d
+      - meter: assets_3d
         direction: operation
         modality: 3d
         state: published
         rate: "0.30"
         currency: USD
         denominator: 1
-        unit: model_generation
+        unit: assets_3d
         qualifiers:
           tier_name: no_texture
         confidence: official
         source_url: https://developers.tripo3d.ai/en/pricing
         last_verified: 2026-12-17
-      - meter: text_to_3d
+      - meter: assets_3d
         direction: operation
         modality: 3d
         state: published
         rate: "0.40"
         currency: USD
         denominator: 1
-        unit: model_generation
+        unit: assets_3d
         qualifiers:
           tier_name: standard_texture
         confidence: official
         source_url: https://developers.tripo3d.ai/en/pricing
         last_verified: 2026-12-17
-      - meter: image_to_3d
+      - meter: assets_3d
         direction: operation
         modality: 3d
         state: published
         rate: "0.40"
         currency: USD
         denominator: 1
-        unit: model_generation
+        unit: assets_3d
         qualifiers:
           tier_name: no_texture
         confidence: official
         source_url: https://developers.tripo3d.ai/en/pricing
         last_verified: 2026-12-17
-      - meter: image_to_3d
+      - meter: assets_3d
         direction: operation
         modality: 3d
         state: published
         rate: "0.50"
         currency: USD
         denominator: 1
-        unit: model_generation
+        unit: assets_3d
         qualifiers:
           tier_name: standard_texture
         confidence: official
         source_url: https://developers.tripo3d.ai/en/pricing
         last_verified: 2026-12-17
-      - meter: multiview_to_3d
+      - meter: assets_3d
         direction: operation
         modality: 3d
         state: published
         rate: "0.40"
         currency: USD
         denominator: 1
-        unit: model_generation
+        unit: assets_3d
         qualifiers:
           tier_name: no_texture
         confidence: official
         source_url: https://developers.tripo3d.ai/en/pricing
         last_verified: 2026-12-17
-      - meter: multiview_to_3d
+      - meter: assets_3d
         direction: operation
         modality: 3d
         state: published
         rate: "0.50"
         currency: USD
         denominator: 1
-        unit: model_generation
+        unit: assets_3d
         qualifiers:
           tier_name: standard_texture
         confidence: official

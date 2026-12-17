@@ -55,7 +55,7 @@ pricing_offers:
         prompt_min_tokens: 0
         prompt_max_tokens: 199999
         confidence: official
-        source_url: https://docs.grok.com/developers/models/grok-4.7
+        source_url: https://docs.x.ai/developers/models/grok-4.7
         last_verified: 2026-12-17
       - meter: cached_input_tokens
         direction: cached_read
@@ -68,7 +68,7 @@ pricing_offers:
         prompt_min_tokens: 0
         prompt_max_tokens: 199999
         confidence: official
-        source_url: https://docs.grok.com/developers/models/grok-4.7
+        source_url: https://docs.x.ai/developers/models/grok-4.7
         last_verified: 2026-12-17
       - meter: output_tokens
         direction: output
@@ -81,7 +81,7 @@ pricing_offers:
         prompt_min_tokens: 0
         prompt_max_tokens: 199999
         confidence: official
-        source_url: https://docs.grok.com/developers/models/grok-4.7
+        source_url: https://docs.x.ai/developers/models/grok-4.7
         last_verified: 2026-12-17
       - meter: input_tokens
         direction: input
@@ -94,7 +94,7 @@ pricing_offers:
         prompt_min_tokens: 200000
         prompt_max_tokens: null
         confidence: official
-        source_url: https://docs.grok.com/developers/models/grok-4.7
+        source_url: https://docs.x.ai/developers/models/grok-4.7
         last_verified: 2026-12-17
       - meter: cached_input_tokens
         direction: cached_read
@@ -107,7 +107,7 @@ pricing_offers:
         prompt_min_tokens: 200000
         prompt_max_tokens: null
         confidence: official
-        source_url: https://docs.grok.com/developers/models/grok-4.7
+        source_url: https://docs.x.ai/developers/models/grok-4.7
         last_verified: 2026-12-17
       - meter: output_tokens
         direction: output
@@ -120,13 +120,15 @@ pricing_offers:
         prompt_min_tokens: 200000
         prompt_max_tokens: null
         confidence: official
-        source_url: https://docs.grok.com/developers/models/grok-4.7
+        source_url: https://docs.x.ai/developers/models/grok-4.7
         last_verified: 2026-12-17
 last_verified: 2026-12-17
 confidence: official
 endpoint_family: chat_completions
 sources:
-  - url: https://docs.grok.com/developers/models/grok-4.7
-    last_verified: 2026-12-17
-  - url: https://docs.grok.com/developers/pricing
-    last_verified: 2026-12-17
+  - url: https://docs.x.ai/developers/models/grok-4.7
+    last_verified: 2026-12-18
+  - url: https://docs.x.ai/developers/models/grok-4.7
+    last_verified: 2026-12-18
+  - url: https://x.ai/news/grok-4-7
+    last_verified: 2026-12-18

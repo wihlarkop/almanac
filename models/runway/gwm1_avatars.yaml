@@ -28,18 +28,18 @@ pricing_offers:
   - seller_id: runway
     seller_role: creator
     components:
-      - meter: realtime_session_start
-        direction: request
+      - meter: custom:realtime_session_start
+        direction: operation
         modality: video
         state: published
         rate: "2"
         credit_issuer: runway
         denominator: 1
-        unit: credits_per_session
+        unit: custom:sessions
         confidence: official
         source_url: https://docs.dev.runwayml.com/guides/pricing/
         last_verified: 2026-12-17
-      - meter: realtime_session_time
+      - meter: video_seconds
         direction: operation
         modality: video
         state: published
@@ -50,7 +50,7 @@ pricing_offers:
         confidence: official
         source_url: https://docs.dev.runwayml.com/guides/pricing/
         last_verified: 2026-12-17
-      - meter: avatar_video_time
+      - meter: video_seconds
         direction: operation
         modality: video
         state: published
@@ -61,8 +61,8 @@ pricing_offers:
         confidence: official
         source_url: https://docs.dev.runwayml.com/guides/pricing/
         last_verified: 2026-12-17
-      - meter: text_script_length
-        direction: input
+      - meter: characters
+        direction: operation
         modality: text
         state: published
         rate: "1"

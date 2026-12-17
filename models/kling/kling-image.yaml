@@ -29,5 +29,7 @@ last_verified: 2026-12-17
 confidence: official
 endpoint_family: image_generation
 sources:
-  - url: https://ir.kuaishou.com/news-releases/news-release-details/kuaishou-unveils-comprehensive-ai-models-reshaping-content-and
+  - url: https://klingai.com/global/dev/docs
+    last_verified: 2026-12-18
+  - url: https://kling.ai/document-api/apiReference/model
     last_verified: 2026-12-17

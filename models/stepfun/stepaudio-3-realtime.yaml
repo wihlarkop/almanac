@@ -31,14 +31,14 @@ pricing_offers:
     seller_role: creator
     billing_mode: realtime
     components:
-      - meter: session_minutes
+      - meter: audio_minutes
         direction: operation
         modality: audio
         state: published
         rate: "0.125"
         currency: USD
         denominator: 1
-        unit: session_minutes
+        unit: audio_minutes
         qualifiers:
           rounding_rule: "Minimum 1 second; any partial second rounds up. Includes user and agent speaking time."
         confidence: official

@@ -28,7 +28,7 @@ pricing_offers:
   - seller_id: baidu
     seller_role: creator
     components:
-      - meter: tokens
+      - meter: input_tokens
         direction: input
         modality: text
         state: published
@@ -39,7 +39,7 @@ pricing_offers:
         confidence: official
         source_url: https://cloud.baidu.com/product/qianfan.html
         last_verified: 2026-12-17
-      - meter: tokens
+      - meter: cached_input_tokens
         direction: cached_read
         modality: text
         state: published
@@ -50,7 +50,7 @@ pricing_offers:
         confidence: official
         source_url: https://cloud.baidu.com/product/qianfan.html
         last_verified: 2026-12-17
-      - meter: tokens
+      - meter: output_tokens
         direction: output
         modality: text
         state: published

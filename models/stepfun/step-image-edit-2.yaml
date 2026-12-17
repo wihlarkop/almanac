@@ -28,7 +28,7 @@ last_verified: 2026-12-17
 confidence: official
 endpoint_family: image_generation
 sources:
-  - url: https://platform.stepfun.ai/docs/en/guides/models/step-image-edit-2
+  - url: https://www.stepfun.com/news/step-image-edit-2
     last_verified: 2026-05-23
   - url: https://platform.stepfun.ai/docs/en/announcements/image-model-retirement.md
     last_verified: 2026-12-17

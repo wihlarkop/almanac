@@ -37,14 +37,14 @@ pricing_offers:
   tier_name: api_list
   effective_until: '2026-12-31'
   components:
-  - meter: input_text_bytes
-    direction: input
+  - meter: custom:utf8_bytes
+    direction: operation
     modality: text
     state: published
     rate: '15.00'
     currency: USD
     denominator: 1000000
-    unit: UTF-8 bytes
+    unit: custom:utf8_bytes
     confidence: official
     source_url: https://docs.fish.audio/developer-guide/models-pricing/pricing-and-rate-limits
     last_verified: '2026-12-17'

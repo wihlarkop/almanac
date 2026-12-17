@@ -29,14 +29,15 @@ pricing_offers:
   - seller_id: stepfun
     seller_role: creator
     components:
-      - meter: audio_hours
+      - meter: audio_minutes
         direction: operation
         modality: audio
         state: published
         rate: "0.05"
         currency: USD
-        denominator: 1
-        unit: audio_hours
+        denominator: 60
+        unit: audio_minutes
+        # denominator 60 preserves the published hourly rate
         confidence: official
         source_url: https://platform.stepfun.ai/docs/en/guides/pricing/details.md
         last_verified: 2026-12-17

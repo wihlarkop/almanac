@@ -29,5 +29,7 @@ last_verified: 2026-12-17
 confidence: official
 endpoint_family: video_generation
 sources:
-  - url: https://ir.kuaishou.com/news-releases/news-release-details/kling-ai-officially-launches-next-generation-kling-40-raising
+  - url: https://klingai.com/global/dev/docs
+    last_verified: 2026-12-18
+  - url: https://kling.ai/document-api/api/usage-guide/kling-4-0
     last_verified: 2026-12-17

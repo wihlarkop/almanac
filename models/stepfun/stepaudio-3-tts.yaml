@@ -29,7 +29,7 @@ pricing_offers:
   - seller_id: stepfun
     seller_role: creator
     components:
-      - meter: billable_characters
+      - meter: characters
         direction: operation
         modality: text
         state: published
@@ -42,14 +42,14 @@ pricing_offers:
         confidence: official
         source_url: https://platform.stepfun.ai/docs/en/guides/pricing/details.md
         last_verified: 2026-12-17
-      - meter: voice_creation
+      - meter: custom:voice_creation
         direction: operation
         modality: audio
         state: published
         rate: "1.50"
         currency: USD
         denominator: 1
-        unit: voices
+        unit: custom:voices
         qualifiers:
           notes: "Cloned or designed voice is charged when added to the voice library; synthesis is billed separately."
         confidence: official

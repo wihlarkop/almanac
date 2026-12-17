@@ -29,5 +29,7 @@ last_verified: 2026-12-17
 confidence: official
 endpoint_family: video_generation
 sources:
-  - url: https://ir.kuaishou.com/news-releases/news-release-details/kling-ai-launches-30-model-ushering-era-where-everyone-can-be
+  - url: https://klingai.com/global/dev/docs
+    last_verified: 2026-12-18
+  - url: https://kling.ai/document-api/apiReference/model
     last_verified: 2026-12-17

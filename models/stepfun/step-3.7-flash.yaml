@@ -31,7 +31,7 @@ pricing_offers:
   - seller_id: stepfun
     seller_role: creator
     components:
-      - meter: tokens
+      - meter: input_tokens
         direction: input
         modality: text
         state: published
@@ -42,7 +42,7 @@ pricing_offers:
         confidence: official
         source_url: https://platform.stepfun.ai/docs/en/guides/pricing/details.md
         last_verified: 2026-12-17
-      - meter: tokens
+      - meter: cached_input_tokens
         direction: cached_read
         modality: text
         state: published
@@ -53,7 +53,7 @@ pricing_offers:
         confidence: official
         source_url: https://platform.stepfun.ai/docs/en/guides/pricing/details.md
         last_verified: 2026-12-17
-      - meter: tokens
+      - meter: output_tokens
         direction: output
         modality: text
         state: published
@@ -68,5 +68,7 @@ last_verified: 2026-12-17
 confidence: official
 endpoint_family: chat_completions
 sources:
+  - url: https://www.stepfun.com/step-3.7-flash
+    last_verified: 2026-12-17
   - url: https://platform.stepfun.ai/docs/en/guides/pricing/details.md
     last_verified: 2026-12-17
