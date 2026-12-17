@@ -1,5 +1,7 @@
 use almanac_scraper::catalog::{CatalogSnapshot, load_catalog_snapshot};
-use almanac_scraper::engine::{CrawlLimits, FetchOutcome, RunReceipt, RunStatus};
+use almanac_scraper::engine::{
+    CrawlLimits, FetchOutcome, RunReceipt, RunStatus, SharedOriginLimiter,
+};
 use almanac_scraper::http_cache::{BoundedDiskConditionalCache, ConditionalCache};
 use almanac_scraper::manifest::{
     BaseIdentity, CANDIDATE_MANIFEST_FILENAME, CandidateManifest, CandidateManifestEntry,
@@ -11,7 +13,8 @@ use almanac_scraper::observation::{
 };
 use almanac_scraper::reconcile::{DriftKind, ReconciliationResult, reconcile_observations};
 use almanac_scraper::registry::{
-    CUSTOM_PROVIDER_IDS, SIMPLE_PROVIDERS, adapter_availability, run_registered_provider_v2,
+    CUSTOM_PROVIDER_IDS, SIMPLE_PROVIDERS, adapter_availability,
+    run_registered_provider_v2_with_origins,
 };
 use almanac_scraper::review_queue::ReviewQueueReport;
 use almanac_scraper::sources::{
@@ -34,6 +37,9 @@ use std::ffi::OsString;
 use std::fs;
 use std::path::{Component, Path, PathBuf};
 use std::process::ExitCode;
+use std::sync::Arc;
+use tokio::sync::Semaphore;
+use tokio::task::JoinSet;
 use tokio_util::sync::CancellationToken;
 
 #[derive(Parser, Debug)]
@@ -89,6 +95,10 @@ struct Args {
     /// Optional explicit run identifier (default: UTC timestamp + process ID).
     #[arg(long)]
     run_id: Option<String>,
+
+    /// Maximum number of providers scraped concurrently (1..=16).
+    #[arg(long, default_value_t = 6)]
+    concurrency: usize,
 }
 
 #[derive(Serialize)]
@@ -96,6 +106,8 @@ struct ProviderReport {
     id: String,
     registration: String,
     disposition: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    duration_ms: Option<u64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     receipt: Option<RunReceipt>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -111,6 +123,10 @@ struct ProviderReport {
 struct Report {
     schema_version: u8,
     source_coverage: &'static str,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    generated_at: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    total_duration_ms: Option<u64>,
     providers: Vec<ProviderReport>,
     #[serde(skip_serializing_if = "Option::is_none")]
     run_id: Option<String>,
@@ -218,9 +234,9 @@ async fn main() -> ExitCode {
         catalog_snapshot.models.len()
     );
 
-    let cache = match &args.cache_dir {
+    let cache: Option<Arc<dyn ConditionalCache>> = match &args.cache_dir {
         Some(path) => match BoundedDiskConditionalCache::with_defaults(path) {
-            Ok(cache) => Some(cache),
+            Ok(cache) => Some(Arc::new(cache)),
             Err(err) => {
                 eprintln!("Error initializing conditional cache: {err:#}");
                 return ExitCode::from(2);
@@ -272,22 +288,25 @@ async fn main() -> ExitCode {
         }
     });
 
-    let cache_ref: Option<&dyn ConditionalCache> =
-        cache.as_ref().map(|c| c as &dyn ConditionalCache);
-    let (multi_receipts, all_bundles, failures, dispatched_count) = match run_all_providers_v2(
-        &args.provider,
-        cancellation.clone(),
-        cache_ref,
-        &generated_at,
-    )
-    .await
-    {
-        Ok(res) => res,
-        Err(err) => {
-            eprintln!("Error running provider adapters: {err:#}");
-            return ExitCode::from(3);
-        }
-    };
+    let run_began = tokio::time::Instant::now();
+    let concurrency = args.concurrency.clamp(1, 16);
+    let (multi_receipts, all_bundles, failures, provider_durations, dispatched_count) =
+        match run_all_providers_v2(
+            &args.provider,
+            cancellation.clone(),
+            cache,
+            &generated_at,
+            concurrency,
+        )
+        .await
+        {
+            Ok(res) => res,
+            Err(err) => {
+                eprintln!("Error running provider adapters: {err:#}");
+                return ExitCode::from(3);
+            }
+        };
+    let total_duration_ms = run_began.elapsed().as_millis() as u64;
 
     let all_source_receipts: Vec<SourceRunReceipt> = multi_receipts
         .iter()
@@ -306,19 +325,26 @@ async fn main() -> ExitCode {
                     })
             }));
 
-    let provider_reports = build_provider_reports_v2(
+    let mut provider_reports = build_provider_reports_v2(
         registry_providers,
         multi_receipts,
         failures,
         &args.provider,
         cancellation.is_cancelled(),
     );
+    for entry in &mut provider_reports {
+        entry.duration_ms = provider_durations.get(&entry.id).copied();
+    }
 
     for entry in &provider_reports {
+        let dur_suffix = entry
+            .duration_ms
+            .map(|ms| format!(" ({ms}ms)"))
+            .unwrap_or_default();
         if let Some(msr) = &entry.multi_source_receipt {
             let fetch_count: usize = msr.sources.iter().map(|s| s.fetches.len()).sum();
             println!(
-                "Provider {}: {}; {} observations; {} fetches across {} source(s)",
+                "Provider {}: {}; {} observations; {} fetches across {} source(s){dur_suffix}",
                 entry.id,
                 entry.disposition,
                 msr.observations_count,
@@ -327,16 +353,17 @@ async fn main() -> ExitCode {
             );
         } else if let Some(r) = &entry.receipt {
             println!(
-                "Provider {}: {}; {} models; {} fetches",
+                "Provider {}: {}; {} models; {} fetches{dur_suffix}",
                 entry.id,
                 entry.disposition,
                 r.models.len(),
                 r.fetches.len()
             );
         } else {
-            println!("Provider {}: {}", entry.id, entry.disposition);
+            println!("Provider {}: {}{dur_suffix}", entry.id, entry.disposition);
         }
     }
+    print_provider_disposition_summary(&provider_reports, total_duration_ms);
     println!(
         "Discovered {} observation bundle(s) from provider sources.",
         all_bundles.len()
@@ -416,6 +443,8 @@ async fn main() -> ExitCode {
     let report_payload = Report {
         schema_version: 1,
         source_coverage: "unverified",
+        generated_at: Some(generated_at.clone()),
+        total_duration_ms: Some(total_duration_ms),
         providers: provider_reports,
         run_id: Some(run_id.clone()),
         run_status,
@@ -1088,6 +1117,7 @@ fn build_provider_reports(
                 registration: registration.to_string(),
                 disposition: disposition.to_string(),
                 receipt,
+                duration_ms: None,
                 failure_message: failures.remove(id),
                 source_coverage: "unverified",
                 multi_source_receipt: None,
@@ -1258,57 +1288,161 @@ fn print_reconciliation_summary(
     );
 }
 
-/// Runs registered v2 provider adapters sequentially — one provider at a time, no parallelism.
+fn print_provider_disposition_summary(reports: &[ProviderReport], total_duration_ms: u64) {
+    let mut counts: BTreeMap<&str, usize> = BTreeMap::new();
+    let mut non_complete: Vec<String> = Vec::new();
+    for entry in reports {
+        *counts.entry(entry.disposition.as_str()).or_insert(0) += 1;
+        if matches!(
+            entry.disposition.as_str(),
+            "failed" | "blocked" | "partial" | "unsupported"
+        ) {
+            let detail = entry
+                .failure_message
+                .as_deref()
+                .or_else(|| {
+                    entry
+                        .multi_source_receipt
+                        .as_ref()
+                        .and_then(|msr| msr.sources.iter().find_map(|s| s.error.as_deref()))
+                })
+                .unwrap_or("see report_json for details");
+            non_complete.push(format!("{} ({}: {})", entry.id, entry.disposition, detail));
+        }
+    }
+    let summary_parts: Vec<String> = counts.iter().map(|(k, v)| format!("{k}={v}")).collect();
+    println!(
+        "Dispositions ({} providers in {}ms): {}",
+        reports.len(),
+        total_duration_ms,
+        summary_parts.join(", ")
+    );
+    if !non_complete.is_empty() {
+        println!("Non-complete providers: {}", non_complete.join("; "));
+    }
+}
+
+/// Runs registered v2 provider adapters with bounded concurrency and shared per-origin pacing.
 async fn run_all_providers_v2(
     provider: &str,
     cancellation: CancellationToken,
-    cache: Option<&dyn ConditionalCache>,
+    cache: Option<Arc<dyn ConditionalCache>>,
     generated_at: &str,
+    concurrency: usize,
 ) -> Result<(
     Vec<ProviderMultiSourceReceipt>,
     Vec<ModelObservationBundle>,
     HashMap<String, String>,
+    HashMap<String, u64>,
     usize,
 )> {
-    let mut receipts = Vec::new();
-    let mut bundles = Vec::new();
-    let mut failures = HashMap::new();
-    let mut dispatched_count = 0usize;
     let run_all = provider == "all";
-
-    for name in CUSTOM_PROVIDER_IDS
+    let targets: Vec<&'static str> = CUSTOM_PROVIDER_IDS
         .iter()
         .copied()
         .chain(SIMPLE_PROVIDERS.iter().map(|&(name, _)| name))
-    {
-        if (run_all || provider == name) && !cancellation.is_cancelled() {
-            dispatched_count += 1;
-            println!("  Scraping {name}...");
-            let result = run_registered_provider_v2(
+        .filter(|name| run_all || provider == *name)
+        .collect();
+
+    let dispatched_count = targets.len();
+    if dispatched_count == 0 {
+        return Ok((Vec::new(), Vec::new(), HashMap::new(), HashMap::new(), 0));
+    }
+
+    let semaphore = Arc::new(Semaphore::new(concurrency.max(1)));
+    let shared_origins = SharedOriginLimiter::new();
+    let mut join_set: JoinSet<(
+        usize,
+        &'static str,
+        u64,
+        Result<(ProviderMultiSourceReceipt, Vec<ModelObservationBundle>)>,
+    )> = JoinSet::new();
+
+    for (idx, name) in targets.iter().copied().enumerate() {
+        if cancellation.is_cancelled() {
+            break;
+        }
+        let permit = semaphore
+            .clone()
+            .acquire_owned()
+            .await
+            .map_err(|err| anyhow::anyhow!("concurrency semaphore closed: {err}"))?;
+        if cancellation.is_cancelled() {
+            drop(permit);
+            break;
+        }
+        println!("  Scraping {name}...");
+        let cancel_clone = cancellation.clone();
+        let cache_clone = cache.clone();
+        let origins_clone = shared_origins.clone();
+        join_set.spawn(async move {
+            let _permit = permit;
+            let started = tokio::time::Instant::now();
+            let result = run_registered_provider_v2_with_origins(
                 name,
                 CrawlLimits {
-                    cancellation: cancellation.clone(),
+                    cancellation: cancel_clone,
                     ..CrawlLimits::default()
                 },
-                cache,
+                cache_clone.as_deref(),
+                Some(origins_clone),
             )
             .await
-            .ok_or_else(|| anyhow::anyhow!("missing v2 adapter dispatch for '{name}'"))?;
+            .unwrap_or_else(|| Err(anyhow::anyhow!("missing v2 adapter dispatch for '{name}'")));
+            let elapsed_ms = started.elapsed().as_millis() as u64;
+            (idx, name, elapsed_ms, result)
+        });
+    }
 
-            match result {
-                Ok((multi_receipt, provider_bundles)) => {
-                    receipts.push(multi_receipt);
-                    bundles.extend(provider_bundles);
-                }
-                Err(error) => {
-                    let msg = error.to_string();
-                    failures.insert(name.to_string(), msg.clone());
-                    receipts.push(failed_multi_receipt(name, generated_at, msg));
-                }
+    let mut ordered_results: Vec<
+        Option<(
+            &'static str,
+            u64,
+            Result<(ProviderMultiSourceReceipt, Vec<ModelObservationBundle>)>,
+        )>,
+    > = (0..targets.len()).map(|_| None).collect();
+
+    while let Some(joined) = join_set.join_next().await {
+        match joined {
+            Ok((idx, name, elapsed_ms, result)) => {
+                ordered_results[idx] = Some((name, elapsed_ms, result));
+            }
+            Err(join_err) => {
+                return Err(anyhow::anyhow!(
+                    "provider task failed unexpectedly: {join_err}"
+                ));
             }
         }
     }
-    Ok((receipts, bundles, failures, dispatched_count))
+
+    let mut receipts = Vec::new();
+    let mut bundles = Vec::new();
+    let mut failures = HashMap::new();
+    let mut durations = HashMap::new();
+
+    for (idx, item) in ordered_results.into_iter().enumerate() {
+        let name = targets[idx];
+        let Some((_, elapsed_ms, result)) = item else {
+            let msg = "cancelled before dispatch".to_string();
+            failures.insert(name.to_string(), msg.clone());
+            receipts.push(failed_multi_receipt(name, generated_at, msg));
+            continue;
+        };
+        durations.insert(name.to_string(), elapsed_ms);
+        match result {
+            Ok((multi_receipt, provider_bundles)) => {
+                receipts.push(multi_receipt);
+                bundles.extend(provider_bundles);
+            }
+            Err(error) => {
+                let msg = error.to_string();
+                failures.insert(name.to_string(), msg.clone());
+                receipts.push(failed_multi_receipt(name, generated_at, msg));
+            }
+        }
+    }
+
+    Ok((receipts, bundles, failures, durations, dispatched_count))
 }
 
 fn failed_multi_receipt(

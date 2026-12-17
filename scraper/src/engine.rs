@@ -11,7 +11,9 @@ use reqwest::{StatusCode, Url};
 use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::net::{IpAddr, SocketAddr};
+use std::sync::Arc;
 use std::time::Duration;
+use tokio::sync::Mutex;
 use tokio_util::sync::CancellationToken;
 
 /// Hard upper bounds for one provider run. These caps intentionally favor a
@@ -38,7 +40,7 @@ impl Default for CrawlLimits {
             max_requests: 40,
             max_pages: 20,
             max_depth: 3,
-            max_response_bytes: 2 * 1024 * 1024,
+            max_response_bytes: 8 * 1024 * 1024,
             request_timeout: Duration::from_secs(15),
             run_timeout: Duration::from_secs(120),
             max_attempts: 3,
@@ -1082,9 +1084,103 @@ fn parse_retry_after(value: &str) -> Option<u64> {
         })
 }
 
+/// Cross-provider shared per-origin cooldown table for bounded concurrent scraping.
+#[derive(Debug, Clone, Default)]
+pub struct SharedOriginLimiter {
+    origins: Arc<Mutex<HashMap<(String, u16), OriginCooldown>>>,
+}
+
+impl SharedOriginLimiter {
+    /// Creates a new empty cross-provider origin limiter.
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    async fn wait(
+        &self,
+        origin: &(String, u16),
+        limits: &CrawlLimits,
+        began: tokio::time::Instant,
+    ) -> PacingStatus {
+        let cooldown = {
+            let map = self.origins.lock().await;
+            map.get(origin).copied()
+        };
+        wait_for_cooldown_value(cooldown, limits, began).await
+    }
+
+    async fn update(&self, origin: &(String, u16), now: tokio::time::Instant, delay: Duration) {
+        let mut map = self.origins.lock().await;
+        update_origin_cooldown(&mut map, origin, now, delay);
+    }
+}
+
+async fn wait_for_cooldown_value(
+    cooldown: Option<OriginCooldown>,
+    limits: &CrawlLimits,
+    began: tokio::time::Instant,
+) -> PacingStatus {
+    if limits.cancellation.is_cancelled() {
+        return PacingStatus::Cancelled;
+    }
+    let Some(cooldown) = cooldown else {
+        return PacingStatus::Ready;
+    };
+    let until = match cooldown {
+        OriginCooldown::Saturated => return PacingStatus::ExceedsBudget,
+        OriginCooldown::Until(until) => until,
+    };
+    let now = tokio::time::Instant::now();
+    if until <= now {
+        return PacingStatus::Ready;
+    }
+    let delay = until.saturating_duration_since(now);
+    let remaining = limits.run_timeout.saturating_sub(began.elapsed());
+    if delay >= remaining {
+        return PacingStatus::ExceedsBudget;
+    }
+    let slept = tokio::select! {
+        _ = limits.cancellation.cancelled() => false,
+        _ = tokio::time::sleep_until(until) => true,
+    };
+    if slept {
+        PacingStatus::Ready
+    } else {
+        PacingStatus::Cancelled
+    }
+}
+
+async fn wait_for_state_origin_pacing(
+    state: &AdapterRunState,
+    origin: &(String, u16),
+    limits: &CrawlLimits,
+) -> PacingStatus {
+    match wait_for_origin_pacing(&state.origin_ready, origin, limits, state.began).await {
+        PacingStatus::Ready => {}
+        other => return other,
+    }
+    if let Some(shared) = &state.shared_origins {
+        return shared.wait(origin, limits, state.began).await;
+    }
+    PacingStatus::Ready
+}
+
+async fn update_state_origin_cooldown(
+    state: &mut AdapterRunState,
+    origin: &(String, u16),
+    now: tokio::time::Instant,
+    delay: Duration,
+) {
+    update_origin_cooldown(&mut state.origin_ready, origin, now, delay);
+    if let Some(shared) = &state.shared_origins {
+        shared.update(origin, now, delay).await;
+    }
+}
+
 struct AdapterRunState {
     began: tokio::time::Instant,
     origin_ready: HashMap<(String, u16), OriginCooldown>,
+    shared_origins: Option<SharedOriginLimiter>,
     resolved_clients: HashMap<(String, u16), reqwest::Client>,
     aggregate_requests: usize,
     aggregate_pages: usize,
@@ -1098,10 +1194,22 @@ pub async fn run_provider_adapter<A: ProviderSourceAdapter>(
     limits: CrawlLimits,
     cache: Option<&dyn ConditionalCache>,
 ) -> Result<(ProviderMultiSourceReceipt, Vec<ModelObservationBundle>)> {
+    run_provider_adapter_with_origins(adapter, limits, cache, None).await
+}
+
+/// Executes a multi-source [`ProviderSourceAdapter`] while sharing per-origin
+/// rate-limit/Retry-After cooldowns across concurrent provider tasks.
+pub async fn run_provider_adapter_with_origins<A: ProviderSourceAdapter>(
+    adapter: &A,
+    limits: CrawlLimits,
+    cache: Option<&dyn ConditionalCache>,
+    shared_origins: Option<SharedOriginLimiter>,
+) -> Result<(ProviderMultiSourceReceipt, Vec<ModelObservationBundle>)> {
     let sources = adapter.sources();
     let mut state = AdapterRunState {
         began: tokio::time::Instant::now(),
         origin_ready: HashMap::new(),
+        shared_origins,
         resolved_clients: HashMap::new(),
         aggregate_requests: 0,
         aggregate_pages: 0,
@@ -1542,7 +1650,7 @@ async fn run_single_source<A: ProviderSourceAdapter>(
                 }
             };
 
-        match wait_for_origin_pacing(&state.origin_ready, &origin, limits, state.began).await {
+        match wait_for_state_origin_pacing(state, &origin, limits).await {
             PacingStatus::Ready => {}
             PacingStatus::ExceedsBudget => {
                 partial = true;
@@ -1620,7 +1728,7 @@ async fn run_single_source<A: ProviderSourceAdapter>(
         let terminal: Option<FetchReceipt>;
         loop {
             attempt += 1;
-            match wait_for_origin_pacing(&state.origin_ready, &origin, limits, state.began).await {
+            match wait_for_state_origin_pacing(state, &origin, limits).await {
                 PacingStatus::Ready => {}
                 PacingStatus::ExceedsBudget => {
                     partial = true;
@@ -1657,12 +1765,13 @@ async fn run_single_source<A: ProviderSourceAdapter>(
                 break;
             }
             state.aggregate_requests += 1;
-            update_origin_cooldown(
-                &mut state.origin_ready,
+            update_state_origin_cooldown(
+                state,
                 &origin,
                 tokio::time::Instant::now(),
                 limits.min_retry_delay,
-            );
+            )
+            .await;
             let left = limits.run_timeout.saturating_sub(state.began.elapsed());
             if left.is_zero() {
                 terminal = Some(receipt(
@@ -1842,12 +1951,13 @@ async fn run_single_source<A: ProviderSourceAdapter>(
                         r.retry_after_seconds = retry_after;
                         if let Some(seconds) = retry_after {
                             let delay = Duration::from_secs(seconds);
-                            update_origin_cooldown(
-                                &mut state.origin_ready,
+                            update_state_origin_cooldown(
+                                state,
                                 &origin,
                                 tokio::time::Instant::now(),
                                 delay,
-                            );
+                            )
+                            .await;
                         }
                         if attempt >= limits.max_attempts {
                             terminal = Some(r);
@@ -2524,8 +2634,14 @@ fn enqueue_follow_urls(
                     ));
                     continue;
                 };
+                let base_origin =
+                    normalized_url_host(base_url).zip(base_url.port_or_known_default());
+                let origin_matches = (host.clone(), port) == *start_origin
+                    || base_origin
+                        .as_ref()
+                        .is_some_and(|bo| *bo == (host.clone(), port));
                 if target.scheme() != start_scheme
-                    || (host.clone(), port) != *start_origin
+                    || !origin_matches
                     || !allowed_hosts.contains(&host)
                 {
                     *blocked = true;

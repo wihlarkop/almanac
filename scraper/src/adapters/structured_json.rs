@@ -5,9 +5,9 @@
 //! raw excerpts, explicit unsupported-field tracking, and conservative coverage claims.
 
 use crate::observation::{
-    Confidence, CreatorAttribution, FieldState, ModelObservationBundle, ObservedField,
-    ObservedLifecycle, ObservedModalities, ObservedParameters, PricingDimensionObservation,
-    bound_excerpt,
+    Confidence, CreatorAttribution, FieldState, ModelObservationBundle, ObservedDecisionApi,
+    ObservedField, ObservedLifecycle, ObservedModalities, ObservedParameters,
+    PricingDimensionObservation, bound_excerpt,
 };
 use crate::pricing_contract::{
     BillingDirection, BillingMeter, BillingQualifiers, BillingScale, BillingUnitKind,
@@ -42,10 +42,10 @@ const MAX_SKIPPED_WARNINGS: usize = 10;
 
 const TYPESAFE_PROVIDER_ID: &str = "typesafe";
 const TYPESAFE_OPENAPI_JSON_URL: &str = "https://api.typesafe.ai/openapi.json";
-const TYPESAFE_API_DOCS_URL: &str = "https://api.typesafe.ai/docs";
+const TYPESAFE_MODELS_MD_URL: &str = "https://docs.typesafe.ai/models.md";
+const TYPESAFE_CHANGELOG_MD_URL: &str = "https://docs.typesafe.ai/changelog.md";
 const TYPESAFE_BLOG_INTRO_URL: &str =
     "https://typesafe.ai/blog/introducing-system-one-models-and-jev";
-const TYPESAFE_BLOG_JEV_1_14_URL: &str = "https://typesafe.ai/blog/jev-1-14";
 
 /// Configuration for extracting model observations from a structured JSON list endpoint.
 ///
@@ -846,6 +846,49 @@ impl ProviderSourceAdapter for TypeSafePublicApiAdapter {
     fn sources(&self) -> Vec<SourceDescriptor> {
         let mut sources = vec![
             SourceDescriptor {
+                source_id: "typesafe_models_md".to_string(),
+                provider_id: TYPESAFE_PROVIDER_ID.to_string(),
+                url: TYPESAFE_MODELS_MD_URL.to_string(),
+                kind: SourceKind::StructuredDocs,
+                declared_capabilities: vec![
+                    FieldCapability::ModelId,
+                    FieldCapability::ContextWindow,
+                    FieldCapability::Modalities,
+                    FieldCapability::EndpointFamily,
+                    FieldCapability::DecisionApi,
+                    FieldCapability::Pricing,
+                ],
+                authority: SourceAuthority::FirstPartyCreator,
+                parser_id: "typesafe_docs_markdown".to_string(),
+                parser_version: PARSER_VERSION.to_string(),
+                allowed_hosts: vec!["docs.typesafe.ai".to_string()],
+                allow_redirects_within_allowed_hosts: true,
+                coverage_expectation: SourceCoverageExpectation::AuthoritativeModelIndex,
+                follow_policy: FollowLinkPolicy::None,
+                disposition: SourceDisposition::Active,
+                request_headers: Vec::new(),
+            },
+            SourceDescriptor {
+                source_id: "typesafe_changelog_md".to_string(),
+                provider_id: TYPESAFE_PROVIDER_ID.to_string(),
+                url: TYPESAFE_CHANGELOG_MD_URL.to_string(),
+                kind: SourceKind::OfficialChangelog,
+                declared_capabilities: vec![
+                    FieldCapability::ModelId,
+                    FieldCapability::ReleaseDate,
+                    FieldCapability::LifecycleStatus,
+                ],
+                authority: SourceAuthority::FirstPartyCreator,
+                parser_id: "typesafe_docs_markdown".to_string(),
+                parser_version: PARSER_VERSION.to_string(),
+                allowed_hosts: vec!["docs.typesafe.ai".to_string()],
+                allow_redirects_within_allowed_hosts: true,
+                coverage_expectation: SourceCoverageExpectation::LifecycleChangelog,
+                follow_policy: FollowLinkPolicy::None,
+                disposition: SourceDisposition::Active,
+                request_headers: Vec::new(),
+            },
+            SourceDescriptor {
                 source_id: "typesafe_openapi_json".to_string(),
                 provider_id: TYPESAFE_PROVIDER_ID.to_string(),
                 url: TYPESAFE_OPENAPI_JSON_URL.to_string(),
@@ -865,76 +908,6 @@ impl ProviderSourceAdapter for TypeSafePublicApiAdapter {
                 coverage_expectation: SourceCoverageExpectation::PartialModelSubset,
                 follow_policy: FollowLinkPolicy::None,
                 disposition: SourceDisposition::Active,
-                request_headers: Vec::new(),
-            },
-            SourceDescriptor {
-                source_id: "typesafe_api_docs".to_string(),
-                provider_id: TYPESAFE_PROVIDER_ID.to_string(),
-                url: TYPESAFE_API_DOCS_URL.to_string(),
-                kind: SourceKind::StaticHtml,
-                declared_capabilities: vec![
-                    FieldCapability::ModelId,
-                    FieldCapability::DisplayName,
-                    FieldCapability::EndpointFamily,
-                    FieldCapability::DecisionApi,
-                ],
-                authority: SourceAuthority::FirstPartyCreator,
-                parser_id: "static_html".to_string(),
-                parser_version: PARSER_VERSION.to_string(),
-                allowed_hosts: vec!["api.typesafe.ai".to_string()],
-                allow_redirects_within_allowed_hosts: true,
-                coverage_expectation: SourceCoverageExpectation::PartialModelSubset,
-                follow_policy: FollowLinkPolicy::None,
-                disposition: SourceDisposition::Unsupported {
-                    reason: "LIVE_SOURCE_UNVERIFIED: Swagger UI HTML docs wrapper; use https://api.typesafe.ai/openapi.json for OpenAPI JSON (GET /v1/models requires authentication)".to_string(),
-                },
-                request_headers: Vec::new(),
-            },
-            SourceDescriptor {
-                source_id: "typesafe_blog_introducing_system_one_jev".to_string(),
-                provider_id: TYPESAFE_PROVIDER_ID.to_string(),
-                url: TYPESAFE_BLOG_INTRO_URL.to_string(),
-                kind: SourceKind::OfficialChangelog,
-                declared_capabilities: vec![
-                    FieldCapability::ModelId,
-                    FieldCapability::ModelFamily,
-                    FieldCapability::ReleaseDate,
-                    FieldCapability::EndpointFamily,
-                ],
-                authority: SourceAuthority::FirstPartyCreator,
-                parser_id: STRUCTURED_JSON_PARSER_ID.to_string(),
-                parser_version: PARSER_VERSION.to_string(),
-                allowed_hosts: vec!["typesafe.ai".to_string()],
-                allow_redirects_within_allowed_hosts: true,
-                coverage_expectation: SourceCoverageExpectation::PartialModelSubset,
-                follow_policy: FollowLinkPolicy::None,
-                disposition: SourceDisposition::Unsupported {
-                    reason: "LIVE_SOURCE_UNVERIFIED: non-API HTML announcement requires docs/HTML adapter"
-                        .to_string(),
-                },
-                request_headers: Vec::new(),
-            },
-            SourceDescriptor {
-                source_id: "typesafe_blog_jev_1_14".to_string(),
-                provider_id: TYPESAFE_PROVIDER_ID.to_string(),
-                url: TYPESAFE_BLOG_JEV_1_14_URL.to_string(),
-                kind: SourceKind::OfficialChangelog,
-                declared_capabilities: vec![
-                    FieldCapability::ModelId,
-                    FieldCapability::ModelFamily,
-                    FieldCapability::ReleaseDate,
-                ],
-                authority: SourceAuthority::FirstPartyCreator,
-                parser_id: STRUCTURED_JSON_PARSER_ID.to_string(),
-                parser_version: PARSER_VERSION.to_string(),
-                allowed_hosts: vec!["typesafe.ai".to_string()],
-                allow_redirects_within_allowed_hosts: true,
-                coverage_expectation: SourceCoverageExpectation::PartialModelSubset,
-                follow_policy: FollowLinkPolicy::None,
-                disposition: SourceDisposition::Unsupported {
-                    reason: "LIVE_SOURCE_UNVERIFIED: non-API HTML release post requires docs/HTML adapter"
-                        .to_string(),
-                },
                 request_headers: Vec::new(),
             },
         ];
@@ -977,22 +950,146 @@ impl ProviderSourceAdapter for TypeSafePublicApiAdapter {
                         )));
                 }
                 let mut output = extract_openapi_models(response, &Self::openapi_config())?;
+                // OpenAPI 3.1.0 describes /v1/systemone and aliases; enumerate any jev-*
+                // versioned IDs or aliases only if explicitly present in the spec.
                 if output.observations.is_empty() {
-                    output.coverage_claim = SourceCoverageClaim::Unverified;
+                    output.coverage_claim = SourceCoverageClaim::PartialOrSubset;
                     output.warnings.push(format!(
-                        "LIVE_SOURCE_UNVERIFIED: {} did not enumerate concrete unauthenticated Jev model IDs (GET /v1/models requires bearer auth)",
+                        "{} describes /v1/systemone OpenAPI contract (GET /v1/models requires bearer auth); concrete model IDs come from docs.typesafe.ai/models.md",
                         effective_source_url(response)
                     ));
                 }
                 Ok(output)
             }
-            other => Ok(SourceExtractionOutput::new(SourceCoverageClaim::Unverified)
-                .with_warning(format!(
-                    "LIVE_SOURCE_UNVERIFIED: non-API source kind '{other}' ({}) is not extractable as structured JSON/OpenAPI",
+            SourceKind::StructuredDocs | SourceKind::OfficialChangelog => {
+                Ok(extract_typesafe_markdown_models(response))
+            }
+            other => Ok(
+                SourceExtractionOutput::new(SourceCoverageClaim::Unverified).with_warning(format!(
+                    "LIVE_SOURCE_UNVERIFIED: non-API source kind '{other}' ({}) is not extractable",
                     effective_source_url(response)
-                ))),
+                )),
+            ),
         }
     }
+}
+
+fn extract_typesafe_markdown_models(response: &SourceResponse<'_>) -> SourceExtractionOutput {
+    let ctx = ExtractionContext::new(response, Some(Confidence::Official), None);
+    let mut ids = Vec::new();
+    for token in response
+        .body
+        .split(|c: char| !c.is_ascii_alphanumeric() && !matches!(c, '-' | '.'))
+    {
+        let lower = token.to_ascii_lowercase();
+        if lower.starts_with("jev-")
+            && lower
+                .strip_prefix("jev-")
+                .is_some_and(|rest| rest.chars().next().is_some_and(|c| c.is_ascii_digit()))
+            && !ids.contains(&lower)
+        {
+            ids.push(lower);
+        }
+    }
+
+    let mut observations = Vec::new();
+    let has_box_table = response.body.contains("Box");
+    for id in ids {
+        let mut bundle = ctx.empty_bundle(id.clone());
+        bundle.model_family = Some(ctx.field(
+            FieldState::Known("jev".to_string()),
+            Some("System One Jev model"),
+            None,
+        ));
+        bundle.endpoint_family = Some(ctx.field(
+            FieldState::Known("decisions".to_string()),
+            Some("POST /v1/systemone"),
+            None,
+        ));
+        bundle.context_window = Some(ctx.field(
+            FieldState::Known(65_536),
+            Some("64k per-request context"),
+            None,
+        ));
+        bundle.modalities = Some(ctx.field(
+            FieldState::Known(ObservedModalities {
+                input: vec!["text".to_string(), "image".to_string()],
+                output: vec!["decision".to_string()],
+            }),
+            Some("Text, images -> decision"),
+            None,
+        ));
+        let mut primitives = vec![
+            "noul".to_string(),
+            "choice".to_string(),
+            "score".to_string(),
+        ];
+        if id != "jev-1.13.0" && has_box_table {
+            primitives.push("box".to_string());
+        }
+        bundle.decision_api = Some(ctx.field(
+            FieldState::Known(ObservedDecisionApi {
+                native: true,
+                native_name: Some("System One".to_string()),
+                endpoints: vec!["POST /v1/systemone".to_string()],
+                availability: Some("hosted_api".to_string()),
+                primitives,
+                supported_input_modalities: Some(vec!["text".to_string(), "image".to_string()]),
+                max_questions_per_request: None,
+                context_window: Some(65_536),
+                probabilities_supported: Some(true),
+                confidence_semantics: Some("Calibrated probability / confidence".to_string()),
+                base_model_lineage: None,
+                notes: None,
+            }),
+            Some("POST /v1/systemone System One decision model"),
+            None,
+        ));
+        bundle.lifecycle_status = Some(ctx.field(
+            FieldState::Known(ObservedLifecycle::Active),
+            Some("listed under Current models on docs.typesafe.ai"),
+            None,
+        ));
+        bundle.creator_attribution = Some(ctx.field(
+            FieldState::Known(TypeSafePublicApiAdapter::creator_attribution()),
+            Some("TypeSafe AI first-party docs"),
+            None,
+        ));
+        if response.body.contains("$0.042")
+            && let Ok(rate) = ExactDecimal::parse("0.042")
+            && let Ok(denom) = Denomination::iso_currency("USD")
+        {
+            bundle.pricing_dimensions.push(ctx.field(
+                FieldState::Known(PricingDimensionObservation {
+                    seller_id: TYPESAFE_PROVIDER_ID.to_string(),
+                    seller_role: Some(SellerRole::Creator),
+                    route: Some("POST /v1/systemone".to_string()),
+                    operation: Some("system_one_decision".to_string()),
+                    meter: BillingMeter::InputTokens,
+                    direction: BillingDirection::Input,
+                    modality: PricingModality::Decision,
+                    state: ComponentState::KnownPrice,
+                    rate: Some(rate),
+                    denomination: Some(denom),
+                    scale: Some(BillingScale::per_million_tokens()),
+                    qualifiers: BillingQualifiers::default(),
+                }),
+                Some("$0.042 per Mtok input"),
+                None,
+            ));
+        }
+        finalize_unsupported_fields(&mut bundle);
+        observations.push(bundle);
+    }
+
+    let claim = if observations.is_empty() {
+        SourceCoverageClaim::PartialOrSubset
+    } else {
+        SourceCoverageClaim::EnumeratedListedModelsOnly
+    };
+    let mut output = SourceExtractionOutput::new(claim);
+    output.observations = observations;
+    output
 }
 
 struct ExtractionContext<'a> {

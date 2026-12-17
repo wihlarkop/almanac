@@ -43,17 +43,72 @@ pub fn extract_hf_models(
 }
 
 fn is_quant_or_packaging_variant(id: &str) -> bool {
-    [
+    const SUFFIXES: &[&str] = &[
         "-gguf",
         "-awq",
         "-gptq",
         "-exl2",
         "-mlx",
+        "-mlx-4bit",
+        "-mlx-6bit",
+        "-mlx-8bit",
+        "-mlx-bf16",
+        "-mlx-fp16",
         "-fp8",
+        "-fp8-block",
+        "-fp8-dynamic",
+        "-fp4",
+        "-nvfp4",
+        "-mxfp4",
+        "-bf16",
+        "-fp16",
+        "-fp32",
+        "-int4",
+        "-int8",
+        "-2bit",
+        "-3bit",
+        "-4bit",
+        "-8bit",
+        "-w4a4",
+        "-w4a16",
+        "-w8a8",
         "-bnb-4bit",
-    ]
-    .iter()
-    .any(|suffix| id.ends_with(suffix))
+        "-bnb-8bit",
+        "-dflash",
+        "-eagle",
+        "-lora",
+        "-loras",
+        "-tokenizer",
+        "-onnx",
+        "-coreml",
+        "-tflite",
+        "-openvino",
+        "-tensorrt",
+        "-mlc",
+        "-api_doc",
+        "-llama-format",
+    ];
+    if SUFFIXES.iter().any(|suffix| id.ends_with(suffix)) {
+        return true;
+    }
+    const INFIXES: &[&str] = &[
+        "-gguf-",
+        "-awq-",
+        "-gptq-",
+        "-exl2-",
+        "-mlx-",
+        "-rs-q",
+        "-rs-bf16",
+        "-rs-fp16",
+        "-pytorch-",
+        "-q4f32",
+        "-q4f16",
+        "-step-",
+        "_stage",
+        "-stage-",
+        "-bnb-",
+    ];
+    INFIXES.iter().any(|infix| id.contains(infix))
 }
 
 fn is_valid_model_slug(id: &str) -> bool {

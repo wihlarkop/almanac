@@ -209,7 +209,7 @@
           "type": "array",
           "items": {
             "type": "string",
-            "enum": ["noul", "predicate", "boolean", "choice", "score", "box", "locate", "number", "rubric", "probability", "confidence"]
+            "enum": ["noul", "predicate", "boolean", "choice", "score", "box", "locate", "span", "number", "rubric", "probability", "confidence"]
           },
           "uniqueItems": true
         },

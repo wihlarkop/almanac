@@ -707,7 +707,18 @@ impl ProviderSourceAdapter for ChangelogFeedAdapter {
                 extract_rss_atom_feed(response, &self.feed_config)
             }
             SourceKind::OfficialChangelog | SourceKind::StructuredDocs | SourceKind::StaticHtml => {
-                extract_changelog_entries(response, &self.changelog_config)
+                let mut out = extract_changelog_entries(response, &self.changelog_config)?;
+                // Only enqueue follow URLs from the primary source URL so depth-1
+                // crawls do not emit hundreds of depth-limit NotRun receipts.
+                let eff = if response.final_url.is_empty() {
+                    response.requested_url
+                } else {
+                    response.final_url
+                };
+                if eff.trim_end_matches('/') != response.source.url.trim_end_matches('/') {
+                    out.follow_urls.clear();
+                }
+                Ok(out)
             }
             other => bail!("ChangelogFeedAdapter does not support source kind {other}"),
         }

@@ -4,7 +4,10 @@ use crate::adapters::structured_docs::{
     AnthropicDocsAdapter, GoogleGeminiDocsAdapter, MistralDocsAdapter,
 };
 use crate::adapters::structured_json::TypeSafePublicApiAdapter;
-use crate::engine::{CrawlLimits, RunReceipt, run_provider_adapter, run_spider_receipt};
+use crate::engine::{
+    CrawlLimits, RunReceipt, SharedOriginLimiter, run_provider_adapter_with_origins,
+    run_spider_receipt,
+};
 use crate::http_cache::ConditionalCache;
 use crate::observation::ModelObservationBundle;
 use crate::sources::{
@@ -91,12 +94,18 @@ macro_rules! custom_spiders {
             id: &str,
             limits: &CrawlLimits,
             cache: Option<&dyn ConditionalCache>,
+            shared_origins: Option<SharedOriginLimiter>,
         ) -> Option<Result<(ProviderMultiSourceReceipt, Vec<ModelObservationBundle>)>> {
             match id {
                 $(
                     $id => Some(
-                        run_provider_adapter(&LegacySpiderAdapter::new($spider), limits.clone(), cache)
-                            .await,
+                        run_provider_adapter_with_origins(
+                            &LegacySpiderAdapter::new($spider),
+                            limits.clone(),
+                            cache,
+                            shared_origins,
+                        )
+                        .await,
                     ),
                 )*
                 _ => None,
@@ -327,28 +336,66 @@ pub async fn run_registered_provider_v2(
     limits: CrawlLimits,
     cache: Option<&dyn ConditionalCache>,
 ) -> Option<Result<(ProviderMultiSourceReceipt, Vec<ModelObservationBundle>)>> {
+    run_registered_provider_v2_with_origins(id, limits, cache, None).await
+}
+
+/// Runs the Scraper v2 multi-source pipeline while sharing cross-provider origin cooldowns.
+pub async fn run_registered_provider_v2_with_origins(
+    id: &str,
+    limits: CrawlLimits,
+    cache: Option<&dyn ConditionalCache>,
+    shared_origins: Option<SharedOriginLimiter>,
+) -> Option<Result<(ProviderMultiSourceReceipt, Vec<ModelObservationBundle>)>> {
     match id {
         "anthropic" => {
-            return Some(run_provider_adapter(&AnthropicDocsAdapter, limits, cache).await);
+            return Some(
+                run_provider_adapter_with_origins(
+                    &AnthropicDocsAdapter,
+                    limits,
+                    cache,
+                    shared_origins,
+                )
+                .await,
+            );
         }
         "google" => {
-            return Some(run_provider_adapter(&GoogleGeminiDocsAdapter, limits, cache).await);
+            return Some(
+                run_provider_adapter_with_origins(
+                    &GoogleGeminiDocsAdapter,
+                    limits,
+                    cache,
+                    shared_origins,
+                )
+                .await,
+            );
         }
         "mistral" => {
-            return Some(run_provider_adapter(&MistralDocsAdapter, limits, cache).await);
+            return Some(
+                run_provider_adapter_with_origins(
+                    &MistralDocsAdapter,
+                    limits,
+                    cache,
+                    shared_origins,
+                )
+                .await,
+            );
         }
         "cartesia" => {
             let adapter = ChangelogFeedAdapter::cartesia();
-            return Some(run_provider_adapter(&adapter, limits, cache).await);
+            return Some(
+                run_provider_adapter_with_origins(&adapter, limits, cache, shared_origins).await,
+            );
         }
         "typesafe" => {
             let adapter = TypeSafePublicApiAdapter::new();
-            return Some(run_provider_adapter(&adapter, limits, cache).await);
+            return Some(
+                run_provider_adapter_with_origins(&adapter, limits, cache, shared_origins).await,
+            );
         }
         _ => {}
     }
 
-    if let Some(res) = run_custom_spider_v2(id, &limits, cache).await {
+    if let Some(res) = run_custom_spider_v2(id, &limits, cache, shared_origins.clone()).await {
         return Some(res);
     }
 
@@ -360,7 +407,7 @@ pub async fn run_registered_provider_v2(
         provider,
         start_url,
     });
-    Some(run_provider_adapter(&adapter, limits, cache).await)
+    Some(run_provider_adapter_with_origins(&adapter, limits, cache, shared_origins).await)
 }
 
 /// Extracts observations from a fetched `SourceResponse` using the registered
