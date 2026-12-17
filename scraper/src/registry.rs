@@ -15,29 +15,89 @@ use crate::sources::{
     SourceResponse,
 };
 use crate::spiders::{
-    adobe::AdobeSpider, ai21::Ai21Spider, alibaba::AlibabaSpider, allenai::AllenAiSpider,
-    amazon::AmazonSpider, anthropic::AnthropicSpider, arcee::ArceeSpider,
-    assemblyai::AssemblyAiSpider, baai::BaaiSpider, baidu::BaiduSpider, bfl::BflSpider,
-    bytedance::ByteDanceSpider, cartesia::CartesiaSpider, cloudflare::CloudflareSpider,
-    cognition::CognitionSpider, cohere::CohereSpider, deepgram::DeepgramSpider,
-    deepseek::DeepSeekSpider, doc_page::DocPageSpider, elevenlabs::ElevenLabsSpider,
-    essentialai::EssentialAiSpider, fishaudio::FishAudioSpider, google::GoogleSpider,
-    heygen::HeyGenSpider, hidream::HiDreamSpider, huggingface::HuggingFaceSpider, hume::HumeSpider,
-    ibm::IbmSpider, ideogram::IdeogramSpider, iflytek::IFlyTekSpider, inception::InceptionSpider,
-    inclusionai::InclusionAiSpider, internlm::InternLmSpider, inworld::InworldSpider,
-    jina::JinaSpider, kakao::KakaoSpider, kyutai::KyutaiSpider, leonardo::LeonardoSpider,
-    lgai::LgAiSpider, lightricks::LightricksSpider, liquid::LiquidSpider, luma::LumaSpider,
-    meituan::MeituanSpider, meshy::MeshySpider, meta::MetaSpider, microsoft::MicrosoftSpider,
-    minimax::MiniMaxSpider, mistral::MistralSpider, moonshot::MoonshotSpider, naver::NaverSpider,
-    nomic::NomicSpider, nousresearch::NousResearchSpider, nvidia::NvidiaSpider,
-    openai::OpenAiSpider, openbmb::OpenBmbSpider, perplexity::PerplexitySpider, pika::PikaSpider,
-    pixverse::PixVerseSpider, poolside::PoolsideSpider, primeintellect::PrimeIntellectSpider,
-    recraft::RecraftSpider, reka::RekaSpider, respan::RespanSpider, runway::RunwaySpider,
-    sakana::SakanaSpider, sarvam::SarvamSpider, sensetime::SenseTimeSpider,
-    stabilityai::StabilityAiSpider, stepfun::StepFunSpider, synthesia::SynthesiaSpider,
-    tencent::TencentSpider, tii::TiiSpider, tripo::TripoSpider, typesafe::TypeSafeSpider,
-    upstage::UpstageSpider, vidu::ViduSpider, voyageai::VoyageAiSpider, writer::WriterSpider,
-    xai::XaiSpider, xiaomi::XiaomiSpider, yi::YiSpider, zai::ZaiSpider, zyphra::ZyphraSpider,
+    adobe::AdobeSpider,
+    ai21::Ai21Spider,
+    alibaba::AlibabaSpider,
+    allenai::AllenAiSpider,
+    amazon::AmazonSpider,
+    anthropic::AnthropicSpider,
+    arcee::ArceeSpider,
+    assemblyai::AssemblyAiSpider,
+    baai::BaaiSpider,
+    baidu::BaiduSpider,
+    bfl::BflSpider,
+    bytedance::ByteDanceSpider,
+    cartesia::CartesiaSpider,
+    cloudflare::CloudflareSpider,
+    cognition::CognitionSpider,
+    cohere::CohereSpider,
+    deepgram::DeepgramSpider,
+    deepseek::DeepSeekSpider,
+    doc_page::DocPageSpider,
+    elevenlabs::ElevenLabsSpider,
+    essentialai::EssentialAiSpider,
+    fishaudio::FishAudioSpider,
+    google::GoogleSpider,
+    heygen::HeyGenSpider,
+    hidream::HiDreamSpider,
+    huggingface::HuggingFaceSpider,
+    hume::{HumeAudioDecisionsAdapter, HumeSpider},
+    ibm::IbmSpider,
+    ideogram::IdeogramSpider,
+    iflytek::IFlyTekSpider,
+    inception::InceptionSpider,
+    inclusionai::InclusionAiSpider,
+    internlm::InternLmSpider,
+    inworld::InworldSpider,
+    jina::JinaSpider,
+    kakao::KakaoSpider,
+    kyutai::KyutaiSpider,
+    leonardo::LeonardoSpider,
+    lgai::LgAiSpider,
+    lightricks::LightricksSpider,
+    liquid::LiquidSpider,
+    luma::LumaSpider,
+    meituan::MeituanSpider,
+    meshy::MeshySpider,
+    meta::MetaSpider,
+    microsoft::MicrosoftSpider,
+    minimax::MiniMaxSpider,
+    mistral::MistralSpider,
+    moonshot::MoonshotSpider,
+    naver::NaverSpider,
+    nomic::NomicSpider,
+    nousresearch::NousResearchSpider,
+    nvidia::NvidiaSpider,
+    openai::OpenAiSpider,
+    openbmb::OpenBmbSpider,
+    perplexity::PerplexitySpider,
+    pika::PikaSpider,
+    pixverse::PixVerseSpider,
+    poolside::PoolsideSpider,
+    primeintellect::PrimeIntellectSpider,
+    recraft::RecraftSpider,
+    reka::RekaSpider,
+    respan::RespanSpider,
+    runway::RunwaySpider,
+    sakana::SakanaSpider,
+    sarvam::SarvamSpider,
+    sensetime::SenseTimeSpider,
+    stabilityai::StabilityAiSpider,
+    stepfun::StepFunSpider,
+    synthesia::SynthesiaSpider,
+    tencent::TencentSpider,
+    tii::TiiSpider,
+    tripo::TripoSpider,
+    typesafe::TypeSafeSpider,
+    upstage::UpstageSpider,
+    vidu::ViduSpider,
+    voyageai::VoyageAiSpider,
+    writer::WriterSpider,
+    xai::XaiSpider,
+    xiaomi::XiaomiSpider,
+    yi::YiSpider,
+    zai::ZaiSpider,
+    zyphra::ZyphraSpider,
 };
 use anyhow::Result;
 
@@ -277,7 +337,7 @@ pub async fn run_registered_spider(id: &str, limits: CrawlLimits) -> Option<Resu
 pub fn adapter_availability(id: &str) -> AdapterAvailability {
     if matches!(
         id,
-        "anthropic" | "google" | "mistral" | "cartesia" | "typesafe"
+        "anthropic" | "google" | "mistral" | "cartesia" | "typesafe" | "hume"
     ) {
         return AdapterAvailability::MultiSourceProofAndLegacy;
     }
@@ -294,6 +354,7 @@ fn proof_source_descriptors(id: &str) -> Vec<SourceDescriptor> {
         "mistral" => MistralDocsAdapter.sources(),
         "cartesia" => ChangelogFeedAdapter::cartesia().sources(),
         "typesafe" => TypeSafePublicApiAdapter::new().sources(),
+        "hume" => HumeAudioDecisionsAdapter.sources(),
         _ => Vec::new(),
     }
 }
@@ -390,6 +451,17 @@ pub async fn run_registered_provider_v2_with_origins(
             let adapter = TypeSafePublicApiAdapter::new();
             return Some(
                 run_provider_adapter_with_origins(&adapter, limits, cache, shared_origins).await,
+            );
+        }
+        "hume" => {
+            return Some(
+                run_provider_adapter_with_origins(
+                    &HumeAudioDecisionsAdapter,
+                    limits,
+                    cache,
+                    shared_origins,
+                )
+                .await,
             );
         }
         _ => {}

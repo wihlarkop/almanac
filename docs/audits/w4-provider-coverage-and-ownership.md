@@ -34,7 +34,7 @@
 | Provider | Registration | Source Strategy & Evidence | Honest Status |
 | --- | --- | --- | --- |
 | `cognition` | `custom` (`CognitionSpider`) | Public GitHub/Dev docs/HF `cognitionai` + SWE-1 family pages (`docs.devin.ai` / `cognition.ai/blog`) | Ready for post-GO live verification |
-| `hume` | `custom` (`HumeSpider`) | Official `dev.hume.ai` `.md` docs & Audio Decisions API (`POST /v0/decisions/file`); notes Nov 13, 2026 Octave/EVI retirement | Ready for post-GO live verification |
+| `hume` | `custom` + v2 | Official `dev.hume.ai` `.md` docs (`HumeAudioDecisionsAdapter` typed Decision API + `billing.md` + `limits-and-errors.md` + `retired-voice-apis.md` changelog); notes Nov 13, 2026 Octave/EVI retirement | Ready for post-GO live verification |
 | `iflytek` | `custom` (`IFlyTekSpider`) | Public `xfyun.cn` Spark docs + HF `iflytek` JSON API | Ready for post-GO live verification |
 | `sensetime` | `custom` (`SenseTimeSpider`) | Official `platform.sensenova.cn` / SenseTime HF `sensetime` & `SenseNova` public endpoints | Ready for post-GO live verification |
 | `synthesia` | `custom` (`SynthesiaSpider`) | Official `docs.synthesia.io` / developer reference Markdown & docs pages | Ready for post-GO live verification |
@@ -62,7 +62,7 @@
 
 1. **Removed Deepgram-hosted OpenAI Whisper models (`5` files deleted):** `models/deepgram/whisper-{tiny,base,small,medium,large}.yaml` removed per creator-only policy (`whisper-*` authored by OpenAI, already cataloged under `openai/`), and `deepgram.rs` excludes `whisper*` observations.
 2. **Retired discontinued Hume Octave / EVI APIs & added Audio Decisions API:** `models/hume/{hume-evi-3,octave-tts-2}.yaml` set to `retired` (`sunset_date: 2026-11-13`, `replacement_absence: provider_discontinued`); removed broken alias `hume-evi-3`; added `models/hume/audio-decisions.yaml` (`POST /v0/decisions/file`, `endpoint_family: decisions`, `primitives: [noul, choice, score, span]`).
-3. **Updated TypeSafe AI Jev catalog:** Added `models/typesafe/jev-1.16.0.yaml` (`2026-12-16` release, `$0.042/Mtok` cached-verified offer, `jev-preview` alias); verified `jev-1.13.0.yaml` (`status: active`, `context_window: 65536`, vision support).
+3. **Updated TypeSafe AI Jev catalog:** Added `models/typesafe/jev-1.16.0.yaml` (`2026-12-16` release, introductory `$0.021/Mtok` through `2026-12-31` + standard `$0.042/Mtok` starting `2027-01-01`, `jev-preview` alias); verified `jev-1.13.0.yaml` (`status: active`, `context_window: 65536`, vision support).
 4. **Updated 01.AI (Yi) API sunset status:** Marked hosted PAYG models (`yi-large`, `yi-lightning`, `yi-lightning-lite`, `yi-medium`, `yi-spark`, `yi-vision`) `retired` (`sunset_date: 2026-09-03`, `replacement_absence: provider_discontinued`) and removed broken `yi-*` aliases. Open-weight Yi models on HF remain untouched in discovery scope.
 5. **Backfilled `pricing_state` / `unpriced_reason` across 36 `pricing: null` YAMLs:** Eliminated silent unannotated `pricing: null` entries across `baidu`, `cohere`, `google`, `meta`, `microsoft`, `moonshot`, `tencent`, `upstage`, `writer`, and `xai`.
 6. **W4-07 Decision API verification fixes:**
