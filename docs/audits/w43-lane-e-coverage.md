@@ -3,7 +3,7 @@
 - Worktree: `.worktrees/w43-lane-e`, branch `codex/w43-lane-e`
 - Base: `d784f1c7bb5829929492981b8a451c87a8a355d6`; existing lane commits: `298eb6a`, `2752095`.
 - Scope: audio, speech, music, and adjacent creator providers (13).
-- W42 latest manifest: 1,696 candidate rows total, publication-ineligible; used only as discovery input.
+- Primary W42 manifest used for Lane E: `w42-final`, 1,696 candidate rows, publication-ineligible due to the Deepgram follow-path restriction and malformed Luma identifiers; used only as discovery input. The separate R08 retry manifest has 1,694 rows and addresses Baidu/StepFun fetch failures. Neither staged manifest was copied/promoted into the catalog.
 - Lane E TSV contains the canonical union of all baseline Lane E model IDs (108 paths), current Lane E model IDs, W41 classification identities, and latest W42 manifest identities. Static path-to-receipt reconciliation confirms every baseline provider/model ID appears exactly once. It is an accounting/disposition receipt, not a claim that every unchanged field was freshly verified.
 - Worker selection: GPT-6-Luna/High; runtime `RUNTIME_UNVERIFIED`.
 
@@ -24,7 +24,7 @@
 | suno | 4 | 0 | 0 | 0 | 0 | 4 |
 | udio | 1 | 0 | 0 | 0 | 0 | 1 |
 | zyphra | 14 | 11 | 0 | 16 | 14 | 19 |
-| **Total** | **169** | **59** | **20** | **67** | **82** | **199** |
+| **Total** | **167** | **59** | **20** | **67** | **82** | **199** |
 
 The candidate receipt deduplicates provider/model IDs across the three sets. Existing catalog rows are included to make coverage gaps visible. Only explicit YAML facts with source URLs/date are treated as updated; the unchanged catalog record is not implicitly re-verified.
 
@@ -38,7 +38,7 @@ The candidate receipt deduplicates provider/model IDs across the three sets. Exi
 - Inworld: added two TTS-1 records and refreshed the two existing TTS-2 records. Official docs/pricing list distinct tier-specific character rates; enterprise/custom rates conflict across official pages and remain not published. Cleared unsupported 1-token capacity placeholders for TTS-2 / TTS-2 Flash; exact token context and output limits remain unknown. Their W42 queue references are unverified/unsupported observations, not new-model candidates.
 - Kyutai: added seven first-party open model records.
 - Zyphra: added eleven first-party Zamba/Zonos records.
-- Hume: rechecked all three existing YAMLs against its current Audio Decisions docs and official retirement notice. Audio Decisions is active, launched 2026-11-02; `/v0/decisions/file` bills $0.47/M input tokens with free output, accepts 1-second to 5-minute audio, 25 MB requests, 20 `noul`/`choice`/`score` plus 5 `span` questions, and 600 requests/minute. EVI 3 and Octave TTS retirement on 2026-11-13 remains supported by Hume?s official notice. No model-specific token context published.
+- Hume: rechecked all three existing YAMLs against its current Audio Decisions docs and official retirement notice. Audio Decisions is active, launched 2026-11-02; `/v0/decisions/file` bills $0.47/M input tokens with free output, accepts 1-second to 5-minute audio, 25 MB requests, 20 `noul`/`choice`/`score` plus 5 `span` questions, and 600 requests/minute. EVI 3 and Octave TTS retirement on 2026-11-13 remains supported by Hume's official notice. No model-specific token context published.
 - LMNT: official docs now state its speech-generation service has ended. The exact shutdown date, and whether `Aurora`/`Blizzard` each had distinct model-level lifecycle events, are not published. Removed unsupported Aurora release date and token capacity placeholders; preserved provider retirement with exact date unknown and recorded item-specific gaps.
 - PlayHT: official API documentation remains available and lists Play3.0-mini and PlayDialog as current API models. Updated those two entries to active, with unknown model-specific rates and token capacity; official streaming docs state a 20,000-character request ceiling for Play3.0-mini. PlayDialog-turbo is documented as an engine but its lineage/rate mapping remains limited. Play 3.0 Ultra is not verified by current official model docs; its status is unknown, not retired.
 - Suno: official FAQ says all models before v6 were retired on 2026-09-09. Marked the four cataloged v4/v4.5/v5/v5.5 identities retired at that date. Current first-party model family is v6.1/v6.1-wild; there is no one-to-one canonical API successor mapping. Current subscription and MCP-beta usage is credit-based; no model-level developer tariff is published. Removed unsupported token-limit placeholders.
@@ -50,7 +50,7 @@ The candidate receipt deduplicates provider/model IDs across the three sets. Exi
 
 ## Gaps and verification
 
-- The W42 run failed publication eligibility because of Baidu and StepFun source failures; Lane E used its manifest only for candidate discovery.
+- The primary W42 manifest used here is `w42-final` (1,696 rows) and is publication-ineligible because of the Deepgram follow-path restriction and malformed Luma identifiers. The separate R08 retry has 1,694 rows addressing Baidu and StepFun fetch failures. Lane E uses the primary manifest for item accounting only; neither manifest is eligible for direct promotion.
 - Many unchanged context/output token limits may not be meaningful for audio endpoints. Only unsupported placeholders in the five-provider follow-up were cleared; the remaining audio models retain values unless an exact first-party source justified a change. See per-model gaps in the TSV.
 - The official source coverage and remaining item-level gaps for the five additional providers are recorded in the Lane E TSV. These updates validate only the fields named in each evidence note; they do not imply that unrelated unchanged metadata was refreshed.
 - No YAML schema validator, build, tests, or application execution was run. `git diff --check` is the permitted whitespace check.
