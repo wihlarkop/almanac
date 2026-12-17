@@ -10,7 +10,20 @@ pub struct MeshySpider;
 fn is_allowed_meshy_id(id: &str) -> bool {
     id.starts_with("meshy-")
         && !id.ends_with("-latest")
-        && !matches!(id, "meshy-ai" | "meshy-api" | "meshy-docs" | "meshy-sdk")
+        && !id.ends_with(".zip")
+        && !matches!(
+            id,
+            "meshy-ai"
+                | "meshy-api"
+                | "meshy-docs"
+                | "meshy-sdk"
+                | "meshy-pagination"
+                | "meshy-scopes"
+                | "meshy-stream"
+                | "meshy-metadata"
+                | "meshy-webhook-version"
+                | "meshy-mcp-server"
+        )
 }
 
 fn collect_meshy_from_json(
@@ -53,6 +66,8 @@ impl Spider for MeshySpider {
     fn start_urls(&self) -> Vec<String> {
         vec![
             "https://docs.meshy.ai/llms.txt".into(),
+            "https://docs.meshy.ai/api/v2/models.md".into(),
+            "https://docs.meshy.ai/api/deprecations.md".into(),
             "https://docs.meshy.ai/api/v2/openapi.json".into(),
         ]
     }

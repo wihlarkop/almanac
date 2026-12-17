@@ -43,11 +43,16 @@ impl Spider for LightricksSpider {
         }
 
         let follow_urls = if res.url == LLMS_TXT_URL {
-            extract_llms_txt_follow_links(res.body, res.url, &["/models/"], 30)
-                .into_iter()
-                .filter(|u| u.ends_with(".md"))
-                .take(10)
-                .collect()
+            extract_llms_txt_follow_links(
+                res.body,
+                res.url,
+                &["/models/", "/pricing.md", "/migrate-v1-to-v2.md"],
+                30,
+            )
+            .into_iter()
+            .filter(|u| u.ends_with(".md"))
+            .take(10)
+            .collect()
         } else {
             Vec::new()
         };

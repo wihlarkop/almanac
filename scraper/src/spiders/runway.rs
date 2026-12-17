@@ -7,7 +7,7 @@ use std::collections::HashSet;
 
 pub struct RunwaySpider;
 
-const ALLOWED_PREFIXES: &[&str] = &["gen-", "gen3", "gen4", "aleph", "act-", "act_"];
+const ALLOWED_PREFIXES: &[&str] = &["gen-", "gen3", "gen4", "aleph", "act-", "act_", "gwm1"];
 
 fn is_third_party(id: &str) -> bool {
     const THIRD_PARTY: &[&str] = &[
@@ -23,6 +23,17 @@ fn is_third_party(id: &str) -> bool {
         "bytedance",
     ];
     THIRD_PARTY.iter().any(|p| id.contains(p))
+}
+
+fn normalize_runway_id(raw: &str) -> String {
+    let trimmed = raw.trim().trim_end_matches('.').to_ascii_lowercase();
+    if trimmed == "gen4.5" {
+        return "gen-4.5".to_string();
+    }
+    if trimmed.starts_with("gen4_") || trimmed.starts_with("act_") || trimmed.starts_with("gwm1_") {
+        return trimmed.replace('_', "-");
+    }
+    trimmed
 }
 
 fn is_allowed_runway_id(id: &str) -> bool {
@@ -53,7 +64,7 @@ fn collect_runway_from_json(
 ) {
     match val {
         Value::String(s) => {
-            let id = s.trim().trim_end_matches('.').to_ascii_lowercase();
+            let id = normalize_runway_id(s);
             if is_allowed_runway_id(&id) && seen.insert(id.clone()) {
                 out.push(ScrapedModel {
                     id,
@@ -109,13 +120,14 @@ impl Spider for RunwaySpider {
                 ALLOWED_PREFIXES,
             ))
         {
-            m.id = m.id.trim_end_matches('.').to_ascii_lowercase();
+            m.id = normalize_runway_id(&m.id);
             if is_allowed_runway_id(&m.id) && seen.insert(m.id.clone()) {
                 models.push(m);
             }
         }
 
-        // Catch short/single-token IDs like `aleph2` in Markdown backticks/code blocks.
+        // Catch `aleph2` and underscore-form Runway IDs (`gen4_turbo`, `act_two`, etc.)
+        // in Markdown backticks/code blocks.
         if !res.url.ends_with(".json") {
             for raw in res.body.split(|c: char| {
                 c.is_whitespace()
@@ -124,13 +136,16 @@ impl Spider for RunwaySpider {
                         '`' | '*' | '|' | ',' | ';' | '(' | ')' | '[' | ']' | '"' | '\'' | ':'
                     )
             }) {
-                let candidate = raw
-                    .trim_matches(|c: char| {
-                        !c.is_ascii_alphanumeric() && c != '_' && c != '-' && c != '.'
-                    })
-                    .trim_end_matches('.')
-                    .to_ascii_lowercase();
-                if candidate == "aleph2" && seen.insert(candidate.clone()) {
+                let candidate = normalize_runway_id(raw.trim_matches(|c: char| {
+                    !c.is_ascii_alphanumeric() && c != '_' && c != '-' && c != '.'
+                }));
+                if (candidate == "aleph2"
+                    || raw.contains("gen4_")
+                    || raw.contains("act_")
+                    || raw.contains("gwm1_"))
+                    && is_allowed_runway_id(&candidate)
+                    && seen.insert(candidate.clone())
+                {
                     models.push(ScrapedModel {
                         id: candidate,
                         provider: "runway".into(),
