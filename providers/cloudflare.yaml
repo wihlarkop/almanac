@@ -1,0 +1,4 @@
+id: cloudflare
+display_name: Cloudflare
+website: https://www.cloudflare.com
+api_docs: https://developers.cloudflare.com/workers-ai/models/

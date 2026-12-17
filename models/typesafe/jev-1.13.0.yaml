@@ -1,0 +1,74 @@
+id: jev-1.13.0
+provider: typesafe
+display_name: Jev 1.13.0
+status: unknown
+release_date: 2026-09-15
+deprecation_date: null
+sunset_date: null
+replacement: null
+context_window: null
+context_window_state: unknown
+max_output_tokens: null
+max_output_tokens_state: not_applicable
+modalities:
+  input: [text]
+  output: [decision]
+capabilities:
+  decisions: true
+parameters:
+  supported: []
+  rejected: []
+  deprecated_for_this_model: []
+parameters_state: unknown
+pricing: null
+pricing_state: published
+pricing_offers:
+  - seller_id: typesafe
+    seller_role: creator
+    route: "POST /v1/systemone"
+    operation: system_one_decision
+    components:
+      - meter: input_tokens
+        direction: input
+        modality: decision
+        state: published
+        rate: "0.042"
+        currency: USD
+        denominator: 1000000
+        unit: tokens
+        confidence: official
+        source_url: https://help.typesafe.ai/articles/5187202169-how-much-does-jev-cost
+        last_verified: 2026-12-17
+      - meter: output_tokens
+        direction: output
+        modality: decision
+        state: free
+        currency: USD
+        denominator: 1
+        unit: tokens
+        confidence: official
+        source_url: https://help.typesafe.ai/articles/5187202169-how-much-does-jev-cost
+        last_verified: 2026-12-17
+last_verified: 2026-12-17
+confidence: official
+endpoint_family: decisions
+decision_api:
+  native: true
+  native_name: System One
+  endpoints:
+    - "POST /v1/systemone"
+  availability: hosted_api
+  primitives: [noul, choice, score]
+  supported_input_modalities: [text, json]
+  probabilities_supported: true
+  notes: "Exact deprecation status and context window unverified separately from Jev 1.14.0."
+  sources:
+    - url: https://typesafe.ai/blog/introducing-system-one-models-and-jev
+      last_verified: 2026-12-17
+    - url: https://api.typesafe.ai/docs
+      last_verified: 2026-12-17
+sources:
+  - url: https://typesafe.ai/blog/introducing-system-one-models-and-jev
+    last_verified: 2026-12-17
+  - url: https://help.typesafe.ai/articles/5187202169-how-much-does-jev-cost
+    last_verified: 2026-12-17
