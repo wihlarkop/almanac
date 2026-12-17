@@ -51,6 +51,7 @@ use crate::spiders::{
     inworld::InworldSpider,
     jina::JinaSpider,
     kakao::KakaoSpider,
+    kling::KlingSpider,
     kyutai::KyutaiSpider,
     leonardo::LeonardoSpider,
     lgai::LgAiSpider,
@@ -282,6 +283,8 @@ custom_spiders!(
     "sensetime" => SenseTimeSpider,
     "synthesia" => SynthesiaSpider,
     "yi" => YiSpider,
+    // Wave 4.2 custom spiders (Kling llms.txt official Markdown)
+    "kling" => KlingSpider,
 );
 
 /// Simple providers: scraped with a single public docs URL, no custom logic.

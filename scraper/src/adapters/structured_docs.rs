@@ -2985,7 +2985,9 @@ impl ProviderSourceAdapter for AnthropicDocsAdapter {
                 16,
             )
             .into_iter()
-            .filter(|link| !link.ends_with("/overview") && !link.ends_with("/overview.md"))
+            .filter(|link| {
+                !link.ends_with("/models/overview") && !link.ends_with("/models/overview.md")
+            })
             .map(|link| {
                 if link.ends_with(".md") {
                     link
@@ -3144,14 +3146,12 @@ impl ProviderSourceAdapter for GoogleGeminiDocsAdapter {
                 json_ld,
                 "Google Gemini index page extraction",
             );
-            if observations.is_empty() {
-                output.follow_urls = extract_bounded_follow_links(
-                    response.body,
-                    url,
-                    &response.source.follow_policy,
-                    &response.source.allowed_hosts,
-                );
-            }
+            output.follow_urls = extract_bounded_follow_links(
+                response.body,
+                url,
+                &response.source.follow_policy,
+                &response.source.allowed_hosts,
+            );
             output.unsupported_fields =
                 compute_output_unsupported_fields(response.source, &observations);
             output.observations = observations;

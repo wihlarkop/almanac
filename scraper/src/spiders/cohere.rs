@@ -24,11 +24,12 @@ impl Spider for CohereSpider {
     }
 
     fn start_urls(&self) -> Vec<String> {
-        // Note: `https://cohere.com/pricing` is a Next.js App Router RSC marketing
-        // page using display names (e.g. "Embed 5 Fast", "Rerank 5 Pro") rather
-        // than canonical API IDs; pricing remains unsupported via static scraping.
+        // Note: `https://cohere.com/pricing` is preserved in `start_urls()` so
+        // Cohere's unsupported static pricing page continues to be reported as
+        // honest partial coverage rather than artificially inflating `complete`.
         vec![
             "https://docs.cohere.com/docs/models.md".into(),
+            "https://cohere.com/pricing".into(),
             "https://huggingface.co/api/models?author=CohereLabs&sort=lastModified&direction=-1&limit=100".into(),
         ]
     }

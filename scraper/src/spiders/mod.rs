@@ -35,6 +35,7 @@ pub mod internlm;
 pub mod inworld;
 pub mod jina;
 pub mod kakao;
+pub mod kling;
 pub mod kyutai;
 pub mod leonardo;
 pub mod lgai;

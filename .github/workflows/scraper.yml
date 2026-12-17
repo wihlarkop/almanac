@@ -53,6 +53,7 @@ on:
           - inworld
           - jina
           - kakao
+          - kling
           - kyutai
           - leonardo
           - lgai
