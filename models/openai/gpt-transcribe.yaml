@@ -1,0 +1,35 @@
+id: gpt-transcribe
+provider: openai
+display_name: GPT Transcribe
+status: active
+release_date: null
+deprecation_date: null
+sunset_date: null
+replacement: null
+context_window: null
+context_window_state: unknown
+max_output_tokens: null
+max_output_tokens_state: unknown
+modalities:
+  input: [audio]
+  output: [text]
+modalities_state: known
+capabilities:
+  streaming: true
+capabilities_state: known
+parameters:
+  supported: []
+  rejected: []
+  deprecated_for_this_model: []
+parameters_state: unknown
+pricing: null
+pricing_state: unknown
+unpriced_reason: "Transcription pricing not confirmed in W3-01 research snapshot; verify on https://openai.com/api/pricing/."
+last_verified: 2026-12-17
+confidence: official
+endpoint_family: transcription
+sources:
+  - url: https://developers.openai.com/api/docs/models
+    last_verified: 2026-12-17
+  - url: https://openai.com/api/pricing/
+    last_verified: 2026-12-17

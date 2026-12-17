@@ -1,11 +1,11 @@
 id: gpt-4.1-nano-2025-04-14
 provider: openai
 display_name: GPT-4.1 Nano (Apr 2025)
-status: active
+status: retired
 release_date: 2025-04-14
 deprecation_date: null
 sunset_date: null
-replacement: null
+replacement: gpt-6-luna
 context_window: 1047576
 max_output_tokens: 32768
 modalities:
@@ -25,9 +25,9 @@ pricing:
   currency: USD
   input: 0.10
   output: 0.40
-last_verified: 2026-05-02
+last_verified: 2026-12-17
 confidence: official
 endpoint_family: chat_completions
 sources:
   - url: https://platform.openai.com/docs/models/gpt-4.1-nano
-    last_verified: 2026-05-02
+    last_verified: 2026-12-17

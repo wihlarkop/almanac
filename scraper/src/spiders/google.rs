@@ -1,9 +1,12 @@
 use crate::model::ScrapedModel;
 use crate::spider::{HtmlResponse, Spider, SpiderOutput};
+use crate::spiders::doc_page::extract_model_ids;
 use anyhow::Result;
 use scraper::{Html, Selector};
 
 const START_URL: &str = "https://ai.google.dev/gemini-api/docs/models";
+const PRICING_URL: &str = "https://ai.google.dev/gemini-api/docs/pricing";
+const DEPRECATIONS_URL: &str = "https://ai.google.dev/gemini-api/docs/deprecations";
 const BASE: &str = "https://ai.google.dev";
 
 pub struct GoogleSpider;
@@ -14,18 +17,30 @@ impl Spider for GoogleSpider {
     }
 
     fn start_urls(&self) -> Vec<String> {
-        vec![START_URL.into()]
+        vec![
+            START_URL.into(),
+            PRICING_URL.into(),
+            DEPRECATIONS_URL.into(),
+        ]
     }
 
     async fn scrape(&self, res: &HtmlResponse<'_>) -> Result<SpiderOutput> {
-        let is_detail =
-            res.url.contains("/docs/models/gemini") || res.url.contains("/docs/models/gemma");
+        let trimmed = res.url.trim_end_matches('/');
+        let is_detail = trimmed.contains("/docs/models/") && !trimmed.ends_with("/docs/models");
 
         if is_detail {
-            Ok(SpiderOutput::new().items(extract_model(res)))
+            let mut items = extract_model(res);
+            let mut seen: std::collections::HashSet<String> =
+                items.iter().map(|m| m.id.clone()).collect();
+            for discovered in extract_model_ids(res.body, "google", res.url) {
+                if seen.insert(discovered.id.clone()) {
+                    items.push(discovered);
+                }
+            }
+            Ok(SpiderOutput::new().items(items))
         } else {
             Ok(SpiderOutput {
-                items: vec![],
+                items: extract_model_ids(res.body, "google", res.url),
                 follow_urls: extract_links(res),
             })
         }
@@ -94,19 +109,25 @@ fn extract_model(res: &HtmlResponse<'_>) -> Vec<ScrapedModel> {
 
 fn extract_links(res: &HtmlResponse<'_>) -> Vec<String> {
     let doc = Html::parse_document(res.body);
-    let sel = Selector::parse(r#"a[href*="/gemini-api/docs/models/"]"#).unwrap();
+    let sel = Selector::parse("a[href]").unwrap();
     let mut seen = std::collections::HashSet::new();
     let mut links = Vec::new();
 
     for el in doc.select(&sel) {
         if let Some(href) = el.value().attr("href") {
-            if href.contains('#') || href.ends_with("/models") {
+            let trimmed = href.trim_end_matches('/');
+            let matches_target = trimmed.contains("/gemini-api/docs/models/")
+                || trimmed.contains("/gemini-api/docs/pricing")
+                || trimmed.contains("/gemini-api/docs/deprecations");
+            if !matches_target || href.contains('#') || trimmed.ends_with("/models") {
                 continue;
             }
             let url = if href.starts_with("http") {
                 href.to_string()
-            } else {
+            } else if href.starts_with('/') {
                 format!("{BASE}{href}")
+            } else {
+                continue;
             };
             if seen.insert(url.clone()) {
                 links.push(url);

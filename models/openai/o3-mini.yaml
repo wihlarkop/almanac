@@ -1,11 +1,11 @@
 id: o3-mini
 provider: openai
 display_name: o3-mini
-status: active
+status: retired
 release_date: 2025-01-31
 deprecation_date: null
 sunset_date: null
-replacement: null
+replacement: gpt-6.1-terra
 context_window: 200000
 max_output_tokens: 100000
 modalities:
@@ -25,9 +25,9 @@ pricing:
   currency: USD
   input: 1.10
   output: 4.40
-last_verified: 2026-05-02
+last_verified: 2026-12-17
 confidence: official
 endpoint_family: responses
 sources:
   - url: https://platform.openai.com/docs/models/o3-mini
-    last_verified: 2026-05-02
+    last_verified: 2026-12-17

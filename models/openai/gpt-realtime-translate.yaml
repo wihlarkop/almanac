@@ -25,12 +25,14 @@ pricing:
   currency: USD
   input: 0.00
   output: 0.00
+  per_minute: 0.034
   pricing_notes: "$0.034 per minute. Translates speech from 70+ input languages into 13 output languages in real time."
-last_verified: 2026-05-11
+pricing_state: published
+last_verified: 2026-12-17
 confidence: official
 endpoint_family: realtime
 sources:
   - url: https://openai.com/index/advancing-voice-intelligence-with-new-models-in-the-api/
-    last_verified: 2026-05-11
+    last_verified: 2026-12-17
   - url: https://developers.openai.com/api/docs/models/gpt-realtime-translate
-    last_verified: 2026-05-11
+    last_verified: 2026-12-17

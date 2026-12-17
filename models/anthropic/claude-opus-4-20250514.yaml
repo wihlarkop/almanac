@@ -1,7 +1,7 @@
 id: claude-opus-4-20250514
 provider: anthropic
 display_name: Claude Opus 4
-status: deprecated
+status: retired
 release_date: 2025-05-14
 deprecation_date: 2026-04-14
 sunset_date: 2026-06-15
@@ -26,9 +26,9 @@ pricing:
   currency: USD
   input: 15.00
   output: 75.00
-last_verified: 2026-05-02
+last_verified: 2026-12-17
 confidence: official
 endpoint_family: custom
 sources:
   - url: https://docs.anthropic.com/en/docs/about-claude/models
-    last_verified: 2026-05-02
+    last_verified: 2026-12-17

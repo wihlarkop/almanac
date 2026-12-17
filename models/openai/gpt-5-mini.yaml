@@ -1,11 +1,11 @@
 id: gpt-5-mini
 provider: openai
 display_name: GPT-5 Mini
-status: active
+status: retired
 release_date: 2025-08-07
 deprecation_date: null
 sunset_date: null
-replacement: null
+replacement: gpt-5.4-mini
 context_window: 400000
 max_output_tokens: 65536
 modalities:
@@ -26,9 +26,9 @@ pricing:
   currency: USD
   input: 0.25
   output: 2.00
-last_verified: 2026-05-02
+last_verified: 2026-12-17
 confidence: official
 endpoint_family: responses
 sources:
   - url: https://developers.openai.com/api/docs/models
-    last_verified: 2026-05-02
+    last_verified: 2026-12-17
