@@ -11,7 +11,7 @@ use reqwest::{StatusCode, Url};
 use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::net::{IpAddr, SocketAddr};
-use std::sync::Arc;
+use std::sync::{Arc, Mutex as StdMutex};
 use std::time::Duration;
 use tokio::sync::Mutex;
 use tokio_util::sync::CancellationToken;
@@ -666,9 +666,11 @@ pub async fn run_spider_receipt<S: Spider>(spider: S, limits: CrawlLimits) -> Re
                         r.retry_after_seconds = retry_after;
                         if let Some(seconds) = retry_after {
                             let delay = Duration::from_secs(seconds);
-                            origin_limiter
-                                .extend_cooldown(&origin, tokio::time::Instant::now(), delay)
-                                .await;
+                            origin_limiter.extend_cooldown(
+                                &origin,
+                                tokio::time::Instant::now(),
+                                delay,
+                            );
                         }
                         if attempt >= limits.max_attempts {
                             terminal = Some(r);
@@ -1020,15 +1022,27 @@ fn parse_retry_after(value: &str) -> Option<u64> {
 }
 
 #[derive(Debug, Clone, Copy)]
-struct OriginLimitState {
-    next_slot: OriginCooldown,
+struct OriginDispatchState {
+    next_dispatch_at: OriginCooldown,
     cooldown_until: OriginCooldown,
+}
+
+#[derive(Debug)]
+struct OriginLimiterEntry {
+    gate: Mutex<()>,
+    cooldown: StdMutex<OriginDispatchState>,
+}
+
+enum GateDecision {
+    DispatchReady,
+    SleepUntil(tokio::time::Instant),
+    Done(PacingStatus),
 }
 
 /// Cross-provider shared per-origin pacing and cooldown table for bounded concurrent scraping.
 #[derive(Debug, Clone, Default)]
 pub struct SharedOriginLimiter {
-    origins: Arc<Mutex<HashMap<(String, u16), OriginLimitState>>>,
+    origins: Arc<StdMutex<HashMap<(String, u16), Arc<OriginLimiterEntry>>>>,
 }
 
 impl SharedOriginLimiter {
@@ -1037,8 +1051,28 @@ impl SharedOriginLimiter {
         Self::default()
     }
 
-    /// Atomically reserves the next permitted request slot for `origin` and
-    /// waits outside the mutex until the reserved slot and any active cooldown elapse.
+    fn entry_for(&self, origin: &(String, u16)) -> Arc<OriginLimiterEntry> {
+        let mut map = self
+            .origins
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        if let Some(entry) = map.get(origin) {
+            return Arc::clone(entry);
+        }
+        let now = tokio::time::Instant::now();
+        let entry = Arc::new(OriginLimiterEntry {
+            gate: Mutex::new(()),
+            cooldown: StdMutex::new(OriginDispatchState {
+                next_dispatch_at: OriginCooldown::Until(now),
+                cooldown_until: OriginCooldown::Until(now),
+            }),
+        });
+        map.insert(origin.clone(), Arc::clone(&entry));
+        entry
+    }
+
+    /// Serializes per-origin dispatch via `entry.gate` while reading and stamping
+    /// actual dispatch timing under `entry.cooldown`.
     async fn reserve_slot(
         &self,
         origin: &(String, u16),
@@ -1046,93 +1080,84 @@ impl SharedOriginLimiter {
         limits: &CrawlLimits,
         began: tokio::time::Instant,
     ) -> PacingStatus {
+        if limits.cancellation.is_cancelled() {
+            return PacingStatus::Cancelled;
+        }
+        let remaining = limits.run_timeout.saturating_sub(began.elapsed());
+        if remaining.is_zero() {
+            return PacingStatus::ExceedsBudget;
+        }
+
+        let entry = self.entry_for(origin);
+        let _gate_guard = tokio::select! {
+            biased;
+            _ = limits.cancellation.cancelled() => return PacingStatus::Cancelled,
+            _ = tokio::time::sleep(remaining) => return PacingStatus::ExceedsBudget,
+            guard = entry.gate.lock() => guard,
+        };
+
         loop {
             if limits.cancellation.is_cancelled() {
                 return PacingStatus::Cancelled;
             }
 
-            let slot_at = {
-                let mut map = self.origins.lock().await;
-                let now = tokio::time::Instant::now();
-                let current = map.get(origin).copied().unwrap_or(OriginLimitState {
-                    next_slot: OriginCooldown::Until(now),
-                    cooldown_until: OriginCooldown::Until(now),
-                });
-                let effective = current.next_slot.later(current.cooldown_until);
-                let effective_until = match effective {
-                    OriginCooldown::Saturated => return PacingStatus::ExceedsBudget,
-                    OriginCooldown::Until(until) => until,
-                };
-                let slot_at = now.max(effective_until);
-                let delay = slot_at.saturating_duration_since(now);
-                let remaining = limits.run_timeout.saturating_sub(began.elapsed());
-                if delay >= remaining {
-                    return PacingStatus::ExceedsBudget;
-                }
-                let next_slot = match slot_at.checked_add(min_delay) {
-                    Some(until) => OriginCooldown::Until(until),
-                    None => OriginCooldown::Saturated,
-                };
-                map.insert(
-                    origin.clone(),
-                    OriginLimitState {
-                        next_slot: current.next_slot.later(next_slot),
-                        cooldown_until: current.cooldown_until,
-                    },
-                );
-                slot_at
-            };
-
-            if slot_at <= tokio::time::Instant::now() {
-                return PacingStatus::Ready;
-            }
-
-            tokio::select! {
-                _ = limits.cancellation.cancelled() => return PacingStatus::Cancelled,
-                _ = tokio::time::sleep_until(slot_at) => {}
-            }
-
-            if limits.cancellation.is_cancelled() {
-                return PacingStatus::Cancelled;
-            }
-
-            let extended = {
-                let map = self.origins.lock().await;
-                let now = tokio::time::Instant::now();
-                match map.get(origin).map(|state| state.cooldown_until) {
-                    Some(OriginCooldown::Saturated) => true,
-                    Some(OriginCooldown::Until(until)) => until > now,
-                    None => false,
+            let decision = {
+                let mut state = entry
+                    .cooldown
+                    .lock()
+                    .unwrap_or_else(|poisoned| poisoned.into_inner());
+                let effective = state.next_dispatch_at.later(state.cooldown_until);
+                match effective {
+                    OriginCooldown::Saturated => GateDecision::Done(PacingStatus::ExceedsBudget),
+                    OriginCooldown::Until(ready_at) => {
+                        let now = tokio::time::Instant::now();
+                        if now >= ready_at {
+                            state.next_dispatch_at = match now.checked_add(min_delay) {
+                                Some(until) => OriginCooldown::Until(until),
+                                None => OriginCooldown::Saturated,
+                            };
+                            GateDecision::DispatchReady
+                        } else {
+                            let delay = ready_at.saturating_duration_since(now);
+                            let rem = limits.run_timeout.saturating_sub(began.elapsed());
+                            if delay >= rem {
+                                GateDecision::Done(PacingStatus::ExceedsBudget)
+                            } else {
+                                GateDecision::SleepUntil(ready_at)
+                            }
+                        }
+                    }
                 }
             };
-            if !extended {
-                return PacingStatus::Ready;
+
+            match decision {
+                GateDecision::DispatchReady => return PacingStatus::Ready,
+                GateDecision::Done(status) => return status,
+                GateDecision::SleepUntil(ready_at) => {
+                    tokio::select! {
+                        biased;
+                        _ = limits.cancellation.cancelled() => return PacingStatus::Cancelled,
+                        _ = tokio::time::sleep_until(ready_at) => {}
+                    }
+                }
             }
         }
     }
 
     /// Extends the per-origin cooldown (for example from a `Retry-After` response),
-    /// advancing both `cooldown_until` and `next_slot`.
-    async fn extend_cooldown(
-        &self,
-        origin: &(String, u16),
-        now: tokio::time::Instant,
-        delay: Duration,
-    ) {
+    /// advancing both `cooldown_until` and `next_dispatch_at` without touching `gate`.
+    fn extend_cooldown(&self, origin: &(String, u16), now: tokio::time::Instant, delay: Duration) {
         let candidate = match now.checked_add(delay) {
             Some(until) => OriginCooldown::Until(until),
             None => OriginCooldown::Saturated,
         };
-        let mut map = self.origins.lock().await;
-        map.entry(origin.clone())
-            .and_modify(|existing| {
-                existing.cooldown_until = existing.cooldown_until.later(candidate);
-                existing.next_slot = existing.next_slot.later(candidate);
-            })
-            .or_insert(OriginLimitState {
-                next_slot: candidate,
-                cooldown_until: candidate,
-            });
+        let entry = self.entry_for(origin);
+        let mut state = entry
+            .cooldown
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        state.cooldown_until = state.cooldown_until.later(candidate);
+        state.next_dispatch_at = state.next_dispatch_at.later(candidate);
     }
 }
 
@@ -2038,10 +2063,11 @@ async fn run_single_source<A: ProviderSourceAdapter>(
                         r.retry_after_seconds = retry_after;
                         if let Some(seconds) = retry_after {
                             let delay = Duration::from_secs(seconds);
-                            state
-                                .origin_limiter
-                                .extend_cooldown(&origin, tokio::time::Instant::now(), delay)
-                                .await;
+                            state.origin_limiter.extend_cooldown(
+                                &origin,
+                                tokio::time::Instant::now(),
+                                delay,
+                            );
                         }
                         if attempt >= limits.max_attempts {
                             terminal = Some(r);

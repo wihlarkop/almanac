@@ -42,7 +42,7 @@ Almanac is the **developer-facing** source of truth and public Rust/Axum REST AP
 | P1 pricing contract | [BE-10 #64](https://github.com/wihlarkop/almanac/issues/64) — modality pricing/provenance semantics | BE-02; review PR #49 overlap | schema/API owner; parallel read-only research |
 | P1 catalog audit | [BE-11 #65](https://github.com/wihlarkop/almanac/issues/65) — lifecycle, source verification and alias freshness for 817 entries | BE-02, BE-04; review relevant cohort outputs and BE-10 | shard source research, serialize alias/schema integration |
 | P1 safe automation | [BE-12 #66](https://github.com/wihlarkop/almanac/issues/66) — review-only discovery runs and optional schedule | BE-03, BE-04 and at least one verified provider flow | workflow owner; **schedule requires owner authorization** |
-| P2 API developer experience | [BE-13 #67](https://github.com/wihlarkop/almanac/issues/67) — OpenAPI, filters/compare/validation, SDK readiness | BE-01, BE-02, BE-10 for changed contracts | route owners if disjoint |
+| P2 API developer experience | [BE-13 #67](https://github.com/wihlarkop/almanac/issues/67) — OpenAPI interoperability, filters/compare/validation (official SDKs removed from Wave 5 and all planned later waves; community SDKs welcome independently) | BE-01, BE-02, BE-10 for changed contracts | route owners if disjoint |
 | P2 runtime operations | [BE-14 #68](https://github.com/wihlarkop/almanac/issues/68) — benchmarks/cache/metrics/rate limits/deploy docs | BE-01; BE-13 for public API behavior changes only | independently after baseline |
 | P2 release integration | [BE-15 #69](https://github.com/wihlarkop/almanac/issues/69) — data versioning, consumer contracts, rollback/acceptance | BE-10, BE-11, BE-13 + matching web changes | integrated final owner |
 
@@ -74,6 +74,7 @@ Provider **availability and scraper feasibility must be verified**. Some offerin
 - Backend changes to `Model`, `Pricing`, catalog stats, statuses, aliases or validation must include compatibility notes and corresponding [frontend issues](https://github.com/wihlarkop/almanac-web/issues/35).
 - Fix/review existing [backend PR #49](https://github.com/wihlarkop/almanac/pull/49) and [web PR #34](https://github.com/wihlarkop/almanac-web/pull/34) **in place** where overlapping. Do not assume either merged; verify exact SHA and deploy API first when the web requires new fields.
 - Keep `/api/v1` backward compatibility unless explicitly approved; schema/OpenAPI type changes, caching and pricing unit changes must be audited as contracts.
+- **P2 developer experience / SDK scope ([BE-13 #67](https://github.com/wihlarkop/almanac/issues/67), [ROADMAP-001 #52](https://github.com/wihlarkop/almanac/issues/52)):** Official SDK development is removed from Wave 5 and all planned later waves (no official client generation, SDK packaging, release, or maintenance). Preserve public REST API and OpenAPI interoperability; community-maintained SDKs remain welcome independently.
 
 
 ## New owner-approved catalog direction (2026-11-17): **model creators only**
