@@ -35,5 +35,5 @@ endpoint_family: chat_completions
 sources:
   - url: https://docs.sarvam.ai
     last_verified: 2026-12-17
-- url: https://docs.sarvam.ai/api/getting-started/pricing
-  last_verified: '2026-12-17'
+  - url: https://docs.sarvam.ai/api/getting-started/pricing
+    last_verified: '2026-12-17'

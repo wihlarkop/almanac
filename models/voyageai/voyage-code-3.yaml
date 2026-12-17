@@ -28,5 +28,5 @@ endpoint_family: embeddings
 sources:
   - url: https://docs.voyageai.com/docs/embeddings
     last_verified: 2026-05-11
-- url: https://docs.voyageai.com/docs/pricing
-  last_verified: '2026-12-17'
+  - url: https://docs.voyageai.com/docs/pricing
+    last_verified: '2026-12-17'
