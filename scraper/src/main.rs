@@ -1357,6 +1357,8 @@ async fn run_all_providers_v2(
         u64,
         Result<(ProviderMultiSourceReceipt, Vec<ModelObservationBundle>)>,
     )> = JoinSet::new();
+    let mut in_flight: HashMap<tokio::task::Id, (usize, &'static str, tokio::time::Instant)> =
+        HashMap::new();
 
     for (idx, name) in targets.iter().copied().enumerate() {
         if cancellation.is_cancelled() {
@@ -1375,9 +1377,9 @@ async fn run_all_providers_v2(
         let cancel_clone = cancellation.clone();
         let cache_clone = cache.clone();
         let origins_clone = shared_origins.clone();
-        join_set.spawn(async move {
+        let started = tokio::time::Instant::now();
+        let abort_handle = join_set.spawn(async move {
             let _permit = permit;
-            let started = tokio::time::Instant::now();
             let result = run_registered_provider_v2_with_origins(
                 name,
                 CrawlLimits {
@@ -1392,6 +1394,7 @@ async fn run_all_providers_v2(
             let elapsed_ms = started.elapsed().as_millis() as u64;
             (idx, name, elapsed_ms, result)
         });
+        in_flight.insert(abort_handle.id(), (idx, name, started));
     }
 
     let mut ordered_results: Vec<
@@ -1408,9 +1411,20 @@ async fn run_all_providers_v2(
                 ordered_results[idx] = Some((name, elapsed_ms, result));
             }
             Err(join_err) => {
-                return Err(anyhow::anyhow!(
-                    "provider task failed unexpectedly: {join_err}"
-                ));
+                let task_id = join_err.id();
+                if let Some((idx, name, started)) = in_flight.remove(&task_id) {
+                    let elapsed_ms = started.elapsed().as_millis() as u64;
+                    let message = if join_err.is_cancelled() {
+                        format!("provider task cancelled: {join_err}")
+                    } else if join_err.is_panic() {
+                        format!("provider task panicked: {join_err}")
+                    } else {
+                        format!("provider task failed unexpectedly: {join_err}")
+                    };
+                    ordered_results[idx] = Some((name, elapsed_ms, Err(anyhow::anyhow!(message))));
+                } else {
+                    tracing::error!("untracked provider task failed unexpectedly: {join_err}");
+                }
             }
         }
     }
