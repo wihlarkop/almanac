@@ -72,10 +72,31 @@ pub struct Model {
     pub last_verified: Option<String>,
     pub confidence: Confidence,
     pub endpoint_family: EndpointFamily,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[schema(nullable = false)]
+    pub supported_endpoint_families: Option<Vec<EndpointFamily>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[schema(nullable = false)]
+    pub decision_api: Option<DecisionApi>,
     pub sources: Vec<Source>,
 }
 
 impl Model {
+    pub fn supports_endpoint_family(&self, family: &str) -> bool {
+        self.endpoint_family.as_str() == family
+            || self
+                .supported_endpoint_families
+                .as_ref()
+                .is_some_and(|families| families.iter().any(|ef| ef.as_str() == family))
+    }
+
+    pub fn supports_native_decisions(&self) -> bool {
+        self.decision_api
+            .as_ref()
+            .is_some_and(|decision| decision.native)
+            || self.supports_endpoint_family(EndpointFamily::Decisions.as_str())
+    }
+
     pub fn has_published_offer_component(&self) -> bool {
         self.pricing_offers.as_ref().is_some_and(|offers| {
             offers.iter().any(|offer| {
@@ -978,7 +999,7 @@ impl Confidence {
     }
 }
 
-#[derive(Clone, Debug, Deserialize, Serialize, utoipa::ToSchema)]
+#[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq, utoipa::ToSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum EndpointFamily {
     Unknown,
@@ -997,6 +1018,7 @@ pub enum EndpointFamily {
     Ocr,
     MusicGeneration,
     MeshGeneration,
+    Decisions,
 }
 
 impl EndpointFamily {
@@ -1018,8 +1040,61 @@ impl EndpointFamily {
             Self::Ocr => "ocr",
             Self::MusicGeneration => "music_generation",
             Self::MeshGeneration => "mesh_generation",
+            Self::Decisions => "decisions",
         }
     }
+}
+
+#[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq, utoipa::ToSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum DecisionAvailability {
+    HostedApi,
+    OpenWeight,
+    HostedAndOpenWeight,
+    Preview,
+    Deprecated,
+    Retired,
+    Unavailable,
+    Unknown,
+}
+
+#[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq, utoipa::ToSchema)]
+pub struct DecisionApi {
+    pub native: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[schema(nullable = false)]
+    pub native_name: Option<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub endpoints: Vec<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[schema(nullable = false)]
+    pub availability: Option<DecisionAvailability>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub primitives: Vec<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[schema(nullable = false)]
+    pub supported_input_modalities: Option<Vec<String>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[schema(nullable = false)]
+    pub max_questions_per_request: Option<u64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[schema(nullable = false)]
+    pub context_window: Option<u64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[schema(nullable = false)]
+    pub probabilities_supported: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[schema(nullable = false)]
+    pub confidence_semantics: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[schema(nullable = false)]
+    pub base_model_lineage: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[schema(nullable = false)]
+    pub notes: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[schema(nullable = false)]
+    pub sources: Option<Vec<Source>>,
 }
 
 #[derive(Clone, Debug, Deserialize, Serialize, utoipa::ToSchema)]
@@ -1048,6 +1123,7 @@ pub struct CatalogStats {
     pub models_by_output_modality: std::collections::HashMap<String, usize>,
     pub models_by_confidence: std::collections::HashMap<String, usize>,
     pub free_models: usize,
+    pub decision_models: usize,
     pub models_without_pricing: usize,
     pub cheapest_input: Option<ModelPriceStat>,
     pub most_expensive_input: Option<ModelPriceStat>,

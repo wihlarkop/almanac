@@ -33,6 +33,7 @@ use tokio::sync::RwLock;
                         "models_by_output_modality": { "text": 300 },
                         "models_by_confidence": { "official": 250, "inferred": 40, "community": 5, "unknown": 5 },
                         "free_models": 5,
+                        "decision_models": 2,
                         "models_without_pricing": 10,
                         "cheapest_input": { "model_id": "gpt-4o-mini", "provider": "openai", "price": 0.00015 },
                         "most_expensive_input": null,

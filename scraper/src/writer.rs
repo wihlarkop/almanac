@@ -972,6 +972,7 @@ fn resolve_endpoint_family(field: &Option<ObservedField<String>>) -> &'static st
         "ocr",
         "music_generation",
         "mesh_generation",
+        "decisions",
     ];
 
     match field.as_ref().map(|f| &f.state) {

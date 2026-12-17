@@ -55,6 +55,10 @@ pub struct CatalogEntry {
     #[serde(default)]
     pub endpoint_family: Option<String>,
     #[serde(default)]
+    pub supported_endpoint_families: Option<Vec<String>>,
+    #[serde(default)]
+    pub decision_api: Option<serde_json::Value>,
+    #[serde(default)]
     pub unpriced_reason: Option<String>,
     #[serde(default, deserialize_with = "deserialize_opt_pricing_offers")]
     pub pricing_offers: Option<Vec<PricingOffer>>,
