@@ -22,6 +22,9 @@ parameters:
   supported: [temperature, top_p, max_tokens, stream, tools, response_format, seed]
   rejected: []
   deprecated_for_this_model: []
+pricing: null
+pricing_state: unknown
+unpriced_reason: "Public USD token rates for grok-4.20 not yet verified from official xAI docs."
 last_verified: 2026-12-17
 confidence: official
 endpoint_family: chat_completions

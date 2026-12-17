@@ -1,11 +1,20 @@
 id: yi-vision
 provider: yi
 display_name: Yi Vision
-status: active
+status: retired
 release_date: null
 deprecation_date: null
-sunset_date: null
+sunset_date: 2026-09-03
 replacement: null
+replacement_absence:
+  reason_code: no_direct_successor
+  summary: "01.AI shut down its commercial platform API (api.01.ai / platform.lingyiwanwu.com) on 2026-09-03 with no direct hosted successor for this API-only model (open-weight Yi-1.5/Yi-VL/Yi-Coder models remain on huggingface.co/01-ai)."
+  effective_date: 2026-09-03
+  sources:
+    - url: https://platform.lingyiwanwu.com/docs
+      last_verified: 2026-12-17
+    - url: https://01.ai
+      last_verified: 2026-12-17
 context_window: null
 context_window_state: unknown
 max_output_tokens: null
@@ -23,11 +32,13 @@ parameters:
   rejected: []
   deprecated_for_this_model: []
 pricing: null
-pricing_state: unknown
-unpriced_reason: "Public USD token rates for yi-vision not confirmed on platform.lingyiwanwu.com."
+pricing_state: not_applicable
+unpriced_reason: "01.AI shut down its commercial platform API on 2026-09-03."
 last_verified: 2026-12-17
 confidence: official
 endpoint_family: chat_completions
 sources:
   - url: https://platform.lingyiwanwu.com/docs
+    last_verified: 2026-12-17
+  - url: https://01.ai
     last_verified: 2026-12-17

@@ -21,6 +21,9 @@ parameters:
   supported: [temperature, max_tokens, stream, stop]
   rejected: []
   deprecated_for_this_model: []
+pricing: null
+pricing_state: not_published
+unpriced_reason: "Open-weight / research Aya Vision release; no public Cohere API per-token pricing published."
 last_verified: 2026-05-02
 confidence: official
 endpoint_family: custom

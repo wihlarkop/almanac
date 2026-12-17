@@ -30,7 +30,7 @@ parameters:
   rejected: []
   deprecated_for_this_model: []
 pricing: null
-pricing_state: not_published
+pricing_state: not_applicable
 unpriced_reason: "First-party api.reve.com discontinued 2026-08-14; reve.com generation terminated 2026-09-27; account exports ended 2026-10-31."
 last_verified: 2026-12-17
 confidence: inferred

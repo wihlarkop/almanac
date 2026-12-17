@@ -20,6 +20,9 @@ parameters:
   supported: [temperature, top_p, max_tokens, stream, stop]
   rejected: []
   deprecated_for_this_model: []
+pricing: null
+pricing_state: unknown
+unpriced_reason: "Public USD per-token API pricing for ERNIE 4.5 300B not verified in this catalog snapshot; check Baidu Qianfan docs."
 last_verified: 2026-05-09
 confidence: inferred
 endpoint_family: custom

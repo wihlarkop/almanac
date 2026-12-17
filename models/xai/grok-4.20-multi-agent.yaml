@@ -23,6 +23,9 @@ parameters:
   supported: [max_tokens, stream, tools, response_format, seed, reasoning]
   rejected: [logprobs]
   deprecated_for_this_model: []
+pricing: null
+pricing_state: unknown
+unpriced_reason: "Public USD token rates for grok-4.20-multi-agent not yet verified from official xAI docs."
 last_verified: 2026-12-17
 confidence: official
 endpoint_family: chat_completions

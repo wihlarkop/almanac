@@ -20,6 +20,9 @@ parameters:
   supported: [temperature, top_p, max_tokens, stream, stop, tools, response_format]
   rejected: []
   deprecated_for_this_model: []
+pricing: null
+pricing_state: unknown
+unpriced_reason: "Public USD token rates for moonshot-v1-128k not yet confirmed on platform.kimi.ai."
 last_verified: 2026-05-09
 confidence: official
 endpoint_family: chat_completions

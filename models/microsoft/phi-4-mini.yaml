@@ -20,6 +20,9 @@ parameters:
   supported: [temperature, top_p, max_tokens, stream, stop]
   rejected: []
   deprecated_for_this_model: []
+pricing: null
+pricing_state: not_published
+unpriced_reason: "Open-weight Phi release; first-party per-token list pricing is not published (hosted billing varies by Azure deployment)."
 last_verified: 2026-05-09
 confidence: inferred
 endpoint_family: chat_completions
