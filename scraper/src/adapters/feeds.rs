@@ -1772,7 +1772,7 @@ fn analyze_sections(
 
         let single_candidate = candidates.len() == 1;
         let primary_date = sec.dates.first().cloned();
-        let combined_section_text = sec.text_lines.join(" ");
+        let all_sentences = split_sentences(&sec.text_lines);
 
         let retrieved_date = extract_iso_date(response.retrieved_at);
         let section_table_rows =
@@ -1789,9 +1789,16 @@ fn analyze_sections(
                 any_inferred_observation = true;
             }
 
-            let all_sentences = split_sentences(&sec.text_lines);
             let matched_table_row =
                 match_section_table_row(&section_table_rows, &model_id, &all_sentences);
+
+            let mentioned_as_replacement_in_table = section_table_rows.iter().any(|row| {
+                matched_table_row.is_none_or(|m| m.line_idx != row.line_idx)
+                    && row
+                        .replacement
+                        .as_deref()
+                        .is_some_and(|rep| rep.eq_ignore_ascii_case(&model_id))
+            });
 
             // Exclude pipe-table rows owned by other models, and only use prose sentences
             // where this model is not merely named as a replacement target for another model.
@@ -1806,21 +1813,45 @@ fn analyze_sections(
                 .map(|(_, line)| line.clone())
                 .collect();
             let scoped_sentences = split_sentences(&candidate_lines);
+            let mentioned_as_replacement_only_prose = scoped_sentences.iter().any(|s| {
+                contains_model_token(s, &model_id)
+                    && is_replacement_only_sentence(s, &model_id, policy.model_id_prefixes)
+            });
             let matching_sentences: Vec<String> = scoped_sentences
-                .into_iter()
+                .iter()
                 .filter(|s| {
                     contains_model_token(s, &model_id)
                         && !is_replacement_only_sentence(s, &model_id, policy.model_id_prefixes)
                 })
+                .cloned()
                 .collect();
+
+            let scoped_fallback_sentences: Vec<String> = scoped_sentences
+                .into_iter()
+                .filter(|s| !is_replacement_only_sentence(s, &model_id, policy.model_id_prefixes))
+                .collect();
+            let has_direct_single_model_evidence = matched_table_row.is_some()
+                || sec
+                    .heading
+                    .as_ref()
+                    .is_some_and(|heading| contains_model_token(heading, &model_id))
+                || sec.code_fragments.iter().any(|frag| {
+                    tokenize_candidate_ids(frag)
+                        .into_iter()
+                        .any(|tok| tok.eq_ignore_ascii_case(&model_id))
+                });
+            let allow_single_candidate_fallback = single_candidate
+                && !mentioned_as_replacement_in_table
+                && !mentioned_as_replacement_only_prose
+                && (table_line_indices.is_empty() || matched_table_row.is_some())
+                && has_direct_single_model_evidence;
 
             let signal_text = if !matching_sentences.is_empty() {
                 matching_sentences.join(" ")
-            } else if single_candidate {
-                combined_section_text.clone()
+            } else if allow_single_candidate_fallback {
+                scoped_fallback_sentences.join(" ")
             } else {
-                // Multiple models in one section and this model did not appear in a
-                // sentence of its own: never misattribute another model's deprecation/sunset.
+                // Never reintroduce excluded table rows or replacement-only prose via fallback.
                 String::new()
             };
 
@@ -1875,14 +1906,19 @@ fn analyze_sections(
 
             let raw_excerpt_source = if !matching_sentences.is_empty() {
                 matching_sentences[0].clone()
-            } else if let Some(heading) = &sec.heading {
-                if combined_section_text.is_empty() {
-                    heading.clone()
+            } else if allow_single_candidate_fallback {
+                let fallback_text = scoped_fallback_sentences.join(" ");
+                if let Some(heading) = &sec.heading {
+                    if fallback_text.is_empty() {
+                        heading.clone()
+                    } else {
+                        format!("{heading}: {fallback_text}")
+                    }
                 } else {
-                    format!("{heading}: {combined_section_text}")
+                    fallback_text
                 }
             } else {
-                combined_section_text.clone()
+                String::new()
             };
 
             let candidate_bundle = build_model_bundle(
