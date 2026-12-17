@@ -1,0 +1,48 @@
+id: scribe-v1
+provider: elevenlabs
+display_name: Scribe v1
+status: deprecated
+release_date: null
+deprecation_date: '2026-12-17'
+sunset_date: null
+replacement: scribe-v3
+context_window: null
+context_window_state: unknown
+max_output_tokens: null
+max_output_tokens_state: unknown
+modalities:
+  input:
+  - audio
+  output:
+  - text
+modalities_state: known
+capabilities:
+  tools: false
+  vision: false
+  streaming: false
+  json_mode: false
+capabilities_state: known
+parameters:
+  supported:
+  - file
+  - model_id
+  - language_code
+  - diarize
+  rejected: []
+  deprecated_for_this_model: []
+parameters_state: known
+pricing:
+  currency: USD
+  input: 0.0
+  output: 0.0
+  per_minute: 0.003333
+  pricing_notes: $0.20/hour ($0.003333/min) batch transcription. Superseded by scribe-v3.
+pricing_state: published
+last_verified: '2026-12-17'
+confidence: official
+endpoint_family: transcription
+sources:
+- url: https://elevenlabs.io/docs/overview/models
+  last_verified: '2026-12-17'
+- url: https://elevenlabs.io/pricing/api
+  last_verified: '2026-12-17'

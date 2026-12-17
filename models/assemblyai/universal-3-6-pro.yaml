@@ -1,0 +1,62 @@
+id: universal-3-6-pro
+provider: assemblyai
+display_name: Universal-3.6 Pro
+status: active
+release_date: null
+deprecation_date: null
+sunset_date: null
+replacement: null
+context_window: 1
+max_output_tokens: 1
+modalities:
+  input:
+  - audio
+  output:
+  - text
+modalities_state: known
+capabilities:
+  tools: false
+  vision: false
+  streaming: true
+  json_mode: false
+capabilities_state: known
+parameters:
+  supported:
+  - speech_model
+  - keyterms_prompt
+  - prompt
+  - language_detection
+  rejected: []
+  deprecated_for_this_model: []
+parameters_state: known
+pricing:
+  currency: USD
+  input: 0.0
+  output: 0.0
+  per_minute: 0.0075
+  pricing_notes: $0.45/hour ($0.0075/min) streaming session duration; 32 languages with code-switching.
+pricing_state: published
+pricing_offers:
+- seller_id: assemblyai
+  seller_role: creator
+  billing_mode: realtime
+  components:
+  - meter: audio_minutes
+    direction: operation
+    modality: audio
+    state: published
+    rate: '0.0075'
+    currency: USD
+    denominator: 1
+    unit: audio_minutes
+    confidence: official
+    source_url: https://www.assemblyai.com/pricing
+    last_verified: '2026-12-17'
+last_verified: '2026-12-17'
+confidence: official
+endpoint_family: transcription
+sources:
+- url: https://www.assemblyai.com/docs/getting-started/models
+  last_verified: '2026-12-17'
+- url: https://www.assemblyai.com/pricing
+  last_verified: '2026-12-17'

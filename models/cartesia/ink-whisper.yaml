@@ -9,41 +9,46 @@ replacement: null
 context_window: 1
 max_output_tokens: 1
 modalities:
-  input: [audio]
-  output: [text]
+  input:
+  - audio
+  output:
+  - text
 capabilities:
   tools: false
   vision: false
   streaming: true
   json_mode: false
 parameters:
-  supported: [language, encoding, sample_rate]
+  supported:
+  - language
+  - encoding
+  - sample_rate
   rejected: []
   deprecated_for_this_model: []
 pricing: null
 pricing_state: published
 pricing_offers:
-  - seller_id: cartesia
-    seller_role: creator
-    components:
-      - meter: audio_seconds
-        direction: operation
-        modality: audio
-        state: published
-        rate: "1"
-        credit_issuer: cartesia
-        denominator: 1
-        unit: audio_seconds
-        qualifiers:
-          notes: "1 credit per second of audio"
-        confidence: official
-        source_url: https://docs.cartesia.ai/pricing
-        last_verified: 2026-12-17
-last_verified: 2026-12-17
+- seller_id: cartesia
+  seller_role: creator
+  components:
+  - meter: audio_seconds
+    direction: operation
+    modality: audio
+    state: published
+    rate: '1'
+    credit_issuer: cartesia
+    denominator: 1
+    unit: audio_seconds
+    qualifiers:
+      notes: 1 credit per second of audio
+    confidence: official
+    source_url: https://docs.cartesia.ai/pricing
+    last_verified: 2026-12-17
+last_verified: '2026-12-17'
 confidence: official
 endpoint_family: transcription
 sources:
-  - url: https://docs.cartesia.ai
-    last_verified: 2026-12-17
-  - url: https://docs.cartesia.ai/pricing
-    last_verified: 2026-12-17
+- url: https://docs.cartesia.ai/build-with-cartesia/stt/older-models
+  last_verified: '2026-12-17'
+- url: https://docs.cartesia.ai/pricing
+  last_verified: '2026-12-17'

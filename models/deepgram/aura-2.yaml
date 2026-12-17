@@ -9,8 +9,10 @@ replacement: null
 context_window: 4096
 max_output_tokens: 1
 modalities:
-  input: [text]
-  output: [audio]
+  input:
+  - text
+  output:
+  - audio
 capabilities:
   tools: false
   vision: false
@@ -18,20 +20,65 @@ capabilities:
   json_mode: false
   multilingual_tts: true
 parameters:
-  supported: [text, model, voice, language, encoding, sample_rate, container]
+  supported:
+  - text
+  - model
+  - voice
+  - language
+  - encoding
+  - sample_rate
+  - container
   rejected: []
   deprecated_for_this_model: []
 pricing:
   currency: USD
-  input: 0.00
-  output: 0.00
-  per_million_chars: 30.00
-  pricing_notes: "$30/M chars ($0.030/1K chars). Voice and language are selected via the model id aura-2-[voice]-[lang], e.g. aura-2-thalia-en. ~95 voices across 7 languages (en, es, nl, fr, de, it, ja); 41 English voices including thalia, andromeda, helena, apollo, arcas, aries, asteria, athena, atlas, aurora, hera, hermes, luna, orion, zeus."
-last_verified: 2026-06-20
+  input: 0.0
+  output: 0.0
+  per_million_chars: 30.0
+  pricing_notes: $30/M chars ($0.030/1K chars). Voice and language are selected via the model id aura-2-[voice]-[lang], e.g. aura-2-thalia-en. ~95 voices across 7 languages (en, es, nl, fr, de, it, ja); 41 English voices including thalia, andromeda, helena, apollo, arcas, aries, asteria, athena, atlas, aurora, hera, hermes, luna, orion, zeus.
+last_verified: '2026-12-17'
 confidence: official
 endpoint_family: speech
 sources:
-  - url: https://developers.deepgram.com/docs/tts-models
-    last_verified: 2026-06-20
-  - url: https://deepgram.com/pricing
-    last_verified: 2026-05-11
+- url: https://developers.deepgram.com/docs/tts-models
+  last_verified: '2026-12-17'
+- url: https://deepgram.com/pricing
+  last_verified: '2026-12-17'
+pricing_state: published
+pricing_offers:
+- seller_id: deepgram
+  seller_role: creator
+  operation: text_to_speech_aura_2_pay_as_you_go
+  tier_name: Pay as you go
+  components:
+  - meter: characters
+    direction: operation
+    modality: audio
+    state: published
+    rate: '0.03'
+    currency: USD
+    denominator: 1000
+    unit: characters
+    qualifiers:
+      notes: 'Text-to-speech: Aura-2 — Pay as you go'
+    confidence: official
+    source_url: https://deepgram.com/pricing
+    last_verified: '2026-12-17'
+- seller_id: deepgram
+  seller_role: creator
+  operation: text_to_speech_aura_2_growth
+  tier_name: Growth
+  components:
+  - meter: characters
+    direction: operation
+    modality: audio
+    state: published
+    rate: '0.027'
+    currency: USD
+    denominator: 1000
+    unit: characters
+    qualifiers:
+      notes: 'Text-to-speech: Aura-2 — Growth'
+    confidence: official
+    source_url: https://deepgram.com/pricing
+    last_verified: '2026-12-17'

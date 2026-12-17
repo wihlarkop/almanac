@@ -1,0 +1,47 @@
+id: eleven-voice-changer-v2
+provider: elevenlabs
+display_name: Eleven Voice Changer v2
+status: active
+release_date: null
+deprecation_date: null
+sunset_date: null
+replacement: null
+context_window: null
+context_window_state: unknown
+max_output_tokens: null
+max_output_tokens_state: not_applicable
+modalities:
+  input:
+  - audio
+  output:
+  - audio
+modalities_state: known
+capabilities:
+  tools: false
+  vision: false
+  streaming: true
+  json_mode: false
+capabilities_state: known
+parameters:
+  supported:
+  - audio
+  - voice_id
+  - voice_settings
+  rejected: []
+  deprecated_for_this_model: []
+parameters_state: known
+pricing:
+  currency: USD
+  input: 0.0
+  output: 0.0
+  per_minute: 0.12
+  pricing_notes: $0.12/minute for Voice Changer speech-to-speech conversion.
+pricing_state: published
+last_verified: '2026-12-17'
+confidence: official
+endpoint_family: speech
+sources:
+- url: https://elevenlabs.io/docs/overview/models
+  last_verified: '2026-12-17'
+- url: https://elevenlabs.io/pricing/api
+  last_verified: '2026-12-17'

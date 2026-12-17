@@ -9,28 +9,183 @@ replacement: null
 context_window: 1
 max_output_tokens: 1
 modalities:
-  input: [audio]
-  output: [text]
+  input:
+  - audio
+  output:
+  - text
 capabilities:
   tools: false
   vision: false
   streaming: true
   json_mode: false
 parameters:
-  supported: [language, model, tier, punctuate, diarize, smart_format, utterances]
+  supported:
+  - language
+  - model
+  - tier
+  - punctuate
+  - diarize
+  - smart_format
+  - utterances
   rejected: []
   deprecated_for_this_model: []
 pricing:
   currency: USD
-  input: 0.00
-  output: 0.00
-  per_minute: 0.0077
-  pricing_notes: "$0.0077/min streaming, $0.0043/min pre-recorded. Billed per second."
-last_verified: 2026-05-11
+  input: 0.0
+  output: 0.0
+  per_minute: 0.0048
+  pricing_notes: $0.0043/min pre-recorded, $0.0048/min streaming (monolingual Pay-as-you-go); $0.0052/min pre-recorded, $0.0058/min streaming (multilingual Pay-as-you-go). Growth tier discounts published in pricing_offers.
+last_verified: '2026-12-17'
 confidence: official
 endpoint_family: transcription
 sources:
-  - url: https://developers.deepgram.com/docs/models-overview
-    last_verified: 2026-05-11
-  - url: https://deepgram.com/pricing
-    last_verified: 2026-05-11
+- url: https://developers.deepgram.com/docs/models-overview
+  last_verified: '2026-12-17'
+- url: https://deepgram.com/pricing
+  last_verified: '2026-12-17'
+pricing_state: published
+pricing_offers:
+- seller_id: deepgram
+  seller_role: creator
+  operation: speech_to_text_nova_3_monolingual_pre_recorded_pay_as_you_go
+  tier_name: Pay as you go
+  components:
+  - meter: audio_minutes
+    direction: operation
+    modality: audio
+    state: published
+    rate: '0.0043'
+    currency: USD
+    denominator: 1
+    unit: audio_minutes
+    qualifiers:
+      notes: 'Speech-to-text: Nova-3 Monolingual (Pre-recorded) — Pay as you go'
+    confidence: official
+    source_url: https://deepgram.com/pricing
+    last_verified: '2026-12-17'
+- seller_id: deepgram
+  seller_role: creator
+  operation: speech_to_text_nova_3_monolingual_pre_recorded_growth
+  tier_name: Growth
+  components:
+  - meter: audio_minutes
+    direction: operation
+    modality: audio
+    state: published
+    rate: '0.0036'
+    currency: USD
+    denominator: 1
+    unit: audio_minutes
+    qualifiers:
+      notes: 'Speech-to-text: Nova-3 Monolingual (Pre-recorded) — Growth'
+    confidence: official
+    source_url: https://deepgram.com/pricing
+    last_verified: '2026-12-17'
+- seller_id: deepgram
+  seller_role: creator
+  operation: speech_to_text_nova_3_monolingual_streaming_pay_as_you_go
+  tier_name: Pay as you go
+  components:
+  - meter: audio_minutes
+    direction: operation
+    modality: audio
+    state: published
+    rate: '0.0048'
+    currency: USD
+    denominator: 1
+    unit: audio_minutes
+    qualifiers:
+      notes: 'Speech-to-text: Nova-3 Monolingual (Streaming) — Pay as you go'
+    confidence: official
+    source_url: https://deepgram.com/pricing
+    last_verified: '2026-12-17'
+- seller_id: deepgram
+  seller_role: creator
+  operation: speech_to_text_nova_3_monolingual_streaming_growth
+  tier_name: Growth
+  components:
+  - meter: audio_minutes
+    direction: operation
+    modality: audio
+    state: published
+    rate: '0.0042'
+    currency: USD
+    denominator: 1
+    unit: audio_minutes
+    qualifiers:
+      notes: 'Speech-to-text: Nova-3 Monolingual (Streaming) — Growth'
+    confidence: official
+    source_url: https://deepgram.com/pricing
+    last_verified: '2026-12-17'
+- seller_id: deepgram
+  seller_role: creator
+  operation: speech_to_text_nova_3_multilingual_pre_recorded_pay_as_you_go
+  tier_name: Pay as you go
+  components:
+  - meter: audio_minutes
+    direction: operation
+    modality: audio
+    state: published
+    rate: '0.0052'
+    currency: USD
+    denominator: 1
+    unit: audio_minutes
+    qualifiers:
+      notes: 'Speech-to-text: Nova-3 Multilingual (Pre-recorded) — Pay as you go'
+    confidence: official
+    source_url: https://deepgram.com/pricing
+    last_verified: '2026-12-17'
+- seller_id: deepgram
+  seller_role: creator
+  operation: speech_to_text_nova_3_multilingual_pre_recorded_growth
+  tier_name: Growth
+  components:
+  - meter: audio_minutes
+    direction: operation
+    modality: audio
+    state: published
+    rate: '0.0043'
+    currency: USD
+    denominator: 1
+    unit: audio_minutes
+    qualifiers:
+      notes: 'Speech-to-text: Nova-3 Multilingual (Pre-recorded) — Growth'
+    confidence: official
+    source_url: https://deepgram.com/pricing
+    last_verified: '2026-12-17'
+- seller_id: deepgram
+  seller_role: creator
+  operation: speech_to_text_nova_3_multilingual_streaming_pay_as_you_go
+  tier_name: Pay as you go
+  components:
+  - meter: audio_minutes
+    direction: operation
+    modality: audio
+    state: published
+    rate: '0.0058'
+    currency: USD
+    denominator: 1
+    unit: audio_minutes
+    qualifiers:
+      notes: 'Speech-to-text: Nova-3 Multilingual (Streaming) — Pay as you go'
+    confidence: official
+    source_url: https://deepgram.com/pricing
+    last_verified: '2026-12-17'
+- seller_id: deepgram
+  seller_role: creator
+  operation: speech_to_text_nova_3_multilingual_streaming_growth
+  tier_name: Growth
+  components:
+  - meter: audio_minutes
+    direction: operation
+    modality: audio
+    state: published
+    rate: '0.005'
+    currency: USD
+    denominator: 1
+    unit: audio_minutes
+    qualifiers:
+      notes: 'Speech-to-text: Nova-3 Multilingual (Streaming) — Growth'
+    confidence: official
+    source_url: https://deepgram.com/pricing
+    last_verified: '2026-12-17'

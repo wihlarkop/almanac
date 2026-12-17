@@ -9,8 +9,10 @@ replacement: null
 context_window: 4096
 max_output_tokens: 1
 modalities:
-  input: [text]
-  output: [audio]
+  input:
+  - text
+  output:
+  - audio
 capabilities:
   tools: false
   vision: false
@@ -18,20 +20,64 @@ capabilities:
   json_mode: false
   multilingual_tts: false
 parameters:
-  supported: [text, model, voice, encoding, sample_rate, container]
+  supported:
+  - text
+  - model
+  - voice
+  - encoding
+  - sample_rate
+  - container
   rejected: []
   deprecated_for_this_model: []
 pricing:
   currency: USD
-  input: 0.00
-  output: 0.00
-  per_million_chars: 15.00
-  pricing_notes: "$15/M chars ($0.015/1K chars). Original (gen-1) Aura TTS; English only. Voice selected via the model id aura-[voice]-en — 12 voices: asteria, luna, stella, athena, hera, orion, arcas, perseus, angus, orpheus, helios, zeus (US/UK/Irish accents). Superseded by aura-2 (multilingual, $30/M) for new projects; still active."
-last_verified: 2026-06-20
+  input: 0.0
+  output: 0.0
+  per_million_chars: 15.0
+  pricing_notes: '$15/M chars ($0.015/1K chars). Original (gen-1) Aura TTS; English only. Voice selected via the model id aura-[voice]-en — 12 voices: asteria, luna, stella, athena, hera, orion, arcas, perseus, angus, orpheus, helios, zeus (US/UK/Irish accents). Superseded by aura-2 (multilingual, $30/M) for new projects; still active.'
+last_verified: '2026-12-17'
 confidence: official
 endpoint_family: speech
 sources:
-  - url: https://developers.deepgram.com/docs/tts-models
-    last_verified: 2026-06-20
-  - url: https://deepgram.com/pricing
-    last_verified: 2026-06-20
+- url: https://developers.deepgram.com/docs/tts-models
+  last_verified: '2026-12-17'
+- url: https://deepgram.com/pricing
+  last_verified: '2026-12-17'
+pricing_state: published
+pricing_offers:
+- seller_id: deepgram
+  seller_role: creator
+  operation: text_to_speech_aura_1_pay_as_you_go
+  tier_name: Pay as you go
+  components:
+  - meter: characters
+    direction: operation
+    modality: audio
+    state: published
+    rate: '0.015'
+    currency: USD
+    denominator: 1000
+    unit: characters
+    qualifiers:
+      notes: 'Text-to-speech: Aura-1 — Pay as you go'
+    confidence: official
+    source_url: https://deepgram.com/pricing
+    last_verified: '2026-12-17'
+- seller_id: deepgram
+  seller_role: creator
+  operation: text_to_speech_aura_1_growth
+  tier_name: Growth
+  components:
+  - meter: characters
+    direction: operation
+    modality: audio
+    state: published
+    rate: '0.0135'
+    currency: USD
+    denominator: 1000
+    unit: characters
+    qualifiers:
+      notes: 'Text-to-speech: Aura-1 — Growth'
+    confidence: official
+    source_url: https://deepgram.com/pricing
+    last_verified: '2026-12-17'

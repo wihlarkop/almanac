@@ -1,0 +1,43 @@
+id: sonic-2024-12-12
+provider: cartesia
+display_name: Sonic 1 (2024-12-12)
+status: retired
+release_date: '2024-12-12'
+deprecation_date: '2026-06-01'
+sunset_date: '2026-10-20'
+replacement: sonic-3.6
+context_window: 5000
+max_output_tokens: 1
+modalities:
+  input:
+  - text
+  output:
+  - audio
+modalities_state: known
+capabilities:
+  tools: false
+  vision: false
+  streaming: true
+  json_mode: false
+capabilities_state: known
+parameters:
+  supported:
+  - voice
+  - language
+  - output_format
+  - speed
+  - emotion
+  rejected: []
+  deprecated_for_this_model: []
+parameters_state: known
+pricing: null
+pricing_state: not_applicable
+unpriced_reason: Sunsetted on 2026-10-20; migrate to sonic-3.6.
+last_verified: '2026-12-17'
+confidence: official
+endpoint_family: speech
+sources:
+- url: https://docs.cartesia.ai/build-with-cartesia/tts-models/api-changes
+  last_verified: '2026-12-17'
+- url: https://docs.cartesia.ai/build-with-cartesia/tts-models/older-models
+  last_verified: '2026-12-17'

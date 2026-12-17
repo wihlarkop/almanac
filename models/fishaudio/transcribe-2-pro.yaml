@@ -1,0 +1,35 @@
+id: transcribe-2-pro
+provider: fishaudio
+display_name: Fish Audio Transcribe 2 Pro
+status: active
+release_date: null
+deprecation_date: null
+sunset_date: null
+replacement: null
+context_window: null
+context_window_state: not_applicable
+max_output_tokens: null
+max_output_tokens_state: not_applicable
+modalities:
+  input:
+  - audio
+  output:
+  - text
+modalities_state: known
+capabilities:
+  streaming: false
+capabilities_state: known
+parameters:
+  supported: []
+  rejected: []
+  deprecated_for_this_model: []
+parameters_state: unknown
+pricing: null
+pricing_state: unknown
+unpriced_reason: Next-gen batch ASR model; per-audio-hour rate requires direct check on docs.fish.audio pricing.
+last_verified: '2026-12-17'
+confidence: official
+endpoint_family: transcription
+sources:
+- url: https://docs.fish.audio/developer-guide/models-pricing/models-overview
+  last_verified: '2026-12-17'

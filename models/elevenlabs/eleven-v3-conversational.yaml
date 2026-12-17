@@ -1,0 +1,42 @@
+id: eleven-v3-conversational
+provider: elevenlabs
+display_name: Eleven v3 Conversational
+status: active
+release_date: null
+deprecation_date: null
+sunset_date: null
+replacement: null
+context_window: 5000
+max_output_tokens: 1
+modalities:
+  input:
+  - text
+  output:
+  - audio
+modalities_state: known
+capabilities:
+  tools: false
+  vision: false
+  streaming: true
+  json_mode: false
+capabilities_state: known
+parameters:
+  supported:
+  - voice_id
+  - model_id
+  - voice_settings
+  - language_code
+  rejected: []
+  deprecated_for_this_model: []
+parameters_state: known
+pricing: null
+pricing_state: unknown
+unpriced_reason: Conversational-optimized Eleven v3 TTS for voice agents; billed under Conversational AI / TTS tier rates.
+last_verified: '2026-12-17'
+confidence: official
+endpoint_family: speech
+sources:
+- url: https://elevenlabs.io/docs/overview/models
+  last_verified: '2026-12-17'
+- url: https://elevenlabs.io/pricing/api
+  last_verified: '2026-12-17'

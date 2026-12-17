@@ -1,0 +1,52 @@
+id: drama-3
+provider: fishaudio
+display_name: Fish Audio Drama 3
+status: active
+release_date: null
+deprecation_date: null
+sunset_date: null
+replacement: null
+context_window: null
+context_window_state: not_applicable
+max_output_tokens: null
+max_output_tokens_state: not_applicable
+modalities:
+  input:
+  - text
+  output:
+  - audio
+modalities_state: known
+capabilities:
+  streaming: true
+  multilingual_tts: true
+capabilities_state: known
+parameters:
+  supported: []
+  rejected: []
+  deprecated_for_this_model: []
+parameters_state: unknown
+pricing: null
+pricing_state: published
+pricing_offers:
+- seller_id: fishaudio
+  seller_role: creator
+  components:
+  - meter: custom:utf8_bytes
+    direction: operation
+    modality: text
+    state: published
+    rate: '50.00'
+    currency: USD
+    denominator: 1000000
+    unit: custom:utf8_bytes
+    confidence: official
+    source_url: https://docs.fish.audio/developer-guide/models-pricing/models-overview
+    last_verified: '2026-12-17'
+last_verified: '2026-12-17'
+confidence: official
+endpoint_family: speech
+sources:
+- url: https://docs.fish.audio/developer-guide/models-pricing/models-overview
+  last_verified: '2026-12-17'
+- url: https://huggingface.co/fishaudio/drama-3
+  last_verified: '2026-12-17'

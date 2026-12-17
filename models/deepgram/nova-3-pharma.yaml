@@ -1,0 +1,42 @@
+id: nova-3-pharma
+provider: deepgram
+display_name: Nova-3 (Pharma)
+status: active
+release_date: null
+deprecation_date: null
+sunset_date: null
+replacement: null
+context_window: 1
+max_output_tokens: 1
+modalities:
+  input:
+  - audio
+  output:
+  - text
+modalities_state: known
+capabilities:
+  tools: false
+  vision: false
+  streaming: true
+  json_mode: false
+capabilities_state: known
+parameters:
+  supported:
+  - language
+  - model
+  - punctuate
+  - diarize
+  - smart_format
+  - utterances
+  rejected: []
+  deprecated_for_this_model: []
+parameters_state: known
+pricing: null
+pricing_state: not_published
+unpriced_reason: Domain-optimized pharmaceutical Nova-3 model; specialized/enterprise pricing not published in deepgram.com/pricing JSON-LD.
+last_verified: '2026-12-17'
+confidence: official
+endpoint_family: transcription
+sources:
+- url: https://developers.deepgram.com/docs/models-languages-overview
+  last_verified: '2026-12-17'

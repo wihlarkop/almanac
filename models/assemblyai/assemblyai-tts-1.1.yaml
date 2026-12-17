@@ -1,0 +1,62 @@
+id: assemblyai-tts-1.1
+provider: assemblyai
+display_name: AssemblyAI TTS 1.1
+status: active
+release_date: null
+deprecation_date: null
+sunset_date: null
+replacement: null
+context_window: null
+context_window_state: unknown
+max_output_tokens: null
+max_output_tokens_state: not_applicable
+modalities:
+  input:
+  - text
+  output:
+  - audio
+modalities_state: known
+capabilities:
+  tools: false
+  vision: false
+  streaming: true
+  json_mode: false
+capabilities_state: known
+parameters:
+  supported:
+  - text
+  - voice
+  - language
+  rejected: []
+  deprecated_for_this_model: []
+parameters_state: known
+pricing:
+  currency: USD
+  input: 0.0
+  output: 0.0
+  per_million_chars: 15.0
+  pricing_notes: $15.00 per 1M input characters (25 languages).
+pricing_state: published
+pricing_offers:
+- seller_id: assemblyai
+  seller_role: creator
+  components:
+  - meter: characters
+    direction: input
+    modality: text
+    state: published
+    rate: '15.00'
+    currency: USD
+    denominator: 1000000
+    unit: characters
+    confidence: official
+    source_url: https://www.assemblyai.com/pricing
+    last_verified: '2026-12-17'
+last_verified: '2026-12-17'
+confidence: official
+endpoint_family: speech
+sources:
+- url: https://www.assemblyai.com/docs/getting-started/models
+  last_verified: '2026-12-17'
+- url: https://www.assemblyai.com/pricing
+  last_verified: '2026-12-17'

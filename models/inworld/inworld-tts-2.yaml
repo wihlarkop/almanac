@@ -9,75 +9,83 @@ replacement: null
 context_window: 1
 max_output_tokens: 1
 modalities:
-  input: [text]
-  output: [audio]
+  input:
+  - text
+  output:
+  - audio
 capabilities:
   tools: false
   vision: false
   streaming: true
   json_mode: false
 parameters:
-  supported: [voice, speed, sample_rate]
+  supported:
+  - voice
+  - speed
+  - sample_rate
   rejected: []
   deprecated_for_this_model: []
 pricing:
   currency: USD
-  input: 0.00
-  output: 0.00
-  per_million_chars: 25.00
-  pricing_notes: "$25.00/M chars On-Demand; $12.50/M chars Growth; $10.00/M chars Enterprise."
+  input: 0.0
+  output: 0.0
+  per_million_chars: 25.0
+  pricing_notes: $25.00/M chars On-Demand; $12.50/M chars Growth; $10.00/M chars Enterprise.
 pricing_state: published
 pricing_offers:
-  - seller_id: inworld
-    seller_role: creator
-    tier_name: on_demand
-    components:
-      - meter: characters
-        direction: operation
-        modality: text
-        state: published
-        rate: "25.00"
-        currency: USD
-        denominator: 1000000
-        unit: characters
-        confidence: official
-        source_url: https://inworld.ai/pricing
-        last_verified: 2026-12-17
-  - seller_id: inworld
-    seller_role: creator
-    tier_name: growth
-    components:
-      - meter: characters
-        direction: operation
-        modality: text
-        state: published
-        rate: "12.50"
-        currency: USD
-        denominator: 1000000
-        unit: characters
-        confidence: official
-        source_url: https://inworld.ai/pricing
-        last_verified: 2026-12-17
-  - seller_id: inworld
-    seller_role: creator
-    tier_name: enterprise
-    components:
-      - meter: characters
-        direction: operation
-        modality: text
-        state: published
-        rate: "10.00"
-        currency: USD
-        denominator: 1000000
-        unit: characters
-        confidence: official
-        source_url: https://inworld.ai/pricing
-        last_verified: 2026-12-17
-last_verified: 2026-12-17
+- seller_id: inworld
+  seller_role: creator
+  operation: text_to_speech_on_demand
+  tier_name: on_demand
+  components:
+  - meter: characters
+    direction: operation
+    modality: text
+    state: published
+    rate: '25.00'
+    currency: USD
+    denominator: 1000000
+    unit: characters
+    confidence: official
+    source_url: https://inworld.ai/pricing
+    last_verified: '2026-12-17'
+- seller_id: inworld
+  seller_role: creator
+  operation: text_to_speech_growth
+  tier_name: growth
+  components:
+  - meter: characters
+    direction: operation
+    modality: text
+    state: published
+    rate: '12.50'
+    currency: USD
+    denominator: 1000000
+    unit: characters
+    confidence: official
+    source_url: https://inworld.ai/pricing
+    last_verified: '2026-12-17'
+- seller_id: inworld
+  seller_role: creator
+  operation: text_to_speech_enterprise
+  tier_name: enterprise
+  components:
+  - meter: characters
+    direction: operation
+    modality: text
+    state: published
+    rate: '10.00'
+    currency: USD
+    denominator: 1000000
+    unit: characters
+    confidence: official
+    source_url: https://inworld.ai/pricing
+    last_verified: '2026-12-17'
+last_verified: '2026-12-17'
 confidence: official
 endpoint_family: speech
 sources:
-  - url: https://docs.inworld.ai
-    last_verified: 2026-12-17
-  - url: https://inworld.ai/pricing
-    last_verified: 2026-12-17
+- url: https://docs.inworld.ai
+  last_verified: 2026-12-17
+- url: https://inworld.ai/pricing
+  last_verified: 2026-12-17

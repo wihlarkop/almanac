@@ -1,0 +1,36 @@
+id: fish-speech-1.2
+provider: fishaudio
+display_name: Fish Speech 1.2
+status: deprecated
+release_date: null
+deprecation_date: '2026-12-17'
+sunset_date: null
+replacement: fish-speech-1.5
+context_window: null
+context_window_state: not_applicable
+max_output_tokens: null
+max_output_tokens_state: not_applicable
+modalities:
+  input:
+  - text
+  output:
+  - audio
+modalities_state: known
+capabilities: {}
+capabilities_state: unknown
+parameters:
+  supported: []
+  rejected: []
+  deprecated_for_this_model: []
+parameters_state: unknown
+pricing: null
+pricing_state: not_published
+unpriced_reason: Historical open-weight TTS checkpoint released without a first-party hosted API tariff.
+last_verified: '2026-12-17'
+confidence: official
+endpoint_family: speech
+sources:
+- url: https://huggingface.co/fishaudio/fish-speech-1.2
+  last_verified: '2026-12-17'
+- url: https://docs.fish.audio
+  last_verified: '2026-12-17'
