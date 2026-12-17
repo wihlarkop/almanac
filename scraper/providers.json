@@ -485,9 +485,9 @@
       "id": "pixverse",
       "display_name": "PixVerse",
       "api_docs": "https://docs.pixverse.ai/",
-      "registration": "custom",
+      "registration": "none",
       "extraction_status": "unverified",
-      "disposition": "registered_unverified"
+      "disposition": "unregistered_unverified"
     },
     {
       "id": "playht",

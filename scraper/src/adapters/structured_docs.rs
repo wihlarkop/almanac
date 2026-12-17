@@ -2601,7 +2601,7 @@ pub fn extract_markdown_code_model_ids(body: &str, allowed_prefixes: &[&str]) ->
     let mut push_token = |raw: &str| {
         let candidate = raw
             .trim()
-            .trim_matches(|c: char| matches!(c, '`' | '*' | ',' | ';' | ')' | '(' | '"' | '\''))
+            .trim_matches(|c: char| !c.is_alphanumeric())
             .to_ascii_lowercase();
         if candidate.is_empty() || !looks_like_model_id(&candidate) {
             return;
@@ -2955,6 +2955,7 @@ impl ProviderSourceAdapter for AnthropicDocsAdapter {
             let changelog_out = crate::adapters::feeds::extract_changelog_entries(
                 response,
                 &crate::adapters::feeds::ChangelogExtractConfig {
+                    max_follow_urls: 0,
                     model_id_prefixes: vec!["claude-".to_string()],
                     extract_heuristic_ids: false,
                     ..Default::default()

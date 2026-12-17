@@ -126,6 +126,7 @@ fn is_html_document(body: &str) -> bool {
 fn is_openai_model_id(id: &str) -> bool {
     if id.starts_with("openai.")
         || id.ends_with("-latest")
+        || id.ends_with("-class")
         || id.ends_with('.')
         || id.ends_with('-')
         || id.ends_with('_')

@@ -17,9 +17,25 @@ fn is_allowed_assemblyai_id(id: &str) -> bool {
     if !prefix_ok || id.ends_with("-latest") {
         return false;
     }
+    if id.contains("-on-")
+        || id.contains("-docs-")
+        || id.contains("-sagemaker")
+        || id.contains("-documentation")
+        || id.contains("-integration-")
+        || id.ends_with("-mdx")
+        || id.ends_with("-streaming")
+    {
+        return false;
+    }
     !matches!(
         id,
-        "assemblyai-api" | "assemblyai-docs" | "assemblyai-sdk" | "universal-api"
+        "assemblyai-api"
+            | "assemblyai-docs"
+            | "assemblyai-sdk"
+            | "assemblyai-esp32"
+            | "assemblyai-fff14a6f"
+            | "assemblyai-related"
+            | "universal-api"
     )
 }
 

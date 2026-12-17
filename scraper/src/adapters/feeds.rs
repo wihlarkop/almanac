@@ -1733,20 +1733,28 @@ fn analyze_sections(
     let mut bundle_order: Vec<String> = Vec::new();
     let mut any_inferred_observation = false;
 
+    let follow_disabled = policy.max_follow_urls == 0
+        || matches!(
+            response.source.follow_policy,
+            crate::sources::FollowLinkPolicy::None
+        );
+
     for sec in sections {
-        for raw_link in &sec.links {
-            if policy.max_follow_urls == 0 || follow_urls.len() >= policy.max_follow_urls {
-                follow_truncated = true;
-                break;
-            }
-            if let Some(normalized) = normalize_and_filter_url(
-                raw_link,
-                base_url,
-                &response.source.allowed_hosts,
-                policy.allowed_follow_prefixes,
-            ) && seen_urls.insert(normalized.clone())
-            {
-                follow_urls.push(normalized);
+        if !follow_disabled {
+            for raw_link in &sec.links {
+                if follow_urls.len() >= policy.max_follow_urls {
+                    follow_truncated = true;
+                    break;
+                }
+                if let Some(normalized) = normalize_and_filter_url(
+                    raw_link,
+                    base_url,
+                    &response.source.allowed_hosts,
+                    policy.allowed_follow_prefixes,
+                ) && seen_urls.insert(normalized.clone())
+                {
+                    follow_urls.push(normalized);
+                }
             }
         }
 
@@ -1766,6 +1774,10 @@ fn analyze_sections(
         let primary_date = sec.dates.first().cloned();
         let combined_section_text = sec.text_lines.join(" ");
         let sentences = split_sentences(&sec.text_lines);
+
+        let retrieved_date = extract_iso_date(response.retrieved_at);
+        let section_table_rows = extract_section_table_rows(&sec.text_lines);
+        let single_table_row = (section_table_rows.len() == 1).then(|| &section_table_rows[0]);
 
         for (model_id, origin) in candidates {
             let confidence = match origin {
@@ -1792,11 +1804,40 @@ fn analyze_sections(
                 String::new()
             };
 
-            let lifecycle = if signal_text.is_empty() {
+            let mut lifecycle = if signal_text.is_empty() {
                 None
             } else {
                 detect_explicit_lifecycle(&signal_text)
             };
+
+            let matched_table_row = section_table_rows
+                .iter()
+                .find(|row| row.model_id == model_id)
+                .or_else(|| {
+                    if contains_phrase(&signal_text.to_ascii_lowercase(), "without a date") {
+                        single_table_row
+                    } else {
+                        None
+                    }
+                });
+
+            let (release_date, deprecation_date, mut sunset_date) =
+                extract_lifecycle_dates(lifecycle, &signal_text, primary_date.as_deref());
+
+            if sunset_date.is_none()
+                && let Some(row_date) = matched_table_row.and_then(|r| r.sunset_date.clone())
+            {
+                sunset_date = Some(row_date);
+            }
+
+            // Never mark a model retired when the explicitly extracted sunset date is in the future.
+            if matches!(lifecycle, Some(ObservedLifecycle::Retired))
+                && let (Some(sunset), Some(today)) =
+                    (sunset_date.as_deref(), retrieved_date.as_deref())
+                && sunset > today
+            {
+                lifecycle = Some(ObservedLifecycle::Deprecated);
+            }
 
             let replacement = if matches!(
                 lifecycle,
@@ -1806,13 +1847,14 @@ fn analyze_sections(
                         | ObservedLifecycle::Retired
                 )
             ) {
-                detect_replacement_model(&signal_text, &model_id, policy.model_id_prefixes)
+                matched_table_row
+                    .and_then(|row| row.replacement.clone())
+                    .or_else(|| {
+                        detect_replacement_model(&signal_text, &model_id, policy.model_id_prefixes)
+                    })
             } else {
                 None
             };
-
-            let (release_date, deprecation_date, sunset_date) =
-                extract_lifecycle_dates(lifecycle, &signal_text, primary_date.as_deref());
 
             let raw_excerpt_source = if !matching_sentences.is_empty() {
                 matching_sentences[0].to_string()
@@ -1847,7 +1889,7 @@ fn analyze_sections(
         }
     }
 
-    if follow_truncated {
+    if !follow_disabled && follow_truncated {
         warnings.push(format!(
             "follow URL extraction reached cap ({})",
             policy.max_follow_urls
@@ -2014,7 +2056,31 @@ fn contains_model_token(sentence: &str, model_id: &str) -> bool {
 fn detect_explicit_lifecycle(text: &str) -> Option<ObservedLifecycle> {
     let lower = text.to_ascii_lowercase();
 
-    // Check explicit retirement first.
+    // Check scheduled/upcoming deprecation or retirement BEFORE bare "retirement"
+    // so phrases like "upcoming retirement" are never misclassified as already retired.
+    const DEPRECATING_KEYWORDS: &[&str] = &[
+        "will be deprecated",
+        "scheduled for deprecation",
+        "to be deprecated",
+        "upcoming deprecation",
+        "deprecating",
+        "will be sunset",
+        "scheduled for sunset",
+        "sunset date",
+        "will be retired",
+        "scheduled for retirement",
+        "upcoming retirement",
+        "to be retired",
+        "tentative retirement date",
+    ];
+    if DEPRECATING_KEYWORDS
+        .iter()
+        .any(|kw| contains_phrase(&lower, kw))
+    {
+        return Some(ObservedLifecycle::Deprecating);
+    }
+
+    // Explicit retirement.
     const RETIRED_KEYWORDS: &[&str] = &[
         "has been retired",
         "was retired",
@@ -2039,27 +2105,6 @@ fn detect_explicit_lifecycle(text: &str) -> Option<ObservedLifecycle> {
         .any(|kw| contains_phrase(&lower, kw))
     {
         return Some(ObservedLifecycle::Retired);
-    }
-
-    // Scheduled / upcoming deprecation or sunset.
-    const DEPRECATING_KEYWORDS: &[&str] = &[
-        "will be deprecated",
-        "scheduled for deprecation",
-        "to be deprecated",
-        "upcoming deprecation",
-        "deprecating",
-        "will be sunset",
-        "scheduled for sunset",
-        "sunset date",
-        "will be retired",
-        "scheduled for retirement",
-        "to be retired",
-    ];
-    if DEPRECATING_KEYWORDS
-        .iter()
-        .any(|kw| contains_phrase(&lower, kw))
-    {
-        return Some(ObservedLifecycle::Deprecating);
     }
 
     // Explicit deprecation.
@@ -2098,6 +2143,78 @@ fn detect_explicit_lifecycle(text: &str) -> Option<ObservedLifecycle> {
     None
 }
 
+struct SectionTableRow {
+    model_id: String,
+    replacement: Option<String>,
+    sunset_date: Option<String>,
+}
+
+fn extract_section_table_rows(lines: &[String]) -> Vec<SectionTableRow> {
+    let mut header_model_col: Option<usize> = None;
+    let mut header_rep_col: Option<usize> = None;
+    let mut header_date_col: Option<usize> = None;
+    let mut rows = Vec::new();
+
+    for line in lines {
+        let trimmed = line.trim();
+        if !trimmed.starts_with('|') {
+            header_model_col = None;
+            header_rep_col = None;
+            header_date_col = None;
+            continue;
+        }
+        let cells: Vec<String> = trimmed
+            .trim_matches('|')
+            .split('|')
+            .map(|c| c.trim().trim_matches('`').to_ascii_lowercase())
+            .collect();
+        if cells.is_empty()
+            || cells
+                .iter()
+                .all(|c| !c.is_empty() && c.chars().all(|ch| matches!(ch, '-' | ':' | ' ')))
+        {
+            continue;
+        }
+        if let Some(m_idx) = header_model_col {
+            if let Some(m_cell) = cells.get(m_idx)
+                && let Some(model_id) = tokenize_candidate_ids(m_cell).into_iter().next()
+                && looks_like_model_id(&model_id)
+            {
+                let replacement = header_rep_col
+                    .and_then(|r_idx| cells.get(r_idx))
+                    .and_then(|r_cell| tokenize_candidate_ids(r_cell).into_iter().next())
+                    .filter(|r_id| looks_like_model_id(r_id) && r_id != &model_id);
+                let sunset_date = header_date_col
+                    .and_then(|d_idx| cells.get(d_idx))
+                    .and_then(|d_cell| extract_iso_date(d_cell));
+                rows.push(SectionTableRow {
+                    model_id,
+                    replacement,
+                    sunset_date,
+                });
+            }
+            continue;
+        }
+
+        let m_col = cells
+            .iter()
+            .position(|c| c.contains("deprecated model") || c == "model" || c == "api model name");
+        let r_col = cells
+            .iter()
+            .position(|c| c.contains("replacement") || c.contains("migrate to"));
+        let d_col = cells
+            .iter()
+            .position(|c| c.contains("retirement date") || c.contains("sunset date"));
+        if m_col.is_some() && (r_col.is_some() || d_col.is_some()) {
+            header_model_col = m_col;
+            header_rep_col = r_col;
+            header_date_col = d_col;
+        }
+    }
+
+    rows
+}
+
 fn detect_replacement_model(
     text: &str,
     current_model_id: &str,
@@ -2105,6 +2222,7 @@ fn detect_replacement_model(
 ) -> Option<String> {
     let lower = text.to_ascii_lowercase();
     const MARKERS: &[&str] = &[
+        "recommended replacement",
         "migrate to",
         "replaced by",
         "upgrade to",

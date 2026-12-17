@@ -61,14 +61,37 @@ impl Spider for LeonardoSpider {
                 res.body,
                 res.url,
                 &[
-                    "phoenix", "lucid", "kino", "motion", "albedo", "leonardo", "vision", "model",
+                    "phoenix",
+                    "lucid",
+                    "motion-",
+                    "kino",
+                    "albedo",
+                    "leonardo-",
+                    "deprecations-changes",
+                    "reference/getmodels",
                 ],
-                100,
+                40,
             )
             .into_iter()
             .filter(|u| {
                 let lower = u.to_ascii_lowercase();
-                lower.ends_with(".md") && !is_third_party(&lower)
+                lower.ends_with(".md")
+                    && !is_third_party(&lower)
+                    && !lower.contains("gpt-image")
+                    && !lower.contains("nano-banana")
+                    && !lower.contains("seedream")
+                    && !lower.contains("ideogram")
+                    && !lower.contains("minimax")
+                    && !lower.contains("hailuo")
+                    && !lower.contains("krea")
+                    && !lower.contains("meshy")
+                    && !lower.contains("tripo")
+                    && !lower.contains("rodin")
+                    && !lower.contains("grok")
+                    && !lower.contains("gemini")
+                    && !lower.contains("mai-image")
+                    && !lower.contains("happy-horse")
+                    && !lower.contains("happy-wan")
             })
             .take(15)
             .collect()

@@ -68,16 +68,21 @@ fn is_quant_or_packaging_variant(id: &str) -> bool {
         "-2bit",
         "-3bit",
         "-4bit",
+        "-4bits",
         "-8bit",
+        "-8bits",
+        "-16bit",
         "-w4a4",
         "-w4a16",
         "-w8a8",
+        "-bnb",
         "-bnb-4bit",
         "-bnb-8bit",
         "-dflash",
-        "-eagle",
+        "-dspark",
         "-lora",
         "-loras",
+        "-eagle",
         "-tokenizer",
         "-onnx",
         "-coreml",
@@ -87,6 +92,29 @@ fn is_quant_or_packaging_variant(id: &str) -> bool {
         "-mlc",
         "-api_doc",
         "-llama-format",
+        "-hf",
+        "-paddle",
+        "-pt",
+        "-diffusers",
+        "-amdnpu",
+        "-amdgpu",
+        "_amdgpu",
+        "-comfy",
+        "-candle",
+        "-candle-q8",
+        "-trfs",
+        "-prequantized",
+        "-controlnet",
+        "-controlnets",
+        "-artifacts",
+        "-speculator",
+        "-test",
+        "-ablated",
+        "-unsupervised",
+        "-midtrain",
+        "-phase1",
+        "-wosyn",
+        "-random",
     ];
     if SUFFIXES.iter().any(|suffix| id.ends_with(suffix)) {
         return true;
@@ -103,12 +131,37 @@ fn is_quant_or_packaging_variant(id: &str) -> bool {
         "-pytorch-",
         "-q4f32",
         "-q4f16",
+        "-2bits-",
+        "-4bits-",
+        "-8bits-",
+        "-tp2-",
+        "-tp4-",
+        "-candle-",
+        "-ic-lora-",
+        "-lora-",
+        "-controlnet-",
         "-step-",
         "_stage",
         "-stage-",
         "-bnb-",
+        "-dspark-",
+        "-dflash-",
+        "-singprobe",
+        "-ubtree",
+        "-sante",
+        "-mopd",
     ];
-    INFIXES.iter().any(|infix| id.contains(infix))
+    if INFIXES.iter().any(|infix| id.contains(infix)) {
+        return true;
+    }
+    // Distilled step-count diffusion checkpoints (e.g. `*-nfe2`, `*-nfe4`, `*-nfe8`, `*-nfe16`).
+    if let Some((_, tail)) = id.rsplit_once("-nfe")
+        && !tail.is_empty()
+        && tail.bytes().all(|b| b.is_ascii_digit())
+    {
+        return true;
+    }
+    false
 }
 
 fn is_valid_model_slug(id: &str) -> bool {

@@ -5,9 +5,8 @@ use anyhow::Result;
 use scraper::{Html, Selector};
 use std::collections::HashSet;
 
-const LLMS_TXT_URL: &str = "https://docs.perplexity.ai/llms.txt";
-const MODELS_URL: &str = "https://docs.perplexity.ai/docs/agent-api/models";
-const PRICING_URL: &str = "https://docs.perplexity.ai/docs/getting-started/pricing";
+const MODELS_MD_URL: &str = "https://docs.perplexity.ai/docs/agent-api/models.md";
+const SONAR_MODELS_MD_URL: &str = "https://docs.perplexity.ai/docs/sonar/models.md";
 
 const PERPLEXITY_PREFIXES: &[&str] = &["sonar-", "pplx-decider-"];
 
@@ -19,7 +18,7 @@ impl Spider for PerplexitySpider {
     }
 
     fn start_urls(&self) -> Vec<String> {
-        vec![LLMS_TXT_URL.into(), MODELS_URL.into(), PRICING_URL.into()]
+        vec![MODELS_MD_URL.into(), SONAR_MODELS_MD_URL.into()]
     }
 
     async fn scrape(&self, res: &HtmlResponse<'_>) -> Result<SpiderOutput> {

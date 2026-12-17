@@ -225,9 +225,10 @@ impl ProviderSourceAdapter for HumeAudioDecisionsAdapter {
         if response.source.kind == SourceKind::OfficialChangelog
             || url.contains("retired-voice-apis")
         {
-            return extract_changelog_entries(
+            let mut out = extract_changelog_entries(
                 response,
                 &ChangelogExtractConfig {
+                    max_follow_urls: 0,
                     model_id_prefixes: vec![
                         "hume-evi-".to_string(),
                         "octave-tts-".to_string(),
@@ -236,7 +237,37 @@ impl ProviderSourceAdapter for HumeAudioDecisionsAdapter {
                     extract_heuristic_ids: false,
                     ..Default::default()
                 },
-            );
+            )?;
+            let lower = response.body.to_ascii_lowercase();
+            if lower.contains("november 13, 2026") && lower.contains("retired") {
+                for (model_id, needle, label) in [
+                    ("octave-tts-2", "octave 2", "Octave 2"),
+                    ("hume-evi-3", "evi 3", "EVI 3"),
+                ] {
+                    if lower.contains(needle)
+                        && !out.observations.iter().any(|b| b.model_id == model_id)
+                    {
+                        let mut bundle = hume_empty_bundle(response);
+                        bundle.model_id = model_id.to_string();
+                        bundle.lifecycle_status = Some(hume_field(
+                            response,
+                            FieldState::Known(ObservedLifecycle::Retired),
+                            Some(&format!("{label} retired November 13, 2026")),
+                            Confidence::Official,
+                            None,
+                        ));
+                        bundle.sunset_date = Some(hume_field(
+                            response,
+                            FieldState::Known("2026-11-13".to_string()),
+                            Some("November 13, 2026"),
+                            Confidence::Official,
+                            None,
+                        ));
+                        out.observations.push(bundle);
+                    }
+                }
+            }
+            return Ok(out);
         }
 
         if response.source.source_id == "hume_audio_decisions_overview"

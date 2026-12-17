@@ -1,12 +1,9 @@
 use crate::spider::{HtmlResponse, Spider, SpiderOutput};
-use crate::spiders::doc_page::{
-    extract_llms_txt_follow_links, extract_markdown_models, extract_model_ids,
-};
+use crate::spiders::doc_page::{extract_markdown_models, extract_model_ids};
 use anyhow::Result;
 use std::collections::HashSet;
 
-const MODELS_URL: &str = "https://dev.writer.com/api-guides/models";
-const LLMS_TXT_URL: &str = "https://dev.writer.com/llms.txt";
+const MODELS_MD_URL: &str = "https://dev.writer.com/home/models.md";
 
 pub struct WriterSpider;
 
@@ -16,7 +13,7 @@ impl Spider for WriterSpider {
     }
 
     fn start_urls(&self) -> Vec<String> {
-        vec![MODELS_URL.into(), LLMS_TXT_URL.into()]
+        vec![MODELS_MD_URL.into()]
     }
 
     async fn scrape(&self, res: &HtmlResponse<'_>) -> Result<SpiderOutput> {
@@ -35,22 +32,7 @@ impl Spider for WriterSpider {
             }
         }
 
-        let mut follow_urls = Vec::new();
-        if res.url.trim_end_matches('/') == LLMS_TXT_URL {
-            for url in extract_llms_txt_follow_links(
-                res.body,
-                res.url,
-                &["/api-guides/models", "/models/", "palmyra"],
-                15,
-            ) {
-                let t = url.trim_end_matches('/');
-                if t != LLMS_TXT_URL && t != MODELS_URL && !follow_urls.contains(&url) {
-                    follow_urls.push(url);
-                }
-            }
-        }
-
-        Ok(SpiderOutput { items, follow_urls })
+        Ok(SpiderOutput::new().items(items))
     }
 }
 

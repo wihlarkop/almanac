@@ -16,10 +16,10 @@ impl Spider for MiniMaxSpider {
 
     fn start_urls(&self) -> Vec<String> {
         vec![
+            "https://huggingface.co/api/models?author=MiniMaxAI&sort=lastModified&direction=-1&limit=100".into(),
+            "https://platform.minimax.io/docs/guides/pricing".into(),
             "https://platform.minimax.io/docs/llms.txt".into(),
             "https://platform.minimax.io/docs".into(),
-            "https://platform.minimax.io/docs/guides/pricing".into(),
-            "https://huggingface.co/api/models?author=MiniMaxAI&sort=lastModified&direction=-1&limit=100".into(),
         ]
     }
 
@@ -40,7 +40,7 @@ impl Spider for MiniMaxSpider {
                     "model", "pricing", "speech", "music", "hailuo", "image", "text", "video",
                     "guide",
                 ],
-                15,
+                10,
             );
             return Ok(SpiderOutput { items, follow_urls });
         }
