@@ -32,6 +32,14 @@ const TTS_DOCS_URL: &str = "https://developers.deepgram.com/docs/tts-models.md";
 const FLUX_TTS_VOICES_URL: &str = "https://developers.deepgram.com/docs/flux-tts/voices.md";
 const LLMS_TXT_URL: &str = "https://developers.deepgram.com/llms.txt";
 const PRICING_URL: &str = "https://deepgram.com/pricing";
+const DEEPGRAM_ALLOWED_HOST: &str = "developers.deepgram.com";
+const DEEPGRAM_ALLOWED_DOC_PREFIXES: &[&str] = &[
+    "/docs/",
+    "/speech-to-text/models-and-languages/",
+    "/text-to-speech/flux-tts/",
+    "/text-to-speech/aura/",
+    "/llms.txt",
+];
 
 pub struct DeepgramSpider;
 
@@ -79,7 +87,10 @@ impl ProviderSourceAdapter for DeepgramPricingAdapter {
                 "deepgram_llms_txt",
                 LLMS_TXT_URL,
                 FollowLinkPolicy::SameOriginPathPrefix {
-                    prefixes: vec!["/docs/".to_string(), "/llms.txt".to_string()],
+                    prefixes: DEEPGRAM_ALLOWED_DOC_PREFIXES
+                        .iter()
+                        .map(|p| (*p).to_string())
+                        .collect(),
                     max_depth: 1,
                     max_follow_urls: 12,
                 },
@@ -176,6 +187,22 @@ impl Spider for DeepgramSpider {
 
 // ── Docs page: extract active model IDs ──────────────────────────────────────
 
+fn is_approved_deepgram_follow_url(raw_url: &str) -> bool {
+    if raw_url.contains("/llm/") {
+        return false;
+    }
+    let Ok(parsed) = reqwest::Url::parse(raw_url) else {
+        return false;
+    };
+    if parsed.scheme() != "https" || parsed.host_str() != Some(DEEPGRAM_ALLOWED_HOST) {
+        return false;
+    }
+    let path = parsed.path();
+    DEEPGRAM_ALLOWED_DOC_PREFIXES
+        .iter()
+        .any(|prefix| path.starts_with(prefix))
+}
+
 fn scrape_docs(res: &HtmlResponse<'_>) -> Result<SpiderOutput> {
     let follow_urls = if res.url == LLMS_TXT_URL {
         extract_llms_txt_follow_links(
@@ -191,7 +218,7 @@ fn scrape_docs(res: &HtmlResponse<'_>) -> Result<SpiderOutput> {
             12,
         )
         .into_iter()
-        .filter(|u| !u.contains("/llm/"))
+        .filter(|u| is_approved_deepgram_follow_url(u))
         .collect()
     } else {
         Vec::new()

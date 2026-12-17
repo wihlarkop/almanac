@@ -28,8 +28,22 @@ fn normalize_luma_id(raw: &str) -> String {
     trimmed
 }
 
+fn is_valid_catalog_id(id: &str) -> bool {
+    let mut chars = id.chars();
+    let Some(first) = chars.next() else {
+        return false;
+    };
+    (first.is_ascii_lowercase() || first.is_ascii_digit())
+        && !id.ends_with(['.', '_', '-'])
+        && !id.contains("..")
+        && !id.contains("--")
+        && chars
+            .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || matches!(c, '.' | '_' | '-'))
+}
+
 fn is_allowed_luma_id(id: &str) -> bool {
-    ALLOWED_PREFIXES.iter().any(|p| id.starts_with(p))
+    is_valid_catalog_id(id)
+        && ALLOWED_PREFIXES.iter().any(|p| id.starts_with(p))
         && id.bytes().any(|b| b.is_ascii_digit())
         && !id.ends_with("-latest")
         && !id.ends_with("-api")

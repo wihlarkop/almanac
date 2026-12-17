@@ -16,9 +16,37 @@ const LIQUID_PREFIXES: &[&str] = &["d1.", "d1-", "lfm"];
 pub struct LiquidSpider;
 
 fn is_liquid_model_id(id: &str) -> bool {
+    let has_doc_suffix = [
+        "-latest",
+        "-features",
+        "-feature",
+        "-overview",
+        "-guide",
+        "-docs",
+        "-doc",
+        "-pricing",
+        "-capabilities",
+        "-capability",
+        "-examples",
+        "-example",
+        "-comparison",
+        "-deprecations",
+        "-benchmarks",
+        "-benchmark",
+        "-release",
+        "-license",
+        "-notes",
+        "-skills",
+        "-skill",
+        "-models",
+    ]
+    .iter()
+    .any(|suffix| id.ends_with(suffix));
+
     LIQUID_PREFIXES.iter().any(|p| id.starts_with(p))
         && looks_like_model_id(id)
-        && !id.ends_with("-latest")
+        && !id.contains("-and-")
+        && !has_doc_suffix
 }
 
 impl Spider for LiquidSpider {
