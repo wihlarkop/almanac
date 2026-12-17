@@ -440,12 +440,16 @@ fn extract_deepgram_pricing_bundles(response: &SourceResponse<'_>) -> SourceExtr
         return SourceExtractionOutput::new(SourceCoverageClaim::Unverified);
     };
     let doc = Html::parse_document(response.body);
+    let parsed_docs: Vec<serde_json::Value> = doc
+        .select(&sel)
+        .filter_map(|el| {
+            let raw: String = el.text().collect();
+            serde_json::from_str::<serde_json::Value>(raw.trim()).ok()
+        })
+        .collect();
     let mut offers = Vec::new();
-    for el in doc.select(&sel) {
-        let raw: String = el.text().collect();
-        if let Ok(val) = serde_json::from_str::<serde_json::Value>(raw.trim()) {
-            collect_jsonld_offer_values(&val, &mut offers);
-        }
+    for val in &parsed_docs {
+        collect_jsonld_offer_values(val, &mut offers);
     }
 
     let mut grouped: BTreeMap<String, Vec<ObservedField<PricingDimensionObservation>>> =
