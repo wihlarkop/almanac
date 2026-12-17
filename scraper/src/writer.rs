@@ -1056,6 +1056,7 @@ fn resolve_decision_api(
         "score",
         "box",
         "locate",
+        "span",
         "number",
         "rubric",
         "probability",

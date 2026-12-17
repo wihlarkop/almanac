@@ -21,7 +21,7 @@
   - `native_name` (`string | null`, e.g. `"System One"`, `"Decisions API"`, `"Gemini Decisions API"`, `"Perplexity Decisions"`)
   - `endpoints` (`string[]`, e.g. `["POST /v1/systemone"]`, `["POST /v1/decisions"]`)
   - `availability` (`hosted_api | open_weight | hosted_and_open_weight | preview | deprecated | retired | unavailable | unknown | null`)
-  - `primitives` (`noul | predicate | boolean | choice | score | box | locate | number | rubric | probability | confidence`)
+  - `primitives` (`noul | predicate | boolean | choice | score | box | locate | span | number | rubric | probability | confidence`)
   - `supported_input_modalities` (`(text | json | image | audio | video | file)[] | null`)
   - `max_questions_per_request` (`integer >= 1 | null`)
   - `context_window` (`integer >= 1 | null`, decision-endpoint-specific limit)

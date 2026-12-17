@@ -19,25 +19,25 @@ use crate::spiders::{
     amazon::AmazonSpider, anthropic::AnthropicSpider, arcee::ArceeSpider,
     assemblyai::AssemblyAiSpider, baai::BaaiSpider, baidu::BaiduSpider, bfl::BflSpider,
     bytedance::ByteDanceSpider, cartesia::CartesiaSpider, cloudflare::CloudflareSpider,
-    cohere::CohereSpider, deepgram::DeepgramSpider, deepseek::DeepSeekSpider,
-    doc_page::DocPageSpider, elevenlabs::ElevenLabsSpider, essentialai::EssentialAiSpider,
-    fishaudio::FishAudioSpider, google::GoogleSpider, heygen::HeyGenSpider, hidream::HiDreamSpider,
-    huggingface::HuggingFaceSpider, ibm::IbmSpider, ideogram::IdeogramSpider,
-    inception::InceptionSpider, inclusionai::InclusionAiSpider, internlm::InternLmSpider,
-    inworld::InworldSpider, jina::JinaSpider, kakao::KakaoSpider, kyutai::KyutaiSpider,
-    leonardo::LeonardoSpider, lgai::LgAiSpider, lightricks::LightricksSpider, liquid::LiquidSpider,
-    luma::LumaSpider, meituan::MeituanSpider, meshy::MeshySpider, meta::MetaSpider,
-    microsoft::MicrosoftSpider, minimax::MiniMaxSpider, mistral::MistralSpider,
-    moonshot::MoonshotSpider, naver::NaverSpider, nomic::NomicSpider,
-    nousresearch::NousResearchSpider, nvidia::NvidiaSpider, openai::OpenAiSpider,
-    openbmb::OpenBmbSpider, perplexity::PerplexitySpider, pika::PikaSpider,
+    cognition::CognitionSpider, cohere::CohereSpider, deepgram::DeepgramSpider,
+    deepseek::DeepSeekSpider, doc_page::DocPageSpider, elevenlabs::ElevenLabsSpider,
+    essentialai::EssentialAiSpider, fishaudio::FishAudioSpider, google::GoogleSpider,
+    heygen::HeyGenSpider, hidream::HiDreamSpider, huggingface::HuggingFaceSpider, hume::HumeSpider,
+    ibm::IbmSpider, ideogram::IdeogramSpider, iflytek::IFlyTekSpider, inception::InceptionSpider,
+    inclusionai::InclusionAiSpider, internlm::InternLmSpider, inworld::InworldSpider,
+    jina::JinaSpider, kakao::KakaoSpider, kyutai::KyutaiSpider, leonardo::LeonardoSpider,
+    lgai::LgAiSpider, lightricks::LightricksSpider, liquid::LiquidSpider, luma::LumaSpider,
+    meituan::MeituanSpider, meshy::MeshySpider, meta::MetaSpider, microsoft::MicrosoftSpider,
+    minimax::MiniMaxSpider, mistral::MistralSpider, moonshot::MoonshotSpider, naver::NaverSpider,
+    nomic::NomicSpider, nousresearch::NousResearchSpider, nvidia::NvidiaSpider,
+    openai::OpenAiSpider, openbmb::OpenBmbSpider, perplexity::PerplexitySpider, pika::PikaSpider,
     pixverse::PixVerseSpider, poolside::PoolsideSpider, primeintellect::PrimeIntellectSpider,
     recraft::RecraftSpider, reka::RekaSpider, respan::RespanSpider, runway::RunwaySpider,
-    sakana::SakanaSpider, sarvam::SarvamSpider, stabilityai::StabilityAiSpider,
-    stepfun::StepFunSpider, tencent::TencentSpider, tii::TiiSpider, tripo::TripoSpider,
-    typesafe::TypeSafeSpider, upstage::UpstageSpider, vidu::ViduSpider, voyageai::VoyageAiSpider,
-    writer::WriterSpider, xai::XaiSpider, xiaomi::XiaomiSpider, zai::ZaiSpider,
-    zyphra::ZyphraSpider,
+    sakana::SakanaSpider, sarvam::SarvamSpider, sensetime::SenseTimeSpider,
+    stabilityai::StabilityAiSpider, stepfun::StepFunSpider, synthesia::SynthesiaSpider,
+    tencent::TencentSpider, tii::TiiSpider, tripo::TripoSpider, typesafe::TypeSafeSpider,
+    upstage::UpstageSpider, vidu::ViduSpider, voyageai::VoyageAiSpider, writer::WriterSpider,
+    xai::XaiSpider, xiaomi::XiaomiSpider, yi::YiSpider, zai::ZaiSpider, zyphra::ZyphraSpider,
 };
 use anyhow::Result;
 
@@ -217,19 +217,19 @@ custom_spiders!(
     "sarvam" => SarvamSpider,
     "tii" => TiiSpider,
     "zyphra" => ZyphraSpider,
+    // Wave 4 custom spiders (missing baseline providers + Yi promotion from generic)
+    "cognition" => CognitionSpider,
+    "hume" => HumeSpider,
+    "iflytek" => IFlyTekSpider,
+    "sensetime" => SenseTimeSpider,
+    "synthesia" => SynthesiaSpider,
+    "yi" => YiSpider,
 );
 
 /// Simple providers: scraped with a single public docs URL, no custom logic.
-/// Model IDs are extracted from <code> elements via the generic heuristic.
-pub const SIMPLE_PROVIDERS: &[(&str, &str)] = &[
-    // Inflection — developer portal (Mintlify)
-    (
-        "inflection",
-        "https://developers.inflection.ai/docs/introduction",
-    ),
-    // Yi / 01.AI — developer platform docs
-    ("yi", "https://platform.lingyiwanwu.com/docs"),
-];
+/// All formerly generic providers have either moved to custom spiders (`yi`)
+/// or been recorded as unregistered/unsupported (`inflection`, public PAYG API discontinued).
+pub const SIMPLE_PROVIDERS: &[(&str, &str)] = &[];
 
 pub fn registration_kind(id: &str) -> RegistrationKind {
     if CUSTOM_PROVIDER_IDS.contains(&id) {

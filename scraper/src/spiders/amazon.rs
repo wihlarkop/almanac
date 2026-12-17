@@ -24,9 +24,13 @@ impl Spider for AmazonSpider {
         let mut seen = HashSet::new();
         let mut models = Vec::new();
 
-        for m in extract_model_ids(res.body, "amazon", res.url) {
-            if is_amazon_first_party_id(&m.id) && seen.insert(m.id.clone()) {
-                models.push(m);
+        for mut m in extract_model_ids(res.body, "amazon", res.url) {
+            if is_amazon_first_party_id(&m.id) {
+                let canonical = m.id.trim_start_matches("amazon.").to_string();
+                if seen.insert(canonical.clone()) {
+                    m.id = canonical;
+                    models.push(m);
+                }
             }
         }
 
@@ -71,16 +75,16 @@ fn collect_amazon_tokens(
             .trim_matches(|c: char| !c.is_alphanumeric() && c != ':' && c != '.' && c != '-')
             .trim_end_matches('.');
         let base = trimmed.split(':').next().unwrap_or("").to_ascii_lowercase();
-        if is_amazon_first_party_id(&base)
-            && looks_like_model_id(&base)
-            && seen.insert(base.clone())
-        {
-            models.push(ScrapedModel {
-                id: base,
-                provider: "amazon".into(),
-                source_url: source_url.into(),
-                ..Default::default()
-            });
+        if is_amazon_first_party_id(&base) && looks_like_model_id(&base) {
+            let canonical = base.trim_start_matches("amazon.").to_string();
+            if seen.insert(canonical.clone()) {
+                models.push(ScrapedModel {
+                    id: canonical,
+                    provider: "amazon".into(),
+                    source_url: source_url.into(),
+                    ..Default::default()
+                });
+            }
         }
     }
 }

@@ -117,9 +117,9 @@
       "id": "cognition",
       "display_name": "Cognition AI",
       "api_docs": "https://docs.devin.ai",
-      "registration": "none",
+      "registration": "custom",
       "extraction_status": "unverified",
-      "disposition": "unregistered_unverified"
+      "disposition": "registered_unverified"
     },
     {
       "id": "cohere",
@@ -213,9 +213,9 @@
       "id": "hume",
       "display_name": "Hume AI",
       "api_docs": "https://dev.hume.ai",
-      "registration": "none",
+      "registration": "custom",
       "extraction_status": "unverified",
-      "disposition": "unregistered_unverified"
+      "disposition": "registered_unverified"
     },
     {
       "id": "ibm",
@@ -237,9 +237,9 @@
       "id": "iflytek",
       "display_name": "iFLYTEK",
       "api_docs": "https://www.xfyun.cn/doc/spark/Web.html",
-      "registration": "none",
+      "registration": "custom",
       "extraction_status": "unverified",
-      "disposition": "unregistered_unverified"
+      "disposition": "registered_unverified"
     },
     {
       "id": "inception",
@@ -261,9 +261,9 @@
       "id": "inflection",
       "display_name": "Inflection AI",
       "api_docs": "https://developers.inflection.ai/docs/introduction",
-      "registration": "generic",
+      "registration": "none",
       "extraction_status": "unverified",
-      "disposition": "registered_unverified"
+      "disposition": "unregistered_unverified"
     },
     {
       "id": "internlm",
@@ -573,9 +573,9 @@
       "id": "sensetime",
       "display_name": "SenseTime",
       "api_docs": "https://platform.sensenova.cn/docs",
-      "registration": "none",
+      "registration": "custom",
       "extraction_status": "unverified",
-      "disposition": "unregistered_unverified"
+      "disposition": "registered_unverified"
     },
     {
       "id": "stabilityai",
@@ -605,9 +605,9 @@
       "id": "synthesia",
       "display_name": "Synthesia",
       "api_docs": "https://docs.synthesia.io",
-      "registration": "none",
+      "registration": "custom",
       "extraction_status": "unverified",
-      "disposition": "unregistered_unverified"
+      "disposition": "registered_unverified"
     },
     {
       "id": "tencent",
@@ -701,7 +701,7 @@
       "id": "yi",
       "display_name": "01.AI (Yi)",
       "api_docs": "https://platform.lingyiwanwu.com/docs",
-      "registration": "generic",
+      "registration": "custom",
       "extraction_status": "unverified",
       "disposition": "registered_unverified"
     },
