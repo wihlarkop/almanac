@@ -25,43 +25,62 @@ impl Spider for AmazonSpider {
         let mut models = Vec::new();
 
         for m in extract_model_ids(res.body, "amazon", res.url) {
-            if m.id.starts_with("amazon.") && seen.insert(m.id.clone()) {
+            if is_amazon_first_party_id(&m.id) && seen.insert(m.id.clone()) {
                 models.push(m);
             }
         }
 
-        // Bedrock tables often include version suffixes like `amazon.nova-2-lite-v1:0`,
-        // which `looks_like_model_id` rejects because of `:`. Strip the `:N` suffix so
-        // first-party Amazon Bedrock IDs are still captured.
+        // Bedrock tables, lists, links, and prose often include version suffixes like
+        // `amazon.nova-2-lite-v1:0`, which `looks_like_model_id` rejects because of `:`.
+        // Scan elements and hrefs for `amazon.nova-*` / `amazon.titan-*` and strip `:N`.
         let doc = Html::parse_document(res.body);
-        if let Ok(sel) = Selector::parse("code, pre, td") {
+        if let Ok(sel) = Selector::parse("code, pre, a[href], td, th, li, p") {
             for el in doc.select(&sel) {
                 let text: String = el.text().collect();
-                for token in text.split_whitespace() {
-                    let trimmed = token.trim_matches(|c: char| !c.is_alphanumeric() && c != ':');
-                    let base = trimmed.split(':').next().unwrap_or("");
-                    if base.starts_with("amazon.")
-                        && looks_like_model_id(base)
-                        && seen.insert(base.to_string())
-                    {
-                        models.push(ScrapedModel {
-                            id: base.to_string(),
-                            provider: "amazon".into(),
-                            display_name: None,
-                            context_window: None,
-                            max_output_tokens: None,
-                            input_price: None,
-                            input_price_candidates: Vec::new(),
-                            output_price: None,
-                            price_currency: None,
-                            price_unit: None,
-                            source_url: res.url.into(),
-                        });
-                    }
+                collect_amazon_tokens(&text, res.url, &mut seen, &mut models);
+                if let Some(href) = el.value().attr("href") {
+                    collect_amazon_tokens(href, res.url, &mut seen, &mut models);
                 }
             }
         }
 
         Ok(SpiderOutput::new().items(models))
+    }
+}
+
+fn is_amazon_first_party_id(id: &str) -> bool {
+    (id.starts_with("amazon.nova-") || id.starts_with("amazon.titan-"))
+        && !id.ends_with("-latest")
+        && !id.ends_with(".html")
+}
+
+fn collect_amazon_tokens(
+    input: &str,
+    source_url: &str,
+    seen: &mut HashSet<String>,
+    models: &mut Vec<ScrapedModel>,
+) {
+    for raw in input.split(|c: char| {
+        c.is_whitespace()
+            || matches!(
+                c,
+                '"' | '\'' | '`' | '(' | ')' | '[' | ']' | '<' | '>' | ',' | ';' | '/' | '#'
+            )
+    }) {
+        let trimmed = raw
+            .trim_matches(|c: char| !c.is_alphanumeric() && c != ':' && c != '.' && c != '-')
+            .trim_end_matches('.');
+        let base = trimmed.split(':').next().unwrap_or("").to_ascii_lowercase();
+        if is_amazon_first_party_id(&base)
+            && looks_like_model_id(&base)
+            && seen.insert(base.clone())
+        {
+            models.push(ScrapedModel {
+                id: base,
+                provider: "amazon".into(),
+                source_url: source_url.into(),
+                ..Default::default()
+            });
+        }
     }
 }
