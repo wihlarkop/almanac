@@ -1,0 +1,31 @@
+id: pikadditions
+provider: pika
+display_name: Pikadditions
+status: active
+release_date: null
+deprecation_date: null
+sunset_date: null
+replacement: null
+context_window: 4096
+max_output_tokens: 1
+modalities:
+  input: [text, image, video]
+  output: [video]
+capabilities:
+  tools: false
+  vision: true
+  streaming: false
+  json_mode: false
+parameters:
+  supported: [prompt, video, image, negative_prompt, seed]
+  rejected: []
+  deprecated_for_this_model: []
+pricing: null
+pricing_state: unknown
+unpriced_reason: "Exact per-second/per-generation USD rate pending verification against dev.pika.art."
+last_verified: 2026-12-17
+confidence: official
+endpoint_family: video_generation
+sources:
+  - url: https://dev.pika.art
+    last_verified: 2026-12-17

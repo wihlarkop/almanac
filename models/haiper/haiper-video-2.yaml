@@ -1,10 +1,10 @@
 id: haiper-video-2
 provider: haiper
 display_name: Haiper Video 2
-status: active
+status: retired
 release_date: 2024-10-01
-deprecation_date: null
-sunset_date: null
+deprecation_date: 2025-02-01
+sunset_date: 2025-02-28
 replacement: null
 context_window: 2048
 max_output_tokens: 1
@@ -20,15 +20,12 @@ parameters:
   supported: [prompt, image_url, duration, aspect_ratio, seed, resolution]
   rejected: []
   deprecated_for_this_model: []
-pricing:
-  currency: USD
-  input: 0.00
-  output: 0.00
-  per_second: 0.05
-  pricing_notes: "Platform shut down February 2025 following acquisition. API no longer available."
-last_verified: 2026-05-11
+pricing: null
+pricing_state: not_published
+unpriced_reason: "Consumer platform shut down Feb 2025; assets acquired by NetMind.AI; public API unverified."
+last_verified: 2026-12-17
 confidence: inferred
 endpoint_family: video_generation
 sources:
   - url: https://haiper.ai/api
-    last_verified: 2026-05-11
+    last_verified: 2026-12-17

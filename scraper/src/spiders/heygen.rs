@@ -10,13 +10,13 @@ impl Spider for HeyGenSpider {
     }
 
     fn start_urls(&self) -> Vec<String> {
-        vec!["https://docs.heygen.com/reference/list-voices-v2".into()]
+        vec!["https://docs.heygen.com/reference/generate-video".into()]
     }
 
     async fn scrape(&self, res: &HtmlResponse<'_>) -> Result<SpiderOutput> {
         let mut models = extract_model_ids(res.body, "heygen", res.url);
-        // HeyGen API reference pages include response field names (voice_id,
-        // has_more, next_token, etc.) — keep only avatar model IDs.
+        // HeyGen API reference pages include response field names (avatar_id,
+        // voice_id, has_more, etc.) — keep only avatar model IDs.
         models.retain(|m| m.id.starts_with("avatar-"));
         Ok(SpiderOutput::new().items(models))
     }

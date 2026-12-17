@@ -1,0 +1,31 @@
+id: flux-3-image
+provider: bfl
+display_name: FLUX.3 Image
+status: active
+release_date: null
+deprecation_date: null
+sunset_date: null
+replacement: null
+context_window: 4096
+max_output_tokens: 1
+modalities:
+  input: [text, image]
+  output: [image]
+capabilities:
+  tools: false
+  vision: true
+  streaming: false
+  json_mode: false
+parameters:
+  supported: [prompt, image, width, height, steps, guidance, seed, output_format]
+  rejected: []
+  deprecated_for_this_model: []
+pricing: null
+pricing_state: unknown
+unpriced_reason: "Exact per-image/megapixel USD tariff pending verification against official BFL pricing."
+last_verified: 2026-12-17
+confidence: official
+endpoint_family: image_generation
+sources:
+  - url: https://docs.bfl.ml
+    last_verified: 2026-12-17

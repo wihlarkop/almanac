@@ -20,17 +20,48 @@ parameters:
   supported: [prompt, width, height, steps, guidance, seed, output_format]
   rejected: []
   deprecated_for_this_model: []
-pricing:
-  currency: USD
-  input: 0.00
-  output: 0.00
-  per_image: 0.03
-  pricing_notes: "~$0.03/megapixel; balanced quality/speed production model; positioned between FLUX.2 Klein and FLUX.2 Max"
-last_verified: 2026-05-15
+pricing: null
+pricing_state: published
+pricing_offers:
+  - seller_id: bfl
+    seller_role: creator
+    operation: generate
+    components:
+      - meter: images
+        direction: operation
+        modality: image
+        state: published
+        rate: "0.03"
+        currency: USD
+        denominator: 1
+        unit: images
+        qualifiers:
+          notes: "Text-to-image generation ($0.03 base/MP)."
+        confidence: official
+        source_url: https://docs.bfl.ml
+        last_verified: 2026-12-17
+  - seller_id: bfl
+    seller_role: creator
+    operation: edit
+    components:
+      - meter: images
+        direction: operation
+        modality: image
+        state: published
+        rate: "0.045"
+        currency: USD
+        denominator: 1
+        unit: images
+        qualifiers:
+          notes: "Image editing with reference input ($0.045 base)."
+        confidence: official
+        source_url: https://docs.bfl.ml
+        last_verified: 2026-12-17
+last_verified: 2026-12-17
 confidence: official
 endpoint_family: image_generation
 sources:
-  - url: https://bfl.ai/pricing
-    last_verified: 2026-05-15
   - url: https://docs.bfl.ml
-    last_verified: 2026-05-15
+    last_verified: 2026-12-17
+  - url: https://bfl.ai/pricing
+    last_verified: 2026-12-17

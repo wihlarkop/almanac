@@ -1,0 +1,46 @@
+id: kling-v4
+provider: kling
+display_name: Kling v4
+status: active
+release_date: null
+deprecation_date: null
+sunset_date: null
+replacement: null
+context_window: 2048
+max_output_tokens: 1
+modalities:
+  input: [text, image]
+  output: [video]
+capabilities:
+  tools: false
+  vision: true
+  streaming: false
+  json_mode: false
+parameters:
+  supported: [prompt, image, duration, aspect_ratio, mode, cfg_scale, sound]
+  rejected: []
+  deprecated_for_this_model: []
+pricing: null
+pricing_state: unknown
+unpriced_reason: "Unit/credit-based resolution and audio pricing; exact Kling unit rates pending verification."
+pricing_offers:
+  - seller_id: kling
+    seller_role: creator
+    components:
+      - meter: credits
+        direction: credit
+        modality: video
+        state: unknown
+        credit_issuer: kling
+        denominator: 1
+        unit: credits
+        reason: "Exact Unit tariff per resolution and audio option pending verification against Kling developer pricing."
+        confidence: unknown
+        source_url: https://klingai.com/global/dev/pricing
+        last_verified: 2026-12-17
+last_verified: 2026-12-17
+confidence: official
+endpoint_family: video_generation
+sources:
+  - url: https://klingai.com/global/dev/docs
+    last_verified: 2026-12-17

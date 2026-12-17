@@ -23,15 +23,48 @@ parameters:
   supported: [script, avatar_id, voice_id, background, ratio, speed]
   rejected: []
   deprecated_for_this_model: []
-pricing:
-  currency: USD
-  input: 0.00
-  output: 0.00
-  per_minute: 0.30
-  pricing_notes: "~$0.30/minute of video output. AI avatar talking head video generation."
-last_verified: 2026-05-11
-confidence: inferred
+pricing: null
+pricing_state: published
+pricing_offers:
+  - seller_id: heygen
+    seller_role: creator
+    operation: photo_avatar
+    components:
+      - meter: video_seconds
+        direction: operation
+        modality: video
+        state: published
+        rate: "0.05"
+        currency: USD
+        denominator: 1
+        unit: video_seconds
+        qualifiers:
+          tier_name: photo_avatar
+          notes: "Photo Avatar video generation ($0.05/s)."
+        confidence: official
+        source_url: https://docs.heygen.com/reference/generate-video
+        last_verified: 2026-12-17
+  - seller_id: heygen
+    seller_role: creator
+    operation: digital_twin_avatar
+    components:
+      - meter: video_seconds
+        direction: operation
+        modality: video
+        state: published
+        rate: "0.0667"
+        currency: USD
+        denominator: 1
+        unit: video_seconds
+        qualifiers:
+          tier_name: digital_twin
+          notes: "Digital Twin avatar video generation ($0.0667/s)."
+        confidence: official
+        source_url: https://docs.heygen.com/reference/generate-video
+        last_verified: 2026-12-17
+last_verified: 2026-12-17
+confidence: official
 endpoint_family: video_generation
 sources:
   - url: https://docs.heygen.com/reference/generate-video
-    last_verified: 2026-05-11
+    last_verified: 2026-12-17

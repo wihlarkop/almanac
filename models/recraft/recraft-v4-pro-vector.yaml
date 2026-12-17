@@ -24,11 +24,27 @@ pricing:
   currency: USD
   input: 0.00
   output: 0.00
-  per_image: 0.08
-  pricing_notes: "High-resolution vector (SVG) output variant of V4 Pro."
-last_verified: 2026-05-23
+  per_image: 0.30
+  pricing_notes: "$0.30/image. High-resolution vector (SVG) output variant of V4 Pro."
+pricing_state: published
+pricing_offers:
+  - seller_id: recraft
+    seller_role: creator
+    components:
+      - meter: images
+        direction: operation
+        modality: image
+        state: published
+        rate: "0.30"
+        currency: USD
+        denominator: 1
+        unit: images
+        confidence: official
+        source_url: https://www.recraft.ai/docs/recraft-models/recraft-V4
+        last_verified: 2026-12-17
+last_verified: 2026-12-17
 confidence: official
 endpoint_family: image_generation
 sources:
   - url: https://www.recraft.ai/docs/recraft-models/recraft-V4
-    last_verified: 2026-05-23
+    last_verified: 2026-12-17

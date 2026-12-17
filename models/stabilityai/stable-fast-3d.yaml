@@ -1,0 +1,50 @@
+id: stable-fast-3d
+provider: stabilityai
+display_name: Stable Fast 3D
+status: active
+release_date: 2024-08-01
+deprecation_date: null
+sunset_date: null
+replacement: null
+context_window: 1024
+max_output_tokens: 1
+modalities:
+  input: [image]
+  output: [3d]
+capabilities:
+  tools: false
+  vision: true
+  streaming: false
+  json_mode: false
+parameters:
+  supported: [image, texture_resolution, foreground_ratio, remesh, vertex_count]
+  rejected: []
+  deprecated_for_this_model: []
+pricing:
+  currency: USD
+  input: 0.00
+  output: 0.00
+  request_fee: 0.10
+  pricing_notes: "$0.10 per 3D asset generation (10 credits at $0.01/credit)."
+pricing_state: published
+pricing_offers:
+  - seller_id: stabilityai
+    seller_role: creator
+    components:
+      - meter: assets_3d
+        direction: operation
+        modality: "3d"
+        state: published
+        rate: "0.10"
+        currency: USD
+        denominator: 1
+        unit: assets_3d
+        confidence: official
+        source_url: https://platform.stability.ai/docs/api-reference
+        last_verified: 2026-12-17
+last_verified: 2026-12-17
+confidence: official
+endpoint_family: mesh_generation
+sources:
+  - url: https://platform.stability.ai/docs/api-reference
+    last_verified: 2026-12-17

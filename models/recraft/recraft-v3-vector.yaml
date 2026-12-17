@@ -1,0 +1,31 @@
+id: recraft-v3-vector
+provider: recraft
+display_name: Recraft V3 Vector
+status: active
+release_date: 2024-10-30
+deprecation_date: null
+sunset_date: null
+replacement: null
+context_window: 512
+max_output_tokens: 1
+modalities:
+  input: [text]
+  output: [image]
+capabilities:
+  tools: false
+  vision: false
+  streaming: false
+  json_mode: false
+parameters:
+  supported: [prompt, style, size, n, controls]
+  rejected: []
+  deprecated_for_this_model: []
+pricing: null
+pricing_state: unknown
+unpriced_reason: "Exact per-image vector USD rate pending verification against official Recraft pricing docs."
+last_verified: 2026-12-17
+confidence: official
+endpoint_family: image_generation
+sources:
+  - url: https://www.recraft.ai/docs
+    last_verified: 2026-12-17

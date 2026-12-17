@@ -1,0 +1,64 @@
+id: flux-3-video
+provider: bfl
+display_name: FLUX.3 Video
+status: active
+release_date: null
+deprecation_date: null
+sunset_date: null
+replacement: null
+context_window: 4096
+max_output_tokens: 1
+modalities:
+  input: [text, image]
+  output: [video]
+capabilities:
+  tools: false
+  vision: true
+  streaming: false
+  json_mode: false
+parameters:
+  supported: [prompt, image, duration, aspect_ratio, resolution, seed]
+  rejected: []
+  deprecated_for_this_model: []
+pricing: null
+pricing_state: unknown
+unpriced_reason: "Resolution/mode-tiered video generation pricing; exact per-second USD rates pending verification against official BFL pricing."
+pricing_offers:
+  - seller_id: bfl
+    seller_role: creator
+    operation: generate
+    components:
+      - meter: video_seconds
+        direction: operation
+        modality: video
+        state: unknown
+        denominator: 1
+        unit: video_seconds
+        qualifiers:
+          resolution: "720p"
+          tier_name: standard
+          notes: "Resolution/mode-tiered video pricing; exact USD rate pending verification."
+        reason: "Exact per-second USD rate pending verification against official BFL pricing."
+        confidence: unknown
+        source_url: https://docs.bfl.ml
+        last_verified: 2026-12-17
+      - meter: video_seconds
+        direction: operation
+        modality: video
+        state: unknown
+        denominator: 1
+        unit: video_seconds
+        qualifiers:
+          resolution: "1080p"
+          tier_name: pro
+          notes: "Resolution/mode-tiered video pricing; exact USD rate pending verification."
+        reason: "Exact per-second USD rate pending verification against official BFL pricing."
+        confidence: unknown
+        source_url: https://docs.bfl.ml
+        last_verified: 2026-12-17
+last_verified: 2026-12-17
+confidence: official
+endpoint_family: video_generation
+sources:
+  - url: https://docs.bfl.ml
+    last_verified: 2026-12-17

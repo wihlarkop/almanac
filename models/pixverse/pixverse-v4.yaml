@@ -21,15 +21,27 @@ parameters:
   supported: [prompt, negative_prompt, image_url, duration, aspect_ratio, quality, seed]
   rejected: []
   deprecated_for_this_model: []
-pricing:
-  currency: USD
-  input: 0.00
-  output: 0.00
-  per_second: 0.06
-  pricing_notes: "~$0.06/second of video. Supports text-to-video and image-to-video."
-last_verified: 2026-05-11
-confidence: inferred
+pricing: null
+pricing_state: unknown
+unpriced_reason: "Credit-based pricing; exact PixVerse credit tariff per resolution and duration pending verification against docs.pixverse.ai."
+pricing_offers:
+  - seller_id: pixverse
+    seller_role: creator
+    components:
+      - meter: credits
+        direction: credit
+        modality: video
+        state: unknown
+        credit_issuer: pixverse
+        denominator: 1
+        unit: credits
+        reason: "Credit-based video generation; exact credit tariff pending verification against docs.pixverse.ai."
+        confidence: unknown
+        source_url: https://docs.pixverse.ai/
+        last_verified: 2026-12-17
+last_verified: 2026-12-17
+confidence: official
 endpoint_family: video_generation
 sources:
-  - url: https://platform.pixverse.ai/docs
-    last_verified: 2026-05-11
+  - url: https://docs.pixverse.ai/
+    last_verified: 2026-12-17
