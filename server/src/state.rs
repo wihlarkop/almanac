@@ -418,6 +418,7 @@ mod tests {
             deprecation_date: None,
             sunset_date: None,
             replacement: None,
+            replacement_absence: None,
             context_window: Some(4096),
             context_window_state: Some(crate::catalog::MetadataState::Known),
             max_output_tokens: Some(1024),

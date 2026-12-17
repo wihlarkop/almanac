@@ -539,6 +539,7 @@ mod pricing_filter_tests {
             deprecation_date: None,
             sunset_date: None,
             replacement: None,
+            replacement_absence: None,
             context_window: None,
             context_window_state: None,
             max_output_tokens: None,

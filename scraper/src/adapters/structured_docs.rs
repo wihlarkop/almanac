@@ -257,6 +257,20 @@ fn finalize_bundle_unsupported(bundle: &mut ModelObservationBundle, context_labe
             missing(FieldCapability::EndpointFamily),
         );
     }
+    if bundle.supported_endpoint_families.is_none() {
+        push_unsupported_if_absent(
+            &mut bundle.unsupported_fields,
+            FieldCapability::SupportedEndpointFamilies,
+            missing(FieldCapability::SupportedEndpointFamilies),
+        );
+    }
+    if bundle.decision_api.is_none() {
+        push_unsupported_if_absent(
+            &mut bundle.unsupported_fields,
+            FieldCapability::DecisionApi,
+            missing(FieldCapability::DecisionApi),
+        );
+    }
     if bundle.pricing_dimensions.is_empty() {
         push_unsupported_if_absent(
             &mut bundle.unsupported_fields,
@@ -319,6 +333,14 @@ fn bundle_supports_capability(bundle: &ModelObservationBundle, cap: FieldCapabil
             .endpoint_family
             .as_ref()
             .is_some_and(|f| f.state.is_known()),
+        FieldCapability::SupportedEndpointFamilies => bundle
+            .supported_endpoint_families
+            .as_ref()
+            .is_some_and(|f| f.state.is_known()),
+        FieldCapability::DecisionApi => bundle
+            .decision_api
+            .as_ref()
+            .is_some_and(|f| f.state.is_known()),
         FieldCapability::Pricing => bundle.pricing_dimensions.iter().any(|f| f.state.is_known()),
     }
 }
@@ -343,6 +365,8 @@ fn compute_output_unsupported_fields(
         FieldCapability::Capabilities,
         FieldCapability::Parameters,
         FieldCapability::EndpointFamily,
+        FieldCapability::SupportedEndpointFamilies,
+        FieldCapability::DecisionApi,
         FieldCapability::Pricing,
     ];
 

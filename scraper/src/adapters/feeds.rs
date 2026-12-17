@@ -2378,6 +2378,15 @@ fn default_changelog_unsupported_fields() -> Vec<(FieldCapability, String)> {
             "changelog/feed source does not provide structured endpoint_family".to_string(),
         ),
         (
+            FieldCapability::SupportedEndpointFamilies,
+            "changelog/feed source does not provide structured supported_endpoint_families"
+                .to_string(),
+        ),
+        (
+            FieldCapability::DecisionApi,
+            "changelog/feed source does not provide structured decision_api".to_string(),
+        ),
+        (
             FieldCapability::Pricing,
             "changelog/feed source does not provide structured pricing".to_string(),
         ),

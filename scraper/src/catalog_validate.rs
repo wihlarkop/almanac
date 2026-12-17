@@ -1226,15 +1226,9 @@ pub fn validate_catalog_tree_detailed(
                 );
                 errors.push(msg.clone());
                 model_events.push(ValidationEvent::Error(msg));
-            } else if absence.reason_code == "provider_discontinued"
-                && !absence.has_discontinuation_date
+            } else if absence.has_discontinuation_date
+                || absence.reason_code != "provider_discontinued"
             {
-                let msg = format!(
-                    "{rel}: replacement_absence.reason_code 'provider_discontinued' requires an effective_date or sunset_date"
-                );
-                errors.push(msg.clone());
-                model_events.push(ValidationEvent::Error(msg));
-            } else {
                 let msg = format!(
                     "{rel}: retired model has no replacement ({}: {})",
                     absence.reason_code, absence.summary

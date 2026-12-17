@@ -337,6 +337,14 @@ impl ModelObservationBundle {
                 FieldCapability::EndpointFamily,
                 "legacy ScrapedModel does not capture endpoint_family".to_string(),
             ),
+            (
+                FieldCapability::SupportedEndpointFamilies,
+                "legacy ScrapedModel does not capture supported_endpoint_families".to_string(),
+            ),
+            (
+                FieldCapability::DecisionApi,
+                "legacy ScrapedModel does not capture decision_api".to_string(),
+            ),
         ];
 
         let make_pricing_field =

@@ -2844,6 +2844,16 @@ fn finalize_unsupported_fields(bundle: &mut ModelObservationBundle) {
             "endpoint_family not present or configured in structured source",
         ),
         (
+            FieldCapability::SupportedEndpointFamilies,
+            bundle.supported_endpoint_families.is_some(),
+            "supported_endpoint_families not present or configured in structured source",
+        ),
+        (
+            FieldCapability::DecisionApi,
+            bundle.decision_api.is_some(),
+            "decision_api not present or configured in structured source",
+        ),
+        (
             FieldCapability::Pricing,
             !bundle.pricing_dimensions.is_empty(),
             "pricing not present or configured with explicit currency/unit/scale",
