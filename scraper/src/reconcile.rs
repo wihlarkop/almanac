@@ -1674,7 +1674,8 @@ where
             false
         }
     } else {
-        let (&obs_native, (_, urls, _)) = native_groups.iter().next().unwrap();
+        let (&obs_native, group) = native_groups.iter().next().unwrap();
+        let urls = &group.urls;
         if let Some(cat) = &catalog_decision_api {
             if cat.native != obs_native {
                 ctx.all_agree_with_catalog = false;
