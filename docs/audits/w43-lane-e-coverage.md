@@ -4,7 +4,7 @@
 - Base: `d784f1c7bb5829929492981b8a451c87a8a355d6`; existing lane commits: `298eb6a`, `2752095`.
 - Scope: audio, speech, music, and adjacent creator providers (13).
 - W42 latest manifest: 1,696 candidate rows total, publication-ineligible; used only as discovery input.
-- Lane E TSV contains canonical union of current Lane E YAML identities, W41 classification identities, and latest W42 manifest identities. It is an accounting/disposition receipt, not a claim that every unchanged field was freshly verified.
+- Lane E TSV contains the canonical union of all baseline Lane E model IDs (108 paths), current Lane E model IDs, W41 classification identities, and latest W42 manifest identities. Static path-to-receipt reconciliation confirms every baseline provider/model ID appears exactly once. It is an accounting/disposition receipt, not a claim that every unchanged field was freshly verified.
 - Worker selection: GPT-6-Luna/High; runtime `RUNTIME_UNVERIFIED`.
 
 ## Counts
@@ -17,14 +17,14 @@
 | elevenlabs | 34 | 10 | 0 | 10 | 10 | 34 |
 | fishaudio | 20 | 17 | 0 | 5 | 22 | 25 |
 | hume | 3 | 0 | 0 | 0 | 0 | 3 |
-| inworld | 6 | 2 | 2 | 5 | 2 | 7 |
+| inworld | 6 | 2 | 2 | 5 | 2 | 9 |
 | kyutai | 10 | 7 | 0 | 2 | 7 | 12 |
 | lmnt | 2 | 0 | 0 | 0 | 0 | 2 |
 | playht | 4 | 0 | 0 | 0 | 0 | 4 |
 | suno | 4 | 0 | 0 | 0 | 0 | 4 |
 | udio | 1 | 0 | 0 | 0 | 0 | 1 |
 | zyphra | 14 | 11 | 0 | 16 | 14 | 19 |
-| **Total** | **167** | **59** | **20** | **67** | **82** | **197** |
+| **Total** | **169** | **59** | **20** | **67** | **82** | **199** |
 
 The candidate receipt deduplicates provider/model IDs across the three sets. Existing catalog rows are included to make coverage gaps visible. Only explicit YAML facts with source URLs/date are treated as updated; the unchanged catalog record is not implicitly re-verified.
 
@@ -35,7 +35,7 @@ The candidate receipt deduplicates provider/model IDs across the three sets. Exi
 - Deepgram: added Nova-3 Pharma; refreshed seven catalog rows and made Flux TTS offer operation keys tier-specific to eliminate collisions. Prices retain per-1,000-character billing and tier names.
 - ElevenLabs: added ten named first-party model records from official docs/pricing evidence.
 - Fish Audio: added 17 first-party model records; selected pricing and endpoint details were updated on cited records.
-- Inworld: added two TTS records and refreshed two existing TTS-2 records with explicit offer separation/pricing semantics.
+- Inworld: added two TTS-1 records and refreshed the two existing TTS-2 records. Official docs/pricing list distinct tier-specific character rates; enterprise/custom rates conflict across official pages and remain not published. Cleared unsupported 1-token capacity placeholders for TTS-2 / TTS-2 Flash; exact token context and output limits remain unknown. Their W42 queue references are unverified/unsupported observations, not new-model candidates.
 - Kyutai: added seven first-party open model records.
 - Zyphra: added eleven first-party Zamba/Zonos records.
 - Hume: rechecked all three existing YAMLs against its current Audio Decisions docs and official retirement notice. Audio Decisions is active, launched 2026-11-02; `/v0/decisions/file` bills $0.47/M input tokens with free output, accepts 1-second to 5-minute audio, 25 MB requests, 20 `noul`/`choice`/`score` plus 5 `span` questions, and 600 requests/minute. EVI 3 and Octave TTS retirement on 2026-11-13 remains supported by Hume?s official notice. No model-specific token context published.
