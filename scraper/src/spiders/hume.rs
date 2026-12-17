@@ -434,6 +434,38 @@ fn clause_has_lifecycle_predicate(lower: &str) -> bool {
     .any(|kw| contains_phrase(lower, kw))
 }
 
+fn trim_date_token_bounds(clean_lower: &str, start: usize, end: usize) -> Option<(usize, usize)> {
+    if start >= end
+        || end > clean_lower.len()
+        || !clean_lower.is_char_boundary(start)
+        || !clean_lower.is_char_boundary(end)
+    {
+        return None;
+    }
+    let slice = &clean_lower[start..end];
+    let lead = slice
+        .char_indices()
+        .find(|&(_, c)| !matches!(c, '.' | ':' | '!' | '?' | '[' | ']' | '"' | '\''))
+        .map(|(idx, _)| idx)?;
+    let trimmed = &slice[lead..];
+    let trail_len = trimmed
+        .trim_end_matches(|c: char| matches!(c, '.' | ':' | '!' | '?' | '[' | ']' | '"' | '\''))
+        .len();
+    if trail_len == 0 {
+        return None;
+    }
+    let d_start = start + lead;
+    let d_end = d_start + trail_len;
+    if d_start < d_end
+        && clean_lower.is_char_boundary(d_start)
+        && clean_lower.is_char_boundary(d_end)
+    {
+        Some((d_start, d_end))
+    } else {
+        None
+    }
+}
+
 fn find_dates_with_spans(clean_lower: &str) -> Vec<(String, usize, usize)> {
     let mut token_spans: Vec<(usize, usize)> = Vec::new();
     let mut tok_start: Option<usize> = None;
@@ -451,27 +483,51 @@ fn find_dates_with_spans(clean_lower: &str) -> Vec<(String, usize, usize)> {
         token_spans.push((start, clean_lower.len()));
     }
 
+    let single_iso: Vec<Option<(String, usize, usize)>> = token_spans
+        .iter()
+        .map(|&(start, end)| {
+            let (d_start, d_end) = trim_date_token_bounds(clean_lower, start, end)?;
+            let tok = &clean_lower[d_start..d_end];
+            if tok.len() >= 10 {
+                extract_iso_date(tok).map(|iso| (iso, d_start, d_end))
+            } else {
+                None
+            }
+        })
+        .collect();
+
     let mut found: Vec<(String, usize, usize)> = Vec::new();
-    for (idx, &(start, end)) in token_spans.iter().enumerate() {
-        let tok = &clean_lower[start..end];
-        if tok.len() >= 10
-            && let Some(iso) = extract_iso_date(tok)
-        {
-            found.push((iso, start, end));
+    let mut idx = 0usize;
+    while idx < token_spans.len() {
+        let prev_end = found.last().map_or(0, |(_, _, end)| *end);
+        if let Some((iso, d_start, d_end)) = &single_iso[idx] {
+            if *d_start >= prev_end && *d_start < *d_end && *d_end <= clean_lower.len() {
+                found.push((iso.clone(), *d_start, *d_end));
+            }
+            idx += 1;
             continue;
         }
-        if idx + 2 < token_spans.len() {
-            let span_end = token_spans[idx + 2].1;
-            let window = &clean_lower[start..span_end];
-            if let Some(iso) = extract_iso_date(window) {
-                let overlaps = found
-                    .last()
-                    .is_some_and(|(_, _, prev_end)| start < *prev_end);
-                if !overlaps {
-                    found.push((iso, start, span_end));
+        if idx + 2 < token_spans.len()
+            && single_iso[idx + 1].is_none()
+            && single_iso[idx + 2].is_none()
+        {
+            let w_start = token_spans[idx].0;
+            let w_end = token_spans[idx + 2].1;
+            if w_start >= prev_end
+                && w_start < w_end
+                && w_end <= clean_lower.len()
+                && clean_lower.is_char_boundary(w_start)
+                && clean_lower.is_char_boundary(w_end)
+            {
+                let window = &clean_lower[w_start..w_end];
+                if let Some(iso) = extract_iso_date(window) {
+                    found.push((iso, w_start, w_end));
+                    idx += 3;
+                    continue;
                 }
             }
         }
+        idx += 1;
     }
     found
 }
@@ -482,6 +538,15 @@ fn classify_date_in_clause(
     date_start: usize,
     date_end: usize,
 ) -> Option<ClauseDateKind> {
+    if slice_start > date_start
+        || date_start >= date_end
+        || date_end > clean_lower.len()
+        || !clean_lower.is_char_boundary(slice_start)
+        || !clean_lower.is_char_boundary(date_start)
+        || !clean_lower.is_char_boundary(date_end)
+    {
+        return None;
+    }
     let before = &clean_lower[slice_start..date_start];
     let mut best: Option<(usize, ClauseDateKind)> = None;
 
