@@ -1,0 +1,79 @@
+id: audio-decisions
+provider: hume
+display_name: Hume Audio Decisions
+status: active
+release_date: null
+deprecation_date: null
+sunset_date: null
+replacement: null
+context_window: null
+context_window_state: unknown
+max_output_tokens: null
+max_output_tokens_state: not_applicable
+modalities:
+  input: [audio, text]
+  output: [decision]
+capabilities:
+  decisions: true
+  audio: true
+parameters:
+  supported: []
+  rejected: []
+  deprecated_for_this_model: []
+parameters_state: unknown
+pricing: null
+pricing_state: published
+pricing_offers:
+  - seller_id: hume
+    seller_role: creator
+    route: "POST /v0/decisions/file"
+    operation: audio_decision
+    components:
+      - meter: input_tokens
+        direction: input
+        modality: decision
+        state: published
+        rate: "0.47"
+        currency: USD
+        denominator: 1000000
+        unit: tokens
+        confidence: official
+        source_url: https://dev.hume.ai/audio-decisions/docs/billing
+        last_verified: 2026-12-17
+      - meter: output_tokens
+        direction: output
+        modality: decision
+        state: free
+        currency: USD
+        denominator: 1
+        unit: tokens
+        confidence: official
+        source_url: https://dev.hume.ai/audio-decisions/docs/billing
+        last_verified: 2026-12-17
+last_verified: 2026-12-17
+confidence: official
+endpoint_family: decisions
+decision_api:
+  native: true
+  native_name: "Audio Decisions API"
+  endpoints:
+    - "POST /v0/decisions/file"
+  availability: hosted_api
+  primitives: [noul, choice, score, span]
+  supported_input_modalities: [audio, text]
+  max_questions_per_request: 25
+  probabilities_supported: true
+  sources:
+    - url: https://dev.hume.ai/audio-decisions/docs/overview
+      last_verified: 2026-12-17
+    - url: https://dev.hume.ai/audio-decisions/docs/billing
+      last_verified: 2026-12-17
+    - url: https://dev.hume.ai/audio-decisions/docs/limits-and-errors
+      last_verified: 2026-12-17
+sources:
+  - url: https://dev.hume.ai/audio-decisions/docs/overview
+    last_verified: 2026-12-17
+  - url: https://dev.hume.ai/audio-decisions/docs/billing
+    last_verified: 2026-12-17
+  - url: https://dev.hume.ai/audio-decisions/docs/limits-and-errors
+    last_verified: 2026-12-17

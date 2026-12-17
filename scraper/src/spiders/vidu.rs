@@ -15,7 +15,14 @@ impl Spider for ViduSpider {
 
     async fn scrape(&self, res: &HtmlResponse<'_>) -> Result<SpiderOutput> {
         let mut models = extract_model_ids(res.body, "vidu", res.url);
-        models.retain(|m| m.id.starts_with("vidu-") || m.id.starts_with("viduq"));
+        models.retain(|m| {
+            (m.id.starts_with("vidu-") || m.id.starts_with("viduq"))
+                && !m.id.ends_with("-latest")
+                && !matches!(
+                    m.id.as_str(),
+                    "vidu-api" | "vidu-docs" | "vidu-sdk" | "vidu-platform"
+                )
+        });
         Ok(SpiderOutput::new().items(models))
     }
 }

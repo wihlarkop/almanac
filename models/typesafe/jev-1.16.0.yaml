@@ -1,0 +1,118 @@
+id: jev-1.16.0
+provider: typesafe
+display_name: Jev 1.16.0
+status: active
+release_date: 2026-12-16
+deprecation_date: null
+sunset_date: null
+replacement: null
+context_window: 65536
+max_output_tokens: null
+max_output_tokens_state: not_applicable
+modalities:
+  input: [text, image]
+  output: [decision]
+capabilities:
+  decisions: true
+  vision: true
+parameters:
+  supported: []
+  rejected: []
+  deprecated_for_this_model: []
+parameters_state: unknown
+pricing: null
+pricing_state: published
+pricing_offers:
+  - seller_id: typesafe
+    seller_role: creator
+    route: "POST /v1/systemone"
+    operation: system_one_decision_introductory
+    tier_name: introductory
+    effective_from: "2026-12-16"
+    effective_until: "2026-12-31"
+    components:
+      - meter: input_tokens
+        direction: input
+        modality: decision
+        state: published
+        rate: "0.021"
+        currency: USD
+        denominator: 1000000
+        unit: tokens
+        qualifiers:
+          tier_name: introductory
+          notes: "50% off introductory rate $0.021/1M input tokens through 2026-12-31 (UTC)."
+        confidence: official
+        source_url: https://docs.typesafe.ai/models
+        last_verified: 2026-12-17
+      - meter: output_tokens
+        direction: output
+        modality: decision
+        state: free
+        currency: USD
+        denominator: 1
+        unit: tokens
+        qualifiers:
+          tier_name: introductory
+          notes: "Output tokens remain free."
+        confidence: official
+        source_url: https://docs.typesafe.ai/models
+        last_verified: 2026-12-17
+  - seller_id: typesafe
+    seller_role: creator
+    route: "POST /v1/systemone"
+    operation: system_one_decision
+    tier_name: standard
+    effective_from: "2027-01-01"
+    components:
+      - meter: input_tokens
+        direction: input
+        modality: decision
+        state: published
+        rate: "0.042"
+        currency: USD
+        denominator: 1000000
+        unit: tokens
+        qualifiers:
+          tier_name: standard
+          notes: "Standard rate $0.042/1M input tokens starting 2027-01-01 at 00:00 UTC."
+        confidence: official
+        source_url: https://docs.typesafe.ai/models
+        last_verified: 2026-12-17
+      - meter: output_tokens
+        direction: output
+        modality: decision
+        state: free
+        currency: USD
+        denominator: 1
+        unit: tokens
+        qualifiers:
+          tier_name: standard
+          notes: "You pay per input token. Output tokens are free."
+        confidence: official
+        source_url: https://docs.typesafe.ai/models
+        last_verified: 2026-12-17
+last_verified: 2026-12-17
+confidence: official
+endpoint_family: decisions
+decision_api:
+  native: true
+  native_name: "System One"
+  endpoints:
+    - "POST /v1/systemone"
+  availability: hosted_api
+  primitives: [noul, choice, score, box]
+  supported_input_modalities: [text, image]
+  context_window: 65536
+  probabilities_supported: true
+  notes: "LTSafe 24-month support lifecycle (launched 2026-12-16)."
+  sources:
+    - url: https://docs.typesafe.ai/models
+      last_verified: 2026-12-17
+    - url: https://docs.typesafe.ai/changelog
+      last_verified: 2026-12-17
+sources:
+  - url: https://docs.typesafe.ai/models
+    last_verified: 2026-12-17
+  - url: https://docs.typesafe.ai/changelog
+    last_verified: 2026-12-17

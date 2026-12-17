@@ -1,20 +1,20 @@
 id: jev-1.13.0
 provider: typesafe
 display_name: Jev 1.13.0
-status: unknown
+status: active
 release_date: 2026-09-15
 deprecation_date: null
 sunset_date: null
 replacement: null
-context_window: null
-context_window_state: unknown
+context_window: 65536
 max_output_tokens: null
 max_output_tokens_state: not_applicable
 modalities:
-  input: [text]
+  input: [text, image]
   output: [decision]
 capabilities:
   decisions: true
+  vision: true
 parameters:
   supported: []
   rejected: []
@@ -59,15 +59,19 @@ decision_api:
     - "POST /v1/systemone"
   availability: hosted_api
   primitives: [noul, choice, score]
-  supported_input_modalities: [text, json]
+  supported_input_modalities: [text, json, image]
+  context_window: 65536
   probabilities_supported: true
-  notes: "Exact deprecation status and context window unverified separately from Jev 1.14.0."
   sources:
+    - url: https://docs.typesafe.ai/models
+      last_verified: 2026-12-17
     - url: https://typesafe.ai/blog/introducing-system-one-models-and-jev
       last_verified: 2026-12-17
     - url: https://api.typesafe.ai/docs
       last_verified: 2026-12-17
 sources:
+  - url: https://docs.typesafe.ai/models
+    last_verified: 2026-12-17
   - url: https://typesafe.ai/blog/introducing-system-one-models-and-jev
     last_verified: 2026-12-17
   - url: https://help.typesafe.ai/articles/5187202169-how-much-does-jev-cost

@@ -36,7 +36,8 @@ cargo run -p almanac-validator
 
 ### Discovery, Reporting, and Staging Flags
 
-- `-p, --provider <PROVIDER>` (default: `all`) — Registered provider ID or `all`. Runs providers sequentially with per-provider isolation.
+- `-p, --provider <PROVIDER>` (default: `all`) — Registered provider ID or `all`. Runs providers with bounded concurrency and per-provider isolation.
+- `--concurrency <N>` (default: `6`, clamped `1..=16`) — Maximum number of concurrent provider scrapes when running `--provider all`, coordinated with per-origin throttling (`SharedOriginLimiter`).
 - `-r, --root <ROOT>` (default: `.`) — Path to the Almanac catalog repository root. Never modified by the scraper.
 - `-w, --write` — **Disabled (fail-closed).** Direct writes into `models/` are rejected immediately with exit code `2` before catalog or network access. Use `--stage-dir <PATH>` for isolated review-only candidate staging.
 - `--report-json <PATH>` — Write a machine-readable `Report` JSON file (`schema_version: 1`, `source_coverage: "unverified"`, per-provider `disposition`, `registration`, legacy `receipt`, plus optional v2 fields `run_id`, `run_status`, `readiness`, `staging_run_dir`, `multi_source_receipt`, and `adapter_availability`).
@@ -65,15 +66,14 @@ The following flags operate offline on existing staging directories and are **mu
 
 ## Provider Coverage & Proof-Adapter Status
 
-Catalog baseline counts in `providers/` and `models/` are **62 provider YAMLs** and **817 model YAMLs** (`scraper/providers.json`). Coverage registrations do **not** imply live extraction success, API availability, or current freshness:
+Catalog counts in `providers/` and `models/` stand at **90 provider YAMLs** and **1,104 model YAMLs** (`scraper/providers.json`; see [Wave 4 Provider Coverage & Ownership Audit](../docs/audits/w4-provider-coverage-and-ownership.md)). Coverage registrations do **not** imply live extraction success, API availability, or current freshness:
 
 | Tier | Count | Details | Live Status |
 |---|---|---|---|
-| **Proof `ProviderSourceAdapter`s (wired in registry)** | 4 | `anthropic` (`AnthropicDocsAdapter`), `google` (`GoogleGeminiDocsAdapter`), `mistral` (`MistralDocsAdapter`), `cartesia` (`ChangelogFeedAdapter::cartesia()`) | `LIVE_SOURCE_UNVERIFIED` — no live provider requests executed in Wave 2 |
-| **Additional proof adapter (BE-17 #72 / BE-18 #73)** | 1 | `TypeSafePublicApiAdapter` (`typesafe` / TypeSafe AI System One Jev family) in `scraper/src/adapters/structured_json.rs` | `LIVE_SOURCE_UNVERIFIED` — not yet onboarded into `providers/` or `registry.rs` |
-| **Custom legacy registrations (`LegacySpiderAdapter`)** | 24 | Provider-specific spiders in `scraper/src/spiders/` | `LIVE_SOURCE_UNVERIFIED` — candidate discovery only |
-| **Generic legacy registrations (`LegacySpiderAdapter`)** | 30 | Single-URL `DocPageSpider` entries in `CUSTOM_PROVIDER_IDS` / `SIMPLE_PROVIDERS` (`scraper/src/registry.rs`) | `LIVE_SOURCE_UNVERIFIED` — candidate discovery only |
-| **Unregistered providers** | 8 | `haiper`, `hidream`, `kling`, `pika`, `reve`, `suno`, `synthesia`, `udio` | `unregistered` |
+| **Proof `ProviderSourceAdapter`s (wired in registry)** | 6 | `anthropic` (`AnthropicDocsAdapter`), `google` (`GoogleGeminiDocsAdapter`), `mistral` (`MistralDocsAdapter`), `cartesia` (`ChangelogFeedAdapter::cartesia()`), `typesafe` (`TypeSafePublicApiAdapter`), `hume` (`HumeAudioDecisionsAdapter`) | Post-repair live run `NOT RUN — SOURCE REVIEW PENDING` |
+| **Custom legacy registrations (`LegacySpiderAdapter`)** | 76 | Provider-specific spiders in `scraper/src/spiders/` (plus 6 providers above also carrying legacy entries = `82` total in `CUSTOM_PROVIDER_IDS`) | Post-repair live run `NOT RUN — SOURCE REVIEW PENDING` |
+| **Generic legacy registrations (`SIMPLE_PROVIDERS`)** | 0 | All runnable generic entries either promoted (`yi`) or moved to unregistered (`inflection`) | `—` |
+| **Unregistered providers** | 8 | `haiper`, `inflection`, `kling`, `lmnt`, `playht`, `reve`, `suno`, `udio` (`DISCONTINUED`, `BLOCKED`, or `UNSUPPORTED`) | `unregistered` |
 
 ## Fail-Closed Candidate, Evidence, and Review Semantics
 

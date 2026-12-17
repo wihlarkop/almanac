@@ -22,6 +22,17 @@ impl Spider for JinaSpider {
         models.retain(|m| {
             (m.id.starts_with("jina-") || m.id.starts_with("reader-lm-"))
                 && !m.id.ends_with("-latest")
+                && !matches!(
+                    m.id.as_str(),
+                    "jina-ai"
+                        | "jina-api"
+                        | "jina-docs"
+                        | "jina-sdk"
+                        | "jina-cli"
+                        | "jina-cloud"
+                        | "jina-embeddings"
+                        | "jina-reranker"
+                )
         });
         Ok(SpiderOutput::new().items(models))
     }

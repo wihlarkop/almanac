@@ -11,8 +11,8 @@ impl Spider for InternLmSpider {
 
     fn start_urls(&self) -> Vec<String> {
         vec![
-            "https://huggingface.co/api/models?author=internlm&limit=100".into(),
-            "https://huggingface.co/api/models?author=OpenGVLab&limit=100".into(),
+            "https://huggingface.co/api/models?author=internlm&sort=lastModified&direction=-1&limit=100".into(),
+            "https://huggingface.co/api/models?author=OpenGVLab&sort=lastModified&direction=-1&limit=100".into(),
         ]
     }
 

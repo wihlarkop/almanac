@@ -5,9 +5,9 @@
 //! raw excerpts, explicit unsupported-field tracking, and conservative coverage claims.
 
 use crate::observation::{
-    Confidence, CreatorAttribution, FieldState, ModelObservationBundle, ObservedField,
-    ObservedLifecycle, ObservedModalities, ObservedParameters, PricingDimensionObservation,
-    bound_excerpt,
+    Confidence, CreatorAttribution, FieldState, ModelObservationBundle, ObservedDecisionApi,
+    ObservedField, ObservedLifecycle, ObservedModalities, ObservedParameters,
+    PricingDimensionObservation, bound_excerpt,
 };
 use crate::pricing_contract::{
     BillingDirection, BillingMeter, BillingQualifiers, BillingScale, BillingUnitKind,
@@ -42,10 +42,10 @@ const MAX_SKIPPED_WARNINGS: usize = 10;
 
 const TYPESAFE_PROVIDER_ID: &str = "typesafe";
 const TYPESAFE_OPENAPI_JSON_URL: &str = "https://api.typesafe.ai/openapi.json";
-const TYPESAFE_API_DOCS_URL: &str = "https://api.typesafe.ai/docs";
+const TYPESAFE_MODELS_MD_URL: &str = "https://docs.typesafe.ai/models.md";
+const TYPESAFE_CHANGELOG_MD_URL: &str = "https://docs.typesafe.ai/changelog.md";
 const TYPESAFE_BLOG_INTRO_URL: &str =
     "https://typesafe.ai/blog/introducing-system-one-models-and-jev";
-const TYPESAFE_BLOG_JEV_1_14_URL: &str = "https://typesafe.ai/blog/jev-1-14";
 
 /// Configuration for extracting model observations from a structured JSON list endpoint.
 ///
@@ -846,6 +846,52 @@ impl ProviderSourceAdapter for TypeSafePublicApiAdapter {
     fn sources(&self) -> Vec<SourceDescriptor> {
         let mut sources = vec![
             SourceDescriptor {
+                source_id: "typesafe_models_md".to_string(),
+                provider_id: TYPESAFE_PROVIDER_ID.to_string(),
+                url: TYPESAFE_MODELS_MD_URL.to_string(),
+                kind: SourceKind::StructuredDocs,
+                declared_capabilities: vec![
+                    FieldCapability::ModelId,
+                    FieldCapability::DisplayName,
+                    FieldCapability::ModelFamily,
+                    FieldCapability::ContextWindow,
+                    FieldCapability::LifecycleStatus,
+                    FieldCapability::Modalities,
+                    FieldCapability::EndpointFamily,
+                    FieldCapability::DecisionApi,
+                    FieldCapability::Pricing,
+                ],
+                authority: SourceAuthority::FirstPartyCreator,
+                parser_id: "typesafe_docs_markdown".to_string(),
+                parser_version: PARSER_VERSION.to_string(),
+                allowed_hosts: vec!["docs.typesafe.ai".to_string()],
+                allow_redirects_within_allowed_hosts: true,
+                coverage_expectation: SourceCoverageExpectation::AuthoritativeModelIndex,
+                follow_policy: FollowLinkPolicy::None,
+                disposition: SourceDisposition::Active,
+                request_headers: Vec::new(),
+            },
+            SourceDescriptor {
+                source_id: "typesafe_changelog_md".to_string(),
+                provider_id: TYPESAFE_PROVIDER_ID.to_string(),
+                url: TYPESAFE_CHANGELOG_MD_URL.to_string(),
+                kind: SourceKind::OfficialChangelog,
+                declared_capabilities: vec![
+                    FieldCapability::ModelId,
+                    FieldCapability::ReleaseDate,
+                    FieldCapability::LifecycleStatus,
+                ],
+                authority: SourceAuthority::FirstPartyCreator,
+                parser_id: "typesafe_docs_markdown".to_string(),
+                parser_version: PARSER_VERSION.to_string(),
+                allowed_hosts: vec!["docs.typesafe.ai".to_string()],
+                allow_redirects_within_allowed_hosts: true,
+                coverage_expectation: SourceCoverageExpectation::LifecycleChangelog,
+                follow_policy: FollowLinkPolicy::None,
+                disposition: SourceDisposition::Active,
+                request_headers: Vec::new(),
+            },
+            SourceDescriptor {
                 source_id: "typesafe_openapi_json".to_string(),
                 provider_id: TYPESAFE_PROVIDER_ID.to_string(),
                 url: TYPESAFE_OPENAPI_JSON_URL.to_string(),
@@ -865,76 +911,6 @@ impl ProviderSourceAdapter for TypeSafePublicApiAdapter {
                 coverage_expectation: SourceCoverageExpectation::PartialModelSubset,
                 follow_policy: FollowLinkPolicy::None,
                 disposition: SourceDisposition::Active,
-                request_headers: Vec::new(),
-            },
-            SourceDescriptor {
-                source_id: "typesafe_api_docs".to_string(),
-                provider_id: TYPESAFE_PROVIDER_ID.to_string(),
-                url: TYPESAFE_API_DOCS_URL.to_string(),
-                kind: SourceKind::StaticHtml,
-                declared_capabilities: vec![
-                    FieldCapability::ModelId,
-                    FieldCapability::DisplayName,
-                    FieldCapability::EndpointFamily,
-                    FieldCapability::DecisionApi,
-                ],
-                authority: SourceAuthority::FirstPartyCreator,
-                parser_id: "static_html".to_string(),
-                parser_version: PARSER_VERSION.to_string(),
-                allowed_hosts: vec!["api.typesafe.ai".to_string()],
-                allow_redirects_within_allowed_hosts: true,
-                coverage_expectation: SourceCoverageExpectation::PartialModelSubset,
-                follow_policy: FollowLinkPolicy::None,
-                disposition: SourceDisposition::Unsupported {
-                    reason: "LIVE_SOURCE_UNVERIFIED: Swagger UI HTML docs wrapper; use https://api.typesafe.ai/openapi.json for OpenAPI JSON (GET /v1/models requires authentication)".to_string(),
-                },
-                request_headers: Vec::new(),
-            },
-            SourceDescriptor {
-                source_id: "typesafe_blog_introducing_system_one_jev".to_string(),
-                provider_id: TYPESAFE_PROVIDER_ID.to_string(),
-                url: TYPESAFE_BLOG_INTRO_URL.to_string(),
-                kind: SourceKind::OfficialChangelog,
-                declared_capabilities: vec![
-                    FieldCapability::ModelId,
-                    FieldCapability::ModelFamily,
-                    FieldCapability::ReleaseDate,
-                    FieldCapability::EndpointFamily,
-                ],
-                authority: SourceAuthority::FirstPartyCreator,
-                parser_id: STRUCTURED_JSON_PARSER_ID.to_string(),
-                parser_version: PARSER_VERSION.to_string(),
-                allowed_hosts: vec!["typesafe.ai".to_string()],
-                allow_redirects_within_allowed_hosts: true,
-                coverage_expectation: SourceCoverageExpectation::PartialModelSubset,
-                follow_policy: FollowLinkPolicy::None,
-                disposition: SourceDisposition::Unsupported {
-                    reason: "LIVE_SOURCE_UNVERIFIED: non-API HTML announcement requires docs/HTML adapter"
-                        .to_string(),
-                },
-                request_headers: Vec::new(),
-            },
-            SourceDescriptor {
-                source_id: "typesafe_blog_jev_1_14".to_string(),
-                provider_id: TYPESAFE_PROVIDER_ID.to_string(),
-                url: TYPESAFE_BLOG_JEV_1_14_URL.to_string(),
-                kind: SourceKind::OfficialChangelog,
-                declared_capabilities: vec![
-                    FieldCapability::ModelId,
-                    FieldCapability::ModelFamily,
-                    FieldCapability::ReleaseDate,
-                ],
-                authority: SourceAuthority::FirstPartyCreator,
-                parser_id: STRUCTURED_JSON_PARSER_ID.to_string(),
-                parser_version: PARSER_VERSION.to_string(),
-                allowed_hosts: vec!["typesafe.ai".to_string()],
-                allow_redirects_within_allowed_hosts: true,
-                coverage_expectation: SourceCoverageExpectation::PartialModelSubset,
-                follow_policy: FollowLinkPolicy::None,
-                disposition: SourceDisposition::Unsupported {
-                    reason: "LIVE_SOURCE_UNVERIFIED: non-API HTML release post requires docs/HTML adapter"
-                        .to_string(),
-                },
                 request_headers: Vec::new(),
             },
         ];
@@ -977,21 +953,1428 @@ impl ProviderSourceAdapter for TypeSafePublicApiAdapter {
                         )));
                 }
                 let mut output = extract_openapi_models(response, &Self::openapi_config())?;
+                // OpenAPI 3.1.0 describes /v1/systemone and aliases; enumerate any jev-*
+                // versioned IDs or aliases only if explicitly present in the spec.
                 if output.observations.is_empty() {
-                    output.coverage_claim = SourceCoverageClaim::Unverified;
+                    output.coverage_claim = SourceCoverageClaim::PartialOrSubset;
                     output.warnings.push(format!(
-                        "LIVE_SOURCE_UNVERIFIED: {} did not enumerate concrete unauthenticated Jev model IDs (GET /v1/models requires bearer auth)",
+                        "{} describes /v1/systemone OpenAPI contract (GET /v1/models requires bearer auth); concrete model IDs come from docs.typesafe.ai/models.md",
                         effective_source_url(response)
                     ));
                 }
                 Ok(output)
             }
-            other => Ok(SourceExtractionOutput::new(SourceCoverageClaim::Unverified)
-                .with_warning(format!(
-                    "LIVE_SOURCE_UNVERIFIED: non-API source kind '{other}' ({}) is not extractable as structured JSON/OpenAPI",
+            SourceKind::StructuredDocs => Ok(extract_typesafe_markdown_models(response)),
+            SourceKind::OfficialChangelog => Ok(extract_typesafe_changelog_entries(response)),
+            other => Ok(
+                SourceExtractionOutput::new(SourceCoverageClaim::Unverified).with_warning(format!(
+                    "LIVE_SOURCE_UNVERIFIED: non-API source kind '{other}' ({}) is not extractable",
                     effective_source_url(response)
-                ))),
+                )),
+            ),
         }
+    }
+}
+
+fn extract_typesafe_changelog_entries(response: &SourceResponse<'_>) -> SourceExtractionOutput {
+    let ctx = ExtractionContext::new(response, Some(Confidence::Official), None);
+    let sections = split_typesafe_changelog_sections(response.body);
+    let mut observations = Vec::new();
+    let mut seen_ids = HashSet::new();
+
+    for section in sections {
+        let Some(model_id) = extract_typesafe_changelog_model_id(&section.lines) else {
+            continue;
+        };
+        if !seen_ids.insert(model_id.clone()) {
+            continue;
+        }
+
+        let mut bundle = ctx.empty_bundle(model_id.clone());
+        bundle.creator_attribution = Some(ctx.field(
+            FieldState::Known(TypeSafePublicApiAdapter::creator_attribution()),
+            Some("TypeSafe AI first-party changelog"),
+            None,
+        ));
+
+        for line in &section.lines {
+            let trimmed = line.trim();
+            if trimmed.is_empty() || trimmed.starts_with('*') || trimmed.starts_with('-') {
+                continue;
+            }
+            if let Some(date) = parse_english_or_iso_date(trimmed) {
+                bundle.release_date = Some(ctx.field(FieldState::Known(date), Some(trimmed), None));
+                break;
+            }
+        }
+        if bundle.release_date.is_none() {
+            for line in &section.lines {
+                if let Some(date) = parse_english_or_iso_date(line) {
+                    bundle.release_date =
+                        Some(ctx.field(FieldState::Known(date), Some(line.trim()), None));
+                    break;
+                }
+            }
+        }
+
+        // Only record an explicit deprecation/retirement notice specifically targeting
+        // this entry's model ID; never promote a changelog mention to Active.
+        if let Some((status, excerpt, dep_date, sun_date)) =
+            detect_typesafe_entry_deprecation(&section, &model_id, response.retrieved_at)
+        {
+            bundle.lifecycle_status =
+                Some(ctx.field(FieldState::Known(status), Some(&excerpt), None));
+            if let Some(d) = dep_date {
+                bundle.deprecation_date =
+                    Some(ctx.field(FieldState::Known(d), Some(&excerpt), None));
+            }
+            if let Some(d) = sun_date {
+                bundle.sunset_date = Some(ctx.field(FieldState::Known(d), Some(&excerpt), None));
+            }
+        }
+
+        finalize_unsupported_fields(&mut bundle);
+        observations.push(bundle);
+    }
+
+    let claim = if observations.is_empty() {
+        SourceCoverageClaim::CandidateDiscoveryOnly
+    } else {
+        SourceCoverageClaim::PartialOrSubset
+    };
+    let mut output = SourceExtractionOutput::new(claim);
+    output.observations = observations;
+    output
+}
+
+struct TypeSafeChangelogSection {
+    heading: String,
+    lines: Vec<String>,
+}
+
+fn split_typesafe_changelog_sections(body: &str) -> Vec<TypeSafeChangelogSection> {
+    let mut sections = Vec::new();
+    let mut current: Option<TypeSafeChangelogSection> = None;
+    let mut in_fence = false;
+
+    for raw_line in body.lines() {
+        let trimmed = raw_line.trim();
+        if trimmed.starts_with("```") {
+            in_fence = !in_fence;
+            continue;
+        }
+        if !in_fence && is_typesafe_changelog_heading(trimmed) {
+            if let Some(done) = current.take() {
+                sections.push(done);
+            }
+            let heading = trimmed
+                .trim_start_matches('#')
+                .trim()
+                .trim_matches('*')
+                .trim()
+                .to_string();
+            current = Some(TypeSafeChangelogSection {
+                heading,
+                lines: Vec::new(),
+            });
+            continue;
+        }
+        if let Some(sec) = current.as_mut()
+            && !in_fence
+            && !trimmed.is_empty()
+        {
+            sec.lines.push(trimmed.to_string());
+        }
+    }
+
+    if let Some(done) = current.take() {
+        sections.push(done);
+    }
+    sections
+}
+
+fn is_typesafe_changelog_heading(trimmed: &str) -> bool {
+    if trimmed.starts_with("## ") || trimmed.starts_with("### ") {
+        return true;
+    }
+    if let Some(inner) = trimmed
+        .strip_prefix("**")
+        .and_then(|s| s.strip_suffix("**"))
+    {
+        return !inner.is_empty() && !inner.contains("**") && !trimmed.starts_with("* ");
+    }
+    false
+}
+
+fn extract_typesafe_changelog_model_id(lines: &[String]) -> Option<String> {
+    for line in lines {
+        let cleaned = line.trim().trim_start_matches(['*', '-', '•']).trim();
+        let lower = cleaned.to_ascii_lowercase();
+        if let Some(after) = lower.strip_prefix("model id") {
+            let offset = cleaned.len() - after.len();
+            let raw_tail = cleaned[offset..].trim_start_matches([':', ' ']);
+            for tok in
+                raw_tail.split(|c: char| !c.is_ascii_alphanumeric() && !matches!(c, '-' | '.'))
+            {
+                let candidate = tok.to_ascii_lowercase();
+                if is_explicit_jev_model_id(&candidate) {
+                    return Some(candidate);
+                }
+            }
+        }
+    }
+    None
+}
+
+fn detect_typesafe_entry_deprecation(
+    section: &TypeSafeChangelogSection,
+    model_id: &str,
+    retrieved_at: &str,
+) -> Option<(ObservedLifecycle, String, Option<String>, Option<String>)> {
+    let heading_lower = section.heading.to_ascii_lowercase();
+    let retrieved_date = retrieved_at
+        .trim()
+        .get(..10)
+        .filter(|d| crate::catalog_validate::is_valid_ymd(d));
+
+    for line in &section.lines {
+        let plain = strip_typesafe_md_cell(line);
+        for sentence in plain.split(". ") {
+            let sent = sentence.trim();
+            if sent.is_empty() {
+                continue;
+            }
+            let lower = sent.to_ascii_lowercase();
+            if lower.contains("not being deprecated")
+                || lower.contains("not deprecated")
+                || lower.contains("not retiring")
+                || lower.contains("remain available")
+                || lower.contains("remains available")
+                || lower.contains("lifespan")
+                || lower.contains("before retiring")
+                || lower.contains("notice before")
+                || lower.contains("until at least")
+            {
+                continue;
+            }
+
+            let targets_this_model = contains_exact_token(&lower, model_id)
+                || (!heading_lower.is_empty()
+                    && lower.contains(&heading_lower)
+                    && !mentions_other_jev_model(&lower, model_id, &heading_lower));
+
+            if !targets_this_model {
+                continue;
+            }
+
+            let dates = parse_all_english_or_iso_dates(sent);
+            let has_future_date =
+                retrieved_date.is_some_and(|rd| dates.iter().any(|d| d.as_str() > rd));
+            let has_past_or_current_date =
+                retrieved_date.is_some_and(|rd| dates.iter().any(|d| d.as_str() <= rd));
+
+            let is_future_notice = lower.contains("will be retired")
+                || lower.contains("will be sunset")
+                || lower.contains("will be deprecated")
+                || lower.contains("scheduled for deprecation")
+                || lower.contains("scheduled to be retired")
+                || lower.contains("scheduled for retirement")
+                || lower.contains("scheduled to be sunset")
+                || lower.contains("deprecating");
+
+            let is_completed_retirement = lower.contains("has been retired")
+                || lower.contains("has been sunset")
+                || lower.contains("is retired")
+                || lower.contains("was retired")
+                || lower.contains("was discontinued")
+                || lower.contains("has been discontinued")
+                || lower.contains("is discontinued")
+                || lower.contains("reached end of life")
+                || lower.contains("reached end-of-life")
+                || lower.contains("is end of life")
+                || lower.contains("is end-of-life");
+
+            let has_retirement_wording = lower.contains("retired")
+                || lower.contains("retire")
+                || lower.contains("sunset")
+                || lower.contains("end of life")
+                || lower.contains("end-of-life")
+                || lower.contains("discontinued");
+
+            let has_deprecation_wording = lower.contains("deprecated")
+                || lower.contains("deprecation")
+                || lower.contains("deprecate");
+
+            if !has_retirement_wording && !has_deprecation_wording && !is_future_notice {
+                continue;
+            }
+
+            let lifecycle = if has_future_date || (is_future_notice && !has_past_or_current_date) {
+                ObservedLifecycle::Deprecating
+            } else if has_retirement_wording
+                && (has_past_or_current_date || is_completed_retirement)
+            {
+                ObservedLifecycle::Retired
+            } else if has_retirement_wording {
+                ObservedLifecycle::Deprecating
+            } else if lower.contains("deprecated") {
+                ObservedLifecycle::Deprecated
+            } else {
+                ObservedLifecycle::Deprecating
+            };
+
+            let (dep_date, sun_date) = match lifecycle {
+                ObservedLifecycle::Retired => (None, dates.last().cloned()),
+                ObservedLifecycle::Deprecated => (dates.first().cloned(), None),
+                ObservedLifecycle::Deprecating => {
+                    if dates.len() >= 2 && has_deprecation_wording && has_retirement_wording {
+                        (dates.first().cloned(), dates.last().cloned())
+                    } else if (has_retirement_wording && !has_deprecation_wording)
+                        || lower.contains("will be retired")
+                        || lower.contains("will be sunset")
+                        || lower.contains("scheduled to be retired")
+                        || lower.contains("scheduled to be sunset")
+                        || lower.contains("scheduled for retirement")
+                    {
+                        (None, dates.last().cloned())
+                    } else {
+                        (dates.first().cloned(), None)
+                    }
+                }
+                ObservedLifecycle::Active | ObservedLifecycle::Unknown => (None, None),
+            };
+            return Some((lifecycle, sent.to_string(), dep_date, sun_date));
+        }
+    }
+    None
+}
+
+fn mentions_other_jev_model(lower_sentence: &str, target_id: &str, target_heading: &str) -> bool {
+    for tok in lower_sentence.split(|c: char| !c.is_ascii_alphanumeric() && !matches!(c, '-' | '.'))
+    {
+        if is_explicit_jev_model_id(tok) && tok != target_id {
+            return true;
+        }
+    }
+    // Check "jev X.Y" prose mentions that differ from `target_heading`
+    let words: Vec<&str> = lower_sentence.split_whitespace().collect();
+    for pair in words.windows(2) {
+        if pair[0] == "jev" {
+            let ver = pair[1].trim_matches(|c: char| !c.is_ascii_alphanumeric() && c != '.');
+            if ver.chars().next().is_some_and(|c| c.is_ascii_digit()) {
+                let phrase = format!("jev {ver}");
+                if phrase != target_heading && !target_id.starts_with(&format!("jev-{ver}")) {
+                    return true;
+                }
+            }
+        }
+    }
+    false
+}
+
+fn extract_typesafe_markdown_models(response: &SourceResponse<'_>) -> SourceExtractionOutput {
+    let ctx = ExtractionContext::new(response, Some(Confidence::Official), None);
+    let parsed_doc = parse_typesafe_models_sections(response.body);
+
+    let Some(current_section) = parsed_doc.current_models else {
+        return SourceExtractionOutput::new(SourceCoverageClaim::PartialOrSubset).with_warning(
+            "docs.typesafe.ai models.md did not contain an explicit '## Current models' section",
+        );
+    };
+
+    let Some(table) = extract_first_markdown_table(&current_section.lines) else {
+        return SourceExtractionOutput::new(SourceCoverageClaim::PartialOrSubset).with_warning(
+            "'## Current models' section did not contain a Markdown model comparison table",
+        );
+    };
+
+    let Some((model_id_row_idx, model_id_cells)) =
+        table.rows.iter().enumerate().find(|(_, row)| {
+            row.first()
+                .is_some_and(|label| label.eq_ignore_ascii_case("model id"))
+        })
+    else {
+        return SourceExtractionOutput::new(SourceCoverageClaim::PartialOrSubset)
+            .with_warning("'## Current models' table did not contain a 'Model ID' row");
+    };
+
+    let intro_plus_section_lower = format!(
+        "{}\n{}",
+        parsed_doc.intro_lines.join("\n"),
+        current_section.non_code_lines.join("\n")
+    )
+    .to_ascii_lowercase();
+    let section_only_lower = current_section
+        .non_code_lines
+        .join("\n")
+        .to_ascii_lowercase();
+
+    let has_system_one_endpoint = intro_plus_section_lower.contains("/v1/systemone")
+        && (intro_plus_section_lower.contains("system one")
+            || intro_plus_section_lower.contains("system-one"));
+    let has_hosted_api = intro_plus_section_lower.contains("/v1/systemone")
+        || intro_plus_section_lower.contains("api.typesafe.ai")
+        || intro_plus_section_lower.contains("api usage");
+    let has_probabilities = section_only_lower.contains("probabilit");
+    let has_jev_family = intro_plus_section_lower.contains("jev");
+
+    let price_bullet = current_section.non_code_lines.iter().find(|line| {
+        let lower = strip_typesafe_md_cell(line).to_ascii_lowercase();
+        lower.starts_with("* price:")
+            || lower.starts_with("- price:")
+            || lower.contains("you pay per input token")
+            || lower.contains("output tokens are free")
+    });
+    let price_bullet_input_only = price_bullet.is_some_and(|l| {
+        let lower = l.to_ascii_lowercase();
+        lower.contains("per input token")
+    });
+    let price_bullet_output_free = price_bullet.is_some_and(|l| {
+        let lower = l.to_ascii_lowercase();
+        lower.contains("output tokens are free") || lower.contains("output tokens remain free")
+    });
+
+    let callout_text = current_section.callout_lines.join(" ");
+    let mut observations = Vec::new();
+    let mut seen_ids = HashSet::new();
+
+    for col_idx in 1..table.headers.len() {
+        let Some(raw_id_cell) = model_id_cells.get(col_idx) else {
+            continue;
+        };
+        let Some(model_id) = extract_explicit_model_id_cell(raw_id_cell) else {
+            continue;
+        };
+        if !seen_ids.insert(model_id.clone()) {
+            continue;
+        }
+
+        let mut bundle = ctx.empty_bundle(model_id.clone());
+        if let Some(display_name) = table
+            .headers
+            .get(col_idx)
+            .map(|s| s.trim())
+            .filter(|s| !s.is_empty() && !is_typesafe_placeholder(s))
+        {
+            bundle.display_name = Some(ctx.field(
+                FieldState::Known(display_name.to_string()),
+                Some(display_name),
+                None,
+            ));
+        }
+
+        if has_jev_family && model_id.starts_with("jev-") {
+            bundle.model_family = Some(ctx.field(
+                FieldState::Known("jev".to_string()),
+                Some("Jev System One model"),
+                None,
+            ));
+        }
+
+        bundle.lifecycle_status = Some(ctx.field(
+            FieldState::Known(ObservedLifecycle::Active),
+            Some("listed in '## Current models' table"),
+            None,
+        ));
+        bundle.creator_attribution = Some(ctx.field(
+            FieldState::Known(TypeSafePublicApiAdapter::creator_attribution()),
+            Some("TypeSafe AI first-party docs"),
+            None,
+        ));
+
+        let mut lts_note: Option<String> = None;
+        let mut parsed_input_modalities: Option<(Vec<String>, String)> = None;
+        let mut parsed_primitives: Vec<String> = Vec::new();
+        let mut parsed_context_window: Option<u64> = None;
+
+        for (row_idx, row) in table.rows.iter().enumerate() {
+            if row_idx == model_id_row_idx {
+                continue;
+            }
+            let Some(row_label) = row.first().map(String::as_str) else {
+                continue;
+            };
+            let label_lower = row_label.to_ascii_lowercase();
+            let cell = row.get(col_idx).map(String::as_str).unwrap_or("").trim();
+
+            if label_lower.contains("long-term support") || label_lower.contains("lts") {
+                if !cell.is_empty() && !is_typesafe_placeholder(cell) {
+                    lts_note = Some(cell.to_string());
+                }
+            } else if label_lower.contains("context length")
+                || label_lower.contains("context window")
+            {
+                if let Some(tokens) = parse_typesafe_context_tokens(cell) {
+                    parsed_context_window = Some(tokens);
+                    bundle.context_window =
+                        Some(ctx.field(FieldState::Known(tokens), Some(cell), None));
+                }
+            } else if label_lower == "input" || label_lower.contains("input modalit") {
+                let inputs = parse_typesafe_input_modalities(cell);
+                if !inputs.is_empty() {
+                    parsed_input_modalities = Some((inputs, cell.to_string()));
+                }
+            } else if label_lower.contains("question type") || label_lower.contains("primitive") {
+                parsed_primitives = parse_typesafe_primitives(cell);
+            } else if label_lower.contains("standard price") || label_lower.contains("price") {
+                let pricing_modality = if has_system_one_endpoint {
+                    PricingModality::Decision
+                } else {
+                    PricingModality::Text
+                };
+                let (route, operation) = if has_system_one_endpoint {
+                    (
+                        Some("POST /v1/systemone".to_string()),
+                        Some("system_one_decision".to_string()),
+                    )
+                } else {
+                    (None, None)
+                };
+
+                let cell_lower = cell.to_ascii_lowercase();
+                let cell_has_temporal = cell_lower.contains("introductory")
+                    || cell_lower.contains("through ")
+                    || cell_lower.contains("starting ");
+                if cell_has_temporal && parse_english_or_iso_date(cell).is_none() {
+                    bundle.pricing_dimensions.push(ctx.field(
+                        FieldState::Unknown,
+                        Some(cell),
+                        Some(
+                            "time-limited pricing cell contained temporal wording without a parseable ISO date"
+                                .to_string(),
+                        ),
+                    ));
+                    continue;
+                }
+
+                match parse_typesafe_callout_for_model(&callout_text, &model_id) {
+                    TypeSafeCalloutOutcome::Ambiguous {
+                        reason,
+                        raw_excerpt,
+                    } => {
+                        bundle.pricing_dimensions.push(ctx.field(
+                            FieldState::Unknown,
+                            Some(&raw_excerpt),
+                            Some(reason),
+                        ));
+                    }
+                    TypeSafeCalloutOutcome::Parsed(callout) => {
+                        let intro_operation = operation
+                            .as_ref()
+                            .map(|op| format!("{op}_introductory"))
+                            .or_else(|| Some("introductory".to_string()));
+                        if let (Some(intro_rate), Some(intro_cutoff_date)) =
+                            (callout.intro_rate, &callout.intro_cutoff_date)
+                            && let Ok(denom) = Denomination::iso_currency("USD")
+                        {
+                            let intro_notes =
+                                format!("Introductory rate through {intro_cutoff_date} UTC");
+                            bundle.pricing_dimensions.push(ctx.field(
+                                FieldState::Known(PricingDimensionObservation {
+                                    seller_id: TYPESAFE_PROVIDER_ID.to_string(),
+                                    seller_role: Some(SellerRole::Creator),
+                                    route: route.clone(),
+                                    operation: intro_operation.clone(),
+                                    effective_from: None,
+                                    effective_until: Some(intro_cutoff_date.clone()),
+                                    meter: BillingMeter::InputTokens,
+                                    direction: BillingDirection::Input,
+                                    modality: pricing_modality,
+                                    state: ComponentState::KnownPrice,
+                                    rate: Some(intro_rate),
+                                    denomination: Some(denom.clone()),
+                                    scale: Some(BillingScale::per_million_tokens()),
+                                    qualifiers: BillingQualifiers {
+                                        tier_name: Some("introductory".to_string()),
+                                        notes: Some(intro_notes),
+                                        ..Default::default()
+                                    },
+                                }),
+                                Some(&callout.raw_excerpt),
+                                None,
+                            ));
+
+                            if price_bullet_output_free {
+                                bundle.pricing_dimensions.push(ctx.field(
+                                    FieldState::Known(PricingDimensionObservation {
+                                        seller_id: TYPESAFE_PROVIDER_ID.to_string(),
+                                        seller_role: Some(SellerRole::Creator),
+                                        route: route.clone(),
+                                        operation: intro_operation,
+                                        effective_from: None,
+                                        effective_until: Some(intro_cutoff_date.clone()),
+                                        meter: BillingMeter::OutputTokens,
+                                        direction: BillingDirection::Output,
+                                        modality: pricing_modality,
+                                        state: ComponentState::KnownFree,
+                                        rate: Some(ExactDecimal::ZERO),
+                                        denomination: Some(denom),
+                                        scale: Some(BillingScale::per_one(BillingUnitKind::Tokens)),
+                                        qualifiers: BillingQualifiers {
+                                            tier_name: Some("introductory".to_string()),
+                                            notes: Some(
+                                                "You pay per input token. Output tokens are free."
+                                                    .to_string(),
+                                            ),
+                                            ..Default::default()
+                                        },
+                                    }),
+                                    price_bullet.map(String::as_str),
+                                    None,
+                                ));
+                            }
+                        }
+
+                        if price_bullet_input_only
+                            && let Some((rate, denom, scale)) =
+                                parse_typesafe_standard_price(row_label, cell)
+                        {
+                            let std_notes = callout
+                                .standard_start_note
+                                .clone()
+                                .unwrap_or_else(|| format!("Standard rate ({row_label}: {cell})"));
+                            bundle.pricing_dimensions.push(ctx.field(
+                                FieldState::Known(PricingDimensionObservation {
+                                    seller_id: TYPESAFE_PROVIDER_ID.to_string(),
+                                    seller_role: Some(SellerRole::Creator),
+                                    route: route.clone(),
+                                    operation: operation.clone(),
+                                    effective_from: callout.standard_start_date.clone(),
+                                    effective_until: None,
+                                    meter: BillingMeter::InputTokens,
+                                    direction: BillingDirection::Input,
+                                    modality: pricing_modality,
+                                    state: ComponentState::KnownPrice,
+                                    rate: Some(rate),
+                                    denomination: Some(denom),
+                                    scale: Some(scale),
+                                    qualifiers: BillingQualifiers {
+                                        tier_name: Some("standard".to_string()),
+                                        notes: Some(std_notes),
+                                        ..Default::default()
+                                    },
+                                }),
+                                Some(cell),
+                                None,
+                            ));
+
+                            if price_bullet_output_free
+                                && let Ok(out_denom) = Denomination::iso_currency("USD")
+                            {
+                                bundle.pricing_dimensions.push(ctx.field(
+                                    FieldState::Known(PricingDimensionObservation {
+                                        seller_id: TYPESAFE_PROVIDER_ID.to_string(),
+                                        seller_role: Some(SellerRole::Creator),
+                                        route,
+                                        operation,
+                                        effective_from: callout.standard_start_date,
+                                        effective_until: None,
+                                        meter: BillingMeter::OutputTokens,
+                                        direction: BillingDirection::Output,
+                                        modality: pricing_modality,
+                                        state: ComponentState::KnownFree,
+                                        rate: Some(ExactDecimal::ZERO),
+                                        denomination: Some(out_denom),
+                                        scale: Some(BillingScale::per_one(BillingUnitKind::Tokens)),
+                                        qualifiers: BillingQualifiers {
+                                            tier_name: Some("standard".to_string()),
+                                            notes: Some(
+                                                "You pay per input token. Output tokens are free."
+                                                    .to_string(),
+                                            ),
+                                            ..Default::default()
+                                        },
+                                    }),
+                                    price_bullet.map(String::as_str),
+                                    None,
+                                ));
+                            }
+                        } else if !cell.is_empty() && !is_typesafe_placeholder(cell) {
+                            bundle.pricing_dimensions.push(
+                                ctx.field(
+                                    FieldState::Unknown,
+                                    Some(cell),
+                                    Some(
+                                        "standard price cell lacked unambiguous direction or scale"
+                                            .to_string(),
+                                    ),
+                                ),
+                            );
+                        }
+                    }
+                    TypeSafeCalloutOutcome::None => {
+                        if price_bullet_input_only
+                            && let Some((rate, denom, scale)) =
+                                parse_typesafe_standard_price(row_label, cell)
+                        {
+                            let std_notes = format!("Standard rate ({row_label}: {cell})");
+                            bundle.pricing_dimensions.push(ctx.field(
+                                FieldState::Known(PricingDimensionObservation {
+                                    seller_id: TYPESAFE_PROVIDER_ID.to_string(),
+                                    seller_role: Some(SellerRole::Creator),
+                                    route: route.clone(),
+                                    operation: operation.clone(),
+                                    effective_from: None,
+                                    effective_until: None,
+                                    meter: BillingMeter::InputTokens,
+                                    direction: BillingDirection::Input,
+                                    modality: pricing_modality,
+                                    state: ComponentState::KnownPrice,
+                                    rate: Some(rate),
+                                    denomination: Some(denom),
+                                    scale: Some(scale),
+                                    qualifiers: BillingQualifiers {
+                                        notes: Some(std_notes),
+                                        ..Default::default()
+                                    },
+                                }),
+                                Some(cell),
+                                None,
+                            ));
+                        } else if !cell.is_empty() && !is_typesafe_placeholder(cell) {
+                            bundle.pricing_dimensions.push(
+                                ctx.field(
+                                    FieldState::Unknown,
+                                    Some(cell),
+                                    Some(
+                                        "standard price cell lacked unambiguous direction or scale"
+                                            .to_string(),
+                                    ),
+                                ),
+                            );
+                        }
+
+                        if price_bullet_output_free
+                            && let Ok(denom) = Denomination::iso_currency("USD")
+                        {
+                            bundle.pricing_dimensions.push(
+                                ctx.field(
+                                    FieldState::Known(PricingDimensionObservation {
+                                        seller_id: TYPESAFE_PROVIDER_ID.to_string(),
+                                        seller_role: Some(SellerRole::Creator),
+                                        route,
+                                        operation,
+                                        effective_from: None,
+                                        effective_until: None,
+                                        meter: BillingMeter::OutputTokens,
+                                        direction: BillingDirection::Output,
+                                        modality: pricing_modality,
+                                        state: ComponentState::KnownFree,
+                                        rate: Some(ExactDecimal::ZERO),
+                                        denomination: Some(denom),
+                                        scale: Some(BillingScale::per_one(BillingUnitKind::Tokens)),
+                                        qualifiers: BillingQualifiers {
+                                            notes: Some(
+                                                "You pay per input token. Output tokens are free."
+                                                    .to_string(),
+                                            ),
+                                            ..Default::default()
+                                        },
+                                    }),
+                                    price_bullet.map(String::as_str),
+                                    None,
+                                ),
+                            );
+                        }
+                    }
+                }
+            }
+        }
+
+        if has_system_one_endpoint {
+            bundle.endpoint_family = Some(ctx.field(
+                FieldState::Known("decisions".to_string()),
+                Some("POST /v1/systemone"),
+                None,
+            ));
+        }
+
+        if let Some((inputs, raw_inputs)) = &parsed_input_modalities {
+            let output = if has_system_one_endpoint {
+                vec!["decision".to_string()]
+            } else {
+                Vec::new()
+            };
+            bundle.modalities = Some(ctx.field(
+                FieldState::Known(ObservedModalities {
+                    input: inputs.clone(),
+                    output,
+                }),
+                Some(raw_inputs),
+                None,
+            ));
+        }
+
+        if has_system_one_endpoint || !parsed_primitives.is_empty() {
+            let native_name = if intro_plus_section_lower.contains("system one") {
+                Some("System One".to_string())
+            } else {
+                None
+            };
+            let endpoints = if has_system_one_endpoint {
+                vec!["POST /v1/systemone".to_string()]
+            } else {
+                Vec::new()
+            };
+            let availability = if has_hosted_api {
+                Some("hosted_api".to_string())
+            } else {
+                None
+            };
+            let supported_input_modalities = parsed_input_modalities.map(|(inputs, _)| inputs);
+            let probabilities_supported = if has_probabilities { Some(true) } else { None };
+            let excerpt = if parsed_primitives.is_empty() {
+                "POST /v1/systemone".to_string()
+            } else {
+                format!("Question types: {}", parsed_primitives.join(", "))
+            };
+            bundle.decision_api = Some(ctx.field(
+                FieldState::Known(ObservedDecisionApi {
+                    native: true,
+                    native_name,
+                    endpoints,
+                    availability,
+                    primitives: parsed_primitives,
+                    supported_input_modalities,
+                    max_questions_per_request: None,
+                    context_window: parsed_context_window,
+                    probabilities_supported,
+                    confidence_semantics: None,
+                    base_model_lineage: None,
+                    notes: lts_note,
+                }),
+                Some(&excerpt),
+                None,
+            ));
+        }
+
+        finalize_unsupported_fields(&mut bundle);
+        observations.push(bundle);
+    }
+
+    let claim = if observations.is_empty() {
+        SourceCoverageClaim::PartialOrSubset
+    } else {
+        SourceCoverageClaim::EnumeratedListedModelsOnly
+    };
+    let mut output = SourceExtractionOutput::new(claim);
+    output.observations = observations;
+    output
+}
+
+#[derive(Default)]
+struct TypeSafeModelsSection {
+    lines: Vec<String>,
+    non_code_lines: Vec<String>,
+    callout_lines: Vec<String>,
+}
+
+#[derive(Default)]
+struct TypeSafeParsedDoc {
+    intro_lines: Vec<String>,
+    current_models: Option<TypeSafeModelsSection>,
+}
+
+fn parse_typesafe_models_sections(body: &str) -> TypeSafeParsedDoc {
+    let mut doc = TypeSafeParsedDoc::default();
+    let mut in_fence = false;
+    let mut seen_any_h2 = false;
+    let mut section: Option<TypeSafeModelsSection> = None;
+
+    for raw_line in body.lines() {
+        let trimmed = raw_line.trim();
+        if trimmed.starts_with("```") {
+            in_fence = !in_fence;
+            if let Some(sec) = section.as_mut() {
+                sec.lines.push(trimmed.to_string());
+            }
+            continue;
+        }
+        if !in_fence && let Some(heading_text) = trimmed.strip_prefix("## ") {
+            seen_any_h2 = true;
+            if let Some(done) = section.take() {
+                doc.current_models = Some(done);
+                break;
+            }
+            if heading_text.trim().eq_ignore_ascii_case("current models") {
+                section = Some(TypeSafeModelsSection::default());
+            }
+            continue;
+        }
+        if !seen_any_h2 && !in_fence && !trimmed.is_empty() {
+            doc.intro_lines.push(trimmed.to_string());
+        } else if let Some(sec) = section.as_mut() {
+            sec.lines.push(trimmed.to_string());
+            if !in_fence && !trimmed.is_empty() {
+                sec.non_code_lines.push(trimmed.to_string());
+                if let Some(quoted) = trimmed.strip_prefix('>') {
+                    let q = quoted.trim();
+                    if !q.is_empty() && !q.starts_with("[!") {
+                        sec.callout_lines.push(q.to_string());
+                    }
+                }
+            }
+        }
+    }
+
+    if doc.current_models.is_none() {
+        doc.current_models = section;
+    }
+    doc
+}
+
+struct TypeSafeMarkdownTable {
+    headers: Vec<String>,
+    rows: Vec<Vec<String>>,
+}
+
+fn extract_first_markdown_table(lines: &[String]) -> Option<TypeSafeMarkdownTable> {
+    let mut i = 0;
+    while i + 2 < lines.len() {
+        let Some(headers) = split_typesafe_md_row(&lines[i]) else {
+            i += 1;
+            continue;
+        };
+        let Some(sep) = split_typesafe_md_row(&lines[i + 1]) else {
+            i += 1;
+            continue;
+        };
+        if !is_typesafe_md_separator(&sep) {
+            i += 1;
+            continue;
+        }
+        let mut rows = Vec::new();
+        let mut j = i + 2;
+        while j < lines.len() {
+            let Some(cells) = split_typesafe_md_row(&lines[j]) else {
+                break;
+            };
+            rows.push(cells);
+            j += 1;
+        }
+        if !rows.is_empty() {
+            return Some(TypeSafeMarkdownTable { headers, rows });
+        }
+        i = j;
+    }
+    None
+}
+
+fn split_typesafe_md_row(line: &str) -> Option<Vec<String>> {
+    let trimmed = line.trim();
+    if !trimmed.starts_with('|') || !trimmed.contains('|') {
+        return None;
+    }
+    let inner = trimmed.strip_prefix('|').unwrap_or(trimmed);
+    let inner = inner.strip_suffix('|').unwrap_or(inner);
+    let cells: Vec<String> = inner.split('|').map(strip_typesafe_md_cell).collect();
+    if cells.len() < 2 { None } else { Some(cells) }
+}
+
+fn strip_typesafe_md_cell(raw: &str) -> String {
+    let mut s = raw.trim().replace("\\$", "$");
+    while let (Some(open_b), Some(mid)) = (s.find('['), s.find("](")) {
+        if mid > open_b
+            && let Some(rel_close) = s[mid + 2..].find(')')
+        {
+            let label = s[open_b + 1..mid].to_string();
+            let end = mid + 2 + rel_close + 1;
+            s.replace_range(open_b..end, &label);
+        } else {
+            break;
+        }
+    }
+    s.replace('`', "")
+        .replace("**", "")
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
+fn is_typesafe_md_separator(cells: &[String]) -> bool {
+    !cells.is_empty()
+        && cells.iter().all(|c| {
+            let t = c.trim();
+            !t.is_empty() && t.chars().all(|ch| matches!(ch, '-' | ':' | ' '))
+        })
+}
+
+fn is_typesafe_placeholder(s: &str) -> bool {
+    let lower = s.trim().to_ascii_lowercase();
+    matches!(lower.as_str(), "" | "-" | "—" | "–" | "n/a" | "na" | "none")
+}
+
+fn is_explicit_jev_model_id(s: &str) -> bool {
+    s.starts_with("jev-")
+        && s.strip_prefix("jev-")
+            .is_some_and(|rest| rest.chars().next().is_some_and(|c| c.is_ascii_digit()))
+        && s.bytes().all(|b| {
+            b.is_ascii_lowercase() || b.is_ascii_digit() || matches!(b, b'-' | b'.' | b'_')
+        })
+}
+
+fn extract_explicit_model_id_cell(cell: &str) -> Option<String> {
+    let trimmed = cell.trim().trim_matches('`').trim();
+    if trimmed.is_empty() || is_typesafe_placeholder(trimmed) {
+        return None;
+    }
+    let token = trimmed.split_whitespace().next()?.to_ascii_lowercase();
+    if token.len() <= 80
+        && token
+            .chars()
+            .next()
+            .is_some_and(|c| c.is_ascii_alphanumeric())
+        && token.bytes().all(|b| {
+            b.is_ascii_lowercase() || b.is_ascii_digit() || matches!(b, b'-' | b'.' | b'_')
+        })
+    {
+        Some(token)
+    } else {
+        None
+    }
+}
+
+fn contains_exact_token(haystack_lower: &str, token_lower: &str) -> bool {
+    let bytes = haystack_lower.as_bytes();
+    let mut start = 0usize;
+    while let Some(rel) = haystack_lower[start..].find(token_lower) {
+        let pos = start + rel;
+        let left_ok = pos == 0
+            || !bytes[pos - 1].is_ascii_alphanumeric()
+                && !matches!(bytes[pos - 1], b'-' | b'.' | b'_');
+        let end = pos + token_lower.len();
+        let right_ok = end == bytes.len()
+            || !bytes[end].is_ascii_alphanumeric() && !matches!(bytes[end], b'-' | b'.' | b'_');
+        if left_ok && right_ok {
+            return true;
+        }
+        start = pos + 1;
+        while start < bytes.len() && !haystack_lower.is_char_boundary(start) {
+            start += 1;
+        }
+    }
+    false
+}
+
+fn parse_typesafe_context_tokens(cell: &str) -> Option<u64> {
+    if is_typesafe_placeholder(cell) {
+        return None;
+    }
+    let segments: Vec<&str> = cell.split('/').map(str::trim).collect();
+    let target = segments
+        .iter()
+        .copied()
+        .find(|seg| seg.to_ascii_lowercase().contains("per-request"))
+        .or_else(|| segments.first().copied())?;
+
+    for tok in target.split_whitespace() {
+        let cleaned = tok
+            .trim_matches(|c: char| !c.is_ascii_alphanumeric() && c != ',')
+            .replace(',', "");
+        if cleaned.is_empty() {
+            continue;
+        }
+        let lower = cleaned.to_ascii_lowercase();
+        if let Some(num_str) = lower.strip_suffix('k')
+            && let Ok(n) = num_str.parse::<u64>()
+            && n > 0
+        {
+            return n.checked_mul(1024);
+        }
+        if let Some(num_str) = lower.strip_suffix('m')
+            && let Ok(n) = num_str.parse::<u64>()
+            && n > 0
+        {
+            return n.checked_mul(1024 * 1024);
+        }
+        if lower.bytes().all(|b| b.is_ascii_digit())
+            && let Ok(n) = lower.parse::<u64>()
+            && n > 0
+        {
+            return Some(n);
+        }
+    }
+    None
+}
+
+fn parse_typesafe_input_modalities(cell: &str) -> Vec<String> {
+    if is_typesafe_placeholder(cell) {
+        return Vec::new();
+    }
+    let mut out = Vec::new();
+    for raw in cell.split([',', '/', ';']).flat_map(str::split_whitespace) {
+        let tok = raw
+            .trim_matches(|c: char| !c.is_ascii_alphanumeric())
+            .to_ascii_lowercase();
+        let mapped = match tok.as_str() {
+            "text" => Some("text"),
+            "image" | "images" | "vision" => Some("image"),
+            "json" => Some("json"),
+            "audio" => Some("audio"),
+            "video" => Some("video"),
+            "file" | "files" => Some("file"),
+            _ => None,
+        };
+        if let Some(m) = mapped
+            && !out.iter().any(|existing| existing == m)
+        {
+            out.push(m.to_string());
+        }
+    }
+    out
+}
+
+fn parse_typesafe_primitives(cell: &str) -> Vec<String> {
+    if is_typesafe_placeholder(cell) {
+        return Vec::new();
+    }
+    let mut out = Vec::new();
+    for raw in cell.split([',', '/', ';']).flat_map(str::split_whitespace) {
+        let tok = raw
+            .trim_matches(|c: char| !c.is_ascii_alphanumeric())
+            .to_ascii_lowercase();
+        if matches!(
+            tok.as_str(),
+            "choice" | "score" | "noul" | "box" | "span" | "predicate" | "boolean"
+        ) && !out.iter().any(|existing| existing == &tok)
+        {
+            out.push(tok);
+        }
+    }
+    out
+}
+
+fn parse_typesafe_standard_price(
+    row_label: &str,
+    cell: &str,
+) -> Option<(ExactDecimal, Denomination, BillingScale)> {
+    if is_typesafe_placeholder(cell) {
+        return None;
+    }
+
+    let label_scope = match (row_label.find('('), row_label.rfind(')')) {
+        (Some(open), Some(close)) if close > open => &row_label[open + 1..close],
+        _ => row_label,
+    };
+    let scale_denoms: Vec<u64> = label_scope
+        .split('/')
+        .filter_map(|part| {
+            let lower = part.trim().to_ascii_lowercase();
+            if lower.contains("btok") || lower.contains("billion") {
+                Some(1_000_000_000)
+            } else if lower.contains("mtok") || lower.contains("million") || lower.contains("1m") {
+                Some(1_000_000)
+            } else if lower.contains("ktok") || lower.contains("thousand") || lower.contains("1k") {
+                Some(1_000)
+            } else {
+                None
+            }
+        })
+        .collect();
+
+    let clean_cell = cell.replace("\\$", "$");
+    let price_parts: Vec<&str> = clean_cell
+        .split('/')
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .collect();
+
+    if scale_denoms.is_empty() || scale_denoms.len() != price_parts.len() {
+        return None;
+    }
+
+    let mut parsed_pairs: Vec<(ExactDecimal, Denomination, u64)> = Vec::new();
+    for (&denom_val, price_part) in scale_denoms.iter().zip(price_parts.iter()) {
+        let (rate, denom) = parse_dollar_rate_token(price_part)?;
+        parsed_pairs.push((rate, denom, denom_val));
+    }
+
+    // Verify consistency if multiple scales (e.g. per Btok / per Mtok) are given.
+    let (first_rate, first_denom, first_scale) = &parsed_pairs[0];
+    for (rate, denom, scale_val) in &parsed_pairs[1..] {
+        if denom != first_denom {
+            return None;
+        }
+        if !matches!(
+            first_rate.cmp_rescaled(rate, u128::from(*scale_val), u128::from(*first_scale)),
+            Ok(std::cmp::Ordering::Equal)
+        ) {
+            return None;
+        }
+    }
+
+    let (chosen_rate, chosen_denom, chosen_scale) = parsed_pairs
+        .iter()
+        .find(|(_, _, d)| *d == 1_000_000)
+        .cloned()
+        .unwrap_or_else(|| parsed_pairs[0].clone());
+
+    let scale = BillingScale::new(chosen_scale, BillingUnitKind::Tokens).ok()?;
+    Some((chosen_rate, chosen_denom, scale))
+}
+
+fn parse_dollar_rate_token(raw: &str) -> Option<(ExactDecimal, Denomination)> {
+    let trimmed = raw.trim();
+    let num_part = trimmed.strip_prefix('$')?.trim();
+    if num_part.is_empty() || !num_part.bytes().all(|b| b.is_ascii_digit() || b == b'.') {
+        return None;
+    }
+    let rate = ExactDecimal::parse(num_part).ok()?;
+    if rate.is_zero() {
+        return None;
+    }
+    let denom = Denomination::iso_currency("USD").ok()?;
+    Some((rate, denom))
+}
+
+struct TypeSafeCalloutPricing {
+    intro_rate: Option<ExactDecimal>,
+    intro_cutoff_date: Option<String>,
+    standard_start_date: Option<String>,
+    standard_start_note: Option<String>,
+    raw_excerpt: String,
+}
+
+enum TypeSafeCalloutOutcome {
+    None,
+    Parsed(TypeSafeCalloutPricing),
+    Ambiguous { reason: String, raw_excerpt: String },
+}
+
+fn slice_temporal_clause<'a>(text: &'a str, marker: &str) -> Option<&'a str> {
+    let lower = text.to_ascii_lowercase();
+    let idx = lower.find(marker)?;
+    let tail = &text[idx + marker.len()..];
+    let tail_lower = tail.to_ascii_lowercase();
+    let mut end = tail.len();
+    for stop in [". ", ";", "\n", "starting ", "through ", "until "] {
+        if let Some(pos) = tail_lower.find(stop) {
+            end = end.min(pos);
+        }
+    }
+    Some(tail[..end].trim())
+}
+
+fn parse_typesafe_callout_for_model(callout_text: &str, model_id: &str) -> TypeSafeCalloutOutcome {
+    let clean = strip_typesafe_md_cell(callout_text);
+    let lower_full = clean.to_ascii_lowercase();
+    if !contains_exact_token(&lower_full, model_id) {
+        return TypeSafeCalloutOutcome::None;
+    }
+
+    let has_intro_or_through =
+        lower_full.contains("introductory") || lower_full.contains("through ");
+    let has_starting_temporal = lower_full.contains("starting ");
+
+    if !has_intro_or_through && !has_starting_temporal {
+        return TypeSafeCalloutOutcome::None;
+    }
+
+    let mut intro_rate: Option<ExactDecimal> = None;
+    let mut intro_cutoff_date: Option<String> = None;
+    let mut standard_start_date: Option<String> = None;
+    let mut standard_start_note: Option<String> = None;
+
+    for sentence in clean.split(". ") {
+        let s_lower = sentence.to_ascii_lowercase();
+        if s_lower.contains("introductory rate")
+            && contains_exact_token(&s_lower, model_id)
+            && s_lower.contains("per million input tokens")
+            && let Some(rate) = extract_first_dollar_decimal(sentence)
+        {
+            intro_rate = Some(rate);
+            if let Some(clause) = slice_temporal_clause(sentence, "through ") {
+                intro_cutoff_date = parse_english_or_iso_date(clause);
+            }
+        }
+        if s_lower.contains("standard rate")
+            && s_lower.contains("per million input tokens")
+            && let Some(clause) = slice_temporal_clause(sentence, "starting ")
+        {
+            let tail = clause.trim_end_matches('.');
+            if let Some(start_date) = parse_english_or_iso_date(tail) {
+                let utc_time = if tail.to_ascii_lowercase().contains("00:00 utc") {
+                    " 00:00 UTC"
+                } else if tail.to_ascii_lowercase().contains("utc") {
+                    " UTC"
+                } else {
+                    ""
+                };
+                standard_start_date = Some(start_date.clone());
+                standard_start_note =
+                    Some(format!("Standard rate starting {start_date}{utc_time}."));
+            }
+        }
+    }
+
+    if intro_cutoff_date.is_none()
+        && let Some(clause) = slice_temporal_clause(&clean, "through ")
+    {
+        intro_cutoff_date = parse_english_or_iso_date(clause);
+    }
+
+    if standard_start_date.is_none()
+        && let Some(clause) = slice_temporal_clause(&clean, "starting ")
+    {
+        let tail = clause.trim_end_matches('.');
+        if let Some(start_date) = parse_english_or_iso_date(tail) {
+            let utc_time = if tail.to_ascii_lowercase().contains("00:00 utc") {
+                " 00:00 UTC"
+            } else if tail.to_ascii_lowercase().contains("utc") {
+                " UTC"
+            } else {
+                ""
+            };
+            standard_start_date = Some(start_date.clone());
+            standard_start_note = Some(format!("Standard rate starting {start_date}{utc_time}."));
+        }
+    }
+
+    if has_intro_or_through && intro_rate.is_none() {
+        return TypeSafeCalloutOutcome::Ambiguous {
+            reason: "time-limited introductory pricing callout lacked unambiguous rate".to_string(),
+            raw_excerpt: clean,
+        };
+    }
+
+    if has_intro_or_through && intro_cutoff_date.is_none() {
+        return TypeSafeCalloutOutcome::Ambiguous {
+            reason: "time-limited introductory pricing lacked parseable effective_until date"
+                .to_string(),
+            raw_excerpt: clean,
+        };
+    }
+
+    if has_starting_temporal && standard_start_date.is_none() {
+        return TypeSafeCalloutOutcome::Ambiguous {
+            reason: "time-bounded standard pricing lacked parseable effective_from date"
+                .to_string(),
+            raw_excerpt: clean,
+        };
+    }
+
+    if let (Some(intro_cutoff), Some(std_start)) = (&intro_cutoff_date, &standard_start_date)
+        && intro_cutoff > std_start
+    {
+        return TypeSafeCalloutOutcome::Ambiguous {
+            reason: "introductory effective_until date is after standard effective_from date"
+                .to_string(),
+            raw_excerpt: clean,
+        };
+    }
+
+    TypeSafeCalloutOutcome::Parsed(TypeSafeCalloutPricing {
+        intro_rate,
+        intro_cutoff_date,
+        standard_start_date,
+        standard_start_note,
+        raw_excerpt: clean,
+    })
+}
+
+fn extract_first_dollar_decimal(text: &str) -> Option<ExactDecimal> {
+    let clean = text.replace("\\$", "$");
+    for tok in clean.split_whitespace() {
+        let stripped = tok.trim_end_matches([',', '.', ';', ')']);
+        if let Some((rate, _)) = parse_dollar_rate_token(stripped) {
+            return Some(rate);
+        }
+    }
+    None
+}
+
+fn parse_english_or_iso_date(text: &str) -> Option<String> {
+    parse_all_english_or_iso_dates(text).into_iter().next()
+}
+
+fn parse_all_english_or_iso_dates(text: &str) -> Vec<String> {
+    let mut matches: Vec<(usize, String)> = Vec::new();
+    let bytes = text.as_bytes();
+
+    // Match YYYY-MM-DD spans with their byte offsets.
+    let mut i = 0usize;
+    while i + 10 <= bytes.len() {
+        if bytes[i..i + 4].iter().all(|b| b.is_ascii_digit())
+            && bytes[i + 4] == b'-'
+            && bytes[i + 5..i + 7].iter().all(|b| b.is_ascii_digit())
+            && bytes[i + 7] == b'-'
+            && bytes[i + 8..i + 10].iter().all(|b| b.is_ascii_digit())
+        {
+            let left_ok = i == 0 || !bytes[i - 1].is_ascii_digit();
+            let right_ok = i + 10 == bytes.len() || !bytes[i + 10].is_ascii_digit();
+            if left_ok && right_ok {
+                let candidate = &text[i..i + 10];
+                if crate::catalog_validate::is_valid_ymd(candidate) {
+                    matches.push((i, candidate.to_string()));
+                    i += 10;
+                    continue;
+                }
+            }
+        }
+        i += 1;
+    }
+
+    // Match "Month DD, YYYY" with byte offset of the month token.
+    let mut token_spans: Vec<(usize, &str)> = Vec::new();
+    let mut in_tok = false;
+    let mut tok_start = 0usize;
+    for (idx, ch) in text.char_indices() {
+        if ch.is_whitespace() {
+            if in_tok {
+                token_spans.push((tok_start, &text[tok_start..idx]));
+                in_tok = false;
+            }
+        } else if !in_tok {
+            tok_start = idx;
+            in_tok = true;
+        }
+    }
+    if in_tok {
+        token_spans.push((tok_start, &text[tok_start..]));
+    }
+
+    for win in token_spans.windows(3) {
+        let month_tok = win[0].1.trim_matches(|c: char| !c.is_ascii_alphabetic());
+        let Some(month) = parse_english_month(month_tok) else {
+            continue;
+        };
+        let day_tok = win[1].1.trim_matches(|c: char| !c.is_ascii_digit());
+        let year_tok = win[2].1.trim_matches(|c: char| !c.is_ascii_digit());
+        if let (Ok(day), Ok(year)) = (day_tok.parse::<u32>(), year_tok.parse::<u32>())
+            && (2000..=2100).contains(&year)
+        {
+            let formatted = format!("{year:04}-{month:02}-{day:02}");
+            if crate::catalog_validate::is_valid_ymd(&formatted) {
+                matches.push((win[0].0, formatted));
+            }
+        }
+    }
+
+    matches.sort_by_key(|(pos, _)| *pos);
+    let mut out = Vec::new();
+    for (_, date) in matches {
+        if !out.contains(&date) {
+            out.push(date);
+        }
+    }
+    out
+}
+
+fn parse_english_month(raw: &str) -> Option<u32> {
+    match raw.to_ascii_lowercase().as_str() {
+        "january" | "jan" => Some(1),
+        "february" | "feb" => Some(2),
+        "march" | "mar" => Some(3),
+        "april" | "apr" => Some(4),
+        "may" => Some(5),
+        "june" | "jun" => Some(6),
+        "july" | "jul" => Some(7),
+        "august" | "aug" => Some(8),
+        "september" | "sep" | "sept" => Some(9),
+        "october" | "oct" => Some(10),
+        "november" | "nov" => Some(11),
+        "december" | "dec" => Some(12),
+        _ => None,
     }
 }
 
@@ -1791,6 +3174,8 @@ fn build_pricing_field(
         seller_role: config.seller_role,
         route: None,
         operation: None,
+        effective_from: None,
+        effective_until: None,
         meter,
         direction,
         modality,

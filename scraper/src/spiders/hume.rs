@@ -1,0 +1,848 @@
+use crate::adapters::feeds::{ChangelogExtractConfig, extract_changelog_entries};
+use crate::model::ScrapedModel;
+use crate::observation::{
+    Confidence, CreatorAttribution, FieldState, ModelObservationBundle, ObservedDecisionApi,
+    ObservedField, ObservedLifecycle, ObservedModalities, PricingDimensionObservation,
+    bound_excerpt,
+};
+use crate::pricing_contract::{
+    BillingDirection, BillingMeter, BillingQualifiers, BillingScale, BillingUnitKind,
+    ComponentState, Denomination, ExactDecimal, PricingModality, SellerRole,
+};
+use crate::sources::{
+    FieldCapability, FollowLinkPolicy, ProviderSourceAdapter, SourceAuthority, SourceCoverageClaim,
+    SourceCoverageExpectation, SourceDescriptor, SourceDisposition, SourceExtractionOutput,
+    SourceKind, SourceResponse,
+};
+use crate::spider::{HtmlResponse, Spider, SpiderOutput};
+use crate::spiders::doc_page::extract_markdown_models;
+use anyhow::Result;
+use std::collections::HashSet;
+
+const HUME_PROVIDER_ID: &str = "hume";
+const HUME_AUDIO_DECISIONS_ID: &str = "audio-decisions";
+const HUME_PARSER_ID: &str = "hume_audio_decisions_docs";
+const HUME_PARSER_VERSION: &str = "0.1.0";
+
+const LLMS_TXT_URL: &str = "https://dev.hume.ai/audio-decisions/llms.txt";
+const OVERVIEW_MD_URL: &str = "https://dev.hume.ai/audio-decisions/docs/overview.md";
+const BILLING_MD_URL: &str = "https://dev.hume.ai/audio-decisions/docs/billing.md";
+const LIMITS_MD_URL: &str = "https://dev.hume.ai/audio-decisions/docs/limits-and-errors.md";
+const RETIRED_VOICE_MD_URL: &str = "https://dev.hume.ai/home/support/retired-voice-apis.md";
+
+pub struct HumeSpider;
+
+fn normalize_hume_id(id: &str) -> Option<String> {
+    let trimmed = id.trim_end_matches('.').to_ascii_lowercase();
+    let normalized = if let Some(rest) = trimmed.strip_prefix("evi-") {
+        if rest.bytes().next().is_some_and(|b| b.is_ascii_digit()) {
+            format!("hume-evi-{rest}")
+        } else {
+            return None;
+        }
+    } else if trimmed.starts_with("hume-evi-") || trimmed.starts_with("octave-tts-") {
+        trimmed
+    } else {
+        return None;
+    };
+
+    if normalized.ends_with("-latest")
+        || matches!(normalized.as_str(), "hume-evi-api" | "hume-evi-docs")
+    {
+        return None;
+    }
+
+    Some(normalized)
+}
+
+impl Spider for HumeSpider {
+    fn name(&self) -> &str {
+        HUME_PROVIDER_ID
+    }
+
+    fn start_urls(&self) -> Vec<String> {
+        vec![
+            LLMS_TXT_URL.into(),
+            OVERVIEW_MD_URL.into(),
+            BILLING_MD_URL.into(),
+            RETIRED_VOICE_MD_URL.into(),
+        ]
+    }
+
+    async fn scrape(&self, res: &HtmlResponse<'_>) -> Result<SpiderOutput> {
+        let mut seen = HashSet::new();
+        let mut models = Vec::new();
+
+        // Emit `audio-decisions` from `billing.md` as candidate discovery only;
+        // flat pricing stays None so legacy spider never guesses from arbitrary `$` matches.
+        if res.url == BILLING_MD_URL && seen.insert(HUME_AUDIO_DECISIONS_ID.to_string()) {
+            models.push(ScrapedModel {
+                id: HUME_AUDIO_DECISIONS_ID.into(),
+                provider: HUME_PROVIDER_ID.into(),
+                source_url: res.url.into(),
+                ..Default::default()
+            });
+        }
+
+        for mut m in extract_markdown_models(
+            res.body,
+            HUME_PROVIDER_ID,
+            res.url,
+            &["hume-evi-", "octave-tts-", "evi-"],
+        ) {
+            if let Some(id) = normalize_hume_id(&m.id)
+                && seen.insert(id.clone())
+            {
+                m.id = id;
+                models.push(m);
+            }
+        }
+
+        Ok(SpiderOutput::new().items(models))
+    }
+}
+
+/// Typed `ProviderSourceAdapter` for Hume AI's Audio Decisions API documentation
+/// and retired voice API announcements.
+pub struct HumeAudioDecisionsAdapter;
+
+impl HumeAudioDecisionsAdapter {
+    fn creator_attribution() -> CreatorAttribution {
+        CreatorAttribution {
+            claimed_creator: HUME_PROVIDER_ID.to_string(),
+            authority: SourceAuthority::FirstPartyCreator,
+            evidence_url: OVERVIEW_MD_URL.to_string(),
+            note: Some(
+                "Hume AI is the first-party creator of the Audio Decisions API (POST /v0/decisions/file)."
+                    .to_string(),
+            ),
+        }
+    }
+}
+
+impl ProviderSourceAdapter for HumeAudioDecisionsAdapter {
+    fn adapter_id(&self) -> &str {
+        "hume_audio_decisions"
+    }
+
+    fn provider_id(&self) -> &str {
+        HUME_PROVIDER_ID
+    }
+
+    fn sources(&self) -> Vec<SourceDescriptor> {
+        vec![
+            SourceDescriptor {
+                source_id: "hume_audio_decisions_overview".to_string(),
+                provider_id: HUME_PROVIDER_ID.to_string(),
+                url: OVERVIEW_MD_URL.to_string(),
+                kind: SourceKind::StructuredDocs,
+                declared_capabilities: vec![
+                    FieldCapability::ModelId,
+                    FieldCapability::DisplayName,
+                    FieldCapability::LifecycleStatus,
+                    FieldCapability::Modalities,
+                    FieldCapability::Capabilities,
+                    FieldCapability::EndpointFamily,
+                    FieldCapability::DecisionApi,
+                ],
+                authority: SourceAuthority::FirstPartyCreator,
+                parser_id: HUME_PARSER_ID.to_string(),
+                parser_version: HUME_PARSER_VERSION.to_string(),
+                allowed_hosts: vec!["dev.hume.ai".to_string()],
+                allow_redirects_within_allowed_hosts: true,
+                coverage_expectation: SourceCoverageExpectation::PartialModelSubset,
+                follow_policy: FollowLinkPolicy::None,
+                disposition: SourceDisposition::Active,
+                request_headers: Vec::new(),
+            },
+            SourceDescriptor {
+                source_id: "hume_audio_decisions_billing".to_string(),
+                provider_id: HUME_PROVIDER_ID.to_string(),
+                url: BILLING_MD_URL.to_string(),
+                kind: SourceKind::StructuredDocs,
+                declared_capabilities: vec![FieldCapability::ModelId, FieldCapability::Pricing],
+                authority: SourceAuthority::FirstPartyCreator,
+                parser_id: HUME_PARSER_ID.to_string(),
+                parser_version: HUME_PARSER_VERSION.to_string(),
+                allowed_hosts: vec!["dev.hume.ai".to_string()],
+                allow_redirects_within_allowed_hosts: true,
+                coverage_expectation: SourceCoverageExpectation::PricingOnly,
+                follow_policy: FollowLinkPolicy::None,
+                disposition: SourceDisposition::Active,
+                request_headers: Vec::new(),
+            },
+            SourceDescriptor {
+                source_id: "hume_audio_decisions_limits".to_string(),
+                provider_id: HUME_PROVIDER_ID.to_string(),
+                url: LIMITS_MD_URL.to_string(),
+                kind: SourceKind::StructuredDocs,
+                declared_capabilities: vec![FieldCapability::ModelId, FieldCapability::DecisionApi],
+                authority: SourceAuthority::FirstPartyCreator,
+                parser_id: HUME_PARSER_ID.to_string(),
+                parser_version: HUME_PARSER_VERSION.to_string(),
+                allowed_hosts: vec!["dev.hume.ai".to_string()],
+                allow_redirects_within_allowed_hosts: true,
+                coverage_expectation: SourceCoverageExpectation::DetailCard,
+                follow_policy: FollowLinkPolicy::None,
+                disposition: SourceDisposition::Active,
+                request_headers: Vec::new(),
+            },
+            SourceDescriptor {
+                source_id: "hume_retired_voice_apis".to_string(),
+                provider_id: HUME_PROVIDER_ID.to_string(),
+                url: RETIRED_VOICE_MD_URL.to_string(),
+                kind: SourceKind::OfficialChangelog,
+                declared_capabilities: vec![
+                    FieldCapability::ModelId,
+                    FieldCapability::LifecycleStatus,
+                    FieldCapability::SunsetDate,
+                ],
+                authority: SourceAuthority::FirstPartyCreator,
+                parser_id: HUME_PARSER_ID.to_string(),
+                parser_version: HUME_PARSER_VERSION.to_string(),
+                allowed_hosts: vec!["dev.hume.ai".to_string()],
+                allow_redirects_within_allowed_hosts: true,
+                coverage_expectation: SourceCoverageExpectation::LifecycleChangelog,
+                follow_policy: FollowLinkPolicy::None,
+                disposition: SourceDisposition::Active,
+                request_headers: Vec::new(),
+            },
+        ]
+    }
+
+    async fn extract(&self, response: &SourceResponse<'_>) -> Result<SourceExtractionOutput> {
+        if !response.is_extractable() {
+            return Ok(
+                SourceExtractionOutput::new(SourceCoverageClaim::Unverified).with_warning(format!(
+                    "Hume docs response returned non-success HTTP status {} for {}",
+                    response.status_code,
+                    hume_effective_url(response)
+                )),
+            );
+        }
+
+        let url = hume_effective_url(response);
+        if response.source.kind == SourceKind::OfficialChangelog
+            || url.contains("retired-voice-apis")
+        {
+            return extract_changelog_entries(
+                response,
+                &ChangelogExtractConfig {
+                    model_id_prefixes: vec![
+                        "hume-evi-".to_string(),
+                        "octave-tts-".to_string(),
+                        "evi-".to_string(),
+                    ],
+                    extract_heuristic_ids: false,
+                    ..Default::default()
+                },
+            );
+        }
+
+        if response.source.source_id == "hume_audio_decisions_overview"
+            || url.contains("/audio-decisions/docs/overview")
+        {
+            return Ok(extract_hume_overview(response));
+        }
+
+        if response.source.source_id == "hume_audio_decisions_limits"
+            || url.contains("/audio-decisions/docs/limits-and-errors")
+        {
+            return Ok(extract_hume_limits(response));
+        }
+
+        if response.source.source_id == "hume_audio_decisions_billing"
+            || url.contains("/audio-decisions/docs/billing")
+        {
+            return Ok(extract_hume_billing(response));
+        }
+
+        Ok(
+            SourceExtractionOutput::new(SourceCoverageClaim::Unverified).with_warning(format!(
+                "unrecognized Hume Audio Decisions source '{}' ({url})",
+                response.source.source_id
+            )),
+        )
+    }
+}
+
+fn hume_effective_url<'a>(response: &'a SourceResponse<'_>) -> &'a str {
+    let trimmed = response.final_url.trim();
+    if trimmed.is_empty() {
+        response.requested_url
+    } else {
+        trimmed
+    }
+}
+
+fn hume_field<T>(
+    response: &SourceResponse<'_>,
+    state: FieldState<T>,
+    excerpt: Option<&str>,
+    confidence: Confidence,
+    unsupported_reason: Option<String>,
+) -> ObservedField<T> {
+    ObservedField {
+        state,
+        raw_excerpt: excerpt.map(bound_excerpt).filter(|s| !s.is_empty()),
+        source_id: response.source.source_id.clone(),
+        source_url: hume_effective_url(response).to_string(),
+        source_kind: response.source.kind,
+        retrieved_at: response.retrieved_at.to_string(),
+        parser_id: response.source.parser_id.clone(),
+        parser_version: response.source.parser_version.clone(),
+        confidence,
+        unsupported_reason,
+    }
+}
+
+fn hume_empty_bundle(response: &SourceResponse<'_>) -> ModelObservationBundle {
+    ModelObservationBundle {
+        provider: HUME_PROVIDER_ID.to_string(),
+        model_id: HUME_AUDIO_DECISIONS_ID.to_string(),
+        source_id: response.source.source_id.clone(),
+        source_url: hume_effective_url(response).to_string(),
+        source_kind: response.source.kind,
+        retrieved_at: response.retrieved_at.to_string(),
+        parser_id: response.source.parser_id.clone(),
+        parser_version: response.source.parser_version.clone(),
+        display_name: None,
+        model_family: None,
+        aliases: Vec::new(),
+        replacement: None,
+        context_window: None,
+        max_output_tokens: None,
+        lifecycle_status: None,
+        release_date: None,
+        deprecation_date: None,
+        sunset_date: None,
+        modalities: None,
+        capabilities: Vec::new(),
+        parameters: None,
+        endpoint_family: None,
+        supported_endpoint_families: None,
+        decision_api: None,
+        pricing_dimensions: Vec::new(),
+        creator_attribution: Some(hume_field(
+            response,
+            FieldState::Known(HumeAudioDecisionsAdapter::creator_attribution()),
+            Some("Hume AI first-party Audio Decisions docs"),
+            Confidence::Official,
+            None,
+        )),
+        unsupported_fields: Vec::new(),
+    }
+}
+
+fn extract_hume_overview(response: &SourceResponse<'_>) -> SourceExtractionOutput {
+    let body = response.body;
+    let lower = body.to_ascii_lowercase();
+    if !lower.contains("audio decisions") {
+        return SourceExtractionOutput::new(SourceCoverageClaim::PartialOrSubset).with_warning(
+            "Hume overview page did not explicitly reference Audio Decisions; failing closed",
+        );
+    }
+
+    let mut bundle = hume_empty_bundle(response);
+    let has_endpoint = body.contains("POST /v0/decisions/file");
+    let has_api_name = body.contains("Audio Decisions API");
+
+    if has_api_name {
+        bundle.display_name = Some(hume_field(
+            response,
+            FieldState::Known("Hume Audio Decisions".to_string()),
+            Some("Audio Decisions API"),
+            Confidence::Official,
+            None,
+        ));
+    }
+
+    if has_endpoint {
+        bundle.endpoint_family = Some(hume_field(
+            response,
+            FieldState::Known("decisions".to_string()),
+            Some("POST /v0/decisions/file"),
+            Confidence::Official,
+            None,
+        ));
+    }
+
+    if has_api_name && has_endpoint {
+        bundle.lifecycle_status = Some(hume_field(
+            response,
+            FieldState::Known(ObservedLifecycle::Active),
+            Some("Audio Decisions API POST /v0/decisions/file"),
+            Confidence::Official,
+            None,
+        ));
+    }
+
+    let mut input_modalities = Vec::new();
+    if lower.contains("audio") && (lower.contains("recording") || lower.contains("audio file")) {
+        input_modalities.push("audio".to_string());
+    }
+    if lower.contains("questions")
+        && (lower.contains("plain language") || lower.contains("context"))
+    {
+        input_modalities.push("text".to_string());
+    }
+
+    let output_modalities = if has_endpoint || lower.contains("decision model for audio") {
+        vec!["decision".to_string()]
+    } else {
+        Vec::new()
+    };
+
+    if !input_modalities.is_empty() && !output_modalities.is_empty() {
+        bundle.modalities = Some(hume_field(
+            response,
+            FieldState::Known(ObservedModalities {
+                input: input_modalities.clone(),
+                output: output_modalities,
+            }),
+            Some("audio, text -> decision"),
+            Confidence::Official,
+            None,
+        ));
+    }
+
+    if has_endpoint || lower.contains("decision model") {
+        bundle.capabilities.push(hume_field(
+            response,
+            FieldState::Known(("decisions".to_string(), true)),
+            Some("Audio Decisions API"),
+            Confidence::Official,
+            None,
+        ));
+    }
+    if input_modalities.iter().any(|m| m == "audio") {
+        bundle.capabilities.push(hume_field(
+            response,
+            FieldState::Known(("audio".to_string(), true)),
+            Some("Audio input"),
+            Confidence::Official,
+            None,
+        ));
+    }
+
+    let mut primitives = Vec::new();
+    for prim in ["noul", "choice", "score", "span"] {
+        if contains_hume_primitive_token(&lower, prim) {
+            primitives.push(prim.to_string());
+        }
+    }
+
+    if has_endpoint || !primitives.is_empty() {
+        let endpoints = if has_endpoint {
+            vec!["POST /v0/decisions/file".to_string()]
+        } else {
+            Vec::new()
+        };
+        let availability = if lower.contains("api.cloud.hume.ai") || has_endpoint {
+            Some("hosted_api".to_string())
+        } else {
+            None
+        };
+        let probabilities_supported = if lower.contains("probabilit") {
+            Some(true)
+        } else {
+            None
+        };
+        bundle.decision_api = Some(hume_field(
+            response,
+            FieldState::Known(ObservedDecisionApi {
+                native: true,
+                native_name: has_api_name.then(|| "Audio Decisions API".to_string()),
+                endpoints,
+                availability,
+                primitives,
+                supported_input_modalities: (!input_modalities.is_empty())
+                    .then_some(input_modalities),
+                max_questions_per_request: None,
+                context_window: None,
+                probabilities_supported,
+                confidence_semantics: None,
+                base_model_lineage: None,
+                notes: None,
+            }),
+            Some("Audio Decisions API POST /v0/decisions/file"),
+            Confidence::Official,
+            None,
+        ));
+    }
+
+    finalize_hume_unsupported(&mut bundle);
+    let mut output = SourceExtractionOutput::new(SourceCoverageClaim::PartialOrSubset);
+    output.observations.push(bundle);
+    output
+}
+
+fn contains_hume_primitive_token(lower: &str, prim: &str) -> bool {
+    let backtick = format!("`{prim}`");
+    let link = format!("primitives#{prim}");
+    let json_type = format!("\"type\": \"{prim}\"");
+    lower.contains(&backtick) || lower.contains(&link) || lower.contains(&json_type)
+}
+
+fn extract_hume_limits(response: &SourceResponse<'_>) -> SourceExtractionOutput {
+    let body = response.body;
+    let lower = body.to_ascii_lowercase();
+    if !lower.contains("audio decisions") {
+        return SourceExtractionOutput::new(SourceCoverageClaim::PartialOrSubset).with_warning(
+            "Hume limits page did not explicitly reference Audio Decisions; failing closed",
+        );
+    }
+
+    let mut bundle = hume_empty_bundle(response);
+    let limits_section = extract_hume_section(body, "limits")
+        .or_else(|| extract_hume_section(body, "questions and context"))
+        .unwrap_or_else(|| body.to_string());
+
+    if let Some(max_q) = parse_hume_max_questions(&limits_section) {
+        bundle.decision_api = Some(hume_field(
+            response,
+            FieldState::Known(ObservedDecisionApi {
+                native: true,
+                max_questions_per_request: Some(max_q),
+                ..Default::default()
+            }),
+            Some(&format!("max_questions_per_request={max_q}")),
+            Confidence::Official,
+            None,
+        ));
+    } else {
+        bundle.decision_api = Some(hume_field(
+            response,
+            FieldState::Unknown,
+            Some("Questions limits not unambiguously stated"),
+            Confidence::Official,
+            Some("max_questions_per_request missing or ambiguous in limits section".to_string()),
+        ));
+    }
+
+    finalize_hume_unsupported(&mut bundle);
+    let mut output = SourceExtractionOutput::new(SourceCoverageClaim::PartialOrSubset);
+    output.observations.push(bundle);
+    output
+}
+
+fn parse_hume_max_questions(section_text: &str) -> Option<u64> {
+    let norm = section_text
+        .replace('`', "")
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ");
+    let lower = norm.to_ascii_lowercase();
+
+    for pattern in ["1 to ", "up to "] {
+        let mut start = 0usize;
+        while let Some(rel) = lower[start..].find(pattern) {
+            let after = &lower[start + rel + pattern.len()..];
+            if let Some(num_tok) = after.split_whitespace().next()
+                && let Ok(n) = num_tok
+                    .trim_matches(|c: char| !c.is_ascii_digit())
+                    .parse::<u64>()
+            {
+                let rest_lower = after[num_tok.len()..].trim_start();
+                if rest_lower.starts_with("per request") || rest_lower.starts_with("questions") {
+                    return Some(n);
+                }
+            }
+            start += rel + pattern.len();
+        }
+    }
+
+    for marker in [
+        "max questions per request",
+        "max questions",
+        "questions per request",
+    ] {
+        if let Some(idx) = lower.find(marker) {
+            let after = lower[idx + marker.len()..].trim_start_matches([':', ' ']);
+            if let Some(num_tok) = after.split_whitespace().next()
+                && let Ok(n) = num_tok
+                    .trim_matches(|c: char| !c.is_ascii_digit())
+                    .parse::<u64>()
+                && n > 0
+            {
+                return Some(n);
+            }
+        }
+    }
+    None
+}
+
+fn extract_hume_billing(response: &SourceResponse<'_>) -> SourceExtractionOutput {
+    let body = response.body;
+    let lower = body.to_ascii_lowercase();
+    let mut bundle = hume_empty_bundle(response);
+
+    if !lower.contains("audio decisions") {
+        bundle.pricing_dimensions.push(hume_field(
+            response,
+            FieldState::Unknown,
+            Some("billing page missing Audio Decisions attribution"),
+            Confidence::Official,
+            Some(
+                "billing page did not explicitly associate pricing with Audio Decisions"
+                    .to_string(),
+            ),
+        ));
+        let mut output = SourceExtractionOutput::new(SourceCoverageClaim::PartialOrSubset);
+        output.observations.push(bundle);
+        return output;
+    }
+
+    let Some(pricing_section) = extract_hume_section(body, "pricing") else {
+        bundle.pricing_dimensions.push(hume_field(
+            response,
+            FieldState::Unknown,
+            Some("missing ## Pricing section"),
+            Confidence::Official,
+            Some("Hume billing page lacked an explicit '## Pricing' section".to_string()),
+        ));
+        let mut output = SourceExtractionOutput::new(SourceCoverageClaim::PartialOrSubset);
+        output.observations.push(bundle);
+        return output;
+    };
+
+    let unescaped_pricing = pricing_section.replace("\\$", "$");
+    let pricing_lower = unescaped_pricing.to_ascii_lowercase();
+    let has_input_direction = pricing_lower.contains("input tokens")
+        && (lower.contains("bills each request by its input tokens")
+            || pricing_lower.contains("1m input tokens")
+            || pricing_lower.contains("per 1m input tokens"));
+    let has_unit_1m = pricing_lower.contains("1m input tokens");
+    let has_answers_free = lower.contains("answers are not billed");
+
+    let dollar_rates = extract_all_dollar_rates(&unescaped_pricing);
+    if dollar_rates.len() != 1 || !has_input_direction || !has_unit_1m {
+        let reason = if dollar_rates.is_empty() {
+            "Hume ## Pricing section contained no explicit dollar rate"
+        } else if dollar_rates.len() > 1 {
+            "Hume ## Pricing section contained multiple unattributed dollar rates; failing closed"
+        } else {
+            "Hume ## Pricing section lacked unambiguous input token direction or 1M token unit"
+        };
+        bundle.pricing_dimensions.push(hume_field(
+            response,
+            FieldState::Unknown,
+            Some(&unescaped_pricing),
+            Confidence::Official,
+            Some(reason.to_string()),
+        ));
+        let mut output = SourceExtractionOutput::new(SourceCoverageClaim::PartialOrSubset);
+        output.observations.push(bundle);
+        return output;
+    }
+
+    let rate = dollar_rates[0];
+    let Ok(denomination) = Denomination::iso_currency("USD") else {
+        bundle.pricing_dimensions.push(hume_field(
+            response,
+            FieldState::Unknown,
+            Some(&unescaped_pricing),
+            Confidence::Official,
+            Some("failed to construct USD denomination".to_string()),
+        ));
+        let mut output = SourceExtractionOutput::new(SourceCoverageClaim::PartialOrSubset);
+        output.observations.push(bundle);
+        return output;
+    };
+
+    let mut condition_notes = Vec::new();
+    if pricing_lower.contains("no commitment") {
+        condition_notes.push("no commitment".to_string());
+    }
+    if pricing_lower.contains("prepaid credit") && pricing_lower.contains("invoiced") {
+        condition_notes.push(
+            "prepaid credit balance or invoiced (Enterprise / existing pay-as-you-go)".to_string(),
+        );
+    } else if pricing_lower.contains("prepaid credit") {
+        condition_notes.push("prepaid credit".to_string());
+    } else if pricing_lower.contains("invoiced") {
+        condition_notes.push("invoiced".to_string());
+    }
+    if pricing_lower.contains("500,000 input tokens of free trial credit")
+        && pricing_lower.contains("within 30 days")
+    {
+        condition_notes.push(
+            "500,000 input tokens of free trial credit for new organizations in playground within 30 days"
+                .to_string(),
+        );
+    }
+
+    let notes = if condition_notes.is_empty() {
+        None
+    } else {
+        Some(condition_notes.join("; "))
+    };
+
+    bundle.pricing_dimensions.push(hume_field(
+        response,
+        FieldState::Known(PricingDimensionObservation {
+            seller_id: HUME_PROVIDER_ID.to_string(),
+            seller_role: Some(SellerRole::Creator),
+            route: Some("POST /v0/decisions/file".to_string()),
+            operation: Some("audio_decision".to_string()),
+            effective_from: None,
+            effective_until: None,
+            meter: BillingMeter::InputTokens,
+            direction: BillingDirection::Input,
+            modality: PricingModality::Decision,
+            state: ComponentState::KnownPrice,
+            rate: Some(rate),
+            denomination: Some(denomination.clone()),
+            scale: Some(BillingScale::per_million_tokens()),
+            qualifiers: BillingQualifiers {
+                notes,
+                ..Default::default()
+            },
+        }),
+        Some(&unescaped_pricing),
+        Confidence::Official,
+        None,
+    ));
+
+    if has_answers_free {
+        bundle.pricing_dimensions.push(hume_field(
+            response,
+            FieldState::Known(PricingDimensionObservation {
+                seller_id: HUME_PROVIDER_ID.to_string(),
+                seller_role: Some(SellerRole::Creator),
+                route: Some("POST /v0/decisions/file".to_string()),
+                operation: Some("audio_decision".to_string()),
+                effective_from: None,
+                effective_until: None,
+                meter: BillingMeter::OutputTokens,
+                direction: BillingDirection::Output,
+                modality: PricingModality::Decision,
+                state: ComponentState::KnownFree,
+                rate: Some(ExactDecimal::ZERO),
+                denomination: Some(denomination),
+                scale: Some(BillingScale::per_one(BillingUnitKind::Tokens)),
+                qualifiers: BillingQualifiers {
+                    notes: Some("Answers are not billed.".to_string()),
+                    ..Default::default()
+                },
+            }),
+            Some("Answers are not billed."),
+            Confidence::Official,
+            None,
+        ));
+    }
+
+    finalize_hume_unsupported(&mut bundle);
+    let mut output = SourceExtractionOutput::new(SourceCoverageClaim::PartialOrSubset);
+    output.observations.push(bundle);
+    output
+}
+
+fn finalize_hume_unsupported(bundle: &mut ModelObservationBundle) {
+    let checks: &[(FieldCapability, bool, &str)] = &[
+        (
+            FieldCapability::DisplayName,
+            bundle.display_name.is_some(),
+            "display_name not present in this Hume source",
+        ),
+        (
+            FieldCapability::ContextWindow,
+            bundle.context_window.is_some(),
+            "context_window not published for Hume Audio Decisions",
+        ),
+        (
+            FieldCapability::MaxOutputTokens,
+            bundle.max_output_tokens.is_some(),
+            "max_output_tokens not applicable to Audio Decisions",
+        ),
+        (
+            FieldCapability::LifecycleStatus,
+            bundle.lifecycle_status.is_some(),
+            "lifecycle_status not explicitly declared in this Hume source",
+        ),
+        (
+            FieldCapability::Modalities,
+            bundle.modalities.is_some(),
+            "modalities not declared in this Hume source",
+        ),
+        (
+            FieldCapability::EndpointFamily,
+            bundle.endpoint_family.is_some(),
+            "endpoint_family not declared in this Hume source",
+        ),
+        (
+            FieldCapability::DecisionApi,
+            bundle.decision_api.is_some(),
+            "decision_api not declared in this Hume source",
+        ),
+        (
+            FieldCapability::Pricing,
+            !bundle.pricing_dimensions.is_empty(),
+            "pricing not declared in this Hume source",
+        ),
+    ];
+
+    for (cap, present, reason) in checks {
+        if !present
+            && !bundle
+                .unsupported_fields
+                .iter()
+                .any(|(existing, _)| existing == cap)
+        {
+            bundle
+                .unsupported_fields
+                .push((*cap, (*reason).to_string()));
+        }
+    }
+}
+
+fn extract_hume_section(body: &str, heading_name_lower: &str) -> Option<String> {
+    let mut in_section = false;
+    let mut in_fence = false;
+    let mut collected = Vec::new();
+
+    for raw_line in body.lines() {
+        let trimmed = raw_line.trim();
+        if trimmed.starts_with("```") {
+            in_fence = !in_fence;
+            continue;
+        }
+        if !in_fence && let Some(heading) = trimmed.strip_prefix("## ") {
+            if in_section {
+                break;
+            }
+            if heading.trim().eq_ignore_ascii_case(heading_name_lower) {
+                in_section = true;
+            }
+            continue;
+        }
+        if in_section && !in_fence && !trimmed.is_empty() {
+            collected.push(trimmed.to_string());
+        }
+    }
+
+    if in_section && !collected.is_empty() {
+        Some(collected.join("\n"))
+    } else {
+        None
+    }
+}
+
+fn extract_all_dollar_rates(text: &str) -> Vec<ExactDecimal> {
+    let mut rates = Vec::new();
+    for tok in text.split(|c: char| c.is_whitespace() || c == '/') {
+        let cleaned =
+            tok.trim_matches(|c: char| matches!(c, '*' | '_' | '`' | '(' | ')' | ',' | ';'));
+        if let Some(after_dollar) = cleaned.strip_prefix('$') {
+            let num = after_dollar.trim_end_matches('.');
+            if !num.is_empty()
+                && num.bytes().all(|b| b.is_ascii_digit() || b == b'.')
+                && let Ok(dec) = ExactDecimal::parse(num)
+                && !dec.is_zero()
+            {
+                rates.push(dec);
+            }
+        }
+    }
+    rates
+}

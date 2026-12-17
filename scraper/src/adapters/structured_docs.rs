@@ -11,8 +11,8 @@ use crate::observation::{
     ObservedLifecycle, ObservedModalities, PricingDimensionObservation, bound_excerpt,
 };
 use crate::pricing_contract::{
-    BillingDirection, BillingMeter, BillingQualifiers, BillingScale, ComponentState, Denomination,
-    ExactDecimal, PricingModality,
+    BillingDirection, BillingMeter, BillingMode, BillingQualifiers, BillingScale, ComponentState,
+    Denomination, ExactDecimal, PricingModality,
 };
 use crate::sources::{
     FieldCapability, FollowLinkPolicy, ProviderSourceAdapter, SourceAuthority, SourceCoverageClaim,
@@ -446,6 +446,12 @@ fn merge_bundles(
             }
             if target.endpoint_family.is_none() {
                 target.endpoint_family = extra.endpoint_family;
+            }
+            if target.supported_endpoint_families.is_none() {
+                target.supported_endpoint_families = extra.supported_endpoint_families;
+            }
+            if target.decision_api.is_none() {
+                target.decision_api = extra.decision_api;
             }
             if target.creator_attribution.is_none() {
                 target.creator_attribution = extra.creator_attribution;
@@ -1915,6 +1921,50 @@ fn parse_capability_row(label: &str, cell: &str) -> Option<(&'static str, bool)>
     }
 }
 
+fn has_input_direction_kw(lower: &str) -> bool {
+    lower.contains("input") || lower.contains("prompt")
+}
+
+fn has_output_direction_kw(lower: &str) -> bool {
+    lower.contains("output") || lower.contains("completion")
+}
+
+fn split_multi_direction_pricing_line(raw_line: &str) -> Vec<String> {
+    let lower_raw = raw_line.to_ascii_lowercase();
+    if !(has_input_direction_kw(&lower_raw) && has_output_direction_kw(&lower_raw)) {
+        return vec![raw_line.to_string()];
+    }
+
+    for sep in ["; ", " | ", ", ", " / "] {
+        if !raw_line.contains(sep) {
+            continue;
+        }
+        let parts: Vec<&str> = raw_line
+            .split(sep)
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .collect();
+        if parts.len() < 2 {
+            continue;
+        }
+        if sep == " / " {
+            let directed_parts = parts
+                .iter()
+                .filter(|p| {
+                    let pl = p.to_ascii_lowercase();
+                    has_input_direction_kw(&pl) || has_output_direction_kw(&pl)
+                })
+                .count();
+            if directed_parts < 2 {
+                continue;
+            }
+        }
+        return parts.into_iter().map(str::to_string).collect();
+    }
+
+    vec![raw_line.to_string()]
+}
+
 fn parse_explicit_token_pricing(
     raw_cell_text: &str,
     cell_norm: &str,
@@ -1929,15 +1979,84 @@ fn parse_explicit_token_pricing(
     let mut dims = Vec::new();
     let mut failure_reasons = Vec::new();
 
-    for line in raw_cell_text
+    let mut expanded_lines: Vec<String> = Vec::new();
+    for raw_line in raw_cell_text
         .lines()
         .map(normalize_whitespace)
         .filter(|l| !l.is_empty())
     {
+        expanded_lines.extend(split_multi_direction_pricing_line(&raw_line));
+    }
+
+    for line in expanded_lines {
         let lower = line.to_ascii_lowercase();
-        let direction = if lower.contains("input") || lower.contains("prompt") {
+
+        if lower.contains("promo")
+            || lower.contains("introductory")
+            || lower.contains("trial")
+            || lower.contains("discount")
+            || lower.contains("% off")
+        {
+            failure_reasons.push(
+                "promotional, introductory, trial, or discounted pricing line requires explicit terms; treated as unknown"
+                    .to_string(),
+            );
+            continue;
+        }
+
+        let has_input = has_input_direction_kw(&lower);
+        let has_output = has_output_direction_kw(&lower);
+        if has_input && has_output {
+            failure_reasons.push(
+                "pricing segment contains both input and output keywords without an unambiguous delimiter; treated as unknown"
+                    .to_string(),
+            );
+            continue;
+        }
+
+        let is_cache_write = lower.contains("cache write")
+            || lower.contains("cache creation")
+            || lower.contains("caching write");
+        let is_cached_read = !is_cache_write
+            && (lower.contains("cached")
+                || lower.contains("cache read")
+                || lower.contains("caching read"));
+        let is_batch = lower.contains("batch");
+
+        let direction = if is_cache_write {
+            if has_output {
+                None
+            } else {
+                Some((
+                    BillingDirection::CachedWrite,
+                    BillingMeter::CacheWriteTokens,
+                ))
+            }
+        } else if is_cached_read {
+            if has_output {
+                Some((
+                    BillingDirection::CachedRead,
+                    BillingMeter::CachedOutputTokens,
+                ))
+            } else if has_input || lower.contains("cache read") {
+                Some((
+                    BillingDirection::CachedRead,
+                    BillingMeter::CachedInputTokens,
+                ))
+            } else {
+                None
+            }
+        } else if is_batch {
+            if has_input {
+                Some((BillingDirection::Input, BillingMeter::BatchInputTokens))
+            } else if has_output {
+                Some((BillingDirection::Output, BillingMeter::BatchOutputTokens))
+            } else {
+                None
+            }
+        } else if has_input {
             Some((BillingDirection::Input, BillingMeter::InputTokens))
-        } else if lower.contains("output") || lower.contains("completion") {
+        } else if has_output {
             Some((BillingDirection::Output, BillingMeter::OutputTokens))
         } else {
             None
@@ -1967,9 +2086,12 @@ fn parse_explicit_token_pricing(
         };
 
         let amount_slice = &line[..scale_unit_idx.min(line.len())];
-        let Some(rate_str) = extract_decimal_before_scale(amount_slice) else {
-            failure_reasons.push("could not extract numeric rate from pricing line".to_string());
-            continue;
+        let rate_str = match extract_single_decimal_before_scale(amount_slice) {
+            Ok(r) => r,
+            Err(reason) => {
+                failure_reasons.push(reason.to_string());
+                continue;
+            }
         };
 
         let Ok(rate) = ExactDecimal::parse(&rate_str) else {
@@ -1985,11 +2107,38 @@ fn parse_explicit_token_pricing(
             continue;
         }
 
+        let mut qualifiers = BillingQualifiers::default();
+        if is_batch {
+            qualifiers.billing_mode = Some(BillingMode::Batch);
+        }
+        if lower.contains("long context") || lower.contains("long-context") {
+            qualifiers.tier_name = Some("long_context".to_string());
+            qualifiers.notes = Some(line.clone());
+        }
+        if lower.contains("regional")
+            || lower.contains("data residency")
+            || lower.contains("us-only")
+            || lower.contains("eu-only")
+        {
+            qualifiers.region = Some(if lower.contains("us-only") {
+                "us".to_string()
+            } else if lower.contains("eu-only") {
+                "eu".to_string()
+            } else {
+                "regional".to_string()
+            });
+            if qualifiers.notes.is_none() {
+                qualifiers.notes = Some(line.clone());
+            }
+        }
+
         let obs = PricingDimensionObservation {
             seller_id: provider_id.to_string(),
             seller_role: None,
             route: None,
             operation: None,
+            effective_from: None,
+            effective_until: None,
             meter,
             direction,
             modality: PricingModality::Text,
@@ -1997,7 +2146,7 @@ fn parse_explicit_token_pricing(
             rate: Some(rate),
             denomination: Some(denomination),
             scale: Some(scale),
-            qualifiers: BillingQualifiers::default(),
+            qualifiers,
         };
 
         dims.push(make_observed_field(
@@ -2087,8 +2236,26 @@ fn detect_explicit_currency(line: &str, default_dollar_currency: Option<&str>) -
     None
 }
 
-fn extract_decimal_before_scale(prefix: &str) -> Option<String> {
-    prefix.split_whitespace().rev().find_map(|tok| {
+fn extract_single_decimal_before_scale(prefix: &str) -> std::result::Result<String, &'static str> {
+    let tokens: Vec<&str> = prefix
+        .split(|c: char| c.is_whitespace() || c == '/')
+        .filter(|t| !t.is_empty())
+        .collect();
+    let mut rates: Vec<String> = Vec::new();
+    for (idx, tok) in tokens.iter().enumerate() {
+        let next_lower = tokens
+            .get(idx + 1)
+            .map(|n| {
+                n.trim_matches(|c: char| !c.is_ascii_alphanumeric())
+                    .to_ascii_lowercase()
+            })
+            .unwrap_or_default();
+        if matches!(
+            next_lower.as_str(),
+            "token" | "tokens" | "char" | "chars" | "character" | "characters"
+        ) {
+            continue;
+        }
         let cleaned = tok
             .trim_matches(|c: char| !c.is_ascii_digit() && c != '.' && c != ',')
             .replace(',', "");
@@ -2096,11 +2263,16 @@ fn extract_decimal_before_scale(prefix: &str) -> Option<String> {
             && cleaned.bytes().any(|b| b.is_ascii_digit())
             && cleaned.bytes().all(|b| b.is_ascii_digit() || b == b'.')
         {
-            Some(cleaned)
-        } else {
-            None
+            rates.push(cleaned);
         }
-    })
+    }
+    match rates.len() {
+        0 => Err("could not extract numeric rate from pricing line"),
+        1 => Ok(rates.into_iter().next().expect("checked len == 1")),
+        _ => Err(
+            "pricing segment contains multiple numeric rates before scale unit; treated as unknown",
+        ),
+    }
 }
 
 // ── 3. Bounded Follow-Link Extractor ──────────────────────────────────────────
@@ -2307,18 +2479,379 @@ fn last_path_segment(path: &str) -> Option<String> {
         .map(str::to_string)
 }
 
+// ── 3b. Reusable Markdown & llms.txt Extractors ─────────────────────────────
+
+/// Extracts bounded same-origin / allowed-host links from an `llms.txt` index.
+pub fn extract_llms_txt_links(
+    body: &str,
+    base_url: &str,
+    allowed_hosts: &[String],
+    required_substrings: &[&str],
+    max_urls: usize,
+) -> Vec<String> {
+    if max_urls == 0 {
+        return Vec::new();
+    }
+    let Ok(base) = Url::parse(base_url) else {
+        return Vec::new();
+    };
+    let mut allowed_set: HashSet<String> = allowed_hosts
+        .iter()
+        .map(|h| h.trim().to_ascii_lowercase())
+        .filter(|h| !h.is_empty())
+        .collect();
+    if allowed_set.is_empty()
+        && let Some(h) = base.host_str()
+    {
+        allowed_set.insert(h.to_ascii_lowercase());
+    }
+
+    let mut seen = HashSet::new();
+    let mut out = Vec::new();
+
+    for line in body.lines() {
+        let mut rest = line;
+        while let Some(open) = rest.find("](") {
+            let after = &rest[open + 2..];
+            let Some(close) = after.find(')') else {
+                break;
+            };
+            let raw_target = after[..close].trim();
+            rest = &after[close + 1..];
+            push_llms_link(
+                raw_target,
+                &base,
+                &allowed_set,
+                required_substrings,
+                max_urls,
+                &mut seen,
+                &mut out,
+            );
+            if out.len() >= max_urls {
+                return out;
+            }
+        }
+
+        for token in line.split_whitespace() {
+            let trimmed = token.trim_matches(|c: char| {
+                matches!(c, '(' | ')' | '[' | ']' | '<' | '>' | ',' | ';' | '"')
+            });
+            if trimmed.starts_with("https://") || trimmed.starts_with("http://") {
+                push_llms_link(
+                    trimmed,
+                    &base,
+                    &allowed_set,
+                    required_substrings,
+                    max_urls,
+                    &mut seen,
+                    &mut out,
+                );
+                if out.len() >= max_urls {
+                    return out;
+                }
+            }
+        }
+    }
+
+    out
+}
+
+fn push_llms_link(
+    raw: &str,
+    base: &Url,
+    allowed_hosts: &HashSet<String>,
+    required_substrings: &[&str],
+    max_urls: usize,
+    seen: &mut HashSet<String>,
+    out: &mut Vec<String>,
+) {
+    if out.len() >= max_urls || raw.is_empty() || raw.starts_with('#') {
+        return;
+    }
+    let Ok(mut parsed) = base.join(raw) else {
+        return;
+    };
+    if !matches!(parsed.scheme(), "https" | "http")
+        || !parsed.username().is_empty()
+        || parsed.password().is_some()
+    {
+        return;
+    }
+    parsed.set_fragment(None);
+    let Some(host) = parsed.host_str().map(|h| h.to_ascii_lowercase()) else {
+        return;
+    };
+    if !allowed_hosts.contains(&host) {
+        return;
+    }
+    let full = parsed.to_string();
+    if !required_substrings.is_empty() && !required_substrings.iter().any(|sub| full.contains(sub))
+    {
+        return;
+    }
+    if seen.insert(full.clone()) {
+        out.push(full);
+    }
+}
+
+/// Extracts backticked or bolded model-ID candidates from Markdown documentation.
+pub fn extract_markdown_code_model_ids(body: &str, allowed_prefixes: &[&str]) -> Vec<String> {
+    let mut seen = HashSet::new();
+    let mut out = Vec::new();
+    let mut push_token = |raw: &str| {
+        let candidate = raw
+            .trim()
+            .trim_matches(|c: char| matches!(c, '`' | '*' | ',' | ';' | ')' | '(' | '"' | '\''))
+            .to_ascii_lowercase();
+        if candidate.is_empty() || !looks_like_model_id(&candidate) {
+            return;
+        }
+        if !allowed_prefixes.is_empty()
+            && !allowed_prefixes.iter().any(|p| candidate.starts_with(p))
+        {
+            return;
+        }
+        if seen.insert(candidate.clone()) {
+            out.push(candidate);
+        }
+    };
+
+    for line in body.lines() {
+        let mut rest = line;
+        while let Some(start) = rest.find('`') {
+            let after = &rest[start + 1..];
+            let Some(end) = after.find('`') else {
+                break;
+            };
+            let span = &after[..end];
+            rest = &after[end + 1..];
+            for tok in span.split_whitespace() {
+                push_token(tok);
+            }
+        }
+        let mut bold_rest = line;
+        while let Some(start) = bold_rest.find("**") {
+            let after = &bold_rest[start + 2..];
+            let Some(end) = after.find("**") else {
+                break;
+            };
+            let span = &after[..end];
+            bold_rest = &after[end + 2..];
+            for tok in span.split_whitespace() {
+                push_token(tok);
+            }
+        }
+    }
+    out
+}
+
+fn strip_markdown_cell(raw: &str) -> String {
+    let mut s = raw.trim().to_string();
+    while let (Some(open_b), Some(mid)) = (s.find('['), s.find("](")) {
+        if mid > open_b
+            && let Some(rel_close) = s[mid + 2..].find(')')
+        {
+            let label = s[open_b + 1..mid].to_string();
+            let end = mid + 2 + rel_close + 1;
+            s.replace_range(open_b..end, &label);
+        } else {
+            break;
+        }
+    }
+    normalize_whitespace(&s.replace('`', "").replace("**", ""))
+}
+
+fn is_markdown_separator_row(cells: &[String]) -> bool {
+    !cells.is_empty()
+        && cells.iter().all(|c| {
+            let t = c.trim();
+            !t.is_empty() && t.chars().all(|ch| matches!(ch, '-' | ':' | ' '))
+        })
+}
+
+fn split_markdown_table_row(line: &str) -> Option<Vec<String>> {
+    let trimmed = line.trim();
+    if !trimmed.starts_with('|') || !trimmed.contains('|') {
+        return None;
+    }
+    let inner = trimmed.strip_prefix('|').unwrap_or(trimmed);
+    let inner = inner.strip_suffix('|').unwrap_or(inner);
+    let cells: Vec<String> = inner.split('|').map(strip_markdown_cell).collect();
+    if cells.len() < 2 { None } else { Some(cells) }
+}
+
+/// Extracts `ModelObservationBundle`s from Markdown GFM tables (supporting both
+/// transposed `| Feature | Model A | Model B |` matrices and row-per-model tables).
+pub fn extract_markdown_table_models(
+    response: &SourceResponse<'_>,
+    options: &FeatureMatrixOptions,
+) -> Vec<ModelObservationBundle> {
+    let lines: Vec<&str> = response.body.lines().collect();
+    let mut out = Vec::new();
+    let conf = confidence_for_authority(response.source.authority);
+    let mut i = 0;
+
+    while i + 2 < lines.len() {
+        let Some(headers) = split_markdown_table_row(lines[i]) else {
+            i += 1;
+            continue;
+        };
+        let Some(sep) = split_markdown_table_row(lines[i + 1]) else {
+            i += 1;
+            continue;
+        };
+        if !is_markdown_separator_row(&sep) {
+            i += 1;
+            continue;
+        }
+
+        let mut rows: Vec<Vec<String>> = Vec::new();
+        let mut j = i + 2;
+        while j < lines.len() && rows.len() < MAX_TABLE_ROWS {
+            let Some(cells) = split_markdown_table_row(lines[j]) else {
+                break;
+            };
+            rows.push(cells);
+            j += 1;
+        }
+        i = j;
+
+        if rows.is_empty() {
+            continue;
+        }
+
+        let first_hdr = headers[0].to_ascii_lowercase();
+        let is_transposed = first_hdr.is_empty()
+            || options
+                .feature_header_hints
+                .iter()
+                .any(|h| first_hdr.contains(&h.to_ascii_lowercase()));
+
+        if is_transposed {
+            let n_models = (headers.len() - 1).min(MAX_TABLE_COLS);
+            let mut kv_by_col: Vec<Vec<(String, String)>> = vec![Vec::new(); n_models];
+            for row in &rows {
+                if row.is_empty() {
+                    continue;
+                }
+                let label = row[0].to_ascii_lowercase();
+                for (col_kv, val) in kv_by_col.iter_mut().zip(row.iter().skip(1)) {
+                    if !val.is_empty() {
+                        col_kv.push((label.clone(), val.clone()));
+                    }
+                }
+            }
+            for (col_idx, pairs) in kv_by_col.into_iter().enumerate() {
+                let explicit_id = pairs
+                    .iter()
+                    .find(|(k, _)| is_model_id_label(k))
+                    .and_then(|(_, v)| extract_primary_id_token(v));
+                let Some(model_id) = explicit_id else {
+                    continue;
+                };
+                if let Some(bundle) = build_bundle_from_kv_pairs_with_options(
+                    response,
+                    &model_id,
+                    Some(&headers[col_idx + 1]),
+                    &pairs,
+                    conf,
+                    "Markdown feature matrix extraction",
+                    options,
+                ) {
+                    merge_bundles(&mut out, vec![bundle], "Markdown feature matrix extraction");
+                }
+            }
+        } else {
+            let col_headers: Vec<String> = headers.iter().map(|h| h.to_ascii_lowercase()).collect();
+            let id_col = col_headers.iter().position(|h| is_model_id_label(h));
+            if let Some(id_idx) = id_col {
+                for row in &rows {
+                    let Some(raw_id) = row.get(id_idx) else {
+                        continue;
+                    };
+                    let Some(model_id) = extract_primary_id_token(raw_id) else {
+                        continue;
+                    };
+                    let mut pairs = Vec::new();
+                    for (c_idx, val) in row.iter().enumerate() {
+                        if c_idx != id_idx
+                            && let Some(h) = col_headers.get(c_idx)
+                            && !val.is_empty()
+                        {
+                            pairs.push((h.clone(), val.clone()));
+                        }
+                    }
+                    if let Some(bundle) = build_bundle_from_kv_pairs_with_options(
+                        response,
+                        &model_id,
+                        None,
+                        &pairs,
+                        conf,
+                        "Markdown model table extraction",
+                        options,
+                    ) {
+                        merge_bundles(&mut out, vec![bundle], "Markdown model table extraction");
+                    }
+                }
+            }
+        }
+    }
+
+    out
+}
+
+fn build_bundle_from_kv_pairs_with_options(
+    response: &SourceResponse<'_>,
+    model_id: &str,
+    display_name_hint: Option<&str>,
+    pairs: &[(String, String)],
+    conf: Confidence,
+    context_label: &str,
+    options: &FeatureMatrixOptions,
+) -> Option<ModelObservationBundle> {
+    let mut bundle = build_bundle_from_kv_pairs(
+        response,
+        model_id,
+        display_name_hint,
+        pairs,
+        conf,
+        context_label,
+    )?;
+    if bundle.pricing_dimensions.is_empty()
+        && let Some((_, price_val)) = pairs
+            .iter()
+            .find(|(k, _)| k.contains("pricing") || k.contains("price"))
+    {
+        let (dims, _) = parse_explicit_token_pricing(
+            price_val,
+            price_val,
+            &response.source.provider_id,
+            options.default_dollar_currency.as_deref(),
+            response,
+            conf,
+        );
+        if dims.iter().any(|d| matches!(d.state, FieldState::Known(_))) {
+            bundle.pricing_dimensions = dims;
+            bundle.unsupported_fields.clear();
+            finalize_bundle_unsupported(&mut bundle, context_label);
+        }
+    }
+    Some(bundle)
+}
+
 // ── 4. Representative Proof ProviderSourceAdapters ─────────────────────────────
 
 /// Structured documentation proof adapter for Anthropic's public model comparison matrix.
 pub struct AnthropicDocsAdapter;
 
 impl AnthropicDocsAdapter {
-    pub const START_URL: &'static str =
-        "https://platform.claude.com/docs/en/docs/about-claude/models/all-models";
+    pub const START_URL: &'static str = "https://platform.claude.com/docs/en/models/overview.md";
+    pub const DEPRECATIONS_URL: &'static str =
+        "https://platform.claude.com/docs/en/about-claude/model-deprecations.md";
 
     pub fn source_descriptor() -> SourceDescriptor {
         SourceDescriptor {
-            source_id: "anthropic_docs_all_models".to_string(),
+            source_id: "anthropic_docs_models_overview".to_string(),
             provider_id: "anthropic".to_string(),
             url: Self::START_URL.to_string(),
             kind: SourceKind::StructuredDocs,
@@ -2329,6 +2862,7 @@ impl AnthropicDocsAdapter {
                 FieldCapability::MaxOutputTokens,
                 FieldCapability::Capabilities,
                 FieldCapability::Modalities,
+                FieldCapability::Pricing,
             ],
             authority: SourceAuthority::FirstPartyCreator,
             parser_id: "structured_docs_anthropic".to_string(),
@@ -2336,6 +2870,34 @@ impl AnthropicDocsAdapter {
             allowed_hosts: vec!["platform.claude.com".to_string()],
             allow_redirects_within_allowed_hosts: true,
             coverage_expectation: SourceCoverageExpectation::PartialModelSubset,
+            follow_policy: FollowLinkPolicy::SameOriginPathPrefix {
+                prefixes: vec!["/docs/en/models/".to_string()],
+                max_depth: 1,
+                max_follow_urls: 20,
+            },
+            disposition: SourceDisposition::Active,
+            request_headers: Vec::new(),
+        }
+    }
+
+    pub fn deprecations_descriptor() -> SourceDescriptor {
+        SourceDescriptor {
+            source_id: "anthropic_docs_deprecations".to_string(),
+            provider_id: "anthropic".to_string(),
+            url: Self::DEPRECATIONS_URL.to_string(),
+            kind: SourceKind::OfficialChangelog,
+            declared_capabilities: vec![
+                FieldCapability::ModelId,
+                FieldCapability::LifecycleStatus,
+                FieldCapability::SunsetDate,
+                FieldCapability::Replacement,
+            ],
+            authority: SourceAuthority::FirstPartyCreator,
+            parser_id: "structured_docs_anthropic".to_string(),
+            parser_version: PARSER_VERSION.to_string(),
+            allowed_hosts: vec!["platform.claude.com".to_string()],
+            allow_redirects_within_allowed_hosts: true,
+            coverage_expectation: SourceCoverageExpectation::LifecycleChangelog,
             follow_policy: FollowLinkPolicy::None,
             disposition: SourceDisposition::Active,
             request_headers: Vec::new(),
@@ -2353,7 +2915,7 @@ impl ProviderSourceAdapter for AnthropicDocsAdapter {
     }
 
     fn sources(&self) -> Vec<SourceDescriptor> {
-        vec![Self::source_descriptor()]
+        vec![Self::source_descriptor(), Self::deprecations_descriptor()]
     }
 
     async fn extract(
@@ -2369,14 +2931,71 @@ impl ProviderSourceAdapter for AnthropicDocsAdapter {
             );
         }
 
-        let mut observations =
-            extract_html_feature_matrix(response, &FeatureMatrixOptions::default());
+        let matrix_opts = FeatureMatrixOptions {
+            default_dollar_currency: Some("USD".to_string()),
+            ..Default::default()
+        };
+        let mut observations = extract_markdown_table_models(response, &matrix_opts);
+        let html_matrix = extract_html_feature_matrix(response, &matrix_opts);
+        merge_bundles(
+            &mut observations,
+            html_matrix,
+            "Anthropic structured docs extraction",
+        );
         let json_ld = extract_json_ld_models(response, DEFAULT_MAX_JSON_LD_BLOCKS);
         merge_bundles(
             &mut observations,
             json_ld,
             "Anthropic structured docs extraction",
         );
+
+        let url = effective_source_url(response);
+        let is_overview = url.ends_with("/models/overview.md") || url.ends_with("/models/overview");
+        if url.contains("deprecations") {
+            let changelog_out = crate::adapters::feeds::extract_changelog_entries(
+                response,
+                &crate::adapters::feeds::ChangelogExtractConfig {
+                    model_id_prefixes: vec!["claude-".to_string()],
+                    extract_heuristic_ids: false,
+                    ..Default::default()
+                },
+            )?;
+            merge_bundles(
+                &mut observations,
+                changelog_out.observations,
+                "Anthropic deprecations extraction",
+            );
+        } else if observations.is_empty() {
+            for id in extract_markdown_code_model_ids(response.body, &["claude-"]) {
+                if !observations.iter().any(|b| b.model_id == id) {
+                    let mut bundle = new_bundle(response, id);
+                    finalize_bundle_unsupported(&mut bundle, "Anthropic markdown extraction");
+                    observations.push(bundle);
+                }
+            }
+        }
+
+        let follow_urls = if is_overview {
+            extract_llms_txt_links(
+                response.body,
+                url,
+                &response.source.allowed_hosts,
+                &["/docs/en/models/"],
+                16,
+            )
+            .into_iter()
+            .filter(|link| !link.ends_with("/overview") && !link.ends_with("/overview.md"))
+            .map(|link| {
+                if link.ends_with(".md") {
+                    link
+                } else {
+                    format!("{link}.md")
+                }
+            })
+            .collect()
+        } else {
+            Vec::new()
+        };
 
         let coverage_claim = if observations.is_empty() {
             SourceCoverageClaim::PartialOrSubset
@@ -2385,10 +3004,11 @@ impl ProviderSourceAdapter for AnthropicDocsAdapter {
         };
 
         let mut output = SourceExtractionOutput::new(coverage_claim);
+        output.follow_urls = follow_urls;
         if observations.is_empty() {
             output
                 .warnings
-                .push("no models extracted from Anthropic feature comparison matrix".to_string());
+                .push("no models extracted from Anthropic model documentation".to_string());
         }
         output.unsupported_fields =
             compute_output_unsupported_fields(response.source, &observations);
@@ -2401,7 +3021,7 @@ impl ProviderSourceAdapter for AnthropicDocsAdapter {
 pub struct GoogleGeminiDocsAdapter;
 
 impl GoogleGeminiDocsAdapter {
-    pub const START_URL: &'static str = "https://ai.google.dev/gemini-api/docs/models";
+    pub const START_URL: &'static str = "https://aistudio.google.com/docs/models.md";
 
     pub fn source_descriptor() -> SourceDescriptor {
         SourceDescriptor {
@@ -2419,11 +3039,17 @@ impl GoogleGeminiDocsAdapter {
             authority: SourceAuthority::FirstPartyCreator,
             parser_id: "structured_docs_google_gemini".to_string(),
             parser_version: PARSER_VERSION.to_string(),
-            allowed_hosts: vec!["ai.google.dev".to_string()],
+            allowed_hosts: vec![
+                "aistudio.google.com".to_string(),
+                "ai.google.dev".to_string(),
+            ],
             allow_redirects_within_allowed_hosts: true,
             coverage_expectation: SourceCoverageExpectation::PartialModelSubset,
             follow_policy: FollowLinkPolicy::SameOriginPathPrefix {
-                prefixes: vec!["/gemini-api/docs/models/".to_string()],
+                prefixes: vec![
+                    "/docs/models/".to_string(),
+                    "/gemini-api/docs/models/".to_string(),
+                ],
                 max_depth: 1,
                 max_follow_urls: 30,
             },
@@ -2461,14 +3087,26 @@ impl ProviderSourceAdapter for GoogleGeminiDocsAdapter {
 
         let url = effective_source_url(response);
         let path = url_path(url).unwrap_or_default();
-        let is_detail = path.starts_with("/gemini-api/docs/models/")
-            && path.trim_end_matches('/') != "/gemini-api/docs/models";
+        let is_detail = (path.starts_with("/docs/models/")
+            && path.trim_end_matches('/') != "/docs/models"
+            && path != "/docs/models.md")
+            || (path.starts_with("/gemini-api/docs/models/")
+                && path.trim_end_matches('/') != "/gemini-api/docs/models");
 
         let mut output = SourceExtractionOutput::new(SourceCoverageClaim::PartialOrSubset);
 
         if is_detail {
-            let slug_hint = last_path_segment(&path).filter(|s| s != "models");
+            let slug_hint = last_path_segment(&path)
+                .map(|s| s.trim_end_matches(".md").to_string())
+                .filter(|s| s != "models");
             let mut observations = extract_definition_list_metadata(response, slug_hint.as_deref());
+            let md_table =
+                extract_markdown_table_models(response, &FeatureMatrixOptions::default());
+            merge_bundles(
+                &mut observations,
+                md_table,
+                "Google Gemini detail card extraction",
+            );
             let matrix = extract_html_feature_matrix(response, &FeatureMatrixOptions::default());
             merge_bundles(
                 &mut observations,
@@ -2491,20 +3129,28 @@ impl ProviderSourceAdapter for GoogleGeminiDocsAdapter {
                 compute_output_unsupported_fields(response.source, &observations);
             output.observations = observations;
         } else {
-            output.follow_urls = extract_bounded_follow_links(
-                response.body,
-                url,
-                &response.source.follow_policy,
-                &response.source.allowed_hosts,
-            );
-            let mut observations =
+            let mut observations = extract_google_models_markdown(response);
+            let html_matrix =
                 extract_html_feature_matrix(response, &FeatureMatrixOptions::default());
+            merge_bundles(
+                &mut observations,
+                html_matrix,
+                "Google Gemini index page extraction",
+            );
             let json_ld = extract_json_ld_models(response, DEFAULT_MAX_JSON_LD_BLOCKS);
             merge_bundles(
                 &mut observations,
                 json_ld,
                 "Google Gemini index page extraction",
             );
+            if observations.is_empty() {
+                output.follow_urls = extract_bounded_follow_links(
+                    response.body,
+                    url,
+                    &response.source.follow_policy,
+                    &response.source.allowed_hosts,
+                );
+            }
             output.unsupported_fields =
                 compute_output_unsupported_fields(response.source, &observations);
             output.observations = observations;
@@ -2514,16 +3160,146 @@ impl ProviderSourceAdapter for GoogleGeminiDocsAdapter {
     }
 }
 
-/// Structured documentation proof adapter for Mistral's model overview and `/model-cards/` pages.
+fn is_markdown_horizontal_rule(line: &str) -> bool {
+    let mut chars = line.chars().filter(|c| !c.is_whitespace());
+    let Some(first) = chars.next() else {
+        return false;
+    };
+    if !matches!(first, '-' | '*' | '_') {
+        return false;
+    }
+    let mut count = 1usize;
+    for ch in chars {
+        if ch != first {
+            return false;
+        }
+        count += 1;
+    }
+    count >= 3
+}
+
+fn extract_google_models_markdown(response: &SourceResponse<'_>) -> Vec<ModelObservationBundle> {
+    let mut out = extract_markdown_table_models(response, &FeatureMatrixOptions::default());
+    let conf = confidence_for_authority(response.source.authority);
+    let mut current: Option<ModelObservationBundle> = None;
+
+    for raw_line in response.body.lines() {
+        let line = raw_line.trim();
+        if line.starts_with('#') || is_markdown_horizontal_rule(line) {
+            if let Some(mut finished) = current.take() {
+                finalize_bundle_unsupported(&mut finished, "Google AI Studio markdown extraction");
+                merge_bundles(
+                    &mut out,
+                    vec![finished],
+                    "Google AI Studio markdown extraction",
+                );
+            }
+            continue;
+        }
+        if let Some(idx) = line.find("*Model code*") {
+            if let Some(mut finished) = current.take() {
+                finalize_bundle_unsupported(&mut finished, "Google AI Studio markdown extraction");
+                merge_bundles(
+                    &mut out,
+                    vec![finished],
+                    "Google AI Studio markdown extraction",
+                );
+            }
+            let after = &line[idx + "*Model code*".len()..];
+            let id = after
+                .replace("**", "")
+                .replace('`', "")
+                .split_whitespace()
+                .next()
+                .map(|s| {
+                    s.trim_matches(|c: char| {
+                        !c.is_ascii_alphanumeric() && !matches!(c, '-' | '.' | '_')
+                    })
+                    .to_ascii_lowercase()
+                });
+            if let Some(id) = id.filter(|s| looks_like_model_id(s) && is_google_first_party_id(s)) {
+                current = Some(new_bundle(response, id));
+            }
+        } else if let Some(bundle) = current.as_mut() {
+            if line.contains("*Context*")
+                && let Some(tokens) = parse_token_count(&line.replace("**", ""))
+                && bundle.context_window.is_none()
+            {
+                bundle.context_window = Some(make_observed_field(
+                    response,
+                    FieldState::Known(tokens),
+                    Some(line),
+                    conf,
+                    None,
+                ));
+            } else if line.contains("*Max output*")
+                && let Some(tokens) = parse_token_count(&line.replace("**", ""))
+                && bundle.max_output_tokens.is_none()
+            {
+                bundle.max_output_tokens = Some(make_observed_field(
+                    response,
+                    FieldState::Known(tokens),
+                    Some(line),
+                    conf,
+                    None,
+                ));
+            }
+        }
+    }
+    if let Some(mut finished) = current.take() {
+        finalize_bundle_unsupported(&mut finished, "Google AI Studio markdown extraction");
+        merge_bundles(
+            &mut out,
+            vec![finished],
+            "Google AI Studio markdown extraction",
+        );
+    }
+
+    for id in extract_markdown_code_model_ids(
+        response.body,
+        &[
+            "gemini-",
+            "gemma-",
+            "imagen-",
+            "veo-",
+            "lyria-",
+            "text-embedding-",
+            "embedding-",
+        ],
+    ) {
+        if !out.iter().any(|b| b.model_id == id) {
+            let mut bundle = new_bundle(response, id);
+            finalize_bundle_unsupported(&mut bundle, "Google AI Studio markdown extraction");
+            out.push(bundle);
+        }
+    }
+    out
+}
+
+fn is_google_first_party_id(id: &str) -> bool {
+    const PREFIXES: &[&str] = &[
+        "gemini-",
+        "gemma-",
+        "imagen-",
+        "veo-",
+        "lyria-",
+        "chirp-",
+        "learnlm-",
+        "text-embedding-",
+        "embedding-",
+    ];
+    PREFIXES.iter().any(|p| id.starts_with(p))
+}
+
+/// Structured documentation proof adapter for Mistral's official `llms.txt` index and model cards.
 pub struct MistralDocsAdapter;
 
 impl MistralDocsAdapter {
-    pub const START_URL: &'static str =
-        "https://docs.mistral.ai/getting-started/models/models_overview/";
+    pub const START_URL: &'static str = "https://docs.mistral.ai/llms.txt";
 
     pub fn source_descriptor() -> SourceDescriptor {
         SourceDescriptor {
-            source_id: "mistral_docs_models_overview".to_string(),
+            source_id: "mistral_docs_llms_index".to_string(),
             provider_id: "mistral".to_string(),
             url: Self::START_URL.to_string(),
             kind: SourceKind::StructuredDocs,
@@ -2540,9 +3316,9 @@ impl MistralDocsAdapter {
             allow_redirects_within_allowed_hosts: true,
             coverage_expectation: SourceCoverageExpectation::PartialModelSubset,
             follow_policy: FollowLinkPolicy::SameOriginPathPrefix {
-                prefixes: vec!["/model-cards/".to_string()],
+                prefixes: vec!["/llms/models/".to_string(), "/model-cards/".to_string()],
                 max_depth: 1,
-                max_follow_urls: 50,
+                max_follow_urls: 35,
             },
             disposition: SourceDisposition::Active,
             request_headers: Vec::new(),
@@ -2578,19 +3354,51 @@ impl ProviderSourceAdapter for MistralDocsAdapter {
 
         let url = effective_source_url(response);
         let path = url_path(url).unwrap_or_default();
-        let is_model_card = path.contains("/model-cards/");
+        let is_model_card = path.contains("/model-cards/") || path.contains("/llms/models/");
 
         let mut output = SourceExtractionOutput::new(SourceCoverageClaim::PartialOrSubset);
 
         if is_model_card {
             let mut warnings = Vec::new();
-            let bundle = extract_mistral_model_card(response, &path, &mut warnings);
-            let mut observations: Vec<ModelObservationBundle> = bundle.into_iter().collect();
+            let mut observations = if path.contains("/llms/models/") {
+                extract_mistral_llms_card(response, &path, &mut warnings)
+                    .into_iter()
+                    .collect()
+            } else {
+                extract_mistral_model_card(response, &path, &mut warnings)
+                    .into_iter()
+                    .collect()
+            };
 
             let json_ld = extract_json_ld_models(response, DEFAULT_MAX_JSON_LD_BLOCKS);
             merge_bundles(&mut observations, json_ld, "Mistral model-card extraction");
 
             output.warnings.extend(warnings);
+            output.unsupported_fields =
+                compute_output_unsupported_fields(response.source, &observations);
+            output.observations = observations;
+        } else if path.ends_with("/llms.txt") {
+            let links = extract_llms_txt_links(
+                response.body,
+                url,
+                &response.source.allowed_hosts,
+                &["/llms/models/"],
+                35,
+            );
+            output.follow_urls = links;
+            let mut observations = Vec::new();
+            for link in &output.follow_urls {
+                if let Some(slug) = link
+                    .trim_end_matches("/llms.txt")
+                    .rsplit('/')
+                    .next()
+                    .filter(|s| is_canonical_mistral_id(s))
+                {
+                    let mut bundle = new_bundle(response, slug.to_string());
+                    finalize_bundle_unsupported(&mut bundle, "Mistral llms.txt index");
+                    observations.push(bundle);
+                }
+            }
             output.unsupported_fields =
                 compute_output_unsupported_fields(response.source, &observations);
             output.observations = observations;
@@ -2624,6 +3432,64 @@ impl ProviderSourceAdapter for MistralDocsAdapter {
 
         Ok(output)
     }
+}
+
+fn extract_mistral_llms_card(
+    response: &SourceResponse<'_>,
+    path: &str,
+    _warnings: &mut Vec<String>,
+) -> Option<ModelObservationBundle> {
+    let mut ids = extract_markdown_code_model_ids(
+        response.body,
+        &[
+            "mistral-",
+            "codestral-",
+            "mixtral-",
+            "pixtral-",
+            "devstral-",
+            "voxtral-",
+            "magistral-",
+            "ministral-",
+            "mathstral-",
+            "leanstral-",
+            "labs-",
+            "open-mistral-",
+            "open-mixtral-",
+            "ocr-",
+        ],
+    );
+    ids.retain(|id| is_canonical_mistral_id(id));
+
+    let model_id = if let Some(first) = ids.into_iter().next() {
+        first
+    } else {
+        let trimmed = path.trim_end_matches("/llms.txt");
+        let slug = last_path_segment(trimmed)?;
+        if !is_canonical_mistral_id(&slug) {
+            return None;
+        }
+        slug
+    };
+
+    let mut bundle = new_bundle(response, model_id);
+    let conf = confidence_for_authority(response.source.authority);
+    if let Some(title) = response
+        .body
+        .lines()
+        .find_map(|l| l.trim().strip_prefix("# "))
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+    {
+        bundle.display_name = Some(make_observed_field(
+            response,
+            FieldState::Known(title.to_string()),
+            Some(title),
+            conf,
+            None,
+        ));
+    }
+    finalize_bundle_unsupported(&mut bundle, "Mistral llms.txt model card extraction");
+    Some(bundle)
 }
 
 fn extract_mistral_model_card(
@@ -2704,6 +3570,7 @@ fn is_canonical_mistral_id(s: &str) -> bool {
         "voxtral-",
         "magistral-",
         "ministral-",
+        "mathstral-",
         "leanstral-",
         "labs-",
         "open-mistral-",
@@ -2711,5 +3578,5 @@ fn is_canonical_mistral_id(s: &str) -> bool {
         "ocr-",
     ];
     let hyphen_count = s.chars().filter(|&c| c == '-').count();
-    !s.ends_with("-latest") && hyphen_count <= 3 && PREFIXES.iter().any(|p| s.starts_with(p))
+    !s.ends_with("-latest") && hyphen_count <= 5 && PREFIXES.iter().any(|p| s.starts_with(p))
 }

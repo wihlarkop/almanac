@@ -10,7 +10,10 @@ impl Spider for KyutaiSpider {
     }
 
     fn start_urls(&self) -> Vec<String> {
-        vec!["https://huggingface.co/api/models?author=kyutai&limit=100".into()]
+        vec![
+            "https://huggingface.co/api/models?author=kyutai&sort=lastModified&direction=-1&limit=100"
+                .into(),
+        ]
     }
 
     async fn scrape(&self, res: &HtmlResponse<'_>) -> Result<SpiderOutput> {

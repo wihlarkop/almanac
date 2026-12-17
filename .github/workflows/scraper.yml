@@ -1,8 +1,16 @@
 name: Scraper
 
 on:
+  # Review-only scheduled execution template (intentionally disabled; do not enable without owner authorization):
+  # schedule:
+  #   - cron: "0 6 * * 1"
   workflow_dispatch:
     inputs:
+      concurrency:
+        description: Bounded concurrent provider scrapes (1-16)
+        required: false
+        default: "6"
+        type: string
       provider:
         description: Registered provider to inspect, or all
         required: true
@@ -24,6 +32,7 @@ on:
           - bytedance
           - cartesia
           - cloudflare
+          - cognition
           - cohere
           - deepgram
           - deepseek
@@ -34,11 +43,12 @@ on:
           - heygen
           - hidream
           - huggingface
+          - hume
           - ibm
           - ideogram
+          - iflytek
           - inception
           - inclusionai
-          - inflection
           - internlm
           - inworld
           - jina
@@ -73,8 +83,10 @@ on:
           - runway
           - sakana
           - sarvam
+          - sensetime
           - stabilityai
           - stepfun
+          - synthesia
           - tencent
           - tii
           - tripo
@@ -106,10 +118,11 @@ jobs:
         if: always()
         env:
           SCRAPER_PROVIDER: ${{ inputs.provider }}
+          SCRAPER_CONCURRENCY: ${{ inputs.concurrency || '6' }}
         run: |
           set +e
           set -o pipefail
-          ./target/release/scraper --provider "$SCRAPER_PROVIDER" --root . --report-json scraper-report.json --review-json review-queue.json --review-summary review-summary.md 2>&1 | tee scraper-output.txt
+          ./target/release/scraper --provider "$SCRAPER_PROVIDER" --concurrency "$SCRAPER_CONCURRENCY" --root . --report-json scraper-report.json --review-json review-queue.json --review-summary review-summary.md 2>&1 | tee scraper-output.txt
           exit_code=$?
           echo "exit_code=$exit_code" >> "$GITHUB_OUTPUT"
           if [ ! -f scraper-report.json ]; then

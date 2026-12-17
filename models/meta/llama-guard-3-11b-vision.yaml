@@ -21,6 +21,9 @@ parameters:
   supported: [temperature, top_p, max_tokens, stream]
   rejected: []
   deprecated_for_this_model: []
+pricing: null
+pricing_state: not_published
+unpriced_reason: "Open-weight release; Meta distributes weights without first-party per-token API pricing."
 last_verified: 2026-05-11
 confidence: official
 endpoint_family: chat_completions

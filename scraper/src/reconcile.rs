@@ -812,19 +812,15 @@ pub fn reconcile_observations(
             .and_then(|e| e.decision_api.as_ref())
             .and_then(|v| serde_json::from_value::<ObservedDecisionApi>(v.clone()).ok())
             .and_then(normalize_decision_api);
-        let mut decision_api = reconcile_scalar(
+        let mut decision_api = reconcile_decision_api(
             &group_bundles,
             &receipt_ref_for,
-            "decision_api",
-            |b| b.decision_api.as_ref(),
-            normalize_decision_api,
             catalog_decision_api,
             catalog_exists,
             catalog_official,
             catalog_verified_at.as_deref(),
             &provider,
             &model_id,
-            DriftKind::ModelChanged,
             &mut model_evidence,
             &mut conflicts,
             &mut protected_fields,
@@ -1256,6 +1252,596 @@ where
         }
         (None, None) => None,
     };
+
+    out_evidence.extend(local_evidence);
+    result
+}
+
+struct DecisionApiObs {
+    ev_idx: usize,
+    value: ObservedDecisionApi,
+    source_tag: String,
+    source_url: String,
+}
+
+struct DecisionReconcileCtx<'a> {
+    catalog_exists: bool,
+    catalog_has_decision_api: bool,
+    catalog_official: bool,
+    provider: &'a str,
+    model_id: &'a str,
+    local_evidence: &'a mut [FieldEvidence],
+    conflicts: &'a mut Vec<FieldConflict>,
+    protected_fields: &'a mut BTreeSet<String>,
+    findings: &'a mut Vec<DriftFinding>,
+    has_conflict: &'a mut bool,
+    sub_conflict: bool,
+    all_agree_with_catalog: bool,
+}
+
+fn mark_decision_evidence_conflicting(
+    local_evidence: &mut [FieldEvidence],
+    ev_indices: &[usize],
+    detail: &ConflictDetail,
+) {
+    for &idx in ev_indices {
+        local_evidence[idx].verification_status = VerificationStatus::Conflicting;
+        local_evidence[idx].verified_at = None;
+        if local_evidence[idx].conflict.is_none() {
+            local_evidence[idx].conflict = Some(detail.clone());
+        }
+    }
+}
+
+fn reconcile_decision_optional_scalar<T, F>(
+    ctx: &mut DecisionReconcileCtx<'_>,
+    known_obs: &[DecisionApiObs],
+    sub_field: &str,
+    extract: F,
+    catalog_val: Option<T>,
+) -> Option<T>
+where
+    T: Clone + PartialEq + Serialize,
+    F: Fn(&ObservedDecisionApi) -> Option<T>,
+{
+    struct Group<V> {
+        value: V,
+        sources: BTreeSet<String>,
+        urls: BTreeSet<String>,
+        ev_indices: Vec<usize>,
+    }
+
+    let mut groups: Vec<Group<T>> = Vec::new();
+    for item in known_obs {
+        let Some(val) = extract(&item.value) else {
+            continue;
+        };
+        if let Some(g) = groups.iter_mut().find(|g| g.value == val) {
+            g.sources.insert(item.source_tag.clone());
+            g.urls.insert(item.source_url.clone());
+            g.ev_indices.push(item.ev_idx);
+        } else {
+            let mut sources = BTreeSet::new();
+            sources.insert(item.source_tag.clone());
+            let mut urls = BTreeSet::new();
+            urls.insert(item.source_url.clone());
+            groups.push(Group {
+                value: val,
+                sources,
+                urls,
+                ev_indices: vec![item.ev_idx],
+            });
+        }
+    }
+
+    if groups.len() > 1 {
+        *ctx.has_conflict = true;
+        ctx.sub_conflict = true;
+        ctx.all_agree_with_catalog = false;
+        let competing_sources: Vec<String> = groups
+            .iter()
+            .flat_map(|g| g.sources.iter().cloned())
+            .collect::<BTreeSet<_>>()
+            .into_iter()
+            .collect();
+        let competing_values: Vec<serde_json::Value> = groups
+            .iter()
+            .map(|g| serde_json::to_value(&g.value).unwrap_or(serde_json::Value::Null))
+            .collect();
+        let urls: Vec<String> = groups
+            .iter()
+            .flat_map(|g| g.urls.iter().cloned())
+            .collect::<BTreeSet<_>>()
+            .into_iter()
+            .collect();
+        let all_ev_indices: Vec<usize> = groups
+            .iter()
+            .flat_map(|g| g.ev_indices.iter().copied())
+            .collect();
+        let detail = ConflictDetail {
+            reason: format!(
+                "contradictory observations for 'decision_api.{sub_field}' across sources"
+            ),
+            competing_sources,
+        };
+        mark_decision_evidence_conflicting(ctx.local_evidence, &all_ev_indices, &detail);
+        ctx.conflicts.push(FieldConflict {
+            field_id: "decision_api".to_string(),
+            detail,
+            competing_values: competing_values.clone(),
+        });
+        ctx.findings.push(DriftFinding {
+            kind: DriftKind::Conflict,
+            provider: ctx.provider.to_string(),
+            model_id: Some(ctx.model_id.to_string()),
+            field_id: Some("decision_api".to_string()),
+            summary: format!(
+                "conflicting observations for 'decision_api.{sub_field}': {}",
+                competing_values
+                    .iter()
+                    .map(ToString::to_string)
+                    .collect::<Vec<_>>()
+                    .join(" vs ")
+            ),
+            protected_catalog_value: catalog_val.as_ref().map(format_json_compact),
+            observed_value: Some(
+                competing_values
+                    .iter()
+                    .map(ToString::to_string)
+                    .collect::<Vec<_>>()
+                    .join(" | "),
+            ),
+            source_urls: urls,
+            requires_human_review: true,
+        });
+        if catalog_val.is_some() {
+            ctx.protected_fields.insert("decision_api".to_string());
+        }
+        return catalog_val;
+    }
+
+    let agreed = groups.into_iter().next();
+    match (catalog_val, agreed) {
+        (Some(cat), None) => Some(cat),
+        (Some(cat), Some(obs)) if cat == obs.value => Some(cat),
+        (Some(cat), Some(obs)) => {
+            ctx.all_agree_with_catalog = false;
+            ctx.protected_fields.insert("decision_api".to_string());
+            ctx.findings.push(DriftFinding {
+                kind: DriftKind::ModelChanged,
+                provider: ctx.provider.to_string(),
+                model_id: Some(ctx.model_id.to_string()),
+                field_id: Some("decision_api".to_string()),
+                summary: format!(
+                    "observed 'decision_api.{sub_field}' differs from protected catalog value"
+                ),
+                protected_catalog_value: Some(format_json_compact(&cat)),
+                observed_value: Some(format_json_compact(&obs.value)),
+                source_urls: obs.urls.into_iter().collect(),
+                requires_human_review: true,
+            });
+            Some(cat)
+        }
+        (None, Some(obs)) => {
+            if ctx.catalog_exists {
+                ctx.all_agree_with_catalog = false;
+                if ctx.catalog_has_decision_api {
+                    ctx.findings.push(DriftFinding {
+                        kind: DriftKind::ModelChanged,
+                        provider: ctx.provider.to_string(),
+                        model_id: Some(ctx.model_id.to_string()),
+                        field_id: Some("decision_api".to_string()),
+                        summary: format!(
+                            "observed 'decision_api.{sub_field}' where catalog value is absent"
+                        ),
+                        protected_catalog_value: None,
+                        observed_value: Some(format_json_compact(&obs.value)),
+                        source_urls: obs.urls.into_iter().collect(),
+                        requires_human_review: ctx.catalog_official,
+                    });
+                }
+            }
+            Some(obs.value)
+        }
+        (None, None) => None,
+    }
+}
+
+fn reconcile_decision_set<F>(
+    ctx: &mut DecisionReconcileCtx<'_>,
+    known_obs: &[DecisionApiObs],
+    sub_field: &str,
+    extract: F,
+    catalog_list: Vec<String>,
+) -> Vec<String>
+where
+    F: Fn(&ObservedDecisionApi) -> &[String],
+{
+    let mut obs_set: BTreeSet<String> = BTreeSet::new();
+    let mut urls: BTreeSet<String> = BTreeSet::new();
+    for item in known_obs {
+        let slice = extract(&item.value);
+        if !slice.is_empty() {
+            urls.insert(item.source_url.clone());
+            for v in slice {
+                obs_set.insert(v.clone());
+            }
+        }
+    }
+    let cat_set: BTreeSet<String> = catalog_list.into_iter().collect();
+    if obs_set.is_empty() {
+        return cat_set.into_iter().collect();
+    }
+    let obs_vec: Vec<String> = obs_set.iter().cloned().collect();
+    let cat_vec: Vec<String> = cat_set.iter().cloned().collect();
+    if cat_set.is_empty() {
+        if ctx.catalog_exists {
+            ctx.all_agree_with_catalog = false;
+            if ctx.catalog_has_decision_api {
+                ctx.findings.push(DriftFinding {
+                    kind: DriftKind::ModelChanged,
+                    provider: ctx.provider.to_string(),
+                    model_id: Some(ctx.model_id.to_string()),
+                    field_id: Some("decision_api".to_string()),
+                    summary: format!(
+                        "observed 'decision_api.{sub_field}' where catalog value is absent"
+                    ),
+                    protected_catalog_value: None,
+                    observed_value: Some(format_json_compact(&obs_vec)),
+                    source_urls: urls.into_iter().collect(),
+                    requires_human_review: ctx.catalog_official,
+                });
+            }
+        }
+        return obs_vec;
+    }
+    if obs_set == cat_set {
+        return cat_vec;
+    }
+    ctx.all_agree_with_catalog = false;
+    ctx.protected_fields.insert("decision_api".to_string());
+    ctx.findings.push(DriftFinding {
+        kind: DriftKind::ModelChanged,
+        provider: ctx.provider.to_string(),
+        model_id: Some(ctx.model_id.to_string()),
+        field_id: Some("decision_api".to_string()),
+        summary: format!(
+            "observed 'decision_api.{sub_field}' differs from protected catalog value"
+        ),
+        protected_catalog_value: Some(format_json_compact(&cat_vec)),
+        observed_value: Some(format_json_compact(&obs_vec)),
+        source_urls: urls.into_iter().collect(),
+        requires_human_review: true,
+    });
+    cat_vec
+}
+
+#[allow(clippy::too_many_arguments)]
+fn reconcile_decision_api<R>(
+    bundles: &[&ModelObservationBundle],
+    receipt_ref_for: &R,
+    catalog_decision_api: Option<ObservedDecisionApi>,
+    catalog_exists: bool,
+    catalog_official: bool,
+    catalog_verified_at: Option<&str>,
+    provider: &str,
+    model_id: &str,
+    out_evidence: &mut Vec<FieldEvidence>,
+    conflicts: &mut Vec<FieldConflict>,
+    protected_fields: &mut BTreeSet<String>,
+    findings: &mut Vec<DriftFinding>,
+    has_conflict: &mut bool,
+) -> Option<ObservedDecisionApi>
+where
+    R: Fn(&ModelObservationBundle, &str) -> Option<String>,
+{
+    let mut local_evidence: Vec<FieldEvidence> = Vec::new();
+    let mut known_obs: Vec<DecisionApiObs> = Vec::new();
+
+    for bundle in bundles {
+        let Some(field) = &bundle.decision_api else {
+            continue;
+        };
+        let receipt_ref = receipt_ref_for(bundle, &field.source_url);
+        let ev = make_field_evidence(bundle, "decision_api", field, receipt_ref.as_deref(), None);
+        let ev_idx = local_evidence.len();
+        local_evidence.push(ev);
+
+        match &field.state {
+            FieldState::Known(raw) => {
+                if let Some(norm) = normalize_decision_api(raw.clone()) {
+                    known_obs.push(DecisionApiObs {
+                        ev_idx,
+                        value: norm,
+                        source_tag: format_source_tag(field),
+                        source_url: field.source_url.clone(),
+                    });
+                } else {
+                    local_evidence[ev_idx].normalized_value = serde_json::json!({
+                        "state": "unknown",
+                        "unsupported_reason": "empty or invalid decision_api normalized as unknown",
+                    });
+                }
+            }
+            FieldState::Unknown => {
+                if let Some(reason) = &field.unsupported_reason {
+                    findings.push(DriftFinding {
+                        kind: DriftKind::Unsupported,
+                        provider: provider.to_string(),
+                        model_id: Some(model_id.to_string()),
+                        field_id: Some("decision_api".to_string()),
+                        summary: reason.clone(),
+                        protected_catalog_value: None,
+                        observed_value: None,
+                        source_urls: vec![field.source_url.clone()],
+                        requires_human_review: false,
+                    });
+                }
+            }
+            FieldState::NotApplicable => {}
+        }
+    }
+
+    if known_obs.is_empty() {
+        out_evidence.extend(local_evidence);
+        return catalog_decision_api;
+    }
+
+    let catalog_has_decision_api = catalog_decision_api.is_some();
+    let mut ctx = DecisionReconcileCtx {
+        catalog_exists,
+        catalog_has_decision_api,
+        catalog_official,
+        provider,
+        model_id,
+        local_evidence: &mut local_evidence,
+        conflicts,
+        protected_fields,
+        findings,
+        has_conflict,
+        sub_conflict: false,
+        all_agree_with_catalog: true,
+    };
+
+    #[derive(Default)]
+    struct DecisionNativeGroup {
+        sources: BTreeSet<String>,
+        urls: BTreeSet<String>,
+        ev_indices: Vec<usize>,
+    }
+
+    let mut native_groups: BTreeMap<bool, DecisionNativeGroup> = BTreeMap::new();
+    for item in &known_obs {
+        let entry = native_groups.entry(item.value.native).or_default();
+        entry.sources.insert(item.source_tag.clone());
+        entry.urls.insert(item.source_url.clone());
+        entry.ev_indices.push(item.ev_idx);
+    }
+
+    let mut native_conflicted_without_catalog = false;
+    let native = if native_groups.len() > 1 {
+        *ctx.has_conflict = true;
+        ctx.sub_conflict = true;
+        ctx.all_agree_with_catalog = false;
+        let competing_sources: Vec<String> = native_groups
+            .values()
+            .flat_map(|group| group.sources.iter().cloned())
+            .collect::<BTreeSet<_>>()
+            .into_iter()
+            .collect();
+        let competing_values: Vec<serde_json::Value> = native_groups
+            .keys()
+            .map(|&v| serde_json::Value::Bool(v))
+            .collect();
+        let urls: Vec<String> = native_groups
+            .values()
+            .flat_map(|group| group.urls.iter().cloned())
+            .collect::<BTreeSet<_>>()
+            .into_iter()
+            .collect();
+        let all_ev_indices: Vec<usize> = native_groups
+            .values()
+            .flat_map(|group| group.ev_indices.iter().copied())
+            .collect();
+        let detail = ConflictDetail {
+            reason: "contradictory observations for 'decision_api.native' across sources"
+                .to_string(),
+            competing_sources,
+        };
+        mark_decision_evidence_conflicting(ctx.local_evidence, &all_ev_indices, &detail);
+        ctx.conflicts.push(FieldConflict {
+            field_id: "decision_api".to_string(),
+            detail,
+            competing_values,
+        });
+        ctx.findings.push(DriftFinding {
+            kind: DriftKind::Conflict,
+            provider: provider.to_string(),
+            model_id: Some(model_id.to_string()),
+            field_id: Some("decision_api".to_string()),
+            summary: "conflicting observations for 'decision_api.native': false vs true"
+                .to_string(),
+            protected_catalog_value: catalog_decision_api.as_ref().map(|c| c.native.to_string()),
+            observed_value: Some("false | true".to_string()),
+            source_urls: urls,
+            requires_human_review: true,
+        });
+        if let Some(cat) = &catalog_decision_api {
+            ctx.protected_fields.insert("decision_api".to_string());
+            cat.native
+        } else {
+            native_conflicted_without_catalog = true;
+            false
+        }
+    } else {
+        let (&obs_native, group) = native_groups.iter().next().unwrap();
+        let urls = &group.urls;
+        if let Some(cat) = &catalog_decision_api {
+            if cat.native != obs_native {
+                ctx.all_agree_with_catalog = false;
+                ctx.protected_fields.insert("decision_api".to_string());
+                ctx.findings.push(DriftFinding {
+                    kind: DriftKind::ModelChanged,
+                    provider: provider.to_string(),
+                    model_id: Some(model_id.to_string()),
+                    field_id: Some("decision_api".to_string()),
+                    summary: "observed 'decision_api.native' differs from protected catalog value"
+                        .to_string(),
+                    protected_catalog_value: Some(cat.native.to_string()),
+                    observed_value: Some(obs_native.to_string()),
+                    source_urls: urls.iter().cloned().collect(),
+                    requires_human_review: true,
+                });
+            }
+            cat.native
+        } else {
+            if ctx.catalog_exists {
+                ctx.all_agree_with_catalog = false;
+            }
+            obs_native
+        }
+    };
+
+    let cat = catalog_decision_api.as_ref();
+    let native_name = reconcile_decision_optional_scalar(
+        &mut ctx,
+        &known_obs,
+        "native_name",
+        |d| d.native_name.clone(),
+        cat.and_then(|c| c.native_name.clone()),
+    );
+    let availability = reconcile_decision_optional_scalar(
+        &mut ctx,
+        &known_obs,
+        "availability",
+        |d| d.availability.clone(),
+        cat.and_then(|c| c.availability.clone()),
+    );
+    let max_questions_per_request = reconcile_decision_optional_scalar(
+        &mut ctx,
+        &known_obs,
+        "max_questions_per_request",
+        |d| d.max_questions_per_request,
+        cat.and_then(|c| c.max_questions_per_request),
+    );
+    let context_window = reconcile_decision_optional_scalar(
+        &mut ctx,
+        &known_obs,
+        "context_window",
+        |d| d.context_window,
+        cat.and_then(|c| c.context_window),
+    );
+    let probabilities_supported = reconcile_decision_optional_scalar(
+        &mut ctx,
+        &known_obs,
+        "probabilities_supported",
+        |d| d.probabilities_supported,
+        cat.and_then(|c| c.probabilities_supported),
+    );
+    let confidence_semantics = reconcile_decision_optional_scalar(
+        &mut ctx,
+        &known_obs,
+        "confidence_semantics",
+        |d| d.confidence_semantics.clone(),
+        cat.and_then(|c| c.confidence_semantics.clone()),
+    );
+    let base_model_lineage = reconcile_decision_optional_scalar(
+        &mut ctx,
+        &known_obs,
+        "base_model_lineage",
+        |d| d.base_model_lineage.clone(),
+        cat.and_then(|c| c.base_model_lineage.clone()),
+    );
+    let notes = reconcile_decision_optional_scalar(
+        &mut ctx,
+        &known_obs,
+        "notes",
+        |d| d.notes.clone(),
+        cat.and_then(|c| c.notes.clone()),
+    );
+
+    let endpoints = reconcile_decision_set(
+        &mut ctx,
+        &known_obs,
+        "endpoints",
+        |d| d.endpoints.as_slice(),
+        cat.map(|c| c.endpoints.clone()).unwrap_or_default(),
+    );
+    let primitives = reconcile_decision_set(
+        &mut ctx,
+        &known_obs,
+        "primitives",
+        |d| d.primitives.as_slice(),
+        cat.map(|c| c.primitives.clone()).unwrap_or_default(),
+    );
+    let supported_mods_vec = reconcile_decision_set(
+        &mut ctx,
+        &known_obs,
+        "supported_input_modalities",
+        |d| d.supported_input_modalities.as_deref().unwrap_or(&[]),
+        cat.and_then(|c| c.supported_input_modalities.clone())
+            .unwrap_or_default(),
+    );
+    let supported_input_modalities = if supported_mods_vec.is_empty() {
+        None
+    } else {
+        Some(supported_mods_vec)
+    };
+
+    let result = if native_conflicted_without_catalog {
+        None
+    } else {
+        let merged = ObservedDecisionApi {
+            native,
+            native_name,
+            endpoints,
+            availability,
+            primitives,
+            supported_input_modalities,
+            max_questions_per_request,
+            context_window,
+            probabilities_supported,
+            confidence_semantics,
+            base_model_lineage,
+            notes,
+        };
+        if ctx.catalog_exists && !ctx.catalog_has_decision_api && !ctx.sub_conflict {
+            let known_urls: Vec<String> = known_obs
+                .iter()
+                .map(|item| item.source_url.clone())
+                .collect::<BTreeSet<_>>()
+                .into_iter()
+                .collect();
+            ctx.findings.push(DriftFinding {
+                kind: DriftKind::ModelChanged,
+                provider: provider.to_string(),
+                model_id: Some(model_id.to_string()),
+                field_id: Some("decision_api".to_string()),
+                summary: "observed 'decision_api' where catalog value is absent".to_string(),
+                protected_catalog_value: None,
+                observed_value: Some(format_json_compact(&merged)),
+                source_urls: known_urls,
+                requires_human_review: catalog_official,
+            });
+        }
+        Some(merged)
+    };
+
+    if catalog_official
+        && !ctx.sub_conflict
+        && ctx.all_agree_with_catalog
+        && let Some(v_at) = catalog_verified_at
+    {
+        for item in &known_obs {
+            if ctx.local_evidence[item.ev_idx].verification_status
+                == VerificationStatus::UnverifiedCandidate
+            {
+                ctx.local_evidence[item.ev_idx].verification_status =
+                    VerificationStatus::CatalogVerified;
+                ctx.local_evidence[item.ev_idx].verified_at = Some(v_at.to_string());
+            }
+        }
+    }
 
     out_evidence.extend(local_evidence);
     result
@@ -1809,6 +2395,8 @@ where
 
     struct ObservedEntry {
         component: ChargeComponent,
+        effective_from: Option<String>,
+        effective_until: Option<String>,
         confidence: Confidence,
         source_tag: String,
         source_url: String,
@@ -1909,6 +2497,8 @@ where
                         .or_default()
                         .push(ObservedEntry {
                             component: comp,
+                            effective_from: non_empty_str(dim.effective_from.as_deref()),
+                            effective_until: non_empty_str(dim.effective_until.as_deref()),
                             confidence: field.confidence,
                             source_tag: format_source_tag(field),
                             source_url: field.source_url.clone(),
@@ -1924,9 +2514,14 @@ where
     struct DedupOffer {
         components: Vec<ChargeComponent>,
         component_evidence: Vec<Vec<usize>>,
+        effective_froms: BTreeSet<Option<String>>,
+        effective_untils: BTreeSet<Option<String>>,
+        effective_windows: BTreeSet<(Option<String>, Option<String>)>,
+        source_tags: BTreeSet<String>,
         confidences: Vec<Confidence>,
         source_urls: BTreeSet<String>,
         retrieved_at: Option<String>,
+        evidence_indices: Vec<usize>,
     }
 
     let mut offers_map: BTreeMap<OfferKey, DedupOffer> = BTreeMap::new();
@@ -2039,15 +2634,29 @@ where
             .or_insert_with(|| DedupOffer {
                 components: Vec::new(),
                 component_evidence: Vec::new(),
+                effective_froms: BTreeSet::new(),
+                effective_untils: BTreeSet::new(),
+                effective_windows: BTreeSet::new(),
+                source_tags: BTreeSet::new(),
                 confidences: Vec::new(),
                 source_urls: BTreeSet::new(),
                 retrieved_at: None,
+                evidence_indices: Vec::new(),
             });
         offer_entry.components.extend(accepted);
         offer_entry.component_evidence.extend(accepted_evidence);
         for e in entries {
+            offer_entry.effective_froms.insert(e.effective_from.clone());
+            offer_entry
+                .effective_untils
+                .insert(e.effective_until.clone());
+            offer_entry
+                .effective_windows
+                .insert((e.effective_from, e.effective_until));
+            offer_entry.source_tags.insert(e.source_tag);
             offer_entry.confidences.push(e.confidence);
             offer_entry.source_urls.insert(e.source_url);
+            offer_entry.evidence_indices.push(e.evidence_idx);
             if offer_entry
                 .retrieved_at
                 .as_ref()
@@ -2062,6 +2671,53 @@ where
     let mut offer_comp_evidence: BTreeMap<OfferKey, Vec<Vec<usize>>> = BTreeMap::new();
 
     for (key, dedup) in offers_map {
+        if dedup.effective_froms.len() > 1 || dedup.effective_untils.len() > 1 {
+            *has_conflict = true;
+            let competing_sources: Vec<String> = dedup.source_tags.into_iter().collect();
+            let competing_values: Vec<serde_json::Value> = dedup
+                .effective_windows
+                .into_iter()
+                .map(|(effective_from, effective_until)| {
+                    serde_json::json!({
+                        "effective_from": effective_from,
+                        "effective_until": effective_until,
+                    })
+                })
+                .collect();
+            let reason = format!(
+                "conflicting effective date windows for offer seller='{}' (route={:?}, operation={:?})",
+                key.seller_id, key.route, key.operation
+            );
+            let detail = ConflictDetail {
+                reason: reason.clone(),
+                competing_sources,
+            };
+            for idx in dedup.evidence_indices {
+                local_evidence[idx].verification_status = VerificationStatus::Conflicting;
+                local_evidence[idx].conflict = Some(detail.clone());
+                local_evidence[idx].verified_at = None;
+            }
+            conflicts.push(FieldConflict {
+                field_id: "pricing".to_string(),
+                detail,
+                competing_values,
+            });
+            findings.push(DriftFinding {
+                kind: DriftKind::Conflict,
+                provider: provider.to_string(),
+                model_id: Some(model_id.to_string()),
+                field_id: Some("pricing".to_string()),
+                summary: reason,
+                protected_catalog_value: None,
+                observed_value: None,
+                source_urls: dedup.source_urls.into_iter().collect(),
+                requires_human_review: true,
+            });
+            continue;
+        }
+
+        let effective_from = dedup.effective_froms.into_iter().next().flatten();
+        let effective_until = dedup.effective_untils.into_iter().next().flatten();
         let confidence = combine_offer_confidence(&dedup.confidences);
         let source_url = if dedup.source_urls.len() == 1 {
             dedup.source_urls.iter().next().cloned()
@@ -2073,8 +2729,8 @@ where
             seller_role: key.seller_role,
             route: key.route.clone(),
             operation: key.operation.clone(),
-            effective_from: None,
-            effective_until: None,
+            effective_from,
+            effective_until,
             components: dedup.components,
             source_url,
             source_location: None,

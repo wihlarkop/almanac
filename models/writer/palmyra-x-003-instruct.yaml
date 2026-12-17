@@ -20,6 +20,9 @@ parameters:
   supported: [temperature, top_p, max_tokens, stream, stop, tools, response_format]
   rejected: []
   deprecated_for_this_model: []
+pricing: null
+pricing_state: unknown
+unpriced_reason: "Public PAYG pricing for palmyra-x-003-instruct not verified in this catalog snapshot; check dev.writer.com."
 last_verified: 2026-06-13
 confidence: inferred
 endpoint_family: chat_completions

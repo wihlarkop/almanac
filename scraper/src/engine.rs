@@ -11,7 +11,9 @@ use reqwest::{StatusCode, Url};
 use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::net::{IpAddr, SocketAddr};
+use std::sync::{Arc, Mutex as StdMutex};
 use std::time::Duration;
+use tokio::sync::Mutex;
 use tokio_util::sync::CancellationToken;
 
 /// Hard upper bounds for one provider run. These caps intentionally favor a
@@ -38,7 +40,7 @@ impl Default for CrawlLimits {
             max_requests: 40,
             max_pages: 20,
             max_depth: 3,
-            max_response_bytes: 2 * 1024 * 1024,
+            max_response_bytes: 8 * 1024 * 1024,
             request_timeout: Duration::from_secs(15),
             run_timeout: Duration::from_secs(120),
             max_attempts: 3,
@@ -127,6 +129,17 @@ enum PacingStatus {
     Ready,
     ExceedsBudget,
     Cancelled,
+}
+
+fn is_redirect_status(status: StatusCode) -> bool {
+    matches!(
+        status,
+        StatusCode::MOVED_PERMANENTLY
+            | StatusCode::FOUND
+            | StatusCode::SEE_OTHER
+            | StatusCode::TEMPORARY_REDIRECT
+            | StatusCode::PERMANENT_REDIRECT
+    )
 }
 
 /// Compatibility entry point for existing callers. New integrations should
@@ -337,7 +350,7 @@ pub async fn run_spider_receipt<S: Spider>(spider: S, limits: CrawlLimits) -> Re
     let mut requests = 0;
     let mut partial = false;
     let mut blocked = false;
-    let mut origin_ready: HashMap<(String, u16), OriginCooldown> = HashMap::new();
+    let origin_limiter = SharedOriginLimiter::new();
     while let Some(page) = queue.pop_front() {
         if visited.contains(&page.url) {
             continue;
@@ -420,37 +433,6 @@ pub async fn run_spider_receipt<S: Spider>(spider: S, limits: CrawlLimits) -> Re
             fetches.push(receipt(&page.url, FetchOutcome::HostBlocked, 0, None, None));
             continue;
         }
-        match wait_for_origin_pacing(&origin_ready, &origin, &limits, began).await {
-            PacingStatus::Ready => {}
-            PacingStatus::ExceedsBudget => {
-                partial = true;
-                fetches.push(receipt(
-                    &page.url,
-                    FetchOutcome::NotRun,
-                    0,
-                    None,
-                    Some("origin pacing exceeds remaining run budget".into()),
-                ));
-                continue;
-            }
-            PacingStatus::Cancelled => {
-                partial = true;
-                fetches.push(receipt(
-                    &page.url,
-                    FetchOutcome::Cancelled,
-                    0,
-                    None,
-                    Some("cancelled during origin pacing".into()),
-                ));
-                record_unresolved(
-                    &mut fetches,
-                    &mut queue,
-                    FetchOutcome::Cancelled,
-                    "cancelled during origin pacing",
-                );
-                break;
-            }
-        }
         let mut req = client.get(parsed.clone());
         for (name, value) in spider.headers() {
             req = req.header(name, value);
@@ -459,7 +441,21 @@ pub async fn run_spider_receipt<S: Spider>(spider: S, limits: CrawlLimits) -> Re
         let terminal: Option<FetchReceipt>;
         loop {
             attempt += 1;
-            match wait_for_origin_pacing(&origin_ready, &origin, &limits, began).await {
+            if requests >= limits.max_requests {
+                partial = true;
+                terminal = Some(receipt(
+                    &page.url,
+                    FetchOutcome::NotRun,
+                    attempt.saturating_sub(1),
+                    None,
+                    Some("request budget exhausted".into()),
+                ));
+                break;
+            }
+            match origin_limiter
+                .reserve_slot(&origin, limits.min_retry_delay, &limits, began)
+                .await
+            {
                 PacingStatus::Ready => {}
                 PacingStatus::ExceedsBudget => {
                     partial = true;
@@ -484,24 +480,7 @@ pub async fn run_spider_receipt<S: Spider>(spider: S, limits: CrawlLimits) -> Re
                     break;
                 }
             }
-            if requests >= limits.max_requests {
-                partial = true;
-                terminal = Some(receipt(
-                    &page.url,
-                    FetchOutcome::NotRun,
-                    attempt.saturating_sub(1),
-                    None,
-                    Some("request budget exhausted".into()),
-                ));
-                break;
-            }
             requests += 1;
-            update_origin_cooldown(
-                &mut origin_ready,
-                &origin,
-                tokio::time::Instant::now(),
-                limits.min_retry_delay,
-            );
             let left = limits.run_timeout.saturating_sub(began.elapsed());
             if left.is_zero() {
                 terminal = Some(receipt(
@@ -578,7 +557,20 @@ pub async fn run_spider_receipt<S: Spider>(spider: S, limits: CrawlLimits) -> Re
                 }
                 Ok(Ok(response)) => {
                     let status = response.status();
-                    if status.is_redirection() {
+                    if status == StatusCode::NOT_MODIFIED {
+                        terminal = Some(receipt(
+                            &page.url,
+                            FetchOutcome::HttpError,
+                            attempt,
+                            Some(status),
+                            Some(
+                                "received unexpected 304 Not Modified without conditional cache"
+                                    .into(),
+                            ),
+                        ));
+                        break;
+                    }
+                    if is_redirect_status(status) {
                         let location = response
                             .headers()
                             .get(reqwest::header::LOCATION)
@@ -674,8 +666,7 @@ pub async fn run_spider_receipt<S: Spider>(spider: S, limits: CrawlLimits) -> Re
                         r.retry_after_seconds = retry_after;
                         if let Some(seconds) = retry_after {
                             let delay = Duration::from_secs(seconds);
-                            update_origin_cooldown(
-                                &mut origin_ready,
+                            origin_limiter.extend_cooldown(
                                 &origin,
                                 tokio::time::Instant::now(),
                                 delay,
@@ -990,58 +981,6 @@ fn is_private(ip: IpAddr) -> bool {
     }
 }
 
-fn update_origin_cooldown(
-    origin_ready: &mut HashMap<(String, u16), OriginCooldown>,
-    origin: &(String, u16),
-    now: tokio::time::Instant,
-    delay: Duration,
-) {
-    let candidate = match now.checked_add(delay) {
-        Some(until) => OriginCooldown::Until(until),
-        None => OriginCooldown::Saturated,
-    };
-    origin_ready
-        .entry(origin.clone())
-        .and_modify(|existing| *existing = existing.later(candidate))
-        .or_insert(candidate);
-}
-
-async fn wait_for_origin_pacing(
-    origin_ready: &HashMap<(String, u16), OriginCooldown>,
-    origin: &(String, u16),
-    limits: &CrawlLimits,
-    began: tokio::time::Instant,
-) -> PacingStatus {
-    if limits.cancellation.is_cancelled() {
-        return PacingStatus::Cancelled;
-    }
-    let Some(cooldown) = origin_ready.get(origin).copied() else {
-        return PacingStatus::Ready;
-    };
-    let until = match cooldown {
-        OriginCooldown::Saturated => return PacingStatus::ExceedsBudget,
-        OriginCooldown::Until(until) => until,
-    };
-    let now = tokio::time::Instant::now();
-    if until <= now {
-        return PacingStatus::Ready;
-    }
-    let delay = until.saturating_duration_since(now);
-    let remaining = limits.run_timeout.saturating_sub(began.elapsed());
-    if delay >= remaining {
-        return PacingStatus::ExceedsBudget;
-    }
-    let slept = tokio::select! {
-        _ = limits.cancellation.cancelled() => false,
-        _ = tokio::time::sleep_until(until) => true,
-    };
-    if slept {
-        PacingStatus::Ready
-    } else {
-        PacingStatus::Cancelled
-    }
-}
-
 async fn retry_delay(
     attempt: u8,
     retry_after: Option<u64>,
@@ -1082,9 +1021,151 @@ fn parse_retry_after(value: &str) -> Option<u64> {
         })
 }
 
+#[derive(Debug, Clone, Copy)]
+struct OriginDispatchState {
+    next_dispatch_at: OriginCooldown,
+    cooldown_until: OriginCooldown,
+}
+
+#[derive(Debug)]
+struct OriginLimiterEntry {
+    gate: Mutex<()>,
+    cooldown: StdMutex<OriginDispatchState>,
+}
+
+enum GateDecision {
+    DispatchReady,
+    SleepUntil(tokio::time::Instant),
+    Done(PacingStatus),
+}
+
+type OriginLimiterMap = HashMap<(String, u16), Arc<OriginLimiterEntry>>;
+
+/// Cross-provider shared per-origin pacing and cooldown table for bounded concurrent scraping.
+#[derive(Debug, Clone, Default)]
+pub struct SharedOriginLimiter {
+    origins: Arc<StdMutex<OriginLimiterMap>>,
+}
+
+impl SharedOriginLimiter {
+    /// Creates a new empty cross-provider origin limiter.
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    fn entry_for(&self, origin: &(String, u16)) -> Arc<OriginLimiterEntry> {
+        let mut map = self
+            .origins
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        if let Some(entry) = map.get(origin) {
+            return Arc::clone(entry);
+        }
+        let now = tokio::time::Instant::now();
+        let entry = Arc::new(OriginLimiterEntry {
+            gate: Mutex::new(()),
+            cooldown: StdMutex::new(OriginDispatchState {
+                next_dispatch_at: OriginCooldown::Until(now),
+                cooldown_until: OriginCooldown::Until(now),
+            }),
+        });
+        map.insert(origin.clone(), Arc::clone(&entry));
+        entry
+    }
+
+    /// Serializes per-origin dispatch via `entry.gate` while reading and stamping
+    /// actual dispatch timing under `entry.cooldown`.
+    async fn reserve_slot(
+        &self,
+        origin: &(String, u16),
+        min_delay: Duration,
+        limits: &CrawlLimits,
+        began: tokio::time::Instant,
+    ) -> PacingStatus {
+        if limits.cancellation.is_cancelled() {
+            return PacingStatus::Cancelled;
+        }
+        let remaining = limits.run_timeout.saturating_sub(began.elapsed());
+        if remaining.is_zero() {
+            return PacingStatus::ExceedsBudget;
+        }
+
+        let entry = self.entry_for(origin);
+        let _gate_guard = tokio::select! {
+            biased;
+            _ = limits.cancellation.cancelled() => return PacingStatus::Cancelled,
+            _ = tokio::time::sleep(remaining) => return PacingStatus::ExceedsBudget,
+            guard = entry.gate.lock() => guard,
+        };
+
+        loop {
+            if limits.cancellation.is_cancelled() {
+                return PacingStatus::Cancelled;
+            }
+
+            let decision = {
+                let mut state = entry
+                    .cooldown
+                    .lock()
+                    .unwrap_or_else(|poisoned| poisoned.into_inner());
+                let effective = state.next_dispatch_at.later(state.cooldown_until);
+                match effective {
+                    OriginCooldown::Saturated => GateDecision::Done(PacingStatus::ExceedsBudget),
+                    OriginCooldown::Until(ready_at) => {
+                        let now = tokio::time::Instant::now();
+                        if now >= ready_at {
+                            state.next_dispatch_at = match now.checked_add(min_delay) {
+                                Some(until) => OriginCooldown::Until(until),
+                                None => OriginCooldown::Saturated,
+                            };
+                            GateDecision::DispatchReady
+                        } else {
+                            let delay = ready_at.saturating_duration_since(now);
+                            let rem = limits.run_timeout.saturating_sub(began.elapsed());
+                            if delay >= rem {
+                                GateDecision::Done(PacingStatus::ExceedsBudget)
+                            } else {
+                                GateDecision::SleepUntil(ready_at)
+                            }
+                        }
+                    }
+                }
+            };
+
+            match decision {
+                GateDecision::DispatchReady => return PacingStatus::Ready,
+                GateDecision::Done(status) => return status,
+                GateDecision::SleepUntil(ready_at) => {
+                    tokio::select! {
+                        biased;
+                        _ = limits.cancellation.cancelled() => return PacingStatus::Cancelled,
+                        _ = tokio::time::sleep_until(ready_at) => {}
+                    }
+                }
+            }
+        }
+    }
+
+    /// Extends the per-origin cooldown (for example from a `Retry-After` response),
+    /// advancing both `cooldown_until` and `next_dispatch_at` without touching `gate`.
+    fn extend_cooldown(&self, origin: &(String, u16), now: tokio::time::Instant, delay: Duration) {
+        let candidate = match now.checked_add(delay) {
+            Some(until) => OriginCooldown::Until(until),
+            None => OriginCooldown::Saturated,
+        };
+        let entry = self.entry_for(origin);
+        let mut state = entry
+            .cooldown
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        state.cooldown_until = state.cooldown_until.later(candidate);
+        state.next_dispatch_at = state.next_dispatch_at.later(candidate);
+    }
+}
+
 struct AdapterRunState {
     began: tokio::time::Instant,
-    origin_ready: HashMap<(String, u16), OriginCooldown>,
+    origin_limiter: SharedOriginLimiter,
     resolved_clients: HashMap<(String, u16), reqwest::Client>,
     aggregate_requests: usize,
     aggregate_pages: usize,
@@ -1098,10 +1179,21 @@ pub async fn run_provider_adapter<A: ProviderSourceAdapter>(
     limits: CrawlLimits,
     cache: Option<&dyn ConditionalCache>,
 ) -> Result<(ProviderMultiSourceReceipt, Vec<ModelObservationBundle>)> {
+    run_provider_adapter_with_origins(adapter, limits, cache, None).await
+}
+
+/// Executes a multi-source [`ProviderSourceAdapter`] while sharing per-origin
+/// rate-limit/Retry-After cooldowns across concurrent provider tasks.
+pub async fn run_provider_adapter_with_origins<A: ProviderSourceAdapter>(
+    adapter: &A,
+    limits: CrawlLimits,
+    cache: Option<&dyn ConditionalCache>,
+    shared_origins: Option<SharedOriginLimiter>,
+) -> Result<(ProviderMultiSourceReceipt, Vec<ModelObservationBundle>)> {
     let sources = adapter.sources();
     let mut state = AdapterRunState {
         began: tokio::time::Instant::now(),
-        origin_ready: HashMap::new(),
+        origin_limiter: shared_origins.unwrap_or_default(),
         resolved_clients: HashMap::new(),
         aggregate_requests: 0,
         aggregate_pages: 0,
@@ -1542,38 +1634,6 @@ async fn run_single_source<A: ProviderSourceAdapter>(
                 }
             };
 
-        match wait_for_origin_pacing(&state.origin_ready, &origin, limits, state.began).await {
-            PacingStatus::Ready => {}
-            PacingStatus::ExceedsBudget => {
-                partial = true;
-                fetches.push(receipt(
-                    &page.url,
-                    FetchOutcome::NotRun,
-                    0,
-                    None,
-                    Some("origin pacing exceeds remaining run budget".into()),
-                ));
-                continue;
-            }
-            PacingStatus::Cancelled => {
-                partial = true;
-                fetches.push(receipt(
-                    &page.url,
-                    FetchOutcome::Cancelled,
-                    0,
-                    None,
-                    Some("cancelled during origin pacing".into()),
-                ));
-                record_unresolved(
-                    &mut fetches,
-                    &mut queue,
-                    FetchOutcome::Cancelled,
-                    "cancelled during origin pacing",
-                );
-                break;
-            }
-        }
-
         let cache_key = ConditionalCacheKey::from_source(source, parsed.as_str());
         let cached_before = if let Some(cache) = cache {
             match cache.load(&cache_key) {
@@ -1603,16 +1663,19 @@ async fn run_single_source<A: ProviderSourceAdapter>(
             }
             req = req.header(name, value);
         }
+        let mut sent_conditional_headers = false;
         if let Some(ref cached) = cached_before {
             if let Some(ref etag) = cached.etag
                 && let Ok(hv) = reqwest::header::HeaderValue::from_str(etag)
             {
                 req = req.header(reqwest::header::IF_NONE_MATCH, hv);
+                sent_conditional_headers = true;
             }
             if let Some(ref last_modified) = cached.last_modified
                 && let Ok(hv) = reqwest::header::HeaderValue::from_str(last_modified)
             {
                 req = req.header(reqwest::header::IF_MODIFIED_SINCE, hv);
+                sent_conditional_headers = true;
             }
         }
 
@@ -1620,7 +1683,22 @@ async fn run_single_source<A: ProviderSourceAdapter>(
         let terminal: Option<FetchReceipt>;
         loop {
             attempt += 1;
-            match wait_for_origin_pacing(&state.origin_ready, &origin, limits, state.began).await {
+            if state.aggregate_requests >= limits.max_requests {
+                partial = true;
+                terminal = Some(receipt(
+                    &page.url,
+                    FetchOutcome::NotRun,
+                    attempt.saturating_sub(1),
+                    None,
+                    Some("request budget exhausted".into()),
+                ));
+                break;
+            }
+            match state
+                .origin_limiter
+                .reserve_slot(&origin, limits.min_retry_delay, limits, state.began)
+                .await
+            {
                 PacingStatus::Ready => {}
                 PacingStatus::ExceedsBudget => {
                     partial = true;
@@ -1645,24 +1723,7 @@ async fn run_single_source<A: ProviderSourceAdapter>(
                     break;
                 }
             }
-            if state.aggregate_requests >= limits.max_requests {
-                partial = true;
-                terminal = Some(receipt(
-                    &page.url,
-                    FetchOutcome::NotRun,
-                    attempt.saturating_sub(1),
-                    None,
-                    Some("request budget exhausted".into()),
-                ));
-                break;
-            }
             state.aggregate_requests += 1;
-            update_origin_cooldown(
-                &mut state.origin_ready,
-                &origin,
-                tokio::time::Instant::now(),
-                limits.min_retry_delay,
-            );
             let left = limits.run_timeout.saturating_sub(state.began.elapsed());
             if left.is_zero() {
                 terminal = Some(receipt(
@@ -1739,7 +1800,169 @@ async fn run_single_source<A: ProviderSourceAdapter>(
                 }
                 Ok(Ok(response)) => {
                     let status = response.status();
-                    if status.is_redirection() {
+                    if status == StatusCode::NOT_MODIFIED {
+                        let loaded = if cached_before.is_none() || !sent_conditional_headers {
+                            Err(anyhow::anyhow!(
+                                "received 304 Not Modified without a valid conditional request"
+                            ))
+                        } else {
+                            match cache {
+                                Some(cache) => match cache.load(&cache_key) {
+                                    Ok(Some(rep)) => Ok(rep),
+                                    Ok(None) => Err(anyhow::anyhow!(
+                                        "received 304 Not Modified without a cached representation"
+                                    )),
+                                    Err(err) => Err(anyhow::anyhow!(
+                                        "received 304 Not Modified with invalid or untrusted cache entry: {err}"
+                                    )),
+                                },
+                                None => Err(anyhow::anyhow!(
+                                    "received 304 Not Modified without a configured conditional cache"
+                                )),
+                            }
+                        };
+                        let cached = match loaded {
+                            Ok(rep) => rep,
+                            Err(err) => {
+                                partial = true;
+                                terminal = Some(receipt(
+                                    &page.url,
+                                    FetchOutcome::HttpError,
+                                    attempt,
+                                    Some(status),
+                                    Some(err.to_string()),
+                                ));
+                                break;
+                            }
+                        };
+
+                        let final_url = response.url().to_string();
+                        let updated_etag =
+                            extract_safe_header(response.headers(), reqwest::header::ETAG)
+                                .or(cached.etag);
+                        let updated_last_modified =
+                            extract_safe_header(response.headers(), reqwest::header::LAST_MODIFIED)
+                                .or(cached.last_modified);
+                        let updated_content_type =
+                            extract_safe_header(response.headers(), reqwest::header::CONTENT_TYPE)
+                                .or(cached.content_type);
+                        let retrieved_at = now_rfc3339()?;
+
+                        // Preserve prior_verified_at verbatim; never promote retrieved_at.
+                        let refreshed = CachedRepresentation::new(
+                            &cache_key,
+                            updated_etag,
+                            updated_last_modified,
+                            updated_content_type,
+                            cached.body,
+                            retrieved_at.clone(),
+                            cached.prior_verified_at,
+                        );
+                        if refreshed.body.len() > limits.max_response_bytes {
+                            partial = true;
+                            terminal = Some(receipt(
+                                &page.url,
+                                FetchOutcome::BodyTooLarge,
+                                attempt,
+                                Some(status),
+                                Some("cached 304 representation exceeds max_response_bytes".into()),
+                            ));
+                            break;
+                        }
+                        if let Some(cache) = cache
+                            && let Err(err) = cache.store(&cache_key, &refreshed)
+                        {
+                            warnings.push(format!(
+                                "failed to refresh conditional cache metadata for {}: {err}",
+                                parsed
+                            ));
+                        }
+
+                        let source_response = SourceResponse {
+                            source,
+                            requested_url: &page.url,
+                            final_url: &final_url,
+                            status_code: status.as_u16(),
+                            content_type: refreshed.content_type.as_deref(),
+                            body: &refreshed.body,
+                            retrieved_at: &retrieved_at,
+                            from_conditional_cache: true,
+                        };
+                        let remaining = limits.run_timeout.saturating_sub(state.began.elapsed());
+                        let extract_result = tokio::select! {
+                            _ = limits.cancellation.cancelled() => None,
+                            result = tokio::time::timeout(remaining, adapter.extract(&source_response)) => Some(result),
+                        };
+                        let Some(extract_result) = extract_result else {
+                            partial = true;
+                            terminal = Some(receipt(
+                                &page.url,
+                                FetchOutcome::Cancelled,
+                                attempt,
+                                Some(status),
+                                Some("cancelled during extraction".into()),
+                            ));
+                            break;
+                        };
+                        match extract_result {
+                            Err(_) => {
+                                partial = true;
+                                terminal = Some(receipt(
+                                    &page.url,
+                                    FetchOutcome::TimedOut,
+                                    attempt,
+                                    Some(status),
+                                    Some("extraction exceeded run budget".into()),
+                                ));
+                            }
+                            Ok(Ok(output)) => {
+                                observations.extend(output.observations);
+                                warnings.extend(output.warnings);
+                                coverage_claims.push(output.coverage_claim);
+                                enqueue_follow_urls(
+                                    source,
+                                    &parsed,
+                                    output.follow_urls,
+                                    page.depth,
+                                    &start_origin,
+                                    &start_scheme,
+                                    &allowed_hosts,
+                                    limits,
+                                    &visited,
+                                    &mut enqueued_urls,
+                                    &mut queue,
+                                    &mut fetches,
+                                    &mut warnings,
+                                    &mut follow_urls_enqueued,
+                                    &mut partial,
+                                    &mut blocked,
+                                );
+                                let mut r = receipt(
+                                    &page.url,
+                                    FetchOutcome::NotModifiedCached,
+                                    attempt,
+                                    Some(status),
+                                    None,
+                                );
+                                r.final_url = Some(final_url);
+                                r.bytes = refreshed.body.len();
+                                terminal = Some(r);
+                            }
+                            Ok(Err(error)) => {
+                                partial = true;
+                                terminal = Some(receipt(
+                                    &page.url,
+                                    FetchOutcome::ParseError,
+                                    attempt,
+                                    Some(status),
+                                    Some(error.to_string()),
+                                ));
+                            }
+                        }
+                        break;
+                    }
+
+                    if is_redirect_status(status) {
                         if !source.allow_redirects_within_allowed_hosts {
                             blocked = true;
                             terminal = Some(receipt(
@@ -1842,8 +2065,7 @@ async fn run_single_source<A: ProviderSourceAdapter>(
                         r.retry_after_seconds = retry_after;
                         if let Some(seconds) = retry_after {
                             let delay = Duration::from_secs(seconds);
-                            update_origin_cooldown(
-                                &mut state.origin_ready,
+                            state.origin_limiter.extend_cooldown(
                                 &origin,
                                 tokio::time::Instant::now(),
                                 delay,
@@ -1865,151 +2087,6 @@ async fn run_single_source<A: ProviderSourceAdapter>(
                             break;
                         }
                         continue;
-                    }
-
-                    if status == StatusCode::NOT_MODIFIED {
-                        let loaded = match cache {
-                            Some(cache) => match cache.load(&cache_key) {
-                                Ok(Some(rep)) => Ok(rep),
-                                Ok(None) => Err(anyhow::anyhow!(
-                                    "received 304 Not Modified without a cached representation"
-                                )),
-                                Err(err) => Err(anyhow::anyhow!(
-                                    "received 304 Not Modified with invalid or untrusted cache entry: {err}"
-                                )),
-                            },
-                            None => Err(anyhow::anyhow!(
-                                "received 304 Not Modified without a configured conditional cache"
-                            )),
-                        };
-                        let cached = match loaded {
-                            Ok(rep) => rep,
-                            Err(err) => {
-                                partial = true;
-                                terminal = Some(receipt(
-                                    &page.url,
-                                    FetchOutcome::HttpError,
-                                    attempt,
-                                    Some(status),
-                                    Some(err.to_string()),
-                                ));
-                                break;
-                            }
-                        };
-
-                        let final_url = response.url().to_string();
-                        let updated_etag =
-                            extract_safe_header(response.headers(), reqwest::header::ETAG)
-                                .or(cached.etag);
-                        let updated_last_modified =
-                            extract_safe_header(response.headers(), reqwest::header::LAST_MODIFIED)
-                                .or(cached.last_modified);
-                        let updated_content_type =
-                            extract_safe_header(response.headers(), reqwest::header::CONTENT_TYPE)
-                                .or(cached.content_type);
-                        let retrieved_at = now_rfc3339()?;
-
-                        // Preserve prior_verified_at verbatim; never promote retrieved_at.
-                        let refreshed = CachedRepresentation::new(
-                            &cache_key,
-                            updated_etag,
-                            updated_last_modified,
-                            updated_content_type,
-                            cached.body,
-                            retrieved_at.clone(),
-                            cached.prior_verified_at,
-                        );
-                        if let Some(cache) = cache
-                            && let Err(err) = cache.store(&cache_key, &refreshed)
-                        {
-                            warnings.push(format!(
-                                "failed to refresh conditional cache metadata for {}: {err}",
-                                parsed
-                            ));
-                        }
-
-                        let source_response = SourceResponse {
-                            source,
-                            requested_url: &page.url,
-                            final_url: &final_url,
-                            status_code: status.as_u16(),
-                            content_type: refreshed.content_type.as_deref(),
-                            body: &refreshed.body,
-                            retrieved_at: &retrieved_at,
-                            from_conditional_cache: true,
-                        };
-                        let remaining = limits.run_timeout.saturating_sub(state.began.elapsed());
-                        let extract_result = tokio::select! {
-                            _ = limits.cancellation.cancelled() => None,
-                            result = tokio::time::timeout(remaining, adapter.extract(&source_response)) => Some(result),
-                        };
-                        let Some(extract_result) = extract_result else {
-                            partial = true;
-                            terminal = Some(receipt(
-                                &page.url,
-                                FetchOutcome::Cancelled,
-                                attempt,
-                                Some(status),
-                                Some("cancelled during extraction".into()),
-                            ));
-                            break;
-                        };
-                        match extract_result {
-                            Err(_) => {
-                                partial = true;
-                                terminal = Some(receipt(
-                                    &page.url,
-                                    FetchOutcome::TimedOut,
-                                    attempt,
-                                    Some(status),
-                                    Some("extraction exceeded run budget".into()),
-                                ));
-                            }
-                            Ok(Ok(output)) => {
-                                observations.extend(output.observations);
-                                warnings.extend(output.warnings);
-                                coverage_claims.push(output.coverage_claim);
-                                enqueue_follow_urls(
-                                    source,
-                                    &parsed,
-                                    output.follow_urls,
-                                    page.depth,
-                                    &start_origin,
-                                    &start_scheme,
-                                    &allowed_hosts,
-                                    limits,
-                                    &visited,
-                                    &mut enqueued_urls,
-                                    &mut queue,
-                                    &mut fetches,
-                                    &mut warnings,
-                                    &mut follow_urls_enqueued,
-                                    &mut partial,
-                                    &mut blocked,
-                                );
-                                let mut r = receipt(
-                                    &page.url,
-                                    FetchOutcome::NotModifiedCached,
-                                    attempt,
-                                    Some(status),
-                                    None,
-                                );
-                                r.final_url = Some(final_url);
-                                r.bytes = refreshed.body.len();
-                                terminal = Some(r);
-                            }
-                            Ok(Err(error)) => {
-                                partial = true;
-                                terminal = Some(receipt(
-                                    &page.url,
-                                    FetchOutcome::ParseError,
-                                    attempt,
-                                    Some(status),
-                                    Some(error.to_string()),
-                                ));
-                            }
-                        }
-                        break;
                     }
 
                     if !status.is_success() {
@@ -2524,8 +2601,14 @@ fn enqueue_follow_urls(
                     ));
                     continue;
                 };
+                let base_origin =
+                    normalized_url_host(base_url).zip(base_url.port_or_known_default());
+                let origin_matches = (host.clone(), port) == *start_origin
+                    || base_origin
+                        .as_ref()
+                        .is_some_and(|bo| *bo == (host.clone(), port));
                 if target.scheme() != start_scheme
-                    || (host.clone(), port) != *start_origin
+                    || !origin_matches
                     || !allowed_hosts.contains(&host)
                 {
                     *blocked = true;

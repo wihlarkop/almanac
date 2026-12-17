@@ -10,7 +10,10 @@ impl Spider for AdobeSpider {
     }
 
     fn start_urls(&self) -> Vec<String> {
-        vec!["https://developer.adobe.com/firefly-api/docs/guides/models/".into()]
+        vec![
+            "https://developer.adobe.com/firefly-services/docs/firefly-api/guides/".into(),
+            "https://developer.adobe.com/firefly-services/docs/firefly-api/api/".into(),
+        ]
     }
 
     async fn scrape(&self, res: &HtmlResponse<'_>) -> Result<SpiderOutput> {

@@ -132,6 +132,91 @@ pub fn extract_model_ids(html: &str, provider: &str, source_url: &str) -> Vec<Sc
     models
 }
 
+/// Follows same-origin links parsed from `llms.txt` whose URL contains any of `path_substrings`.
+pub fn extract_llms_txt_follow_links(
+    body: &str,
+    source_url: &str,
+    path_substrings: &[&str],
+    max_urls: usize,
+) -> Vec<String> {
+    let Ok(base) = reqwest::Url::parse(source_url) else {
+        return Vec::new();
+    };
+    let Some(base_host) = base.host_str().map(|h| h.to_ascii_lowercase()) else {
+        return Vec::new();
+    };
+    let mut seen = std::collections::HashSet::new();
+    let mut links = Vec::new();
+
+    for line in body.lines() {
+        let mut rest = line;
+        while let Some(open) = rest.find("](") {
+            let after = &rest[open + 2..];
+            let Some(close) = after.find(')') else {
+                break;
+            };
+            let raw = after[..close].trim();
+            rest = &after[close + 1..];
+            if let Ok(mut target) = base.join(raw) {
+                target.set_fragment(None);
+                let host_ok = target
+                    .host_str()
+                    .is_some_and(|h| h.to_ascii_lowercase() == base_host);
+                let url_str = target.to_string();
+                let path_ok = path_substrings.is_empty()
+                    || path_substrings.iter().any(|s| url_str.contains(s));
+                if matches!(target.scheme(), "https" | "http")
+                    && host_ok
+                    && path_ok
+                    && seen.insert(url_str.clone())
+                {
+                    links.push(url_str);
+                    if links.len() >= max_urls {
+                        return links;
+                    }
+                }
+            }
+        }
+    }
+    links
+}
+
+/// Extracts model IDs from Markdown/plain-text documentation (backticks, bold, or whitespace).
+pub fn extract_markdown_models(
+    body: &str,
+    provider: &str,
+    source_url: &str,
+    allowed_prefixes: &[&str],
+) -> Vec<ScrapedModel> {
+    let mut seen = std::collections::HashSet::new();
+    let mut models = Vec::new();
+
+    for raw in body.split(|c: char| {
+        c.is_whitespace()
+            || matches!(
+                c,
+                '`' | '*' | '|' | ',' | ';' | '(' | ')' | '[' | ']' | '"' | '\''
+            )
+    }) {
+        let id = raw.trim().to_ascii_lowercase();
+        if !looks_like_model_id(&id) {
+            continue;
+        }
+        if !allowed_prefixes.is_empty() && !allowed_prefixes.iter().any(|p| id.starts_with(p)) {
+            continue;
+        }
+        if seen.insert(id.clone()) {
+            models.push(ScrapedModel {
+                id,
+                provider: provider.into(),
+                source_url: source_url.into(),
+                ..Default::default()
+            });
+        }
+    }
+    models
+}
+
 /// Follows links whose href contains the given fragment.
 pub fn extract_follow_links(html: &str, base_url: &str, href_contains: &str) -> Vec<String> {
     let doc = Html::parse_document(html);
@@ -244,6 +329,18 @@ const BLOCKLIST: &[&str] = &[
     "top_logprobs",
     "finish_reason",
     "tool_calls",
+    "reasoning.effort",
+    "api_version",
+    "max_output_tokens",
+    "input_tokens",
+    "output_tokens",
+    "cached_tokens",
+    "model_id",
+    "base_url",
+    "rate_limit",
+    "request_body",
+    "response_format",
+    "content_type",
 ];
 
 /// Returns true if `s` looks like a model API identifier.

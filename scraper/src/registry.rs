@@ -4,7 +4,10 @@ use crate::adapters::structured_docs::{
     AnthropicDocsAdapter, GoogleGeminiDocsAdapter, MistralDocsAdapter,
 };
 use crate::adapters::structured_json::TypeSafePublicApiAdapter;
-use crate::engine::{CrawlLimits, RunReceipt, run_provider_adapter, run_spider_receipt};
+use crate::engine::{
+    CrawlLimits, RunReceipt, SharedOriginLimiter, run_provider_adapter_with_origins,
+    run_spider_receipt,
+};
 use crate::http_cache::ConditionalCache;
 use crate::observation::ModelObservationBundle;
 use crate::sources::{
@@ -12,28 +15,88 @@ use crate::sources::{
     SourceResponse,
 };
 use crate::spiders::{
-    adobe::AdobeSpider, ai21::Ai21Spider, alibaba::AlibabaSpider, allenai::AllenAiSpider,
-    amazon::AmazonSpider, anthropic::AnthropicSpider, arcee::ArceeSpider,
-    assemblyai::AssemblyAiSpider, baai::BaaiSpider, baidu::BaiduSpider, bfl::BflSpider,
-    bytedance::ByteDanceSpider, cartesia::CartesiaSpider, cloudflare::CloudflareSpider,
-    cohere::CohereSpider, deepgram::DeepgramSpider, deepseek::DeepSeekSpider,
-    doc_page::DocPageSpider, elevenlabs::ElevenLabsSpider, essentialai::EssentialAiSpider,
-    fishaudio::FishAudioSpider, google::GoogleSpider, heygen::HeyGenSpider, hidream::HiDreamSpider,
-    huggingface::HuggingFaceSpider, ibm::IbmSpider, ideogram::IdeogramSpider,
-    inception::InceptionSpider, inclusionai::InclusionAiSpider, internlm::InternLmSpider,
-    inworld::InworldSpider, jina::JinaSpider, kakao::KakaoSpider, kyutai::KyutaiSpider,
-    leonardo::LeonardoSpider, lgai::LgAiSpider, lightricks::LightricksSpider, liquid::LiquidSpider,
-    luma::LumaSpider, meituan::MeituanSpider, meshy::MeshySpider, meta::MetaSpider,
-    microsoft::MicrosoftSpider, minimax::MiniMaxSpider, mistral::MistralSpider,
-    moonshot::MoonshotSpider, naver::NaverSpider, nomic::NomicSpider,
-    nousresearch::NousResearchSpider, nvidia::NvidiaSpider, openai::OpenAiSpider,
-    openbmb::OpenBmbSpider, perplexity::PerplexitySpider, pika::PikaSpider,
-    pixverse::PixVerseSpider, poolside::PoolsideSpider, primeintellect::PrimeIntellectSpider,
-    recraft::RecraftSpider, reka::RekaSpider, respan::RespanSpider, runway::RunwaySpider,
-    sakana::SakanaSpider, sarvam::SarvamSpider, stabilityai::StabilityAiSpider,
-    stepfun::StepFunSpider, tencent::TencentSpider, tii::TiiSpider, tripo::TripoSpider,
-    typesafe::TypeSafeSpider, upstage::UpstageSpider, vidu::ViduSpider, voyageai::VoyageAiSpider,
-    writer::WriterSpider, xai::XaiSpider, xiaomi::XiaomiSpider, zai::ZaiSpider,
+    adobe::AdobeSpider,
+    ai21::Ai21Spider,
+    alibaba::AlibabaSpider,
+    allenai::AllenAiSpider,
+    amazon::AmazonSpider,
+    anthropic::AnthropicSpider,
+    arcee::ArceeSpider,
+    assemblyai::AssemblyAiSpider,
+    baai::BaaiSpider,
+    baidu::BaiduSpider,
+    bfl::BflSpider,
+    bytedance::ByteDanceSpider,
+    cartesia::CartesiaSpider,
+    cloudflare::CloudflareSpider,
+    cognition::CognitionSpider,
+    cohere::CohereSpider,
+    deepgram::DeepgramSpider,
+    deepseek::DeepSeekSpider,
+    doc_page::DocPageSpider,
+    elevenlabs::ElevenLabsSpider,
+    essentialai::EssentialAiSpider,
+    fishaudio::FishAudioSpider,
+    google::GoogleSpider,
+    heygen::HeyGenSpider,
+    hidream::HiDreamSpider,
+    huggingface::HuggingFaceSpider,
+    hume::{HumeAudioDecisionsAdapter, HumeSpider},
+    ibm::IbmSpider,
+    ideogram::IdeogramSpider,
+    iflytek::IFlyTekSpider,
+    inception::InceptionSpider,
+    inclusionai::InclusionAiSpider,
+    internlm::InternLmSpider,
+    inworld::InworldSpider,
+    jina::JinaSpider,
+    kakao::KakaoSpider,
+    kyutai::KyutaiSpider,
+    leonardo::LeonardoSpider,
+    lgai::LgAiSpider,
+    lightricks::LightricksSpider,
+    liquid::LiquidSpider,
+    luma::LumaSpider,
+    meituan::MeituanSpider,
+    meshy::MeshySpider,
+    meta::MetaSpider,
+    microsoft::MicrosoftSpider,
+    minimax::MiniMaxSpider,
+    mistral::MistralSpider,
+    moonshot::MoonshotSpider,
+    naver::NaverSpider,
+    nomic::NomicSpider,
+    nousresearch::NousResearchSpider,
+    nvidia::NvidiaSpider,
+    openai::OpenAiSpider,
+    openbmb::OpenBmbSpider,
+    perplexity::PerplexitySpider,
+    pika::PikaSpider,
+    pixverse::PixVerseSpider,
+    poolside::PoolsideSpider,
+    primeintellect::PrimeIntellectSpider,
+    recraft::RecraftSpider,
+    reka::RekaSpider,
+    respan::RespanSpider,
+    runway::RunwaySpider,
+    sakana::SakanaSpider,
+    sarvam::SarvamSpider,
+    sensetime::SenseTimeSpider,
+    stabilityai::StabilityAiSpider,
+    stepfun::StepFunSpider,
+    synthesia::SynthesiaSpider,
+    tencent::TencentSpider,
+    tii::TiiSpider,
+    tripo::TripoSpider,
+    typesafe::TypeSafeSpider,
+    upstage::UpstageSpider,
+    vidu::ViduSpider,
+    voyageai::VoyageAiSpider,
+    writer::WriterSpider,
+    xai::XaiSpider,
+    xiaomi::XiaomiSpider,
+    yi::YiSpider,
+    zai::ZaiSpider,
     zyphra::ZyphraSpider,
 };
 use anyhow::Result;
@@ -91,12 +154,18 @@ macro_rules! custom_spiders {
             id: &str,
             limits: &CrawlLimits,
             cache: Option<&dyn ConditionalCache>,
+            shared_origins: Option<SharedOriginLimiter>,
         ) -> Option<Result<(ProviderMultiSourceReceipt, Vec<ModelObservationBundle>)>> {
             match id {
                 $(
                     $id => Some(
-                        run_provider_adapter(&LegacySpiderAdapter::new($spider), limits.clone(), cache)
-                            .await,
+                        run_provider_adapter_with_origins(
+                            &LegacySpiderAdapter::new($spider),
+                            limits.clone(),
+                            cache,
+                            shared_origins,
+                        )
+                        .await,
                     ),
                 )*
                 _ => None,
@@ -208,19 +277,19 @@ custom_spiders!(
     "sarvam" => SarvamSpider,
     "tii" => TiiSpider,
     "zyphra" => ZyphraSpider,
+    // Wave 4 custom spiders (missing baseline providers + Yi promotion from generic)
+    "cognition" => CognitionSpider,
+    "hume" => HumeSpider,
+    "iflytek" => IFlyTekSpider,
+    "sensetime" => SenseTimeSpider,
+    "synthesia" => SynthesiaSpider,
+    "yi" => YiSpider,
 );
 
 /// Simple providers: scraped with a single public docs URL, no custom logic.
-/// Model IDs are extracted from <code> elements via the generic heuristic.
-pub const SIMPLE_PROVIDERS: &[(&str, &str)] = &[
-    // Inflection — developer portal (Mintlify)
-    (
-        "inflection",
-        "https://developers.inflection.ai/docs/introduction",
-    ),
-    // Yi / 01.AI — developer platform docs
-    ("yi", "https://platform.lingyiwanwu.com/docs"),
-];
+/// All formerly generic providers have either moved to custom spiders (`yi`)
+/// or been recorded as unregistered/unsupported (`inflection`, public PAYG API discontinued).
+pub const SIMPLE_PROVIDERS: &[(&str, &str)] = &[];
 
 pub fn registration_kind(id: &str) -> RegistrationKind {
     if CUSTOM_PROVIDER_IDS.contains(&id) {
@@ -268,7 +337,7 @@ pub async fn run_registered_spider(id: &str, limits: CrawlLimits) -> Option<Resu
 pub fn adapter_availability(id: &str) -> AdapterAvailability {
     if matches!(
         id,
-        "anthropic" | "google" | "mistral" | "cartesia" | "typesafe"
+        "anthropic" | "google" | "mistral" | "cartesia" | "typesafe" | "hume"
     ) {
         return AdapterAvailability::MultiSourceProofAndLegacy;
     }
@@ -285,6 +354,7 @@ fn proof_source_descriptors(id: &str) -> Vec<SourceDescriptor> {
         "mistral" => MistralDocsAdapter.sources(),
         "cartesia" => ChangelogFeedAdapter::cartesia().sources(),
         "typesafe" => TypeSafePublicApiAdapter::new().sources(),
+        "hume" => HumeAudioDecisionsAdapter.sources(),
         _ => Vec::new(),
     }
 }
@@ -327,28 +397,77 @@ pub async fn run_registered_provider_v2(
     limits: CrawlLimits,
     cache: Option<&dyn ConditionalCache>,
 ) -> Option<Result<(ProviderMultiSourceReceipt, Vec<ModelObservationBundle>)>> {
+    run_registered_provider_v2_with_origins(id, limits, cache, None).await
+}
+
+/// Runs the Scraper v2 multi-source pipeline while sharing cross-provider origin cooldowns.
+pub async fn run_registered_provider_v2_with_origins(
+    id: &str,
+    limits: CrawlLimits,
+    cache: Option<&dyn ConditionalCache>,
+    shared_origins: Option<SharedOriginLimiter>,
+) -> Option<Result<(ProviderMultiSourceReceipt, Vec<ModelObservationBundle>)>> {
     match id {
         "anthropic" => {
-            return Some(run_provider_adapter(&AnthropicDocsAdapter, limits, cache).await);
+            return Some(
+                run_provider_adapter_with_origins(
+                    &AnthropicDocsAdapter,
+                    limits,
+                    cache,
+                    shared_origins,
+                )
+                .await,
+            );
         }
         "google" => {
-            return Some(run_provider_adapter(&GoogleGeminiDocsAdapter, limits, cache).await);
+            return Some(
+                run_provider_adapter_with_origins(
+                    &GoogleGeminiDocsAdapter,
+                    limits,
+                    cache,
+                    shared_origins,
+                )
+                .await,
+            );
         }
         "mistral" => {
-            return Some(run_provider_adapter(&MistralDocsAdapter, limits, cache).await);
+            return Some(
+                run_provider_adapter_with_origins(
+                    &MistralDocsAdapter,
+                    limits,
+                    cache,
+                    shared_origins,
+                )
+                .await,
+            );
         }
         "cartesia" => {
             let adapter = ChangelogFeedAdapter::cartesia();
-            return Some(run_provider_adapter(&adapter, limits, cache).await);
+            return Some(
+                run_provider_adapter_with_origins(&adapter, limits, cache, shared_origins).await,
+            );
         }
         "typesafe" => {
             let adapter = TypeSafePublicApiAdapter::new();
-            return Some(run_provider_adapter(&adapter, limits, cache).await);
+            return Some(
+                run_provider_adapter_with_origins(&adapter, limits, cache, shared_origins).await,
+            );
+        }
+        "hume" => {
+            return Some(
+                run_provider_adapter_with_origins(
+                    &HumeAudioDecisionsAdapter,
+                    limits,
+                    cache,
+                    shared_origins,
+                )
+                .await,
+            );
         }
         _ => {}
     }
 
-    if let Some(res) = run_custom_spider_v2(id, &limits, cache).await {
+    if let Some(res) = run_custom_spider_v2(id, &limits, cache, shared_origins.clone()).await {
         return Some(res);
     }
 
@@ -360,7 +479,7 @@ pub async fn run_registered_provider_v2(
         provider,
         start_url,
     });
-    Some(run_provider_adapter(&adapter, limits, cache).await)
+    Some(run_provider_adapter_with_origins(&adapter, limits, cache, shared_origins).await)
 }
 
 /// Extracts observations from a fetched `SourceResponse` using the registered

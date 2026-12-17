@@ -1,8 +1,12 @@
 use crate::model::ScrapedModel;
 use crate::spider::{HtmlResponse, Spider, SpiderOutput};
-use crate::spiders::doc_page::{extract_model_ids, looks_like_model_id};
+use crate::spiders::doc_page::{extract_markdown_models, extract_model_ids, looks_like_model_id};
 use anyhow::Result;
 use std::collections::HashSet;
+
+const MODELS_URL: &str = "https://docs.grok.com/developers/models";
+const OPENAPI_URL: &str = "https://docs.grok.com/openapi.json";
+const LLMS_TXT_URL: &str = "https://docs.grok.com/llms.txt";
 
 pub struct XaiSpider;
 
@@ -12,25 +16,45 @@ impl Spider for XaiSpider {
     }
 
     fn start_urls(&self) -> Vec<String> {
-        vec![
-            "https://docs.x.ai/docs/models".into(),
-            "https://docs.x.ai/openapi.json".into(),
-        ]
+        vec![MODELS_URL.into(), OPENAPI_URL.into(), LLMS_TXT_URL.into()]
     }
 
     async fn scrape(&self, res: &HtmlResponse<'_>) -> Result<SpiderOutput> {
-        let mut models = if res.url.ends_with(".json") {
+        let mut seen = HashSet::new();
+        let mut models = Vec::new();
+
+        let candidates = if res.url.ends_with(".json") {
             extract_openapi_models(res.body, res.url)
-        } else {
+        } else if is_html_document(res.body) {
             extract_model_ids(res.body, "xai", res.url)
+        } else {
+            let mut combined = extract_markdown_models(res.body, "xai", res.url, &["grok-"]);
+            combined.extend(extract_model_ids(res.body, "xai", res.url));
+            combined
         };
-        models.retain(|m| is_xai_grok_id(&m.id));
+
+        for m in candidates {
+            if is_xai_grok_id(&m.id) && seen.insert(m.id.clone()) {
+                models.push(m);
+            }
+        }
+
         Ok(SpiderOutput::new().items(models))
     }
 }
 
+fn is_html_document(body: &str) -> bool {
+    let head = body.trim_start();
+    head.starts_with("<!") || head.starts_with("<html") || head.starts_with("<HTML")
+}
+
 fn is_xai_grok_id(id: &str) -> bool {
-    id.starts_with("grok-") && !id.starts_with("composer-") && !id.ends_with("-latest")
+    id.starts_with("grok-")
+        && !id.starts_with("composer-")
+        && !id.ends_with("-latest")
+        && !id.ends_with('.')
+        && !id.ends_with('-')
+        && !id.ends_with('_')
 }
 
 fn extract_openapi_models(body: &str, source_url: &str) -> Vec<ScrapedModel> {
@@ -39,7 +63,7 @@ fn extract_openapi_models(body: &str, source_url: &str) -> Vec<ScrapedModel> {
     };
     let mut seen = HashSet::new();
     let mut models = Vec::new();
-    collect_grok_ids_from_json(&json, &mut |id| {
+    collect_grok_ids_from_json(&json, false, false, &mut |id| {
         if seen.insert(id.to_string()) {
             models.push(ScrapedModel {
                 id: id.to_string(),
@@ -52,22 +76,60 @@ fn extract_openapi_models(body: &str, source_url: &str) -> Vec<ScrapedModel> {
     models
 }
 
-fn collect_grok_ids_from_json(value: &serde_json::Value, push: &mut impl FnMut(&str)) {
+fn collect_grok_ids_from_json(
+    value: &serde_json::Value,
+    in_model_context: bool,
+    in_prose_key: bool,
+    push: &mut impl FnMut(&str),
+) {
     match value {
-        serde_json::Value::String(s) => {
+        serde_json::Value::String(s) if !in_prose_key => {
             let trimmed = s.trim();
-            if looks_like_model_id(trimmed) && is_xai_grok_id(trimmed) {
+            if looks_like_model_id(trimmed)
+                && is_xai_grok_id(trimmed)
+                && (in_model_context || !trimmed.contains('.'))
+            {
                 push(trimmed);
             }
         }
         serde_json::Value::Array(arr) => {
             for item in arr.iter().take(500) {
-                collect_grok_ids_from_json(item, push);
+                collect_grok_ids_from_json(item, in_model_context, in_prose_key, push);
             }
         }
         serde_json::Value::Object(map) => {
-            for val in map.values() {
-                collect_grok_ids_from_json(val, push);
+            for (key, val) in map {
+                let next_prose = in_prose_key
+                    || matches!(
+                        key.as_str(),
+                        "description"
+                            | "summary"
+                            | "title"
+                            | "externalDocs"
+                            | "operationId"
+                            | "url"
+                            | "$ref"
+                    );
+                let next_model_ctx = !next_prose
+                    && (in_model_context
+                        || matches!(
+                            key.as_str(),
+                            "model"
+                                | "id"
+                                | "model_id"
+                                | "modelId"
+                                | "enum"
+                                | "example"
+                                | "examples"
+                                | "default"
+                        ));
+                if in_model_context && !next_prose {
+                    let trimmed_key = key.trim();
+                    if looks_like_model_id(trimmed_key) && is_xai_grok_id(trimmed_key) {
+                        push(trimmed_key);
+                    }
+                }
+                collect_grok_ids_from_json(val, next_model_ctx, next_prose, push);
             }
         }
         _ => {}
