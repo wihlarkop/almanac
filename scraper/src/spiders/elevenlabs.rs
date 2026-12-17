@@ -21,11 +21,25 @@ impl Spider for ElevenLabsSpider {
         let mut normalized = Vec::with_capacity(models.len());
         for mut m in models.drain(..) {
             m.id = m.id.replace('_', "-");
-            if (m.id.starts_with("eleven-")
+            let is_first_party = m.id.starts_with("eleven-")
+                || m.id.starts_with("elevenlabs-music-")
                 || m.id.starts_with("scribe-")
-                || m.id.starts_with("music-"))
-                && seen.insert(m.id.clone())
-            {
+                || m.id.starts_with("music-");
+            let is_noise = m.id.ends_with("-latest")
+                || matches!(
+                    m.id.as_str(),
+                    "eleven-labs"
+                        | "eleven-api"
+                        | "eleven-docs"
+                        | "eleven-sdk"
+                        | "eleven-status"
+                        | "music-generation"
+                        | "music-prompt"
+                        | "music-api"
+                        | "scribe-api"
+                        | "scribe-transcription"
+                );
+            if is_first_party && !is_noise && seen.insert(m.id.clone()) {
                 normalized.push(m);
             }
         }

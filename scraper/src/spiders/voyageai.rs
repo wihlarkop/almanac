@@ -22,10 +22,27 @@ impl Spider for VoyageAiSpider {
 
     async fn scrape(&self, res: &HtmlResponse<'_>) -> Result<SpiderOutput> {
         let mut models = extract_model_ids(res.body, "voyageai", res.url);
-        // Voyage AI model IDs: voyage-*, rerank-*
+        // Voyage AI model IDs: voyage-*, rerank-* (must include a version digit and exclude docs/API slugs).
         models.retain(|m| {
-            (m.id.starts_with("voyage-") || m.id.starts_with("rerank-"))
-                && !m.id.ends_with("-latest")
+            let id = m.id.as_str();
+            let prefix_ok = id.starts_with("voyage-") || id.starts_with("rerank-");
+            let has_digit = id.bytes().any(|b| b.is_ascii_digit());
+            let noise_suffix = [
+                "-latest",
+                "-api",
+                "-docs",
+                "-sdk",
+                "-key",
+                "-guide",
+                "-pricing",
+                "-client",
+                "-example",
+                "-request",
+                "-response",
+            ]
+            .iter()
+            .any(|s| id.ends_with(s));
+            prefix_ok && has_digit && !noise_suffix
         });
         Ok(SpiderOutput::new().items(models))
     }

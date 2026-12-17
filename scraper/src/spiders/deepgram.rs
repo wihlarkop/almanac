@@ -1,7 +1,9 @@
 use crate::model::ScrapedModel;
 use crate::pricing::all_unit_prices;
 use crate::spider::{HtmlResponse, Spider, SpiderOutput};
-use crate::spiders::doc_page::extract_model_ids;
+use crate::spiders::doc_page::{
+    extract_llms_txt_follow_links, extract_markdown_models, extract_model_ids,
+};
 use anyhow::Result;
 
 const DOCS_URL: &str = "https://developers.deepgram.com/docs/models-languages-overview";
@@ -9,7 +11,7 @@ const DOCS_URL: &str = "https://developers.deepgram.com/docs/models-languages-ov
 /// Safe to crawl now that `normalize_family_ids` collapses the 100+ per-voice
 /// variants down to the base family id (`aura-2`) instead of emitting each one.
 const TTS_DOCS_URL: &str = "https://developers.deepgram.com/docs/tts-models";
-const TTS_V2_DOCS_URL: &str = "https://developers.deepgram.com/reference/text-to-speech/v2/speak";
+const LLMS_TXT_URL: &str = "https://developers.deepgram.com/llms.txt";
 const PRICING_URL: &str = "https://deepgram.com/pricing";
 
 /// Sanity range for Deepgram per-minute PAYG rates ($/min).
@@ -28,7 +30,7 @@ impl Spider for DeepgramSpider {
         vec![
             DOCS_URL.into(),
             TTS_DOCS_URL.into(),
-            TTS_V2_DOCS_URL.into(),
+            LLMS_TXT_URL.into(),
             PRICING_URL.into(),
         ]
     }
@@ -45,25 +47,56 @@ impl Spider for DeepgramSpider {
 // ── Docs page: extract active model IDs ──────────────────────────────────────
 
 fn scrape_docs(res: &HtmlResponse<'_>) -> Result<SpiderOutput> {
+    let follow_urls = if res.url == LLMS_TXT_URL {
+        extract_llms_txt_follow_links(
+            res.body,
+            res.url,
+            &[
+                "speech-to-text/models-and-languages",
+                "models-and-languages",
+                "tts-models",
+                "models",
+            ],
+            12,
+        )
+    } else {
+        Vec::new()
+    };
+
     let mut models = extract_model_ids(res.body, "deepgram", res.url);
-    // Keep only Deepgram STT/TTS model families; discard language codes and
-    // UI artifacts that slip through the generic extractor.
+    if res.url.ends_with(".txt") || res.url.ends_with(".md") {
+        models.extend(extract_markdown_models(
+            res.body,
+            "deepgram",
+            res.url,
+            &["nova-", "flux-", "base-", "enhanced-", "aura-"],
+        ));
+    }
+    // Keep only first-party Deepgram STT/TTS model families; explicitly exclude
+    // third-party hosted Whisper (`whisper-*`), language codes, and UI artifacts.
     models.retain(|m| {
-        let id = m.id.as_str();
-        id.starts_with("nova-")
-            || id.starts_with("flux-")
-            || id.starts_with("base-")
-            || id.starts_with("enhanced-")
-            || id.starts_with("whisper-")
-            || id.starts_with("aura-")
+        let id = m.id.trim_end_matches('.');
+        !id.starts_with("whisper")
+            && (id.starts_with("nova-")
+                || id.starts_with("flux-")
+                || id == "flux"
+                || id.starts_with("base-")
+                || id.starts_with("enhanced-")
+                || id.starts_with("aura-"))
     });
+    for m in &mut models {
+        m.id = m.id.trim_end_matches('.').to_string();
+    }
 
     // Collapse Aura voice variants to their base family id, and surface the bare
     // Flux family id — both are tracked in the catalog as bare family ids that the
     // raw extractor never produces. See `normalize_family_ids` for details.
     normalize_family_ids(&mut models);
 
-    Ok(SpiderOutput::new().items(models))
+    Ok(SpiderOutput {
+        items: models,
+        follow_urls,
+    })
 }
 
 /// Rewrites scraped Deepgram docs ids so they match the bare *family* ids the
@@ -199,6 +232,8 @@ fn scrape_pricing(res: &HtmlResponse<'_>) -> Result<SpiderOutput> {
             // catalog.rs CatalogEntry::input_price() falls back to per_minute.
             input_price: Some(primary),
             input_price_candidates: rates,
+            price_currency: Some("USD".into()),
+            price_unit: Some("per_minute".into()),
             source_url: res.url.into(),
             ..Default::default()
         });

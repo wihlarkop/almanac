@@ -1,6 +1,14 @@
 use crate::spider::{HtmlResponse, Spider, SpiderOutput};
-use crate::spiders::doc_page::extract_model_ids;
+use crate::spiders::doc_page::{
+    extract_llms_txt_follow_links, extract_markdown_models, extract_model_ids,
+};
+use crate::spiders::hf::extract_hf_models;
 use anyhow::Result;
+use std::collections::HashSet;
+
+const LLMS_TXT_URL: &str = "https://docs.nomic.ai/llms.txt";
+const HF_API_URL: &str =
+    "https://huggingface.co/api/models?author=nomic-ai&sort=lastModified&direction=-1&limit=100";
 
 pub struct NomicSpider;
 
@@ -10,15 +18,47 @@ impl Spider for NomicSpider {
     }
 
     fn start_urls(&self) -> Vec<String> {
-        vec![
-            "https://docs.nomic.ai/reference/endpoints/nomic-embed-text".into(),
-            "https://docs.nomic.ai/reference/endpoints/nomic-embed-image".into(),
-        ]
+        vec![LLMS_TXT_URL.into(), HF_API_URL.into()]
     }
 
     async fn scrape(&self, res: &HtmlResponse<'_>) -> Result<SpiderOutput> {
-        let mut models = extract_model_ids(res.body, "nomic", res.url);
-        models.retain(|m| m.id.starts_with("nomic-embed-") && !m.id.ends_with("-latest"));
-        Ok(SpiderOutput::new().items(models))
+        if res.url == HF_API_URL {
+            return Ok(SpiderOutput::new().items(extract_hf_models(
+                res.body,
+                "nomic",
+                &["nomic-ai/"],
+                &["nomic-embed-"],
+            )?));
+        }
+
+        let follow_urls = if res.url == LLMS_TXT_URL {
+            extract_llms_txt_follow_links(res.body, res.url, &["nomic-embed", "embed"], 30)
+                .into_iter()
+                .filter(|u| u.ends_with(".md"))
+                .take(10)
+                .collect()
+        } else {
+            Vec::new()
+        };
+
+        let mut seen = HashSet::new();
+        let mut models = Vec::new();
+        for mut m in extract_markdown_models(res.body, "nomic", res.url, &["nomic-embed-"])
+            .into_iter()
+            .chain(extract_model_ids(res.body, "nomic", res.url))
+        {
+            m.id = m.id.trim_end_matches('.').to_string();
+            if m.id.starts_with("nomic-embed-")
+                && !m.id.ends_with("-latest")
+                && seen.insert(m.id.clone())
+            {
+                models.push(m);
+            }
+        }
+
+        Ok(SpiderOutput {
+            items: models,
+            follow_urls,
+        })
     }
 }
