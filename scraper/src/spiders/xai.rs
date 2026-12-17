@@ -4,9 +4,8 @@ use crate::spiders::doc_page::{extract_markdown_models, extract_model_ids, looks
 use anyhow::Result;
 use std::collections::HashSet;
 
-const MODELS_URL: &str = "https://docs.grok.com/developers/models";
+const MODELS_URL: &str = "https://docs.grok.com/developers/models.md";
 const OPENAPI_URL: &str = "https://docs.grok.com/openapi.json";
-const LLMS_TXT_URL: &str = "https://docs.grok.com/llms.txt";
 
 pub struct XaiSpider;
 
@@ -16,7 +15,7 @@ impl Spider for XaiSpider {
     }
 
     fn start_urls(&self) -> Vec<String> {
-        vec![MODELS_URL.into(), OPENAPI_URL.into(), LLMS_TXT_URL.into()]
+        vec![MODELS_URL.into(), OPENAPI_URL.into()]
     }
 
     async fn scrape(&self, res: &HtmlResponse<'_>) -> Result<SpiderOutput> {

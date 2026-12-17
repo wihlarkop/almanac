@@ -18,7 +18,11 @@ impl Spider for AdobeSpider {
 
     async fn scrape(&self, res: &HtmlResponse<'_>) -> Result<SpiderOutput> {
         let mut models = extract_model_ids(res.body, "adobe", res.url);
-        models.retain(|m| m.id.starts_with("firefly-"));
+        models.retain(|m| {
+            m.id.starts_with("firefly-")
+                && !m.id.starts_with("firefly-api-")
+                && !m.id.ends_with("-tutorial")
+        });
         Ok(SpiderOutput::new().items(models))
     }
 }

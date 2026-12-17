@@ -1,4 +1,7 @@
-use crate::adapters::feeds::{ChangelogExtractConfig, extract_changelog_entries};
+use crate::adapters::feeds::{
+    ChangelogExtractConfig, contains_phrase, detect_explicit_lifecycle, extract_changelog_entries,
+    extract_iso_date, split_sentences,
+};
 use crate::model::ScrapedModel;
 use crate::observation::{
     Confidence, CreatorAttribution, FieldState, ModelObservationBundle, ObservedDecisionApi,
@@ -225,9 +228,10 @@ impl ProviderSourceAdapter for HumeAudioDecisionsAdapter {
         if response.source.kind == SourceKind::OfficialChangelog
             || url.contains("retired-voice-apis")
         {
-            return extract_changelog_entries(
+            let mut out = extract_changelog_entries(
                 response,
                 &ChangelogExtractConfig {
+                    max_follow_urls: 0,
                     model_id_prefixes: vec![
                         "hume-evi-".to_string(),
                         "octave-tts-".to_string(),
@@ -236,7 +240,55 @@ impl ProviderSourceAdapter for HumeAudioDecisionsAdapter {
                     extract_heuristic_ids: false,
                     ..Default::default()
                 },
-            );
+            )?;
+            let lines: Vec<String> = response
+                .body
+                .lines()
+                .map(str::trim)
+                .filter(|line| !line.is_empty())
+                .map(str::to_string)
+                .collect();
+            let sentences = split_sentences(&lines);
+            let retrieved_date = extract_iso_date(response.retrieved_at);
+
+            for (model_id, needle) in [("octave-tts-2", "octave 2"), ("hume-evi-3", "evi 3")] {
+                if out.observations.iter().any(|b| b.model_id == model_id) {
+                    continue;
+                }
+                if let Some((sentence, effective_status, deprecation_date, sunset_date)) =
+                    sentences.iter().find_map(|sentence| {
+                        extract_sentence_retirement(sentence, needle, retrieved_date.as_deref())
+                    })
+                {
+                    let mut bundle = hume_empty_bundle(response);
+                    bundle.model_id = model_id.to_string();
+                    bundle.lifecycle_status = Some(hume_field(
+                        response,
+                        FieldState::Known(effective_status),
+                        Some(sentence),
+                        Confidence::Official,
+                        None,
+                    ));
+                    if let Some(dep_date) = deprecation_date {
+                        bundle.deprecation_date = Some(hume_field(
+                            response,
+                            FieldState::Known(dep_date),
+                            Some(sentence),
+                            Confidence::Official,
+                            None,
+                        ));
+                    }
+                    bundle.sunset_date = Some(hume_field(
+                        response,
+                        FieldState::Known(sunset_date),
+                        Some(sentence),
+                        Confidence::Official,
+                        None,
+                    ));
+                    out.observations.push(bundle);
+                }
+            }
+            return Ok(out);
         }
 
         if response.source.source_id == "hume_audio_decisions_overview"
@@ -263,6 +315,434 @@ impl ProviderSourceAdapter for HumeAudioDecisionsAdapter {
                 response.source.source_id
             )),
         )
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum ClauseDateKind {
+    Deprecation,
+    Retirement,
+    NonLifecycle,
+}
+
+fn find_char_boundary_up_to(s: &str, max_byte: usize) -> usize {
+    let mut idx = max_byte.min(s.len());
+    while idx > 0 && !s.is_char_boundary(idx) {
+        idx -= 1;
+    }
+    idx
+}
+
+fn split_contrasting_clauses(sentence: &str) -> Vec<String> {
+    let mut out = Vec::new();
+    for semi_part in sentence.split(';') {
+        let trimmed = semi_part.trim();
+        if trimmed.is_empty() {
+            continue;
+        }
+        let mut cursor = 0usize;
+        let lower = trimmed.to_ascii_lowercase();
+        while cursor < trimmed.len() {
+            let rest = &lower[cursor..];
+            let next_contrast = [
+                ", while ",
+                ", whereas ",
+                ", however ",
+                ", although ",
+                ", but ",
+                " while ",
+                " whereas ",
+                " however ",
+                " although ",
+                " but ",
+            ]
+            .iter()
+            .filter_map(|sep| rest.find(sep).map(|pos| (pos, sep.len())))
+            .min_by_key(|(pos, _)| *pos);
+
+            let next_and = [", and ", " and "]
+                .iter()
+                .filter_map(|sep| rest.find(sep).map(|pos| (pos, sep.len())))
+                .filter(|(pos, sep_len)| {
+                    let left = &rest[..*pos];
+                    let right = &rest[*pos + *sep_len..];
+                    clause_has_lifecycle_predicate(left)
+                        && clause_names_hume_model(right)
+                        && clause_has_lifecycle_predicate(right)
+                })
+                .min_by_key(|(pos, _)| *pos);
+
+            let split_at = match (next_contrast, next_and) {
+                (Some(a), Some(b)) => Some(if a.0 <= b.0 { a } else { b }),
+                (Some(a), None) => Some(a),
+                (None, Some(b)) => Some(b),
+                (None, None) => None,
+            };
+
+            if let Some((pos, sep_len)) = split_at {
+                let piece = trimmed[cursor..cursor + pos].trim();
+                if !piece.is_empty() {
+                    out.push(piece.to_string());
+                }
+                cursor += pos + sep_len;
+            } else {
+                let tail = trimmed[cursor..].trim();
+                if !tail.is_empty() {
+                    out.push(tail.to_string());
+                }
+                break;
+            }
+        }
+    }
+    out
+}
+
+fn clause_names_hume_model(lower: &str) -> bool {
+    contains_phrase(lower, "octave") || contains_phrase(lower, "evi")
+}
+
+fn clause_has_lifecycle_predicate(lower: &str) -> bool {
+    [
+        "retired",
+        "retire",
+        "retirement",
+        "deprecated",
+        "deprecate",
+        "deprecation",
+        "sunset",
+        "sunsetted",
+        "discontinued",
+        "decommissioned",
+        "active",
+        "supported",
+        "available",
+        "remain",
+        "remains",
+        "continue",
+        "continues",
+        "stay",
+        "stays",
+        "unaffected",
+        "was",
+        "were",
+        "is",
+        "are",
+        "has been",
+        "will be",
+    ]
+    .iter()
+    .any(|kw| contains_phrase(lower, kw))
+}
+
+fn trim_date_token_bounds(clean_lower: &str, start: usize, end: usize) -> Option<(usize, usize)> {
+    if start >= end
+        || end > clean_lower.len()
+        || !clean_lower.is_char_boundary(start)
+        || !clean_lower.is_char_boundary(end)
+    {
+        return None;
+    }
+    let slice = &clean_lower[start..end];
+    let lead = slice
+        .char_indices()
+        .find(|&(_, c)| !matches!(c, '.' | ':' | '!' | '?' | '[' | ']' | '"' | '\''))
+        .map(|(idx, _)| idx)?;
+    let trimmed = &slice[lead..];
+    let trail_len = trimmed
+        .trim_end_matches(['.', ':', '!', '?', '[', ']', '"', '\''])
+        .len();
+    if trail_len == 0 {
+        return None;
+    }
+    let d_start = start + lead;
+    let d_end = d_start + trail_len;
+    if d_start < d_end
+        && clean_lower.is_char_boundary(d_start)
+        && clean_lower.is_char_boundary(d_end)
+    {
+        Some((d_start, d_end))
+    } else {
+        None
+    }
+}
+
+fn find_dates_with_spans(clean_lower: &str) -> Vec<(String, usize, usize)> {
+    let mut token_spans: Vec<(usize, usize)> = Vec::new();
+    let mut tok_start: Option<usize> = None;
+    for (idx, ch) in clean_lower.char_indices() {
+        let is_sep = ch.is_whitespace() || matches!(ch, ',' | ';' | '(' | ')');
+        if is_sep {
+            if let Some(start) = tok_start.take() {
+                token_spans.push((start, idx));
+            }
+        } else if tok_start.is_none() {
+            tok_start = Some(idx);
+        }
+    }
+    if let Some(start) = tok_start {
+        token_spans.push((start, clean_lower.len()));
+    }
+
+    let single_iso: Vec<Option<(String, usize, usize)>> = token_spans
+        .iter()
+        .map(|&(start, end)| {
+            let (d_start, d_end) = trim_date_token_bounds(clean_lower, start, end)?;
+            let tok = &clean_lower[d_start..d_end];
+            if tok.len() >= 10 {
+                extract_iso_date(tok).map(|iso| (iso, d_start, d_end))
+            } else {
+                None
+            }
+        })
+        .collect();
+
+    let mut found: Vec<(String, usize, usize)> = Vec::new();
+    let mut idx = 0usize;
+    while idx < token_spans.len() {
+        let prev_end = found.last().map_or(0, |(_, _, end)| *end);
+        if let Some((iso, d_start, d_end)) = &single_iso[idx] {
+            if *d_start >= prev_end && *d_start < *d_end && *d_end <= clean_lower.len() {
+                found.push((iso.clone(), *d_start, *d_end));
+            }
+            idx += 1;
+            continue;
+        }
+        if idx + 2 < token_spans.len()
+            && single_iso[idx + 1].is_none()
+            && single_iso[idx + 2].is_none()
+        {
+            let w_start = token_spans[idx].0;
+            let w_end = token_spans[idx + 2].1;
+            if w_start >= prev_end
+                && w_start < w_end
+                && w_end <= clean_lower.len()
+                && clean_lower.is_char_boundary(w_start)
+                && clean_lower.is_char_boundary(w_end)
+            {
+                let window = &clean_lower[w_start..w_end];
+                if let Some(iso) = extract_iso_date(window) {
+                    found.push((iso, w_start, w_end));
+                    idx += 3;
+                    continue;
+                }
+            }
+        }
+        idx += 1;
+    }
+    found
+}
+
+fn classify_date_in_clause(
+    clean_lower: &str,
+    slice_start: usize,
+    date_start: usize,
+    date_end: usize,
+) -> Option<ClauseDateKind> {
+    if slice_start > date_start
+        || date_start >= date_end
+        || date_end > clean_lower.len()
+        || !clean_lower.is_char_boundary(slice_start)
+        || !clean_lower.is_char_boundary(date_start)
+        || !clean_lower.is_char_boundary(date_end)
+    {
+        return None;
+    }
+    let before = &clean_lower[slice_start..date_start];
+    let mut best: Option<(usize, ClauseDateKind)> = None;
+
+    for (kw, kind) in [
+        ("deprecating", ClauseDateKind::Deprecation),
+        ("deprecation", ClauseDateKind::Deprecation),
+        ("deprecated", ClauseDateKind::Deprecation),
+        ("will be retired", ClauseDateKind::Retirement),
+        ("scheduled for retirement", ClauseDateKind::Retirement),
+        ("to be retired", ClauseDateKind::Retirement),
+        ("retirement", ClauseDateKind::Retirement),
+        ("retired", ClauseDateKind::Retirement),
+        ("will be sunset", ClauseDateKind::Retirement),
+        ("scheduled for sunset", ClauseDateKind::Retirement),
+        ("sunsetted", ClauseDateKind::Retirement),
+        ("sunset", ClauseDateKind::Retirement),
+        ("discontinued", ClauseDateKind::Retirement),
+        ("decommissioned", ClauseDateKind::Retirement),
+        ("shut down", ClauseDateKind::Retirement),
+        ("shutdown", ClauseDateKind::Retirement),
+        ("end of life", ClauseDateKind::Retirement),
+        ("end-of-life", ClauseDateKind::Retirement),
+        ("announced", ClauseDateKind::NonLifecycle),
+        ("published", ClauseDateKind::NonLifecycle),
+        ("released", ClauseDateKind::NonLifecycle),
+        ("updated", ClauseDateKind::NonLifecycle),
+        ("effective", ClauseDateKind::NonLifecycle),
+    ] {
+        let mut search_from = 0usize;
+        while let Some(rel) = before[search_from..].find(kw) {
+            let pos = search_from + rel;
+            let bytes = before.as_bytes();
+            let left_ok = pos == 0
+                || !(bytes[pos - 1].is_ascii_alphanumeric()
+                    || bytes[pos - 1] == b'-'
+                    || bytes[pos - 1] == b'_');
+            let right = pos + kw.len();
+            let right_ok = right == bytes.len()
+                || !(bytes[right].is_ascii_alphanumeric()
+                    || bytes[right] == b'-'
+                    || bytes[right] == b'_');
+            if left_ok && right_ok {
+                let end_pos = pos + kw.len();
+                let replace = best.is_none_or(|(prev_end, _)| end_pos > prev_end);
+                if replace {
+                    best = Some((end_pos, kind));
+                }
+            }
+            search_from = pos + 1;
+            while search_from < before.len() && !before.is_char_boundary(search_from) {
+                search_from += 1;
+            }
+        }
+    }
+
+    if let Some((_, kind)) = best {
+        return Some(kind);
+    }
+
+    let after_end = find_char_boundary_up_to(clean_lower, date_end + 24);
+    let after = &clean_lower[date_end..after_end];
+    if ["retirement", "sunset"]
+        .iter()
+        .any(|kw| contains_phrase(after, kw))
+    {
+        return Some(ClauseDateKind::Retirement);
+    }
+    if contains_phrase(after, "deprecation") {
+        return Some(ClauseDateKind::Deprecation);
+    }
+    None
+}
+
+fn extract_clause_retirement<'a>(
+    sentence: &'a str,
+    clause: &str,
+    needle: &str,
+    retrieved_date: Option<&str>,
+) -> Option<(&'a str, ObservedLifecycle, Option<String>, String)> {
+    let clean_lower = clause.replace(['*', '`'], "").to_ascii_lowercase();
+    if !contains_phrase(&clean_lower, needle) {
+        return None;
+    }
+
+    let static_exclusions = [
+        "not retired",
+        "not yet retired",
+        "never retired",
+        "not been retired",
+        "remains active",
+        "still active",
+        "remains available",
+        "still available",
+        "remains supported",
+        "still supported",
+        "unaffected",
+    ];
+    let prefix_exclusions = [
+        format!("except {needle}"),
+        format!("excluding {needle}"),
+        format!("other than {needle}"),
+    ];
+    if static_exclusions
+        .iter()
+        .any(|kw| contains_phrase(&clean_lower, kw))
+        || prefix_exclusions
+            .iter()
+            .any(|kw| contains_phrase(&clean_lower, kw))
+    {
+        return None;
+    }
+
+    let lifecycle = detect_explicit_lifecycle(&clean_lower)?;
+    if !matches!(
+        lifecycle,
+        ObservedLifecycle::Retired | ObservedLifecycle::Deprecating
+    ) {
+        return None;
+    }
+    if matches!(lifecycle, ObservedLifecycle::Deprecating)
+        && !contains_phrase(&clean_lower, "retire")
+        && !contains_phrase(&clean_lower, "retired")
+        && !contains_phrase(&clean_lower, "sunset")
+    {
+        return None;
+    }
+
+    let date_spans = find_dates_with_spans(&clean_lower);
+    let mut prev_date_end = 0usize;
+    let mut dep_dates: Vec<String> = Vec::new();
+    let mut ret_dates: Vec<String> = Vec::new();
+
+    for (iso, start, end) in date_spans {
+        match classify_date_in_clause(&clean_lower, prev_date_end, start, end) {
+            Some(ClauseDateKind::Deprecation) => {
+                if !dep_dates.contains(&iso) {
+                    dep_dates.push(iso);
+                }
+            }
+            Some(ClauseDateKind::Retirement) => {
+                if !ret_dates.contains(&iso) {
+                    ret_dates.push(iso);
+                }
+            }
+            Some(ClauseDateKind::NonLifecycle) | None => {}
+        }
+        prev_date_end = end;
+    }
+
+    if ret_dates.len() != 1 || dep_dates.len() > 1 {
+        return None;
+    }
+
+    let sunset_date = ret_dates.pop()?;
+    let deprecation_date = dep_dates.pop();
+
+    let resolved = match lifecycle {
+        ObservedLifecycle::Retired
+            if retrieved_date.is_some_and(|today| sunset_date.as_str() > today) =>
+        {
+            ObservedLifecycle::Deprecated
+        }
+        ObservedLifecycle::Deprecating
+            if retrieved_date.is_some_and(|today| sunset_date.as_str() <= today) =>
+        {
+            ObservedLifecycle::Retired
+        }
+        other => other,
+    };
+
+    Some((sentence, resolved, deprecation_date, sunset_date))
+}
+
+fn extract_sentence_retirement<'a>(
+    sentence: &'a str,
+    needle: &str,
+    retrieved_date: Option<&str>,
+) -> Option<(&'a str, ObservedLifecycle, Option<String>, String)> {
+    let mut matches: Vec<(&'a str, ObservedLifecycle, Option<String>, String)> = Vec::new();
+    for clause in split_contrasting_clauses(sentence) {
+        let clause_lower = clause.replace(['*', '`'], "").to_ascii_lowercase();
+        if contains_phrase(&clause_lower, needle) {
+            // If a clause explicitly mentioning the model does not yield unambiguous retirement,
+            // do not fall back to another clause in the same sentence.
+            matches.push(extract_clause_retirement(
+                sentence,
+                &clause,
+                needle,
+                retrieved_date,
+            )?);
+        }
+    }
+    if matches.len() == 1 {
+        matches.pop()
+    } else {
+        None
     }
 }
 

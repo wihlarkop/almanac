@@ -5,7 +5,7 @@ status: retired
 release_date: 2025-05-14
 deprecation_date: 2026-04-14
 sunset_date: 2026-06-15
-replacement: claude-opus-4-7
+replacement: claude-opus-4-8
 context_window: 200000
 max_output_tokens: 32000
 modalities:
@@ -31,4 +31,6 @@ confidence: official
 endpoint_family: custom
 sources:
   - url: https://docs.anthropic.com/en/docs/about-claude/models
+    last_verified: 2026-12-17
+  - url: https://platform.claude.com/docs/en/about-claude/model-deprecations
     last_verified: 2026-12-17

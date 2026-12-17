@@ -1,7 +1,8 @@
 use crate::spider::{HtmlResponse, Spider, SpiderOutput};
-use crate::spiders::doc_page::extract_model_ids;
+use crate::spiders::doc_page::{extract_markdown_models, extract_model_ids};
 use crate::spiders::hf::extract_hf_models;
 use anyhow::Result;
+use std::collections::HashSet;
 
 const STEPFUN_PREFIXES: &[&str] = &[
     "step-",
@@ -21,7 +22,7 @@ impl Spider for StepFunSpider {
 
     fn start_urls(&self) -> Vec<String> {
         vec![
-            "https://platform.stepfun.ai/docs/en/welcome".into(),
+            "https://platform.stepfun.com/docs/zh/guides/models/list.md".into(),
             "https://huggingface.co/api/models?author=stepfun-ai&sort=lastModified&direction=-1&limit=100".into(),
         ]
     }
@@ -34,11 +35,25 @@ impl Spider for StepFunSpider {
             return Ok(SpiderOutput::new().items(models));
         }
 
-        let mut models = extract_model_ids(res.body, "stepfun", res.url);
-        models.retain(|m| {
+        let mut seen = HashSet::new();
+        let mut models = Vec::new();
+        let candidates = if res.url.ends_with(".md") {
+            extract_markdown_models(res.body, "stepfun", res.url, STEPFUN_PREFIXES)
+                .into_iter()
+                .chain(extract_model_ids(res.body, "stepfun", res.url))
+                .collect::<Vec<_>>()
+        } else {
+            extract_model_ids(res.body, "stepfun", res.url)
+        };
+        for m in candidates {
             let lower = m.id.to_ascii_lowercase();
-            STEPFUN_PREFIXES.iter().any(|p| lower.starts_with(p)) && !lower.ends_with("-latest")
-        });
+            if STEPFUN_PREFIXES.iter().any(|p| lower.starts_with(p))
+                && !lower.ends_with("-latest")
+                && seen.insert(lower)
+            {
+                models.push(m);
+            }
+        }
         Ok(SpiderOutput::new().items(models))
     }
 }

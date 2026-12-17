@@ -1,11 +1,11 @@
 id: claude-3-7-sonnet-20250219
 provider: anthropic
 display_name: Claude 3.7 Sonnet
-status: deprecated
+status: retired
 release_date: 2025-02-19
 deprecation_date: 2025-10-28
 sunset_date: 2026-02-19
-replacement: claude-sonnet-4-6
+replacement: claude-sonnet-5-5
 context_window: 200000
 max_output_tokens: 64000
 modalities:
@@ -26,9 +26,11 @@ pricing:
   currency: USD
   input: 3.00
   output: 15.00
-last_verified: 2026-05-02
+last_verified: 2026-12-17
 confidence: official
 endpoint_family: custom
 sources:
   - url: https://docs.anthropic.com/en/docs/about-claude/models
     last_verified: 2026-05-02
+  - url: https://platform.claude.com/docs/en/about-claude/model-deprecations
+    last_verified: 2026-12-17

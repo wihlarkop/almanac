@@ -71,9 +71,9 @@ Catalog counts in `providers/` and `models/` stand at **90 provider YAMLs** and 
 | Tier | Count | Details | Live Status |
 |---|---|---|---|
 | **Proof `ProviderSourceAdapter`s (wired in registry)** | 6 | `anthropic` (`AnthropicDocsAdapter`), `google` (`GoogleGeminiDocsAdapter`), `mistral` (`MistralDocsAdapter`), `cartesia` (`ChangelogFeedAdapter::cartesia()`), `typesafe` (`TypeSafePublicApiAdapter`), `hume` (`HumeAudioDecisionsAdapter`) | Post-repair live run `NOT RUN — SOURCE REVIEW PENDING` |
-| **Custom legacy registrations (`LegacySpiderAdapter`)** | 76 | Provider-specific spiders in `scraper/src/spiders/` (plus 6 providers above also carrying legacy entries = `82` total in `CUSTOM_PROVIDER_IDS`) | Post-repair live run `NOT RUN — SOURCE REVIEW PENDING` |
+| **Custom legacy registrations (`LegacySpiderAdapter`)** | 75 | Provider-specific spiders in `scraper/src/spiders/` (plus 6 providers above also carrying legacy entries = `81` total in `CUSTOM_PROVIDER_IDS`) | Post-repair live run `NOT RUN — SOURCE REVIEW PENDING` |
 | **Generic legacy registrations (`SIMPLE_PROVIDERS`)** | 0 | All runnable generic entries either promoted (`yi`) or moved to unregistered (`inflection`) | `—` |
-| **Unregistered providers** | 8 | `haiper`, `inflection`, `kling`, `lmnt`, `playht`, `reve`, `suno`, `udio` (`DISCONTINUED`, `BLOCKED`, or `UNSUPPORTED`) | `unregistered` |
+| **Unregistered providers** | 9 | `haiper`, `inflection`, `kling`, `lmnt`, `pixverse`, `playht`, `reve`, `suno`, `udio` (`DISCONTINUED`, `BLOCKED`, or `UNSUPPORTED`) | `unregistered` |
 
 ## Fail-Closed Candidate, Evidence, and Review Semantics
 

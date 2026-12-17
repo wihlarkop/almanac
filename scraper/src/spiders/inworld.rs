@@ -17,6 +17,7 @@ fn is_allowed_inworld_id(id: &str) -> bool {
                 | "inworld-studio"
                 | "inworld-cloud"
                 | "inworld-pricing"
+                | "inworld-mcp"
         )
 }
 

@@ -57,7 +57,6 @@ pub mod openai;
 pub mod openbmb;
 pub mod perplexity;
 pub mod pika;
-pub mod pixverse;
 pub mod poolside;
 pub mod primeintellect;
 pub mod recraft;

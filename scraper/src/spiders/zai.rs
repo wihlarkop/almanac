@@ -19,7 +19,7 @@ impl Spider for ZaiSpider {
         vec![
             "https://docs.z.ai/llms.txt".into(),
             "https://docs.z.ai/".into(),
-            "https://docs.z.ai/guides/overview/pricing".into(),
+            "https://docs.z.ai/guides/overview/pricing.md".into(),
             "https://huggingface.co/api/models?author=zai-org&sort=lastModified&direction=-1&limit=100".into(),
         ]
     }

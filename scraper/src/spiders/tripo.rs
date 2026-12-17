@@ -26,7 +26,12 @@ fn is_allowed_tripo_id(id: &str) -> bool {
     if id.starts_with("tripo-") {
         return !matches!(
             id,
-            "tripo-ai" | "tripo-api" | "tripo-docs" | "tripo-sdk" | "tripo-studio"
+            "tripo-ai"
+                | "tripo-api"
+                | "tripo-docs"
+                | "tripo-sdk"
+                | "tripo-studio"
+                | "tripo-generated"
         );
     }
     if let Some(rest) = id.strip_prefix("v2.").or_else(|| id.strip_prefix("v3.")) {

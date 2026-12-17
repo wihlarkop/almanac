@@ -37,8 +37,8 @@ pub struct CrawlLimits {
 impl Default for CrawlLimits {
     fn default() -> Self {
         Self {
-            max_requests: 40,
-            max_pages: 20,
+            max_requests: 80,
+            max_pages: 48,
             max_depth: 3,
             max_response_bytes: 8 * 1024 * 1024,
             request_timeout: Duration::from_secs(15),

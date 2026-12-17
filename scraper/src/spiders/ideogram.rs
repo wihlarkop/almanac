@@ -45,7 +45,7 @@ fn is_allowed_ideogram_id(id: &str) -> bool {
     id.starts_with("ideogram-")
         && !matches!(
             id,
-            "ideogram-api" | "ideogram-docs" | "ideogram-sdk" | "ideogram-ai"
+            "ideogram-api" | "ideogram-docs" | "ideogram-sdk" | "ideogram-ai" | "ideogram-cli"
         )
 }
 

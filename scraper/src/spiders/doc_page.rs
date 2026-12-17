@@ -198,7 +198,10 @@ pub fn extract_markdown_models(
                 '`' | '*' | '|' | ',' | ';' | '(' | ')' | '[' | ']' | '"' | '\''
             )
     }) {
-        let id = raw.trim().to_ascii_lowercase();
+        let id = raw
+            .trim()
+            .trim_matches(|c: char| !c.is_alphanumeric())
+            .to_ascii_lowercase();
         if !looks_like_model_id(&id) {
             continue;
         }
@@ -363,24 +366,45 @@ pub fn looks_like_model_id(s: &str) -> bool {
     if !s.contains('-') && !s.contains('.') && !s.contains('_') {
         return false;
     }
-    // Must start with a lowercase letter (not a digit) — rejects `0.00206815`, `5.760.1`
-    if !s
-        .chars()
-        .next()
-        .map(|c| c.is_ascii_lowercase())
-        .unwrap_or(false)
+    // Canonical model IDs never start or end with separators or punctuation.
+    if !s.chars().next().is_some_and(|c| c.is_ascii_lowercase())
+        || !s
+            .chars()
+            .last()
+            .is_some_and(|c| c.is_ascii_lowercase() || c.is_ascii_digit())
     {
         return false;
     }
     if s.starts_with("data-") {
         return false;
     }
-    // Reject file extensions — catches bundle artifacts, audio placeholders, config files
+    // Reject file extensions — catches bundle artifacts, docs pages, audio placeholders, config files
     const FILE_EXTS: &[&str] = &[
         ".js", ".ts", ".jsx", ".tsx", ".css", ".vue", ".py", ".go", ".json", ".yaml", ".yml",
-        ".wav", ".mp3", ".mp4", ".csv",
+        ".wav", ".mp3", ".mp4", ".csv", ".md", ".mdx", ".png", ".jpg",
     ];
     if FILE_EXTS.iter().any(|ext| s.ends_with(ext)) {
+        return false;
+    }
+    // Reject documentation slugs, tutorials, CLI/MCP tools, and tooling integration artifacts.
+    const ARTIFACT_SUFFIXES: &[&str] = &[
+        "-tutorial",
+        "-tutorials",
+        "-mdx",
+        "-guide",
+        "-guides",
+        "-docs",
+        "-documentation",
+        "-cli",
+        "-mcp",
+        "-artifacts",
+        "-sagemaker",
+        "-sagemaker-execution",
+        "-sagemaker-samples",
+        "-esp32",
+        "-related",
+    ];
+    if ARTIFACT_SUFFIXES.iter().any(|suf| s.ends_with(suf)) {
         return false;
     }
     // Reject Python/JS method-call paths: more than 2 dots means chained accessors, not a model ID

@@ -56,9 +56,12 @@ impl Spider for MetaSpider {
             for url in extract_llms_txt_follow_links(
                 res.body,
                 res.url,
-                &["/llama/docs/model-cards", "/docs/model-cards"],
-                10,
+                &["/llama/docs/", "/docs/models"],
+                24,
             ) {
+                if !url.ends_with(".md") {
+                    continue;
+                }
                 if follow_urls.len() >= 8 {
                     break;
                 }

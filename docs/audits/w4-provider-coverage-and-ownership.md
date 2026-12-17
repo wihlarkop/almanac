@@ -1,10 +1,11 @@
 # Wave 4 Provider Coverage, Baseline Inventory & Ownership Audit (`w4-provider-coverage-and-ownership`)
 
-> Updated: **2026-12-17** (Wave 4 integrated candidate `codex/wave4-integrated` based on `main` `8d708c42d1ab3be1626f1b60e1f14a3684531af0`).
-> **Total cataloged providers:** **90** (**82** custom registrations + **0** generic registrations + **8** unregistered).
-> **Verification discipline (`AGENTS.md` §0C / Wave 4 §6):**
-> - **W4-01 Live Baseline (unchanged `main` `8d708c42`):** **EXECUTED** (`exit=3`, `126.585s`, `1,118` observations across `78` previously runnable registrations).
-> - **Post-repair Workspace Build & Consolidated Live Acceptance:** **`NOT RUN — SOURCE REVIEW PENDING`** (awaiting fresh exact-HEAD `SOURCE GO` from independent ChatGPT reviewer before compiling or executing changed binaries).
+> Updated: **2026-12-17** (`codex/wave4-1` based on merged `main` `9c854b426b09c07847390f0ced76f0329bc9af1f`).
+> **Total cataloged providers:** **90** (**81** custom registrations + **0** generic registrations + **9** unregistered).
+> **Verification discipline (`AGENTS.md` §0C):**
+> - **Wave 4 Baseline (`8d708c42`):** `78` runnable -> `27` complete, `20` partial, `22` no_discovery, `6` blocked, `3` failed, `12` unregistered (`1,118` observations, `exit=3`).
+> - **Wave 4 Final (`PR #104` merged `9c854b42`):** `82` runnable -> `50` complete, `26` partial, `5` no_discovery, `0` blocked, `1` failed, `8` unregistered (`2,363` observations, `exit=3`).
+> - **Wave 4.1 Post-Repair Build & Consolidated Live Acceptance:** **`NOT RUN — SOURCE REVIEW PENDING`** (awaiting fresh exact-HEAD `SOURCE GO`).
 
 ---
 
@@ -16,9 +17,9 @@
 | **Models in catalog** | `1,107` | `1,104` | `-5` Deepgram Whisper removals, `+1` `hume/audio-decisions`, `+1` `typesafe/jev-1.16.0` |
 | **Aliases in `aliases.yaml`** | `353` | `350` | Removed stale aliases targeting retired `hume-evi-3` & `yi-*`; added `jev-preview -> jev-1.16.0` |
 | **Decision API models** | `21` (`9` providers) | `23` (`10` providers) | Added `hume/audio-decisions` + `typesafe/jev-1.16.0` |
-| **Custom registrations** | `76` | `82` | `+5` W4-03 (`cognition`, `hume`, `iflytek`, `sensetime`, `synthesia`), `+1` W4-04 (`yi`) |
+| **Custom registrations** | `76` | `81` | Wave 4 promoted `yi` + added 5 (`82`); Wave 4.1 moved JS-SPA `pixverse` to honest unregistered `UNSUPPORTED` (`81`) |
 | **Generic registrations (`SIMPLE_PROVIDERS`)** | `2` | `0` | `yi` -> `YiSpider`; `inflection` -> `unregistered` (`UNSUPPORTED`) |
-| **Unregistered providers** | `12` | `8` | `haiper`, `inflection`, `kling`, `lmnt`, `playht`, `reve`, `suno`, `udio` |
+| **Unregistered providers** | `12` | `9` | `haiper`, `inflection`, `kling`, `lmnt`, `pixverse`, `playht`, `reve`, `suno`, `udio` |
 | Baseline `complete` | `27` | `PENDING_POST_GO` | Re-test after SOURCE GO |
 | Baseline `partial` | `20` | `PENDING_POST_GO` | Re-test after SOURCE GO |
 | Baseline `no_discovery` | `22` | `PENDING_POST_GO` | Re-test after SOURCE GO |
