@@ -400,6 +400,8 @@ struct OfferGroupKey {
     region: Option<String>,
     tier_name: Option<String>,
     billing_mode: Option<BillingMode>,
+    effective_from: Option<String>,
+    effective_until: Option<String>,
 }
 
 struct ProjectedComponent {
@@ -496,6 +498,12 @@ fn project_pricing_dimensions(
                 json!(billing_mode_str(billing_mode)),
             );
         }
+        if let Some(effective_from) = key.effective_from {
+            offer_obj.insert("effective_from".to_string(), json!(effective_from));
+        }
+        if let Some(effective_until) = key.effective_until {
+            offer_obj.insert("effective_until".to_string(), json!(effective_until));
+        }
 
         let comp_values: Vec<serde_json::Value> = components.into_iter().map(|c| c.json).collect();
         offer_obj.insert(
@@ -550,6 +558,8 @@ fn offer_has_commercial_scope_restrictions(key: &OfferGroupKey) -> bool {
         || key.tier_name.is_some()
         || !matches!(key.billing_mode, None | Some(BillingMode::Sync))
         || key.seller_role == SellerRole::ThirdPartyHost
+        || key.effective_from.is_some()
+        || key.effective_until.is_some()
 }
 
 fn component_is_unconditional_free(component: &ProjectedComponent) -> bool {
@@ -736,6 +746,18 @@ fn project_single_dimension(
         comp_obj.insert("source_url".to_string(), json!(source_url));
     }
 
+    let effective_from = trim_non_empty(obs.effective_from.as_deref());
+    let effective_until = trim_non_empty(obs.effective_until.as_deref());
+    if let Some(from) = &effective_from {
+        ensure!(is_valid_ymd(from), "invalid effective_from date");
+    }
+    if let Some(until) = &effective_until {
+        ensure!(is_valid_ymd(until), "invalid effective_until date");
+    }
+    if let (Some(from), Some(until)) = (&effective_from, &effective_until) {
+        ensure!(from <= until, "effective_from after effective_until");
+    }
+
     let group_key = OfferGroupKey {
         seller_id: seller_id.to_string(),
         seller_role,
@@ -744,6 +766,8 @@ fn project_single_dimension(
         region: trim_non_empty(obs.qualifiers.region.as_deref()),
         tier_name: trim_non_empty(obs.qualifiers.tier_name.as_deref()),
         billing_mode: obs.qualifiers.billing_mode,
+        effective_from,
+        effective_until,
     };
 
     let projected = ProjectedComponent {

@@ -298,6 +298,8 @@ pub fn normalize_observed_charge(
             .map(str::trim)
             .filter(|s| !s.is_empty())
             .map(str::to_string),
+        effective_from: None,
+        effective_until: None,
         meter: component.meter,
         direction: component.direction,
         modality: component.modality,

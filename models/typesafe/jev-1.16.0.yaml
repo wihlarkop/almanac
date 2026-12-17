@@ -20,11 +20,7 @@ parameters:
   rejected: []
   deprecated_for_this_model: []
 parameters_state: unknown
-pricing:
-  currency: USD
-  input: 0.042
-  output: 0
-  pricing_notes: "Standard rate $0.042/1M input tokens (introductory $0.021/1M rate through 2026-12-31); output tokens are free."
+pricing: null
 pricing_state: published
 pricing_offers:
   - seller_id: typesafe
