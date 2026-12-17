@@ -99,12 +99,9 @@ fn normalize_recraft_id(raw: &str) -> Option<String> {
         return None;
     }
 
-    let Some(version_rest) = trimmed
+    let version_rest = trimmed
         .strip_prefix("recraftv")
-        .or_else(|| trimmed.strip_prefix("recraft-v"))
-    else {
-        return None;
-    };
+        .or_else(|| trimmed.strip_prefix("recraft-v"))?;
 
     if !version_rest
         .bytes()

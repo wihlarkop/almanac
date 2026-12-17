@@ -515,12 +515,12 @@ fn push_inception_cell_dims(
     response: &SourceResponse<'_>,
     out: &mut Vec<ObservedField<PricingDimensionObservation>>,
     meter: BillingMeter,
-    direction: BillingDirection,
     modality: PricingModality,
     route: Option<&str>,
     raw_cell: &str,
     parsed: InceptionPriceCell,
 ) {
+    let direction = meter.direction();
     match parsed {
         InceptionPriceCell::Single { rate } => {
             let notes = if rate.is_zero() {
@@ -618,7 +618,6 @@ fn extract_inception_models_md_bundle(response: &SourceResponse<'_>) -> SourceEx
                     response,
                     &mut pricing_dimensions,
                     BillingMeter::InputTokens,
-                    BillingDirection::Input,
                     modality,
                     route_str.as_deref(),
                     &raw,
@@ -630,7 +629,6 @@ fn extract_inception_models_md_bundle(response: &SourceResponse<'_>) -> SourceEx
                     response,
                     &mut pricing_dimensions,
                     BillingMeter::CachedInputTokens,
-                    BillingDirection::CachedRead,
                     modality,
                     route_str.as_deref(),
                     &raw,
@@ -642,7 +640,6 @@ fn extract_inception_models_md_bundle(response: &SourceResponse<'_>) -> SourceEx
                     response,
                     &mut pricing_dimensions,
                     BillingMeter::OutputTokens,
-                    BillingDirection::Output,
                     modality,
                     route_str.as_deref(),
                     &raw,

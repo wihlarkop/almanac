@@ -94,7 +94,7 @@ fn extract_pika_llms_links(body: &str, source_url: &str) -> Vec<ScrapedModel> {
             while let Some(idx) = rest.find(prefix) {
                 let after = &rest[idx + prefix.len()..];
                 let end = after
-                    .find(|c: char| matches!(c, '/' | ')' | ']' | ' ' | '\t' | '#'))
+                    .find(['/', ')', ']', ' ', '\t', '#'])
                     .unwrap_or(after.len());
                 let slug = &after[..end];
                 push_pika_candidate(slug, None, source_url, &mut seen, &mut models);

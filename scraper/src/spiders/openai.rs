@@ -129,7 +129,7 @@ fn extract_openai_markdown_ids(body: &str) -> Vec<String> {
     while let Some(pos) = rest.find("/api/docs/models/") {
         let after = &rest[pos + "/api/docs/models/".len()..];
         let end = after
-            .find(|c: char| matches!(c, ')' | ']' | ' ' | '\n' | '\r' | '"' | '\'' | '#'))
+            .find([')', ']', ' ', '\n', '\r', '"', '\'', '#'])
             .unwrap_or(after.len());
         let raw_slug = after[..end].trim();
         let slug = raw_slug
