@@ -11,8 +11,8 @@ use crate::observation::{
     ObservedLifecycle, ObservedModalities, PricingDimensionObservation, bound_excerpt,
 };
 use crate::pricing_contract::{
-    BillingDirection, BillingMeter, BillingQualifiers, BillingScale, ComponentState, Denomination,
-    ExactDecimal, PricingModality,
+    BillingDirection, BillingMeter, BillingMode, BillingQualifiers, BillingScale, ComponentState,
+    Denomination, ExactDecimal, PricingModality,
 };
 use crate::sources::{
     FieldCapability, FollowLinkPolicy, ProviderSourceAdapter, SourceAuthority, SourceCoverageClaim,
@@ -1921,6 +1921,50 @@ fn parse_capability_row(label: &str, cell: &str) -> Option<(&'static str, bool)>
     }
 }
 
+fn has_input_direction_kw(lower: &str) -> bool {
+    lower.contains("input") || lower.contains("prompt")
+}
+
+fn has_output_direction_kw(lower: &str) -> bool {
+    lower.contains("output") || lower.contains("completion")
+}
+
+fn split_multi_direction_pricing_line(raw_line: &str) -> Vec<String> {
+    let lower_raw = raw_line.to_ascii_lowercase();
+    if !(has_input_direction_kw(&lower_raw) && has_output_direction_kw(&lower_raw)) {
+        return vec![raw_line.to_string()];
+    }
+
+    for sep in ["; ", " | ", ", ", " / "] {
+        if !raw_line.contains(sep) {
+            continue;
+        }
+        let parts: Vec<&str> = raw_line
+            .split(sep)
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .collect();
+        if parts.len() < 2 {
+            continue;
+        }
+        if sep == " / " {
+            let directed_parts = parts
+                .iter()
+                .filter(|p| {
+                    let pl = p.to_ascii_lowercase();
+                    has_input_direction_kw(&pl) || has_output_direction_kw(&pl)
+                })
+                .count();
+            if directed_parts < 2 {
+                continue;
+            }
+        }
+        return parts.into_iter().map(str::to_string).collect();
+    }
+
+    vec![raw_line.to_string()]
+}
+
 fn parse_explicit_token_pricing(
     raw_cell_text: &str,
     cell_norm: &str,
@@ -1941,28 +1985,78 @@ fn parse_explicit_token_pricing(
         .map(normalize_whitespace)
         .filter(|l| !l.is_empty())
     {
-        let lower_raw = raw_line.to_ascii_lowercase();
-        if (lower_raw.contains("input") || lower_raw.contains("prompt"))
-            && (lower_raw.contains("output") || lower_raw.contains("completion"))
-            && raw_line.contains(", ")
-        {
-            for part in raw_line
-                .split(", ")
-                .map(str::trim)
-                .filter(|s| !s.is_empty())
-            {
-                expanded_lines.push(part.to_string());
-            }
-        } else {
-            expanded_lines.push(raw_line);
-        }
+        expanded_lines.extend(split_multi_direction_pricing_line(&raw_line));
     }
 
     for line in expanded_lines {
         let lower = line.to_ascii_lowercase();
-        let direction = if lower.contains("input") || lower.contains("prompt") {
+
+        if lower.contains("promo")
+            || lower.contains("introductory")
+            || lower.contains("trial")
+            || lower.contains("discount")
+            || lower.contains("% off")
+        {
+            failure_reasons.push(
+                "promotional, introductory, trial, or discounted pricing line requires explicit terms; treated as unknown"
+                    .to_string(),
+            );
+            continue;
+        }
+
+        let has_input = has_input_direction_kw(&lower);
+        let has_output = has_output_direction_kw(&lower);
+        if has_input && has_output {
+            failure_reasons.push(
+                "pricing segment contains both input and output keywords without an unambiguous delimiter; treated as unknown"
+                    .to_string(),
+            );
+            continue;
+        }
+
+        let is_cache_write = lower.contains("cache write")
+            || lower.contains("cache creation")
+            || lower.contains("caching write");
+        let is_cached_read = !is_cache_write
+            && (lower.contains("cached")
+                || lower.contains("cache read")
+                || lower.contains("caching read"));
+        let is_batch = lower.contains("batch");
+
+        let direction = if is_cache_write {
+            if has_output {
+                None
+            } else {
+                Some((
+                    BillingDirection::CachedWrite,
+                    BillingMeter::CacheWriteTokens,
+                ))
+            }
+        } else if is_cached_read {
+            if has_output {
+                Some((
+                    BillingDirection::CachedRead,
+                    BillingMeter::CachedOutputTokens,
+                ))
+            } else if has_input || lower.contains("cache read") {
+                Some((
+                    BillingDirection::CachedRead,
+                    BillingMeter::CachedInputTokens,
+                ))
+            } else {
+                None
+            }
+        } else if is_batch {
+            if has_input {
+                Some((BillingDirection::Input, BillingMeter::BatchInputTokens))
+            } else if has_output {
+                Some((BillingDirection::Output, BillingMeter::BatchOutputTokens))
+            } else {
+                None
+            }
+        } else if has_input {
             Some((BillingDirection::Input, BillingMeter::InputTokens))
-        } else if lower.contains("output") || lower.contains("completion") {
+        } else if has_output {
             Some((BillingDirection::Output, BillingMeter::OutputTokens))
         } else {
             None
@@ -1992,9 +2086,12 @@ fn parse_explicit_token_pricing(
         };
 
         let amount_slice = &line[..scale_unit_idx.min(line.len())];
-        let Some(rate_str) = extract_decimal_before_scale(amount_slice) else {
-            failure_reasons.push("could not extract numeric rate from pricing line".to_string());
-            continue;
+        let rate_str = match extract_single_decimal_before_scale(amount_slice) {
+            Ok(r) => r,
+            Err(reason) => {
+                failure_reasons.push(reason.to_string());
+                continue;
+            }
         };
 
         let Ok(rate) = ExactDecimal::parse(&rate_str) else {
@@ -2010,6 +2107,31 @@ fn parse_explicit_token_pricing(
             continue;
         }
 
+        let mut qualifiers = BillingQualifiers::default();
+        if is_batch {
+            qualifiers.billing_mode = Some(BillingMode::Batch);
+        }
+        if lower.contains("long context") || lower.contains("long-context") {
+            qualifiers.tier_name = Some("long_context".to_string());
+            qualifiers.notes = Some(line.clone());
+        }
+        if lower.contains("regional")
+            || lower.contains("data residency")
+            || lower.contains("us-only")
+            || lower.contains("eu-only")
+        {
+            qualifiers.region = Some(if lower.contains("us-only") {
+                "us".to_string()
+            } else if lower.contains("eu-only") {
+                "eu".to_string()
+            } else {
+                "regional".to_string()
+            });
+            if qualifiers.notes.is_none() {
+                qualifiers.notes = Some(line.clone());
+            }
+        }
+
         let obs = PricingDimensionObservation {
             seller_id: provider_id.to_string(),
             seller_role: None,
@@ -2022,7 +2144,7 @@ fn parse_explicit_token_pricing(
             rate: Some(rate),
             denomination: Some(denomination),
             scale: Some(scale),
-            qualifiers: BillingQualifiers::default(),
+            qualifiers,
         };
 
         dims.push(make_observed_field(
@@ -2112,8 +2234,26 @@ fn detect_explicit_currency(line: &str, default_dollar_currency: Option<&str>) -
     None
 }
 
-fn extract_decimal_before_scale(prefix: &str) -> Option<String> {
-    prefix.split_whitespace().rev().find_map(|tok| {
+fn extract_single_decimal_before_scale(prefix: &str) -> std::result::Result<String, &'static str> {
+    let tokens: Vec<&str> = prefix
+        .split(|c: char| c.is_whitespace() || c == '/')
+        .filter(|t| !t.is_empty())
+        .collect();
+    let mut rates: Vec<String> = Vec::new();
+    for (idx, tok) in tokens.iter().enumerate() {
+        let next_lower = tokens
+            .get(idx + 1)
+            .map(|n| {
+                n.trim_matches(|c: char| !c.is_ascii_alphanumeric())
+                    .to_ascii_lowercase()
+            })
+            .unwrap_or_default();
+        if matches!(
+            next_lower.as_str(),
+            "token" | "tokens" | "char" | "chars" | "character" | "characters"
+        ) {
+            continue;
+        }
         let cleaned = tok
             .trim_matches(|c: char| !c.is_ascii_digit() && c != '.' && c != ',')
             .replace(',', "");
@@ -2121,11 +2261,16 @@ fn extract_decimal_before_scale(prefix: &str) -> Option<String> {
             && cleaned.bytes().any(|b| b.is_ascii_digit())
             && cleaned.bytes().all(|b| b.is_ascii_digit() || b == b'.')
         {
-            Some(cleaned)
-        } else {
-            None
+            rates.push(cleaned);
         }
-    })
+    }
+    match rates.len() {
+        0 => Err("could not extract numeric rate from pricing line"),
+        1 => Ok(rates.into_iter().next().expect("checked len == 1")),
+        _ => Err(
+            "pricing segment contains multiple numeric rates before scale unit; treated as unknown",
+        ),
+    }
 }
 
 // ── 3. Bounded Follow-Link Extractor ──────────────────────────────────────────
@@ -2806,20 +2951,24 @@ impl ProviderSourceAdapter for AnthropicDocsAdapter {
 
         let url = effective_source_url(response);
         let is_overview = url.ends_with("/models/overview.md") || url.ends_with("/models/overview");
-        if observations.is_empty() || url.contains("deprecations") {
-            let conf = inferred_confidence_for_authority(response.source.authority);
+        if url.contains("deprecations") {
+            let changelog_out = crate::adapters::feeds::extract_changelog_entries(
+                response,
+                &crate::adapters::feeds::ChangelogExtractConfig {
+                    model_id_prefixes: vec!["claude-".to_string()],
+                    extract_heuristic_ids: false,
+                    ..Default::default()
+                },
+            )?;
+            merge_bundles(
+                &mut observations,
+                changelog_out.observations,
+                "Anthropic deprecations extraction",
+            );
+        } else if observations.is_empty() {
             for id in extract_markdown_code_model_ids(response.body, &["claude-"]) {
                 if !observations.iter().any(|b| b.model_id == id) {
                     let mut bundle = new_bundle(response, id);
-                    if url.contains("deprecations") {
-                        bundle.lifecycle_status = Some(make_observed_field(
-                            response,
-                            FieldState::Known(ObservedLifecycle::Deprecated),
-                            Some("listed on Anthropic model-deprecations page"),
-                            conf,
-                            None,
-                        ));
-                    }
                     finalize_bundle_unsupported(&mut bundle, "Anthropic markdown extraction");
                     observations.push(bundle);
                 }
@@ -3011,6 +3160,24 @@ impl ProviderSourceAdapter for GoogleGeminiDocsAdapter {
     }
 }
 
+fn is_markdown_horizontal_rule(line: &str) -> bool {
+    let mut chars = line.chars().filter(|c| !c.is_whitespace());
+    let Some(first) = chars.next() else {
+        return false;
+    };
+    if !matches!(first, '-' | '*' | '_') {
+        return false;
+    }
+    let mut count = 1usize;
+    for ch in chars {
+        if ch != first {
+            return false;
+        }
+        count += 1;
+    }
+    count >= 3
+}
+
 fn extract_google_models_markdown(response: &SourceResponse<'_>) -> Vec<ModelObservationBundle> {
     let mut out = extract_markdown_table_models(response, &FeatureMatrixOptions::default());
     let conf = confidence_for_authority(response.source.authority);
@@ -3018,6 +3185,17 @@ fn extract_google_models_markdown(response: &SourceResponse<'_>) -> Vec<ModelObs
 
     for raw_line in response.body.lines() {
         let line = raw_line.trim();
+        if line.starts_with('#') || is_markdown_horizontal_rule(line) {
+            if let Some(mut finished) = current.take() {
+                finalize_bundle_unsupported(&mut finished, "Google AI Studio markdown extraction");
+                merge_bundles(
+                    &mut out,
+                    vec![finished],
+                    "Google AI Studio markdown extraction",
+                );
+            }
+            continue;
+        }
         if let Some(idx) = line.find("*Model code*") {
             if let Some(mut finished) = current.take() {
                 finalize_bundle_unsupported(&mut finished, "Google AI Studio markdown extraction");
