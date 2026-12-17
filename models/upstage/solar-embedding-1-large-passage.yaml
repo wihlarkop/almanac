@@ -10,7 +10,7 @@ context_window: 4096
 max_output_tokens: 1
 modalities:
   input: [text]
-  output: [text]
+  output: [embedding]
 capabilities:
   tools: false
   vision: false
@@ -25,9 +25,9 @@ pricing:
   input: 0.10
   output: 0.00
   pricing_notes: "Embedding model optimized for passage/document encoding in retrieval pipelines."
-last_verified: 2026-05-23
+last_verified: 2026-12-17
 confidence: official
 endpoint_family: embeddings
 sources:
   - url: https://console.upstage.ai/docs/capabilities/embed
-    last_verified: 2026-05-23
+    last_verified: 2026-12-17

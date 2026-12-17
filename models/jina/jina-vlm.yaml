@@ -7,10 +7,11 @@ deprecation_date: null
 sunset_date: null
 replacement: null
 context_window: 8192
-max_output_tokens: 1
+max_output_tokens: null
+max_output_tokens_state: unknown
 modalities:
   input: [text, image]
-  output: [embedding]
+  output: [text]
 capabilities:
   tools: false
   vision: true
@@ -24,9 +25,9 @@ pricing:
   currency: USD
   input: 0.02
   output: 0.00
-last_verified: 2026-06-13
+last_verified: 2026-12-17
 confidence: official
-endpoint_family: embeddings
+endpoint_family: chat_completions
 sources:
   - url: https://jina.ai/models/
     last_verified: 2026-06-13

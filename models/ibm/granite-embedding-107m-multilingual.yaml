@@ -1,0 +1,35 @@
+id: granite-embedding-107m-multilingual
+provider: ibm
+display_name: Granite Embedding 107M Multilingual
+status: active
+release_date: 2024-12-18
+deprecation_date: null
+sunset_date: null
+replacement: null
+context_window: 512
+max_output_tokens: null
+max_output_tokens_state: not_applicable
+modalities:
+  input: [text]
+  output: [embedding]
+capabilities:
+  tools: false
+  vision: false
+  streaming: false
+  json_mode: false
+  multilingual: true
+parameters:
+  supported: [input, model]
+  rejected: []
+  deprecated_for_this_model: []
+pricing: null
+pricing_state: not_published
+unpriced_reason: "Apache 2.0 open-weight embedding model; hosted watsonx.ai rate not publicly published."
+last_verified: 2026-12-17
+confidence: official
+endpoint_family: embeddings
+sources:
+  - url: https://www.ibm.com/granite
+    last_verified: 2026-12-17
+  - url: https://huggingface.co/ibm-granite/granite-embedding-107m-multilingual
+    last_verified: 2026-12-17

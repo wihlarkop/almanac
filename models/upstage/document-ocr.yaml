@@ -1,0 +1,37 @@
+id: document-ocr
+provider: upstage
+display_name: Upstage Document OCR
+status: active
+release_date: null
+deprecation_date: null
+sunset_date: null
+replacement: null
+context_window: null
+context_window_state: not_applicable
+max_output_tokens: null
+max_output_tokens_state: not_applicable
+modalities:
+  input: [image, file]
+  output: [text]
+capabilities:
+  tools: false
+  vision: true
+  streaming: false
+  json_mode: true
+parameters:
+  supported: [document]
+  rejected: []
+  deprecated_for_this_model: []
+pricing:
+  currency: USD
+  input: 0.00
+  output: 0.00
+  per_page: 0.0015
+  pricing_notes: "$0.0015/page for document OCR."
+pricing_state: published
+last_verified: 2026-12-17
+confidence: official
+endpoint_family: ocr
+sources:
+  - url: https://console.upstage.ai/docs/models
+    last_verified: 2026-12-17

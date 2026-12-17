@@ -1,11 +1,11 @@
 id: kimi-k2.5
 provider: moonshot
 display_name: Kimi K2.5
-status: active
+status: retired
 release_date: null
 deprecation_date: null
-sunset_date: null
-replacement: null
+sunset_date: 2026-08-31
+replacement: kimi-k3
 context_window: 262144
 max_output_tokens: 32768
 modalities:
@@ -27,11 +27,11 @@ pricing:
   currency: USD
   input: 0.60
   output: 3.00
-last_verified: 2026-05-03
+last_verified: 2026-12-17
 confidence: official
 endpoint_family: chat_completions
 sources:
   - url: https://platform.kimi.ai/docs/models
-    last_verified: 2026-05-03
+    last_verified: 2026-12-17
   - url: https://platform.kimi.ai
-    last_verified: 2026-05-03
+    last_verified: 2026-12-17

@@ -1,0 +1,69 @@
+id: pplx-decider-flash-v1.3
+provider: perplexity
+display_name: Perplexity Decider Flash v1.3
+status: active
+release_date: 2026-11-12
+deprecation_date: null
+sunset_date: null
+replacement: null
+context_window: null
+context_window_state: unknown
+max_output_tokens: null
+max_output_tokens_state: not_applicable
+modalities:
+  input: [text, image]
+  output: [decision]
+capabilities:
+  decisions: true
+  vision: true
+parameters:
+  supported: []
+  rejected: []
+  deprecated_for_this_model: []
+pricing: null
+pricing_state: published
+pricing_offers:
+  - seller_id: perplexity
+    seller_role: creator
+    components:
+      - meter: input_tokens
+        direction: input
+        modality: text
+        state: published
+        rate: "0.01"
+        currency: USD
+        denominator: 1000000
+        unit: tokens
+        confidence: official
+        source_url: https://docs.perplexity.ai/docs/getting-started/pricing
+        last_verified: 2026-12-17
+      - meter: output_tokens
+        direction: output
+        modality: decision
+        state: free
+        denominator: 1000000
+        unit: tokens
+        qualifiers:
+          notes: "Typed decision outputs are not billed per output token; optional web_grounding may incur search charges."
+        confidence: official
+        source_url: https://docs.perplexity.ai/docs/getting-started/pricing
+        last_verified: 2026-12-17
+last_verified: 2026-12-17
+confidence: official
+endpoint_family: decisions
+decision_api:
+  native: true
+  native_name: "Perplexity Decisions"
+  endpoints:
+    - "POST /v1/decisions"
+  availability: hosted_and_open_weight
+  primitives: [noul, choice, score, locate]
+  supported_input_modalities: [text, json, image]
+  max_questions_per_request: 128
+  probabilities_supported: true
+  base_model_lineage: "Qwen backbone (Apache 2.0)"
+sources:
+  - url: https://docs.perplexity.ai/guides/model-cards
+    last_verified: 2026-12-17
+  - url: https://docs.perplexity.ai/docs/getting-started/pricing
+    last_verified: 2026-12-17

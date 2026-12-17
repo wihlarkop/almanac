@@ -1,0 +1,33 @@
+id: nomic-embed-vision-v1.5
+provider: nomic
+display_name: Nomic Embed Vision v1.5
+status: active
+release_date: 2024-06-21
+deprecation_date: null
+sunset_date: null
+replacement: null
+context_window: null
+context_window_state: unknown
+max_output_tokens: null
+max_output_tokens_state: not_applicable
+modalities:
+  input: [image]
+  output: [embedding]
+capabilities:
+  tools: false
+  vision: true
+  streaming: false
+  json_mode: false
+parameters:
+  supported: [images]
+  rejected: []
+  deprecated_for_this_model: []
+pricing: null
+pricing_state: unknown
+unpriced_reason: "Nomic Embed Vision v1.5 managed API rate requires verification on Nomic Atlas pricing."
+last_verified: 2026-12-17
+confidence: official
+endpoint_family: embeddings
+sources:
+  - url: https://docs.nomic.ai/reference/endpoints/nomic-embed-image
+    last_verified: 2026-12-17
