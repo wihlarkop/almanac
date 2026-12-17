@@ -6,6 +6,13 @@ release_date: null
 deprecation_date: null
 sunset_date: 2025-12-31
 replacement: null
+replacement_absence:
+  reason_code: provider_discontinued
+  summary: "PlayHT (Play.ai) permanently discontinued its TTS API and studio platform effective 2025-12-31 following the July 2025 Meta team acqui-hire, with no successor PlayHT API model."
+  effective_date: 2025-12-31
+  sources:
+    - url: https://docs.play.ai/documentation/rest-api
+      last_verified: 2026-12-17
 context_window: 5000
 max_output_tokens: 1
 modalities:

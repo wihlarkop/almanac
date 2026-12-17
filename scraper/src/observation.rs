@@ -94,6 +94,34 @@ pub struct ObservedParameters {
     pub deprecated_for_this_model: Vec<String>,
 }
 
+/// Observed native Decision API / System One metadata for a model.
+#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
+pub struct ObservedDecisionApi {
+    pub native: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub native_name: Option<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub endpoints: Vec<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub availability: Option<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub primitives: Vec<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub supported_input_modalities: Option<Vec<String>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub max_questions_per_request: Option<u64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub context_window: Option<u64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub probabilities_supported: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub confidence_semantics: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub base_model_lineage: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub notes: Option<String>,
+}
+
 /// First-party creator attribution evidence for a model.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct CreatorAttribution {
@@ -145,6 +173,10 @@ pub struct ModelObservationBundle {
     pub capabilities: Vec<ObservedField<(String, bool)>>,
     pub parameters: Option<ObservedField<ObservedParameters>>,
     pub endpoint_family: Option<ObservedField<String>>,
+    #[serde(default)]
+    pub supported_endpoint_families: Option<ObservedField<Vec<String>>>,
+    #[serde(default)]
+    pub decision_api: Option<ObservedField<ObservedDecisionApi>>,
     pub pricing_dimensions: Vec<ObservedField<PricingDimensionObservation>>,
     pub creator_attribution: Option<ObservedField<CreatorAttribution>>,
     pub unsupported_fields: Vec<(FieldCapability, String)>,
@@ -337,6 +369,8 @@ impl ModelObservationBundle {
             capabilities: Vec::new(),
             parameters: None,
             endpoint_family: None,
+            supported_endpoint_families: None,
+            decision_api: None,
             pricing_dimensions,
             creator_attribution: None,
             unsupported_fields,

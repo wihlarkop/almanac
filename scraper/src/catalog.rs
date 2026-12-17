@@ -43,6 +43,8 @@ pub struct CatalogEntry {
     #[serde(default)]
     pub replacement: Option<String>,
     #[serde(default)]
+    pub replacement_absence: Option<serde_json::Value>,
+    #[serde(default)]
     pub modalities: Option<ObservedModalities>,
     #[serde(default)]
     pub capabilities: Option<BTreeMap<String, bool>>,

@@ -93,7 +93,7 @@ This policy supersedes treating an inference seller/host as a `provider` solely 
 
 - Official company model announcement (2026-09-15): https://typesafe.ai/blog/introducing-system-one-models-and-jev
 - Official Jev 1.14.0 announcement (2026-10-14): https://typesafe.ai/blog/jev-1-14
-- Official API docs expose `GET /v1/models` and `POST /v1/systemone`: https://api.typesafe.ai/docs
+- Official API docs expose `GET /v1/models` (bearer-authenticated) and `POST /v1/systemone`: https://api.typesafe.ai/docs (OpenAPI JSON at https://api.typesafe.ai/openapi.json)
 - Published price reference: https://help.typesafe.ai/articles/5187202169-how-much-does-jev-cost — verify units/time/tier at implementation, not a guaranteed universal future price.
 - The **proposed canonical provider slug is `typesafe`**, not `jev`. Jev is a **System One model** for typed probabilistic judgments; do not fake chat, image generation, token output, streaming or model ID. Verify actual API ID, lifecycle, parameters, context and capabilities via primary source before creating YAML.
 - **Planning issue:** [BE-17 #72](https://github.com/wihlarkop/almanac/issues/72). No new model entry is published by this documentation-only planning change.

@@ -2292,6 +2292,8 @@ fn build_model_bundle(
         capabilities: Vec::new(),
         parameters: None,
         endpoint_family: None,
+        supported_endpoint_families: None,
+        decision_api: None,
         pricing_dimensions: Vec::new(),
         creator_attribution: None,
         unsupported_fields: default_changelog_unsupported_fields(),

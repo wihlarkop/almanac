@@ -135,7 +135,7 @@
 
 | Provider ID | Spider File (`scraper/src/spiders/`) | Registration State | Primary Source URL | Models Onboarded | Status | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
-| `typesafe` | `typesafe.rs` + `TypeSafePublicApiAdapter` | Wired (`custom` + v2 `multi_source_proof_and_legacy`) | `https://api.typesafe.ai/docs` | `jev-1.13.0`, `jev-1.14.0` (2 models) | `SOURCE_VERIFIED` | TypeSafe System One / Jev typed probabilistic decision API (`POST /v1/systemone`, `GET /v1/models`) |
+| `typesafe` | `typesafe.rs` + `TypeSafePublicApiAdapter` | Wired (`custom` + v2 `multi_source_proof_and_legacy`) | `https://api.typesafe.ai/openapi.json` | `jev-1.13.0`, `jev-1.14.0` (2 models) | `SOURCE_VERIFIED` | TypeSafe System One / Jev OpenAPI 3.1.0 JSON (`/openapi.json`; `/docs` is Swagger UI HTML; `GET /v1/models` requires bearer auth) |
 | `cloudflare` | `cloudflare.rs` | Wired (`custom`) | `https://developers.cloudflare.com/workers-ai/models/` | `cf-cloudflare-clef*` (4 models) | `SOURCE_VERIFIED` | Strictly scoped to first-party `@cf/cloudflare/clef*` Decision models |
 | `liquid` | `liquid.rs` | Wired (`custom`) | `https://huggingface.co/LiquidAI` (+ `https://www.liquid.ai`) | `d1-2b`, `d1-omni-2b`, `d1-omni-600m`, `d1.2`, `d1.2-ultra` (5 models) | `SOURCE_VERIFIED` | Native Decision API & open-weight decision models (`POST https://api.liquid.ai/decisions`) separated from third-party hosts |
 | `respan` | `respan.rs` | Wired (`custom`) | `https://huggingface.co/respanai` | `span-01`, `span-01-lite`, `span-02` (3 models) | `SOURCE_VERIFIED` | Strictly scoped to Respan first-party open-weight Span Decision models; gateway routes excluded |

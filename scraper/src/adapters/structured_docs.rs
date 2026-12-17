@@ -137,6 +137,8 @@ fn new_bundle(response: &SourceResponse<'_>, model_id: String) -> ModelObservati
         capabilities: Vec::new(),
         parameters: None,
         endpoint_family: None,
+        supported_endpoint_families: None,
+        decision_api: None,
         pricing_dimensions: Vec::new(),
         creator_attribution: None,
         unsupported_fields: Vec::new(),

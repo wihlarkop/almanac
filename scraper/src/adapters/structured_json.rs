@@ -41,6 +41,7 @@ const DEFAULT_OPENAPI_MAX_MODELS: usize = 1024;
 const MAX_SKIPPED_WARNINGS: usize = 10;
 
 const TYPESAFE_PROVIDER_ID: &str = "typesafe";
+const TYPESAFE_OPENAPI_JSON_URL: &str = "https://api.typesafe.ai/openapi.json";
 const TYPESAFE_API_DOCS_URL: &str = "https://api.typesafe.ai/docs";
 const TYPESAFE_BLOG_INTRO_URL: &str =
     "https://typesafe.ai/blog/introducing-system-one-models-and-jev";
@@ -782,6 +783,8 @@ impl TypeSafePublicApiAdapter {
                 FieldCapability::Alias,
                 FieldCapability::LifecycleStatus,
                 FieldCapability::EndpointFamily,
+                FieldCapability::SupportedEndpointFamilies,
+                FieldCapability::DecisionApi,
             ],
             authority: SourceAuthority::FirstPartyCreator,
             parser_id: STRUCTURED_JSON_PARSER_ID.to_string(),
@@ -802,7 +805,7 @@ impl TypeSafePublicApiAdapter {
             authority: SourceAuthority::FirstPartyCreator,
             evidence_url: TYPESAFE_BLOG_INTRO_URL.to_string(),
             note: Some(
-                "TypeSafe AI is the first-party creator of the Jev System One model family (ROADMAP BE-17 #72); LIVE_SOURCE_UNVERIFIED until primary API/docs inspection."
+                "TypeSafe AI is the first-party creator of the Jev System One model family (ROADMAP BE-17 #72); OpenAPI JSON is https://api.typesafe.ai/openapi.json (GET /v1/models requires bearer auth); LIVE_SOURCE_UNVERIFIED until live inspection."
                     .to_string(),
             ),
         }
@@ -843,15 +846,16 @@ impl ProviderSourceAdapter for TypeSafePublicApiAdapter {
     fn sources(&self) -> Vec<SourceDescriptor> {
         let mut sources = vec![
             SourceDescriptor {
-                source_id: "typesafe_api_docs".to_string(),
+                source_id: "typesafe_openapi_json".to_string(),
                 provider_id: TYPESAFE_PROVIDER_ID.to_string(),
-                url: TYPESAFE_API_DOCS_URL.to_string(),
+                url: TYPESAFE_OPENAPI_JSON_URL.to_string(),
                 kind: SourceKind::OfficialOpenApiJson,
                 declared_capabilities: vec![
                     FieldCapability::ModelId,
                     FieldCapability::DisplayName,
                     FieldCapability::EndpointFamily,
                     FieldCapability::LifecycleStatus,
+                    FieldCapability::DecisionApi,
                 ],
                 authority: SourceAuthority::FirstPartyCreator,
                 parser_id: OPENAPI_PARSER_ID.to_string(),
@@ -861,6 +865,29 @@ impl ProviderSourceAdapter for TypeSafePublicApiAdapter {
                 coverage_expectation: SourceCoverageExpectation::PartialModelSubset,
                 follow_policy: FollowLinkPolicy::None,
                 disposition: SourceDisposition::Active,
+                request_headers: Vec::new(),
+            },
+            SourceDescriptor {
+                source_id: "typesafe_api_docs".to_string(),
+                provider_id: TYPESAFE_PROVIDER_ID.to_string(),
+                url: TYPESAFE_API_DOCS_URL.to_string(),
+                kind: SourceKind::HtmlDocs,
+                declared_capabilities: vec![
+                    FieldCapability::ModelId,
+                    FieldCapability::DisplayName,
+                    FieldCapability::EndpointFamily,
+                    FieldCapability::DecisionApi,
+                ],
+                authority: SourceAuthority::FirstPartyCreator,
+                parser_id: OPENAPI_PARSER_ID.to_string(),
+                parser_version: PARSER_VERSION.to_string(),
+                allowed_hosts: vec!["api.typesafe.ai".to_string()],
+                allow_redirects_within_allowed_hosts: true,
+                coverage_expectation: SourceCoverageExpectation::PartialModelSubset,
+                follow_policy: FollowLinkPolicy::None,
+                disposition: SourceDisposition::Unsupported {
+                    reason: "LIVE_SOURCE_UNVERIFIED: Swagger UI HTML docs wrapper; use https://api.typesafe.ai/openapi.json for OpenAPI JSON (GET /v1/models requires authentication)".to_string(),
+                },
                 request_headers: Vec::new(),
             },
             SourceDescriptor {
@@ -949,7 +976,15 @@ impl ProviderSourceAdapter for TypeSafePublicApiAdapter {
                             effective_source_url(response)
                         )));
                 }
-                extract_openapi_models(response, &Self::openapi_config())
+                let mut output = extract_openapi_models(response, &Self::openapi_config())?;
+                if output.observations.is_empty() {
+                    output.coverage_claim = SourceCoverageClaim::Unverified;
+                    output.warnings.push(format!(
+                        "LIVE_SOURCE_UNVERIFIED: {} did not enumerate concrete unauthenticated Jev model IDs (GET /v1/models requires bearer auth)",
+                        effective_source_url(response)
+                    ));
+                }
+                Ok(output)
             }
             other => Ok(SourceExtractionOutput::new(SourceCoverageClaim::Unverified)
                 .with_warning(format!(
@@ -1068,6 +1103,8 @@ impl<'a> ExtractionContext<'a> {
             capabilities: Vec::new(),
             parameters: None,
             endpoint_family: None,
+            supported_endpoint_families: None,
+            decision_api: None,
             pricing_dimensions: Vec::new(),
             creator_attribution,
             unsupported_fields: Vec::new(),

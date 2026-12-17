@@ -6,6 +6,13 @@ release_date: 2025-01-01
 deprecation_date: null
 sunset_date: 2026-09-01
 replacement: null
+replacement_absence:
+  reason_code: provider_discontinued
+  summary: "LMNT permanently discontinued its website, documentation, and speech synthesis API endpoints around September 2026 with no successor API model."
+  effective_date: 2026-09-01
+  sources:
+    - url: https://docs.lmnt.com/api-reference/speech/synthesize-speech-bytes
+      last_verified: 2026-12-17
 context_window: 4096
 max_output_tokens: 1
 modalities:

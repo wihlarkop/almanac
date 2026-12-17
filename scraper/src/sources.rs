@@ -93,6 +93,8 @@ pub enum FieldCapability {
     Capabilities,
     Parameters,
     EndpointFamily,
+    SupportedEndpointFamilies,
+    DecisionApi,
     Pricing,
 }
 
@@ -114,6 +116,8 @@ impl FieldCapability {
             Self::Capabilities => "capabilities",
             Self::Parameters => "parameters",
             Self::EndpointFamily => "endpoint_family",
+            Self::SupportedEndpointFamilies => "supported_endpoint_families",
+            Self::DecisionApi => "decision_api",
             Self::Pricing => "pricing",
         }
     }
@@ -145,6 +149,8 @@ impl FromStr for FieldCapability {
             "capabilities" => Ok(Self::Capabilities),
             "parameters" => Ok(Self::Parameters),
             "endpoint_family" => Ok(Self::EndpointFamily),
+            "supported_endpoint_families" => Ok(Self::SupportedEndpointFamilies),
+            "decision_api" => Ok(Self::DecisionApi),
             "pricing" => Ok(Self::Pricing),
             _ => anyhow::bail!("unknown field capability: {s}"),
         }

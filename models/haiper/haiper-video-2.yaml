@@ -6,6 +6,13 @@ release_date: 2024-10-01
 deprecation_date: 2025-02-01
 sunset_date: 2025-02-28
 replacement: null
+replacement_absence:
+  reason_code: provider_discontinued
+  summary: "Haiper shut down its consumer platform in February 2025 and transferred core video assets to NetMind.AI in June 2025 with no public replacement Haiper API model."
+  effective_date: 2025-02-28
+  sources:
+    - url: https://haiper.ai/api
+      last_verified: 2026-12-17
 context_window: 2048
 max_output_tokens: 1
 modalities:

@@ -225,6 +225,26 @@ pub fn extract_evidence_from_bundle(
         ));
     }
 
+    if let Some(field) = &bundle.supported_endpoint_families {
+        out.push(evidence_from_observed_field(
+            bundle,
+            "supported_endpoint_families",
+            field,
+            fetch_receipt_ref,
+            None,
+        ));
+    }
+
+    if let Some(field) = &bundle.decision_api {
+        out.push(evidence_from_observed_field(
+            bundle,
+            "decision_api",
+            field,
+            fetch_receipt_ref,
+            None,
+        ));
+    }
+
     for field in &bundle.pricing_dimensions {
         let pricing_meta = match &field.state {
             FieldState::Known(dimension) => Some(pricing_dimension_meta(dimension)),

@@ -6,6 +6,13 @@ release_date: 2025-03-01
 deprecation_date: 2026-08-14
 sunset_date: 2026-08-14
 replacement: null
+replacement_absence:
+  reason_code: provider_discontinued
+  summary: "Reve discontinued first-party api.reve.com API endpoints on 2026-08-14 and shut down reve.com creative generation in September 2026 with no successor Reve API model."
+  effective_date: 2026-08-14
+  sources:
+    - url: https://reve.com
+      last_verified: 2026-12-17
 context_window: 4096
 max_output_tokens: 1
 modalities:

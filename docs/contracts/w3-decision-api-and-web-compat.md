@@ -46,7 +46,7 @@
 
 1. **TypeScript DTO updates:**
    - Extend `EndpointFamily` union with `'decisions'`.
-   - Add optional `supported_endpoint_families?: EndpointFamily[]` and `decision_api?: DecisionApi` on `Model` (omitted when absent; never treat missing `decision_api` as `null` in strict client code).
+   - Add optional `supported_endpoint_families?: EndpointFamily[]`, `decision_api?: DecisionApi`, and `replacement_absence?: { reason_code: 'provider_discontinued' | 'no_direct_successor'; summary: string; effective_date?: string; sources: { url: string; last_verified?: string }[] }` on `Model` (omitted when absent; never treat missing optional fields as `null` in strict client code).
    - Add `decision_models?: number` on `CatalogStats`.
 2. **Filtering & Discovery UI:**
    - Support `?decision=true` and `?endpoint_family=decisions` filters in catalog browse/search controls, distinct from JSON-mode/structured-output chat filters.
