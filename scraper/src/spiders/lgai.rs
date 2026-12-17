@@ -17,13 +17,13 @@ impl Spider for LgAiSpider {
     }
 
     async fn scrape(&self, res: &HtmlResponse<'_>) -> Result<SpiderOutput> {
-        Ok(
-            SpiderOutput::new().items(crate::spiders::hf::extract_hf_models(
-                res.body,
-                "lgai",
-                &["LGAI-EXAONE/"],
-                &["exaone-"],
-            )?),
-        )
+        let mut models = crate::spiders::hf::extract_hf_models(
+            res.body,
+            "lgai",
+            &["LGAI-EXAONE/"],
+            &["exaone-", "k-exaone-"],
+        )?;
+        models.retain(|m| !m.id.ends_with("-latest") && !m.id.ends_with("-base"));
+        Ok(SpiderOutput::new().items(models))
     }
 }

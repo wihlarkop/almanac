@@ -77,8 +77,26 @@ impl Spider for IFlyTekSpider {
 }
 
 fn is_allowed_iflytek_id(id: &str) -> bool {
-    matches!(
+    if matches!(
         id,
         "4.0ultra" | "generalv3" | "generalv3.5" | "max-32k" | "pro-128k"
-    ) || (id.starts_with("spark-") && looks_like_model_id(id))
+    ) {
+        return true;
+    }
+    if !id.starts_with("spark-") || !looks_like_model_id(id) {
+        return false;
+    }
+    // Reject API hostnames (e.g. spark-api.xf-yun.com), SDK repo slugs, and -base HF weights.
+    if id.starts_with("spark-api")
+        || id.starts_with("spark-openapi")
+        || id.ends_with("-base")
+        || id.ends_with("-python")
+        || id.ends_with(".com")
+        || id.ends_with(".cn")
+        || id.ends_with(".net")
+        || id.ends_with(".org")
+    {
+        return false;
+    }
+    true
 }
