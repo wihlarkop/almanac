@@ -33,9 +33,15 @@ impl Spider for CloudflareSpider {
         // `@cf/cloudflare/clef*` references into catalog IDs (`cf-cloudflare-clef*`) and
         // never retain third-party `@cf/meta/*` or other hosted models.
         let doc = Html::parse_document(res.body);
-        let code_sel = Selector::parse("code, pre, a").unwrap();
+        let code_sel = Selector::parse("code, pre").unwrap();
         for el in doc.select(&code_sel) {
             let text = el.text().collect::<String>();
+            collect_clef_tokens(&text, res.url, &mut seen, &mut models);
+        }
+
+        let link_sel = Selector::parse("a").unwrap();
+        for el in doc.select(&link_sel) {
+            let text = el.text().collect::<Vec<_>>().join(" ");
             collect_clef_tokens(&text, res.url, &mut seen, &mut models);
             if let Some(href) = el.value().attr("href") {
                 collect_clef_tokens(href, res.url, &mut seen, &mut models);
@@ -56,16 +62,28 @@ fn is_valid_catalog_id(id: &str) -> bool {
             .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || matches!(c, '.' | '_' | '-'))
 }
 
+fn is_clean_clef_slug(id: &str) -> bool {
+    id == "clef" || id.starts_with("clef-")
+}
+
 fn is_first_party_clef_id(id: &str) -> bool {
-    is_valid_catalog_id(id) && (id.starts_with("clef") || id.starts_with("cf-cloudflare-clef"))
+    is_valid_catalog_id(id)
+        && (is_clean_clef_slug(id)
+            || id
+                .strip_prefix("cf-cloudflare-")
+                .is_some_and(|slug| !slug.is_empty()))
 }
 
 fn normalize_clef_candidate(token: &str) -> Option<String> {
     let trimmed = token.trim_matches(|c: char| !c.is_ascii_alphanumeric() && c != '@');
     let lower = trimmed.to_ascii_lowercase();
-    if let Some(rest) = lower.strip_prefix("@cf/cloudflare/") {
+    if let Some(rest) = lower.strip_prefix("@cf/cloudflare/").or_else(|| {
+        lower
+            .find("/@cf/cloudflare/")
+            .map(|idx| &lower[idx + "/@cf/cloudflare/".len()..])
+    }) {
         let slug = rest.split(['/', '?', '#']).next().unwrap_or("");
-        if slug.starts_with("clef") {
+        if !slug.is_empty() {
             let canonical = format!("cf-cloudflare-{slug}");
             if is_valid_catalog_id(&canonical) {
                 return Some(canonical);

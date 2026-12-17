@@ -15,7 +15,14 @@ impl Spider for PixVerseSpider {
 
     async fn scrape(&self, res: &HtmlResponse<'_>) -> Result<SpiderOutput> {
         let mut models = extract_model_ids(res.body, "pixverse", res.url);
-        models.retain(|m| m.id.starts_with("pixverse-"));
+        models.retain(|m| {
+            m.id.starts_with("pixverse-")
+                && !m.id.ends_with("-latest")
+                && !matches!(
+                    m.id.as_str(),
+                    "pixverse-ai" | "pixverse-api" | "pixverse-docs" | "pixverse-sdk"
+                )
+        });
         Ok(SpiderOutput::new().items(models))
     }
 }

@@ -1,8 +1,50 @@
 use crate::spider::{HtmlResponse, Spider, SpiderOutput};
-use crate::spiders::doc_page::extract_model_ids;
+use crate::spiders::doc_page::{
+    extract_llms_txt_follow_links, extract_markdown_models, extract_model_ids,
+};
 use anyhow::Result;
+use std::collections::HashSet;
+
+const LLMS_TXT_URL: &str = "https://docs.leonardo.ai/llms.txt";
+
+const FIRST_PARTY_PREFIXES: &[&str] = &[
+    "phoenix-",
+    "lucid-",
+    "motion-",
+    "kino-",
+    "diffusion-",
+    "vision-",
+    "leonardo-",
+    "albedo-",
+];
 
 pub struct LeonardoSpider;
+
+fn is_third_party(s: &str) -> bool {
+    const THIRD_PARTY: &[&str] = &[
+        "flux",
+        "kling",
+        "veo",
+        "luma",
+        "sora",
+        "wan",
+        "seedance",
+        "openai",
+        "alibaba",
+        "bytedance",
+    ];
+    THIRD_PARTY.iter().any(|p| s.contains(p))
+}
+
+fn is_allowed_leonardo_id(id: &str) -> bool {
+    let is_first_party = FIRST_PARTY_PREFIXES.iter().any(|p| id.starts_with(p));
+    let is_noise = id.ends_with("-latest")
+        || matches!(
+            id,
+            "leonardo-ai" | "leonardo-api" | "leonardo-docs" | "leonardo-sdk" | "leonardo-cloud"
+        );
+    is_first_party && !is_third_party(id) && !is_noise
+}
 
 impl Spider for LeonardoSpider {
     fn name(&self) -> &str {
@@ -10,27 +52,45 @@ impl Spider for LeonardoSpider {
     }
 
     fn start_urls(&self) -> Vec<String> {
-        vec!["https://docs.leonardo.ai/".into()]
+        vec![LLMS_TXT_URL.into()]
     }
 
     async fn scrape(&self, res: &HtmlResponse<'_>) -> Result<SpiderOutput> {
-        let mut models = extract_model_ids(res.body, "leonardo", res.url);
-        // Keep only first-party Leonardo model families; exclude third-party hosted models (FLUX, Kling, Veo, Wan).
-        models.retain(|m| {
-            let is_first_party = m.id.starts_with("phoenix-")
-                || m.id.starts_with("lucid-")
-                || m.id.starts_with("motion-")
-                || m.id.starts_with("kino-")
-                || m.id.starts_with("diffusion-")
-                || m.id.starts_with("vision-")
-                || m.id.starts_with("leonardo-")
-                || m.id.starts_with("albedo-");
-            let is_third_party = m.id.starts_with("flux")
-                || m.id.starts_with("kling")
-                || m.id.starts_with("veo")
-                || m.id.starts_with("wan");
-            is_first_party && !is_third_party
-        });
-        Ok(SpiderOutput::new().items(models))
+        let follow_urls = if res.url == LLMS_TXT_URL {
+            extract_llms_txt_follow_links(
+                res.body,
+                res.url,
+                &[
+                    "phoenix", "lucid", "kino", "motion", "albedo", "leonardo", "vision", "model",
+                ],
+                100,
+            )
+            .into_iter()
+            .filter(|u| {
+                let lower = u.to_ascii_lowercase();
+                lower.ends_with(".md") && !is_third_party(&lower)
+            })
+            .take(15)
+            .collect()
+        } else {
+            Vec::new()
+        };
+
+        let mut seen = HashSet::new();
+        let mut models = Vec::new();
+        for mut m in extract_markdown_models(res.body, "leonardo", res.url, FIRST_PARTY_PREFIXES)
+            .into_iter()
+            .chain(extract_model_ids(res.body, "leonardo", res.url))
+        {
+            m.id = m.id.trim_end_matches('.').to_string();
+            if is_allowed_leonardo_id(&m.id) && seen.insert(m.id.clone()) {
+                models.push(m);
+            }
+        }
+
+        Ok(SpiderOutput {
+            items: models,
+            follow_urls,
+        })
     }
 }

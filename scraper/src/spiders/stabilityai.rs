@@ -1,8 +1,33 @@
 use crate::spider::{HtmlResponse, Spider, SpiderOutput};
-use crate::spiders::doc_page::extract_model_ids;
+use crate::spiders::doc_page::{
+    extract_llms_txt_follow_links, extract_markdown_models, extract_model_ids,
+};
+use crate::spiders::hf::extract_hf_models;
 use anyhow::Result;
+use std::collections::HashSet;
+
+const LLMS_TXT_URL: &str = "https://platform.stability.ai/llms.txt";
+const HF_API_URL: &str =
+    "https://huggingface.co/api/models?author=stabilityai&sort=lastModified&direction=-1&limit=100";
+
+const ALLOWED_PREFIXES: &[&str] = &[
+    "sd3",
+    "stable-diffusion-",
+    "stable-image-",
+    "stable-audio-",
+    "stable-fast-3d",
+    "stable-point-aware-3d",
+    "stable-video-",
+    "stable-zero123",
+    "sv3d",
+    "sv4d",
+];
 
 pub struct StabilityAiSpider;
+
+fn is_allowed_stability_id(id: &str) -> bool {
+    ALLOWED_PREFIXES.iter().any(|p| id.starts_with(p)) && !id.ends_with("-latest")
+}
 
 impl Spider for StabilityAiSpider {
     fn name(&self) -> &str {
@@ -10,20 +35,66 @@ impl Spider for StabilityAiSpider {
     }
 
     fn start_urls(&self) -> Vec<String> {
-        vec!["https://platform.stability.ai/docs/api-reference".into()]
+        vec![LLMS_TXT_URL.into(), HF_API_URL.into()]
     }
 
     async fn scrape(&self, res: &HtmlResponse<'_>) -> Result<SpiderOutput> {
-        let mut models = extract_model_ids(res.body, "stabilityai", res.url);
-        models.retain(|m| {
-            m.id.starts_with("sd3")
-                || m.id.starts_with("stable-diffusion-")
-                || m.id.starts_with("stable-image-")
-                || m.id.starts_with("stable-audio-")
-                || m.id.starts_with("stable-fast-3d")
-                || m.id.starts_with("stable-point-aware-3d")
-                || m.id.starts_with("stable-video-")
-        });
-        Ok(SpiderOutput::new().items(models))
+        if res.url == HF_API_URL {
+            return Ok(SpiderOutput::new().items(extract_hf_models(
+                res.body,
+                "stabilityai",
+                &["stabilityai/"],
+                &[
+                    "stable-diffusion-",
+                    "sd3",
+                    "stable-audio-",
+                    "stable-video-",
+                    "stable-image-",
+                    "stable-fast-3d",
+                    "stable-zero123",
+                    "sv3d",
+                    "sv4d",
+                ],
+            )?));
+        }
+
+        let follow_urls = if res.url == LLMS_TXT_URL {
+            extract_llms_txt_follow_links(
+                res.body,
+                res.url,
+                &[
+                    "stable-audio",
+                    "sd3",
+                    "stable-image",
+                    "stable-video",
+                    "stable-diffusion",
+                    "3d",
+                ],
+                30,
+            )
+            .into_iter()
+            .filter(|u| u.ends_with(".md"))
+            .take(10)
+            .collect()
+        } else {
+            Vec::new()
+        };
+
+        let mut seen = HashSet::new();
+        let mut models = Vec::new();
+        for mut m in extract_markdown_models(res.body, "stabilityai", res.url, ALLOWED_PREFIXES)
+            .into_iter()
+            .chain(extract_model_ids(res.body, "stabilityai", res.url))
+        {
+            m.id = m.id.trim_end_matches('.').to_string();
+            if is_allowed_stability_id(&m.id) && seen.insert(m.id.clone()) {
+                models.push(m);
+            }
+        }
+
+        Ok(SpiderOutput {
+            items: models,
+            follow_urls,
+        })
     }
 }

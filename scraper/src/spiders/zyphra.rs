@@ -10,7 +10,10 @@ impl Spider for ZyphraSpider {
     }
 
     fn start_urls(&self) -> Vec<String> {
-        vec!["https://huggingface.co/api/models?author=Zyphra&limit=100".into()]
+        vec![
+            "https://huggingface.co/api/models?author=Zyphra&sort=lastModified&direction=-1&limit=100"
+                .into(),
+        ]
     }
 
     async fn scrape(&self, res: &HtmlResponse<'_>) -> Result<SpiderOutput> {

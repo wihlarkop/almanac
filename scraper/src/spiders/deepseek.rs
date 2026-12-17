@@ -1,12 +1,11 @@
 use crate::spider::{HtmlResponse, Spider, SpiderOutput};
-use crate::spiders::doc_page::{extract_follow_links, extract_model_ids};
+use crate::spiders::doc_page::extract_model_ids;
+use crate::spiders::hf::extract_hf_models;
 use anyhow::Result;
-use std::collections::HashSet;
 
 const PRICING_URL: &str = "https://api-docs.deepseek.com/quick_start/pricing";
-const UPDATES_URL: &str = "https://api-docs.deepseek.com/updates";
-const NEWS_URL: &str = "https://api-docs.deepseek.com/news";
-const BASE: &str = "https://api-docs.deepseek.com";
+const HF_MODELS_URL: &str =
+    "https://huggingface.co/api/models?author=deepseek-ai&sort=lastModified&direction=-1&limit=100";
 
 pub struct DeepSeekSpider;
 
@@ -16,25 +15,24 @@ impl Spider for DeepSeekSpider {
     }
 
     fn start_urls(&self) -> Vec<String> {
-        vec![PRICING_URL.into(), UPDATES_URL.into(), NEWS_URL.into()]
+        vec![PRICING_URL.into(), HF_MODELS_URL.into()]
     }
 
     async fn scrape(&self, res: &HtmlResponse<'_>) -> Result<SpiderOutput> {
-        let mut items = extract_model_ids(res.body, "deepseek", res.url);
-        items.retain(|m| m.id.starts_with("deepseek-") && !m.id.ends_with("-latest"));
-
-        let mut follow_urls = Vec::new();
-        if res.url.contains("/updates") || res.url.contains("/news") {
-            let mut seen = HashSet::new();
-            for fragment in ["/updates/", "/news/"] {
-                for url in extract_follow_links(res.body, BASE, fragment) {
-                    if url.starts_with(BASE) && seen.insert(url.clone()) {
-                        follow_urls.push(url);
-                    }
-                }
-            }
-        }
-
-        Ok(SpiderOutput { items, follow_urls })
+        let mut items = if res.url.starts_with("https://huggingface.co/api/models") {
+            extract_hf_models(res.body, "deepseek", &["deepseek-ai/"], &["deepseek-"])?
+        } else {
+            extract_model_ids(res.body, "deepseek", res.url)
+        };
+        items.retain(|m| is_deepseek_model_id(&m.id));
+        Ok(SpiderOutput::new().items(items))
     }
+}
+
+fn is_deepseek_model_id(id: &str) -> bool {
+    id.starts_with("deepseek-")
+        && !id.ends_with("-latest")
+        && !id.ends_with('.')
+        && !id.ends_with('-')
+        && !id.ends_with('_')
 }
