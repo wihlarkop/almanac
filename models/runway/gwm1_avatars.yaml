@@ -35,32 +35,38 @@ pricing_offers:
         rate: "2"
         credit_issuer: runway
         denominator: 1
-        unit: custom:sessions
+        unit: custom:realtime_session_start
+        qualifiers:
+          notes: "gwm1_avatars real-time sessions: 2 credits upfront at session start."
         confidence: official
         source_url: https://docs.dev.runwayml.com/guides/pricing/
-        last_verified: 2026-12-17
-      - meter: video_seconds
+        last_verified: 2026-12-18
+      - meter: custom:realtime_session_time
         direction: operation
         modality: video
         state: published
         rate: "2"
         credit_issuer: runway
         denominator: 6
-        unit: video_seconds
+        unit: custom:realtime_session_time
+        qualifiers:
+          notes: "gwm1_avatars real-time sessions: 2 credits per 6 seconds, following the separate upfront session-start charge."
         confidence: official
         source_url: https://docs.dev.runwayml.com/guides/pricing/
-        last_verified: 2026-12-17
-      - meter: video_seconds
+        last_verified: 2026-12-18
+      - meter: custom:avatar_video_time
         direction: operation
         modality: video
         state: published
         rate: "1"
         credit_issuer: runway
         denominator: 3
-        unit: video_seconds
+        unit: custom:avatar_video_time
+        qualifiers:
+          notes: "Avatar video generation via POST /v1/avatar_videos: 1 credit per 3 seconds of generated video. Distinct from real-time session duration."
         confidence: official
         source_url: https://docs.dev.runwayml.com/guides/pricing/
-        last_verified: 2026-12-17
+        last_verified: 2026-12-18
       - meter: characters
         direction: operation
         modality: text
@@ -71,10 +77,11 @@ pricing_offers:
         unit: characters
         qualifiers:
           rounding_rule: rounded up; 2 credit minimum per generated avatar video
+          notes: "Text-script speech generation for avatar videos; billed separately from video duration."
         confidence: official
         source_url: https://docs.dev.runwayml.com/guides/pricing/
-        last_verified: 2026-12-17
-last_verified: 2026-12-17
+        last_verified: 2026-12-18
+last_verified: 2026-12-18
 confidence: official
 endpoint_family: video_generation
 sources:

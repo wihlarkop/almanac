@@ -162,3 +162,6 @@ Compared `models/` additions in Lane C provider directories from Wave 4.2 base `
 | `tripo/p2-20260801` | [https://developers.tripo3d.ai/en/docs/generation-image-to-model/p](https://developers.tripo3d.ai/en/docs/generation-image-to-model/p); [https://developers.tripo3d.ai/en/pricing](https://developers.tripo3d.ai/en/pricing)
 | `tripo/v3.5-20261108` | [https://developers.tripo3d.ai/en/models/v3-5](https://developers.tripo3d.ai/en/models/v3-5); [https://developers.tripo3d.ai/en/pricing](https://developers.tripo3d.ai/en/pricing)
 
+
+
+Runway GWM-1 pricing repair (2026-12-18): the official pricing table distinguishes real-time session billing (2 credits upfront plus 2 credits per 6 seconds) from avatar video endpoint billing (`POST /v1/avatar_videos`, 1 credit per 3 seconds). These now use separate matching custom meter/unit pairs and preserved denominators. Script speech remains a separate character charge (1 credit per 50 characters, rounded up, 2-credit minimum per video). Pricing page: https://docs.dev.runwayml.com/guides/pricing/ .
