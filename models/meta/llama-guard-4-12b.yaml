@@ -26,8 +26,10 @@ pricing_state: not_published
 unpriced_reason: "Open-weight model; Meta retired first-party api.llama.com."
 last_verified: 2026-12-17
 confidence: official
-endpoint_family: chat_completions
+endpoint_family: unknown
 sources:
+  - url: https://dev.meta.ai/docs/models
+    last_verified: 2026-12-17
   - url: https://llama.meta.com/docs/model-cards-and-prompt-formats/llama-guard-4/
     last_verified: 2026-12-17
   - url: https://www.llama.com/docs/model-cards-and-prompt-formats/llama-guard-4/

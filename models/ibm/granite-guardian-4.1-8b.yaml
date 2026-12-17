@@ -6,8 +6,10 @@ release_date: 2026-04-01
 deprecation_date: null
 sunset_date: null
 replacement: null
-context_window: 128000
-max_output_tokens: 4096
+context_window: null
+context_window_state: not_applicable
+max_output_tokens: null
+max_output_tokens_state: unknown
 modalities:
   input: [text]
   output: [text]
@@ -20,14 +22,16 @@ parameters:
   supported: [messages, temperature, max_tokens, stream]
   rejected: []
   deprecated_for_this_model: []
-pricing:
-  currency: USD
-  input: 0.20
-  output: 0.60
-  pricing_notes: "Available via IBM watsonx.ai. Safety and content moderation model. Apache 2.0 open weights."
-last_verified: 2026-05-23
-confidence: inferred
+pricing: null
+pricing_state: not_published
+unpriced_reason: "IBM's current Granite selector shows context N/A; the watsonx.ai price page does not publish a token rate for Granite Guardian 4.1 8B."
+last_verified: 2026-12-17
+confidence: official
 endpoint_family: chat_completions
 sources:
-  - url: https://www.ibm.com/granite/docs/models/granite4-1
-    last_verified: 2026-05-23
+  - url: https://huggingface.co/ibm-granite/granite-guardian-4.1-8b
+    last_verified: 2026-12-17
+  - url: https://www.ibm.com/granite/playground/model-selector/models
+    last_verified: 2026-12-17
+  - url: https://www.ibm.com/products/watsonx-ai/pricing
+    last_verified: 2026-12-17

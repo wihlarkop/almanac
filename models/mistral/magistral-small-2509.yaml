@@ -1,13 +1,15 @@
 id: magistral-small-2509
 provider: mistral
-display_name: Magistral Small
-status: deprecated
+display_name: Magistral Small 1.2
+status: retired
 release_date: 2025-09-01
 deprecation_date: 2026-04-30
-sunset_date: 2026-04-30
+sunset_date: 2026-07-31
 replacement: mistral-small-2603
-context_window: 128000
-max_output_tokens: 64000
+context_window: 131072
+context_window_state: known
+max_output_tokens: null
+max_output_tokens_state: unknown
 modalities:
   input: [text, image]
   output: [text]
@@ -26,10 +28,12 @@ pricing:
   currency: USD
   input: 0.50
   output: 1.50
-last_verified: 2026-05-12
+last_verified: 2026-12-17
 confidence: official
 endpoint_family: chat_completions
 sources:
+  - url: https://docs.mistral.ai/models/magistral-small-1-2-25-09
+    last_verified: 2026-12-17
   - url: https://mistral.ai/news/magistral
     last_verified: 2026-05-12
   - url: https://docs.mistral.ai/models/overview

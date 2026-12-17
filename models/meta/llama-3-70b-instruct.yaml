@@ -26,7 +26,9 @@ pricing_state: not_published
 unpriced_reason: "Open-weight release; Meta distributes weights without first-party per-token API pricing."
 last_verified: 2026-05-02
 confidence: official
-endpoint_family: chat_completions
+endpoint_family: unknown
 sources:
+  - url: https://dev.meta.ai/docs/models
+    last_verified: 2026-12-17
   - url: https://llama.meta.com/docs/model-cards-and-prompt-formats/meta-llama-3/
     last_verified: 2026-05-02

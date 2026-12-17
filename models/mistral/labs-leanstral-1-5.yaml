@@ -1,10 +1,10 @@
 id: labs-leanstral-1-5
 provider: mistral
 display_name: Leanstral 1.5
-status: active
+status: retired
 release_date: null
-deprecation_date: null
-sunset_date: null
+deprecation_date: 2026-09-29
+sunset_date: 2026-09-30
 replacement: null
 context_window: null
 context_window_state: unknown
@@ -30,5 +30,7 @@ last_verified: 2026-12-17
 confidence: official
 endpoint_family: chat_completions
 sources:
+  - url: https://docs.mistral.ai/models
+    last_verified: 2026-12-17
   - url: https://docs.mistral.ai/getting-started/models/models_overview/
     last_verified: 2026-12-17

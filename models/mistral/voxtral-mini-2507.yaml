@@ -1,10 +1,10 @@
 id: voxtral-mini-2507
 provider: mistral
 display_name: Voxtral Mini 2507
-status: active
+status: retired
 release_date: 2025-07-01
-deprecation_date: null
-sunset_date: null
+deprecation_date: 2026-02-27
+sunset_date: 2026-05-31
 replacement: null
 context_window: 32768
 max_output_tokens: 4096
@@ -27,10 +27,12 @@ pricing:
   output: 0.00
   per_minute: 0.003
   pricing_notes: "$0.003/minute of audio. Compact multilingual STT model."
-last_verified: 2026-05-11
+last_verified: 2026-12-17
 confidence: official
 endpoint_family: transcription
 sources:
+  - url: https://docs.mistral.ai/models
+    last_verified: 2026-12-17
   - url: https://docs.mistral.ai/capabilities/speech/
     last_verified: 2026-05-11
   - url: https://mistral.ai/pricing

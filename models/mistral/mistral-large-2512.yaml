@@ -3,9 +3,9 @@ provider: mistral
 display_name: Mistral Large 3
 status: deprecated
 release_date: 2025-12-02
-deprecation_date: null
-sunset_date: null
-replacement: mistral-large-2610
+deprecation_date: 2026-10-31
+sunset_date: 2027-04-30
+replacement: mistral-large-4
 context_window: 256000
 max_output_tokens: 8192
 modalities:
@@ -30,4 +30,6 @@ confidence: official
 endpoint_family: chat_completions
 sources:
   - url: https://docs.mistral.ai/models/mistral-large-3-25-12
+    last_verified: 2026-12-17
+  - url: https://docs.mistral.ai/models
     last_verified: 2026-12-17

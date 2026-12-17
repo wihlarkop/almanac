@@ -1,13 +1,15 @@
 id: nova-sonic-v1
 provider: amazon
 display_name: Amazon Nova Sonic
-status: deprecated
+status: retired
 release_date: 2025-03-01
-deprecation_date: 2025-12-02
+deprecation_date: 2026-03-13
 sunset_date: 2026-09-14
 replacement: nova-2-sonic-v1
-context_window: 200000
-max_output_tokens: 1
+context_window: null
+context_window_state: unknown
+max_output_tokens: null
+max_output_tokens_state: unknown
 modalities:
   input: [text, audio]
   output: [text, audio]
@@ -26,9 +28,11 @@ pricing:
   input: 0.00
   output: 0.00
   pricing_notes: "$0.0034 per 1K speech input tokens, $0.0136 per 1K speech output tokens. Bedrock model ID: amazon.nova-sonic-v1:0"
-last_verified: 2026-05-12
+last_verified: 2026-12-17
 confidence: official
 endpoint_family: custom
 sources:
+  - url: https://docs.aws.amazon.com/bedrock/latest/userguide/model-lifecycle-legacy.html
+    last_verified: 2026-12-17
   - url: https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-amazon-nova-sonic.html
-    last_verified: 2026-05-12
+    last_verified: 2026-12-17

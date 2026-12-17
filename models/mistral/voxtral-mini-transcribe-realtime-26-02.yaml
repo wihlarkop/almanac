@@ -1,10 +1,10 @@
 id: voxtral-mini-transcribe-realtime-26-02
 provider: mistral
 display_name: Voxtral Mini Transcribe Realtime (Feb 2026)
-status: active
+status: deprecated
 release_date: null
-deprecation_date: null
-sunset_date: null
+deprecation_date: 2026-10-31
+sunset_date: 2027-04-30
 replacement: null
 context_window: 32768
 max_output_tokens: 4096
@@ -25,9 +25,11 @@ pricing:
   input: 0.00
   output: 0.00
   per_minute: 0.003
-last_verified: 2026-06-13
+last_verified: 2026-12-17
 confidence: official
 endpoint_family: transcription
 sources:
+  - url: https://docs.mistral.ai/models
+    last_verified: 2026-12-17
   - url: https://docs.mistral.ai/getting-started/models/models_overview/
     last_verified: 2026-06-13

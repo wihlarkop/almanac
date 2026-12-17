@@ -1,0 +1,56 @@
+id: nemotron-3.5-decision-8b
+provider: nvidia
+display_name: NVIDIA Nemotron 3.5 Decision 8B
+status: active
+release_date: 2026-12-15
+deprecation_date: null
+sunset_date: null
+replacement: null
+context_window: 131072
+max_output_tokens: null
+max_output_tokens_state: not_applicable
+modalities:
+  input: [text, json]
+  output: [decision]
+capabilities:
+  decisions: true
+  vision: false
+  tools: false
+  streaming: false
+parameters:
+  supported: []
+  rejected: []
+  deprecated_for_this_model: []
+parameters_state: unknown
+pricing: null
+pricing_state: not_published
+unpriced_reason: "NVIDIA documents a free prototype endpoint and self-hosted deployment; no per-token creator API tariff for this decision operation was established."
+last_verified: 2026-12-17
+confidence: official
+endpoint_family: decisions
+decision_api:
+  native: true
+  native_name: NVIDIA Nemotron Decision API
+  endpoints:
+    - "POST /v1/decisions"
+    - "POST /v1/systemone"
+  availability: hosted_and_open_weight
+  primitives: [noul, choice, score]
+  supported_input_modalities: [text, json]
+  context_window: 131072
+  probabilities_supported: true
+  notes: "Returns probabilities over fixed answer options rather than generated text. Chat Completions, Completions and the Responses API are unsupported; use the native decisions or System One endpoints."
+  sources:
+    - url: https://build.nvidia.com/nvidia/nemotron-3.5-decision-8b/modelcard
+      last_verified: 2026-12-17
+    - url: https://docs.nvidia.com/nim/large-language-models/get-started/advanced/model-specific-deployment-considerations/
+      last_verified: 2026-12-17
+    - url: https://docs.nvidia.com/nim/large-language-models/about-nim-llm/release-notes
+      last_verified: 2026-12-17
+sources:
+  - url: https://build.nvidia.com/nvidia/nemotron-3.5-decision-8b/modelcard
+    last_verified: 2026-12-17
+  - url: https://docs.nvidia.com/nim/large-language-models/get-started/advanced/model-specific-deployment-considerations/
+    last_verified: 2026-12-17
+  - url: https://docs.nvidia.com/nim/large-language-models/about-nim-llm/release-notes
+    last_verified: 2026-12-17

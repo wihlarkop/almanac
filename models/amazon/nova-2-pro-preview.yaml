@@ -1,39 +1,35 @@
 id: nova-2-pro-preview
 provider: amazon
 display_name: Amazon Nova 2 Pro (Preview)
-status: active
-release_date: 2025-12-02
+status: unknown
+release_date: null
 deprecation_date: null
 sunset_date: null
 replacement: null
-context_window: 1000000
-max_output_tokens: 65536
-modalities:
-  input: [text, image, video, audio]
-  output: [text]
-capabilities:
-  tools: true
-  vision: true
-  video: true
-  audio: true
-  streaming: true
-  json_mode: true
-  thinking: true
+context_window: null
+context_window_state: unknown
+max_output_tokens: null
+max_output_tokens_state: unknown
+modalities: null
+modalities_state: unknown
+capabilities: {}
+capabilities_state: unknown
 parameters:
   supported: [temperature, top_p, max_tokens, stop_sequences, thinking_budget]
   rejected: []
   deprecated_for_this_model: []
-pricing:
-  currency: USD
-  input: 1.25
-  output: 10.00
-  pricing_notes: "Amazon Bedrock preview pricing: $1.25/1M input tokens, $10.00/1M output tokens. Bedrock model ID: amazon.nova-2-pro-preview-v1:0."
-pricing_state: published
+pricing: null
+pricing_state: unknown
+unpriced_reason: "No exact Amazon Nova 2 Pro Preview identity or offer was found in the current AWS model catalog, Nova guide, or supported models documentation checked 2026-12-17."
 last_verified: 2026-12-17
 confidence: official
 endpoint_family: custom
 sources:
-  - url: https://aws.amazon.com/nova/
+  - url: https://docs.aws.amazon.com/bedrock/latest/userguide/model-cards.html
+    last_verified: 2026-12-17
+  - url: https://docs.aws.amazon.com/nova/latest/userguide/what-is-nova.html
+    last_verified: 2026-12-17
+  - url: https://docs.aws.amazon.com/bedrock/latest/userguide/models-supported.html
     last_verified: 2026-12-17
   - url: https://docs.aws.amazon.com/bedrock/latest/userguide/models-supported.html
     last_verified: 2026-12-17

@@ -1,10 +1,10 @@
 id: mistral-large-2402
 provider: mistral
 display_name: Mistral Large (Feb 2024)
-status: deprecated
+status: retired
 release_date: 2024-02-26
-deprecation_date: 2024-11-01
-sunset_date: null
+deprecation_date: 2024-11-30
+sunset_date: 2025-06-16
 replacement: mistral-large-2407
 context_window: 32768
 max_output_tokens: 4096
@@ -25,9 +25,11 @@ pricing:
   currency: USD
   input: 4.00
   output: 12.00
-last_verified: 2026-05-02
+last_verified: 2026-12-17
 confidence: official
 endpoint_family: chat_completions
 sources:
+  - url: https://docs.mistral.ai/models
+    last_verified: 2026-12-17
   - url: https://docs.mistral.ai/getting-started/models/models_overview/
     last_verified: 2026-05-02

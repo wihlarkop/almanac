@@ -6,8 +6,10 @@ release_date: 2026-04-01
 deprecation_date: null
 sunset_date: null
 replacement: null
-context_window: 30
-max_output_tokens: 1
+context_window: null
+context_window_state: unknown
+max_output_tokens: null
+max_output_tokens_state: unknown
 modalities:
   input: [audio]
   output: [text]
@@ -24,8 +26,10 @@ pricing: null
 pricing_state: not_published
 unpriced_reason: "Apache 2.0 open weights; hosted watsonx.ai per-audio-minute rate not publicly published."
 last_verified: 2026-12-17
-confidence: inferred
+confidence: unknown
 endpoint_family: transcription
 sources:
-  - url: https://www.ibm.com/granite/docs/models/granite4-1
-    last_verified: 2026-05-23
+  - url: https://www.ibm.com/products/watsonx-ai/pricing
+    last_verified: 2026-12-17
+  - url: https://www.ibm.com/granite/playground/model-selector/models
+    last_verified: 2026-12-17

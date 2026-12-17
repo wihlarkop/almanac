@@ -6,8 +6,10 @@ release_date: 2026-04-01
 deprecation_date: null
 sunset_date: null
 replacement: null
-context_window: 128000
-max_output_tokens: 8192
+context_window: null
+context_window_state: not_applicable
+max_output_tokens: null
+max_output_tokens_state: unknown
 modalities:
   input: [text, image]
   output: [text]
@@ -20,14 +22,16 @@ parameters:
   supported: [messages, temperature, top_p, max_tokens, stream]
   rejected: []
   deprecated_for_this_model: []
-pricing:
-  currency: USD
-  input: 0.10
-  output: 0.30
-  pricing_notes: "Available via IBM watsonx.ai. Apache 2.0 open weights."
-last_verified: 2026-05-23
-confidence: inferred
+pricing: null
+pricing_state: not_published
+unpriced_reason: "IBM's current watsonx.ai model pricing page lists Granite Vision 4.1 4B as Not available for per-token inference pricing; IBM's model selector labels context window N/A."
+last_verified: 2026-12-17
+confidence: official
 endpoint_family: chat_completions
 sources:
   - url: https://www.ibm.com/granite/docs/models/granite4-1
-    last_verified: 2026-05-23
+    last_verified: 2026-12-17
+  - url: https://www.ibm.com/granite/playground/model-selector/models
+    last_verified: 2026-12-17
+  - url: https://www.ibm.com/products/watsonx-ai/pricing
+    last_verified: 2026-12-17

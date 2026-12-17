@@ -1,6 +1,6 @@
 id: ministral-8b-2512
 provider: mistral
-display_name: Ministral 3 8B
+display_name: Ministral 3 (8B)
 status: active
 release_date: null
 deprecation_date: null
@@ -26,7 +26,7 @@ pricing:
   currency: USD
   input: 0.15
   output: 0.15
-last_verified: 2026-06-13
+last_verified: 2026-12-17
 confidence: official
 endpoint_family: chat_completions
 sources:

@@ -3,9 +3,9 @@ provider: mistral
 display_name: Mistral Medium 3.5
 status: deprecated
 release_date: null
-deprecation_date: null
-sunset_date: null
-replacement: mistral-large-2610
+deprecation_date: 2026-10-31
+sunset_date: 2027-04-30
+replacement: mistral-large-4
 context_window: 262144
 max_output_tokens: 4096
 modalities:
