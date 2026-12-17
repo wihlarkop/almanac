@@ -10,7 +10,10 @@ impl Spider for TiiSpider {
     }
 
     fn start_urls(&self) -> Vec<String> {
-        vec!["https://huggingface.co/api/models?author=tiiuae&limit=100".into()]
+        vec![
+            "https://huggingface.co/api/models?author=tiiuae&sort=lastModified&direction=-1&limit=100"
+                .into(),
+        ]
     }
 
     async fn scrape(&self, res: &HtmlResponse<'_>) -> Result<SpiderOutput> {

@@ -10,7 +10,10 @@ impl Spider for ArceeSpider {
     }
 
     fn start_urls(&self) -> Vec<String> {
-        vec!["https://huggingface.co/api/models?author=arcee-ai&limit=100".into()]
+        vec![
+            "https://huggingface.co/api/models?author=arcee-ai&sort=lastModified&direction=-1&limit=100"
+                .into(),
+        ]
     }
 
     async fn scrape(&self, res: &HtmlResponse<'_>) -> Result<SpiderOutput> {

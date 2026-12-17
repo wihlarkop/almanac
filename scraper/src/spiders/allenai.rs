@@ -10,7 +10,10 @@ impl Spider for AllenAiSpider {
     }
 
     fn start_urls(&self) -> Vec<String> {
-        vec!["https://huggingface.co/api/models?author=allenai&limit=100".into()]
+        vec![
+            "https://huggingface.co/api/models?author=allenai&sort=lastModified&direction=-1&limit=100"
+                .into(),
+        ]
     }
 
     async fn scrape(&self, res: &HtmlResponse<'_>) -> Result<SpiderOutput> {
@@ -19,7 +22,7 @@ impl Spider for AllenAiSpider {
                 res.body,
                 "allenai",
                 &["allenai/"],
-                &["olmo-", "molmo"],
+                &["olmo-", "olmoe-", "molmo"],
             )?),
         )
     }

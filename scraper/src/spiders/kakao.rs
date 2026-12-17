@@ -10,7 +10,10 @@ impl Spider for KakaoSpider {
     }
 
     fn start_urls(&self) -> Vec<String> {
-        vec!["https://huggingface.co/api/models?author=kakaocorp&limit=100".into()]
+        vec![
+            "https://huggingface.co/api/models?author=kakaocorp&sort=lastModified&direction=-1&limit=100"
+                .into(),
+        ]
     }
 
     async fn scrape(&self, res: &HtmlResponse<'_>) -> Result<SpiderOutput> {

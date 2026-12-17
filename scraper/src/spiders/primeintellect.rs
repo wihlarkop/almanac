@@ -10,7 +10,10 @@ impl Spider for PrimeIntellectSpider {
     }
 
     fn start_urls(&self) -> Vec<String> {
-        vec!["https://huggingface.co/api/models?author=PrimeIntellect&limit=100".into()]
+        vec![
+            "https://huggingface.co/api/models?author=PrimeIntellect&sort=lastModified&direction=-1&limit=100"
+                .into(),
+        ]
     }
 
     async fn scrape(&self, res: &HtmlResponse<'_>) -> Result<SpiderOutput> {

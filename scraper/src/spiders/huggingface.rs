@@ -11,9 +11,9 @@ impl Spider for HuggingFaceSpider {
 
     fn start_urls(&self) -> Vec<String> {
         vec![
-            "https://huggingface.co/api/models?author=HuggingFaceTB&limit=100".into(),
-            "https://huggingface.co/api/models?author=HuggingFaceH4&limit=100".into(),
-            "https://huggingface.co/api/models?author=HuggingFaceM4&limit=100".into(),
+            "https://huggingface.co/api/models?author=HuggingFaceTB&sort=lastModified&direction=-1&limit=100".into(),
+            "https://huggingface.co/api/models?author=HuggingFaceH4&sort=lastModified&direction=-1&limit=100".into(),
+            "https://huggingface.co/api/models?author=HuggingFaceM4&sort=lastModified&direction=-1&limit=100".into(),
         ]
     }
 
