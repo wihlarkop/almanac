@@ -2,11 +2,3 @@ id: meta
 display_name: Meta
 website: https://ai.meta.com
 api_docs: https://dev.meta.ai/docs/models
-
-last_verified: 2026-12-17
-confidence: official
-sources:
-  - url: https://dev.meta.ai/docs/models
-    last_verified: 2026-12-17
-  - url: https://dev.meta.ai/docs/pricing-rate-limits
-    last_verified: 2026-12-17
