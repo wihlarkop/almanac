@@ -6,7 +6,7 @@ release_date: null
 deprecation_date: null
 sunset_date: null
 replacement: null
-context_window: 256000
+context_window: 262144
 max_output_tokens: 8192
 modalities:
   input: [text]
@@ -30,3 +30,5 @@ endpoint_family: chat_completions
 sources:
   - url: https://jina.ai/models/
     last_verified: 2026-06-13
+- url: https://api.jina.ai/v1/models
+  last_verified: '2026-12-17'

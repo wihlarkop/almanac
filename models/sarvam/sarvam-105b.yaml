@@ -26,11 +26,14 @@ pricing:
   input: 10.0
   output: 25.0
   cached_input: 0.25
-  pricing_notes: "Introductory serverless INR pricing per 1M tokens excluding GST on docs.sarvam.ai."
+  pricing_notes: Introductory serverless INR pricing per 1M tokens excluding GST through 2026-12-31 on docs.sarvam.ai.
 pricing_state: published
+pricing_offers:
 last_verified: 2026-12-17
 confidence: official
 endpoint_family: chat_completions
 sources:
   - url: https://docs.sarvam.ai
     last_verified: 2026-12-17
+- url: https://docs.sarvam.ai/api/getting-started/pricing
+  last_verified: '2026-12-17'

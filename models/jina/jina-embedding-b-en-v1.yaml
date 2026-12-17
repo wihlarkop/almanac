@@ -22,7 +22,7 @@ parameters:
   deprecated_for_this_model: []
 pricing:
   currency: USD
-  input: 0.02
+  input: 50000
   output: 0.00
 last_verified: 2026-06-13
 confidence: official
@@ -30,3 +30,5 @@ endpoint_family: embeddings
 sources:
   - url: https://jina.ai/models/
     last_verified: 2026-06-13
+- url: https://api.jina.ai/v1/models
+  last_verified: '2026-12-17'
