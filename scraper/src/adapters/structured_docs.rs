@@ -2735,11 +2735,9 @@ pub fn extract_markdown_table_models(
                     continue;
                 }
                 let label = row[0].to_ascii_lowercase();
-                for col_idx in 0..n_models {
-                    if let Some(val) = row.get(col_idx + 1)
-                        && !val.is_empty()
-                    {
-                        kv_by_col[col_idx].push((label.clone(), val.clone()));
+                for (col_kv, val) in kv_by_col.iter_mut().zip(row.iter().skip(1)) {
+                    if !val.is_empty() {
+                        col_kv.push((label.clone(), val.clone()));
                     }
                 }
             }

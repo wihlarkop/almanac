@@ -1039,10 +1039,12 @@ enum GateDecision {
     Done(PacingStatus),
 }
 
+type OriginLimiterMap = HashMap<(String, u16), Arc<OriginLimiterEntry>>;
+
 /// Cross-provider shared per-origin pacing and cooldown table for bounded concurrent scraping.
 #[derive(Debug, Clone, Default)]
 pub struct SharedOriginLimiter {
-    origins: Arc<StdMutex<HashMap<(String, u16), Arc<OriginLimiterEntry>>>>,
+    origins: Arc<StdMutex<OriginLimiterMap>>,
 }
 
 impl SharedOriginLimiter {

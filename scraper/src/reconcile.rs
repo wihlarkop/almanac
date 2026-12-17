@@ -1603,15 +1603,19 @@ where
         all_agree_with_catalog: true,
     };
 
-    let mut native_groups: BTreeMap<bool, (BTreeSet<String>, BTreeSet<String>, Vec<usize>)> =
-        BTreeMap::new();
+    #[derive(Default)]
+    struct DecisionNativeGroup {
+        sources: BTreeSet<String>,
+        urls: BTreeSet<String>,
+        ev_indices: Vec<usize>,
+    }
+
+    let mut native_groups: BTreeMap<bool, DecisionNativeGroup> = BTreeMap::new();
     for item in &known_obs {
-        let entry = native_groups
-            .entry(item.value.native)
-            .or_insert_with(|| (BTreeSet::new(), BTreeSet::new(), Vec::new()));
-        entry.0.insert(item.source_tag.clone());
-        entry.1.insert(item.source_url.clone());
-        entry.2.push(item.ev_idx);
+        let entry = native_groups.entry(item.value.native).or_default();
+        entry.sources.insert(item.source_tag.clone());
+        entry.urls.insert(item.source_url.clone());
+        entry.ev_indices.push(item.ev_idx);
     }
 
     let mut native_conflicted_without_catalog = false;
@@ -1621,7 +1625,7 @@ where
         ctx.all_agree_with_catalog = false;
         let competing_sources: Vec<String> = native_groups
             .values()
-            .flat_map(|(srcs, _, _)| srcs.iter().cloned())
+            .flat_map(|group| group.sources.iter().cloned())
             .collect::<BTreeSet<_>>()
             .into_iter()
             .collect();
@@ -1631,13 +1635,13 @@ where
             .collect();
         let urls: Vec<String> = native_groups
             .values()
-            .flat_map(|(_, u, _)| u.iter().cloned())
+            .flat_map(|group| group.urls.iter().cloned())
             .collect::<BTreeSet<_>>()
             .into_iter()
             .collect();
         let all_ev_indices: Vec<usize> = native_groups
             .values()
-            .flat_map(|(_, _, idxs)| idxs.iter().copied())
+            .flat_map(|group| group.ev_indices.iter().copied())
             .collect();
         let detail = ConflictDetail {
             reason: "contradictory observations for 'decision_api.native' across sources"
