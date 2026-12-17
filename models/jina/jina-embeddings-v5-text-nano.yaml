@@ -32,5 +32,5 @@ endpoint_family: embeddings
 sources:
   - url: https://jina.ai/news/jina-embeddings-v5-text-distilling-4b-quality-into-sub-1b-multilingual-embeddings/
     last_verified: 2026-12-17
-- url: https://api.jina.ai/v1/models
-  last_verified: '2026-12-17'
+  - url: https://api.jina.ai/v1/models
+    last_verified: '2026-12-17'

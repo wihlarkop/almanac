@@ -32,5 +32,5 @@ endpoint_family: reranking
 sources:
   - url: https://jina.ai/models/jina-reranker-v3/
     last_verified: 2026-05-15
-- url: https://api.jina.ai/v1/models
-  last_verified: '2026-12-17'
+  - url: https://api.jina.ai/v1/models
+    last_verified: '2026-12-17'
