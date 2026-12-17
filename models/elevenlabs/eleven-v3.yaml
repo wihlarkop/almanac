@@ -24,11 +24,14 @@ pricing:
   currency: USD
   input: 0.00
   output: 0.00
-  per_million_chars: 120.00
-  pricing_notes: "$120 per 1M characters. Highest quality, supports emotions and non-verbal sounds."
-last_verified: 2026-05-11
+  per_million_chars: 80.00
+  pricing_notes: "$80 per 1M characters ($0.08/1k chars). Expressive TTS supporting emotions and non-verbal sounds."
+pricing_state: published
+last_verified: 2026-12-17
 confidence: official
 endpoint_family: speech
 sources:
   - url: https://elevenlabs.io/docs/api-reference
-    last_verified: 2026-05-11
+    last_verified: 2026-12-17
+  - url: https://elevenlabs.io/pricing/api
+    last_verified: 2026-12-17

@@ -1,10 +1,10 @@
 id: play-dialog-turbo
 provider: playht
 display_name: PlayDialog Turbo
-status: active
+status: retired
 release_date: null
 deprecation_date: null
-sunset_date: null
+sunset_date: 2025-12-31
 replacement: null
 context_window: 5000
 max_output_tokens: 1
@@ -20,15 +20,12 @@ parameters:
   supported: [voice, text, output_format, speed]
   rejected: []
   deprecated_for_this_model: []
-pricing:
-  currency: USD
-  input: 0.00
-  output: 0.00
-  per_million_chars: 60.00
-  pricing_notes: "Faster PlayDialog variant powered by Groq inference."
-last_verified: 2026-05-23
+pricing: null
+pricing_state: not_applicable
+unpriced_reason: "PlayHT permanently shut down and discontinued its public TTS API effective 2025-12-31."
+last_verified: 2026-12-17
 confidence: inferred
 endpoint_family: speech
 sources:
   - url: https://docs.play.ai/documentation/rest-api
-    last_verified: 2026-05-23
+    last_verified: 2026-12-17

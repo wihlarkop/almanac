@@ -24,10 +24,14 @@ pricing:
   currency: USD
   input: 0.00
   output: 0.00
-  pricing_notes: "Text-to-sound effects generation model."
-last_verified: 2026-05-23
+  per_second: 0.002
+  pricing_notes: "$0.002/second ($0.12/minute). Text-to-sound effects generation model."
+pricing_state: published
+last_verified: 2026-12-17
 confidence: official
 endpoint_family: music_generation
 sources:
   - url: https://elevenlabs.io/docs/api-reference
-    last_verified: 2026-05-23
+    last_verified: 2026-12-17
+  - url: https://elevenlabs.io/pricing/api
+    last_verified: 2026-12-17

@@ -1,10 +1,10 @@
 id: play-3.0-ultra
 provider: playht
 display_name: Play 3.0 Ultra
-status: active
+status: retired
 release_date: 2025-01-01
 deprecation_date: null
-sunset_date: null
+sunset_date: 2025-12-31
 replacement: null
 context_window: 4096
 max_output_tokens: 1
@@ -22,15 +22,12 @@ parameters:
   supported: [text, voice, output_format, sample_rate, speed, temperature]
   rejected: []
   deprecated_for_this_model: []
-pricing:
-  currency: USD
-  input: 0.00
-  output: 0.00
-  per_million_chars: 30.00
-  pricing_notes: "$30/M characters. Premium TTS with ultra-realistic voice cloning."
-last_verified: 2026-05-11
+pricing: null
+pricing_state: not_applicable
+unpriced_reason: "PlayHT permanently shut down and discontinued its public TTS API effective 2025-12-31."
+last_verified: 2026-12-17
 confidence: inferred
 endpoint_family: speech
 sources:
   - url: https://docs.play.ht/reference/api-generate-tts-audio
-    last_verified: 2026-05-11
+    last_verified: 2026-12-17

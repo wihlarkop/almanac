@@ -9,10 +9,13 @@ const DOCS_URL: &str = "https://developers.deepgram.com/docs/models-languages-ov
 /// Safe to crawl now that `normalize_family_ids` collapses the 100+ per-voice
 /// variants down to the base family id (`aura-2`) instead of emitting each one.
 const TTS_DOCS_URL: &str = "https://developers.deepgram.com/docs/tts-models";
+const TTS_V2_DOCS_URL: &str = "https://developers.deepgram.com/reference/text-to-speech/v2/speak";
 const PRICING_URL: &str = "https://deepgram.com/pricing";
 
 /// Sanity range for Deepgram per-minute PAYG rates ($/min).
 const PER_MIN_RANGE: std::ops::RangeInclusive<f64> = 0.001..=0.5;
+/// Sanity range for Deepgram TTS per-1k-character rates ($/1k chars).
+const PER_1K_CHARS_RANGE: std::ops::RangeInclusive<f64> = 0.001..=1.0;
 
 pub struct DeepgramSpider;
 
@@ -22,7 +25,12 @@ impl Spider for DeepgramSpider {
     }
 
     fn start_urls(&self) -> Vec<String> {
-        vec![DOCS_URL.into(), TTS_DOCS_URL.into(), PRICING_URL.into()]
+        vec![
+            DOCS_URL.into(),
+            TTS_DOCS_URL.into(),
+            TTS_V2_DOCS_URL.into(),
+            PRICING_URL.into(),
+        ]
     }
 
     async fn scrape(&self, res: &HtmlResponse<'_>) -> Result<SpiderOutput> {
@@ -71,34 +79,38 @@ fn scrape_docs(res: &HtmlResponse<'_>) -> Result<SpiderOutput> {
 ///    down to its base family (see `aura_base_family`), emitting ONLY the base
 ///    and never the voice variants. A bare `aura-N` passes through unchanged.
 ///
-/// 2. **Flux family surfacing.** The catalog id is the bare `flux`, but the
-///    generic extractor can never emit it: `flux` has no hyphen/dot/underscore
-///    and so fails `looks_like_model_id`. Whenever the docs/pricing surface any
-///    `flux-*` row (e.g. `flux-general-en`), we also emit the bare `flux`
-///    family id. The `flux-*` ids themselves are preserved.
+/// 2. **Flux TTS voice collapse.** TTS Flux voice variants (`flux-{voice}-{lang}`,
+///    e.g. `flux-thalia-en`) collapse down to `flux-tts`, keeping TTS distinct from
+///    STT `flux` / `flux-general-*`.
+///
+/// 3. **Flux STT family surfacing.** The STT catalog id is the bare `flux`, but
+///    the generic extractor can never emit it: `flux` has no hyphen/dot/underscore
+///    and so fails `looks_like_model_id`. Whenever the docs/pricing surface any STT
+///    `flux-general-*` row (e.g. `flux-general-en`), we also emit the bare `flux`
+///    family id. The `flux-general-*` ids themselves are preserved.
 fn normalize_family_ids(models: &mut Vec<ScrapedModel>) {
     let mut seen = std::collections::HashSet::new();
     let mut out = Vec::with_capacity(models.len());
-    let mut has_flux_variant = false;
+    let mut has_flux_stt_variant = false;
 
     for mut m in models.drain(..) {
-        if let Some(base) = aura_base_family(&m.id) {
+        if let Some(base) = aura_base_family(&m.id).or_else(|| flux_tts_base_family(&m.id)) {
             m.id = base.to_string();
         }
-        if m.id.starts_with("flux-") {
-            has_flux_variant = true;
+        if m.id.starts_with("flux-general-") {
+            has_flux_stt_variant = true;
         }
         if seen.insert(m.id.clone()) {
             out.push(m);
         }
     }
 
-    // Surface the bare Flux family id from any `flux-*` variant, reusing a
-    // variant's source_url so the emitted stub points at a real page.
-    if has_flux_variant && seen.insert("flux".to_string()) {
+    // Surface the bare STT Flux family id from any `flux-general-*` variant,
+    // reusing a variant's source_url so the emitted stub points at a real page.
+    if has_flux_stt_variant && seen.insert("flux".to_string()) {
         let source_url = out
             .iter()
-            .find(|m| m.id.starts_with("flux-"))
+            .find(|m| m.id.starts_with("flux-general-"))
             .map(|m| m.source_url.clone())
             .unwrap_or_default();
         out.push(ScrapedModel {
@@ -110,6 +122,20 @@ fn normalize_family_ids(models: &mut Vec<ScrapedModel>) {
     }
 
     *models = out;
+}
+
+/// Collapses TTS `flux-{voice}-{lang}` voice variants to `"flux-tts"`, leaving
+/// STT `flux-general-*`, bare `"flux"`, and `"flux-tts"` untouched.
+fn flux_tts_base_family(id: &str) -> Option<&'static str> {
+    if id == "flux" || id == "flux-tts" || id.starts_with("flux-general-") {
+        return None;
+    }
+    let rest = id.strip_prefix("flux-")?;
+    if rest.contains('-') {
+        Some("flux-tts")
+    } else {
+        None
+    }
 }
 
 /// Returns the base Aura family id (`aura-1` / `aura-2`) for a per-voice variant
@@ -184,10 +210,39 @@ fn scrape_pricing(res: &HtmlResponse<'_>) -> Result<SpiderOutput> {
     // pricing page is the most reliable place to anchor it. The diff aggregates
     // scraped ids across all pages, so emitting it here clears the
     // "missing from docs" false flag without depending on docs-page content.
-    if items.iter().any(|m| m.id.starts_with("flux-")) {
+    if items.iter().any(|m| m.id.starts_with("flux-general-")) {
         items.push(ScrapedModel {
             id: "flux".into(),
             provider: "deepgram".into(),
+            source_url: res.url.into(),
+            ..Default::default()
+        });
+    }
+
+    // Extract TTS per-1k-char pricing and normalize to $/1M chars.
+    let tts_section = html
+        .find("Text-to-Speech")
+        .or_else(|| html.find("Text to Speech"))
+        .map(|idx| &html[idx..])
+        .unwrap_or(html);
+    let tts_tiers: &[(&str, &[&str])] = &[
+        ("flux-tts", &["flux-tts", "Flux TTS", "Flux"]),
+        ("aura-2", &["aura-2", "Aura-2", "Aura 2"]),
+        ("aura-1", &["aura-1", "Aura-1", "Aura 1"]),
+    ];
+    for &(id, keywords) in tts_tiers {
+        let mut rates = per_million_chars_rates_after(tts_section, keywords);
+        if rates.is_empty() {
+            continue;
+        }
+        let primary = rates.remove(0);
+        items.push(ScrapedModel {
+            id: id.into(),
+            provider: "deepgram".into(),
+            input_price: Some(primary),
+            input_price_candidates: rates,
+            price_currency: Some("USD".into()),
+            price_unit: Some("per_million_chars".into()),
             source_url: res.url.into(),
             ..Default::default()
         });
@@ -211,6 +266,28 @@ fn per_min_rates_after(html: &str, keyword: &str) -> Vec<f64> {
     all_unit_prices(&html[offset..end], "/min", &PER_MIN_RANGE)
         .into_iter()
         .take(TIERS_PER_ROW)
+        .collect()
+}
+
+/// Collects TTS `/1k chars` rates after the first matching keyword and converts them
+/// to USD per 1M characters (`rate * 1000`).
+fn per_million_chars_rates_after(html: &str, keywords: &[&str]) -> Vec<f64> {
+    let Some(offset) = keywords.iter().filter_map(|kw| html.find(kw)).min() else {
+        return Vec::new();
+    };
+    let end = (offset + 700).min(html.len());
+    let window = &html[offset..end];
+    let mut rates = Vec::new();
+    for unit in ["/1k chars", "/1k characters", "/1,000 chars"] {
+        rates = all_unit_prices(window, unit, &PER_1K_CHARS_RANGE);
+        if !rates.is_empty() {
+            break;
+        }
+    }
+    rates
+        .into_iter()
+        .take(TIERS_PER_ROW)
+        .map(|r| (r * 1000.0 * 100.0).round() / 100.0)
         .collect()
 }
 

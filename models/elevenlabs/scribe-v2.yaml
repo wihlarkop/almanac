@@ -26,13 +26,14 @@ pricing:
   currency: USD
   input: 0.00
   output: 0.00
-  per_minute: 0.0037
-  pricing_notes: "$0.0037/minute. Highly accurate multilingual STT with speaker diarization."
-last_verified: 2026-05-11
+  per_minute: 0.003333
+  pricing_notes: "$0.003333/minute ($0.20/hour). Highly accurate multilingual STT with speaker diarization."
+pricing_state: published
+last_verified: 2026-12-17
 confidence: official
 endpoint_family: transcription
 sources:
   - url: https://elevenlabs.io/docs/speech-to-text/overview
-    last_verified: 2026-05-11
-  - url: https://elevenlabs.io/pricing
-    last_verified: 2026-05-11
+    last_verified: 2026-12-17
+  - url: https://elevenlabs.io/pricing/api
+    last_verified: 2026-12-17
