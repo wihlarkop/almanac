@@ -122,7 +122,7 @@ pricing_offers:
     denominator: 1000000
     unit: characters
     qualifiers:
-      notes: Official pages conflict: /pricing says as low as $5 per 1M characters, while /tts/ FAQ says $10; the exact custom rate is unpublished.
+      notes: "Official pages conflict: /pricing says as low as $5 per 1M characters, while /tts/ FAQ says $10; the exact custom rate is unpublished."
     confidence: official
     source_url: https://inworld.ai/pricing
     last_verified: '2026-12-17'
