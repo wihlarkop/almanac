@@ -38,7 +38,12 @@ The candidate receipt deduplicates provider/model IDs across the three sets. Exi
 - Inworld: added two TTS records and refreshed two existing TTS-2 records with explicit offer separation/pricing semantics.
 - Kyutai: added seven first-party open model records.
 - Zyphra: added eleven first-party Zamba/Zonos records.
-- Hume, LMNT, PlayHT, Suno, and Udio: no YAML changes in the lane; current records are accounted for, but fields were not broadly reverified in this pass.
+- Hume: rechecked all three existing YAMLs against its current Audio Decisions docs and official retirement notice. Audio Decisions is active, launched 2026-11-02; `/v0/decisions/file` bills $0.47/M input tokens with free output, accepts 1-second to 5-minute audio, 25 MB requests, 20 `noul`/`choice`/`score` plus 5 `span` questions, and 600 requests/minute. EVI 3 and Octave TTS retirement on 2026-11-13 remains supported by Hume?s official notice. No model-specific token context published.
+- LMNT: official docs now state its speech-generation service has ended. The exact shutdown date, and whether `Aurora`/`Blizzard` each had distinct model-level lifecycle events, are not published. Removed unsupported Aurora release date and token capacity placeholders; preserved provider retirement with exact date unknown and recorded item-specific gaps.
+- PlayHT: official API documentation remains available and lists Play3.0-mini and PlayDialog as current API models. Updated those two entries to active, with unknown model-specific rates and token capacity; official streaming docs state a 20,000-character request ceiling for Play3.0-mini. PlayDialog-turbo is documented as an engine but its lineage/rate mapping remains limited. Play 3.0 Ultra is not verified by current official model docs; its status is unknown, not retired.
+- Suno: official FAQ says all models before v6 were retired on 2026-09-09. Marked the four cataloged v4/v4.5/v5/v5.5 identities retired at that date. Current first-party model family is v6.1/v6.1-wild; there is no one-to-one canonical API successor mapping. Current subscription and MCP-beta usage is credit-based; no model-level developer tariff is published. Removed unsupported token-limit placeholders.
+- Udio: first-party help documents v1/v1.5 and consumer credit plans, but no exact `udio-v2` ID or lifecycle. Set that identity/status to unknown rather than inferring retirement from omission. Downloads are disabled during the UMG transition; that is not model-retirement evidence. Removed unsupported release date and token placeholders.
+- W41 and W42 candidate audits contain zero candidate rows for Hume, LMNT, PlayHT, Suno, and Udio. No new models were added for those five providers.
 - W42 queue contained 26 Lane E pricing-drift rows, one conflict, one source-stale row, and other source observations. The TSV carries queue categories per model; unsupported/drift entries were not bulk-copied into trusted YAML.
 - No native Decision API using typed `noul`/`choice`/`score` primitives was verified in the reviewed first-party audio API surfaces. This does not classify ordinary speech/audio APIs as Decision APIs.
 - No global alias changes recorded. Replacement/lifecycle remains unknown except where model YAML records a cited value.
@@ -46,7 +51,7 @@ The candidate receipt deduplicates provider/model IDs across the three sets. Exi
 ## Gaps and verification
 
 - The W42 run failed publication eligibility because of Baidu and StepFun source failures; Lane E used its manifest only for candidate discovery.
-- Many unchanged context/output token limits may not be meaningful for audio endpoints. This lane receipt does not infer or rewrite them without exact first-party support; see the per-model YAML/source references and unresolved gaps in the TSV.
-- Existing records for Hume, LMNT, PlayHT, Suno, and Udio were not refreshed in this lane. Their presence in the coverage table is not a claim of current field validation.
+- Many unchanged context/output token limits may not be meaningful for audio endpoints. Only unsupported placeholders in the five-provider follow-up were cleared; the remaining audio models retain values unless an exact first-party source justified a change. See per-model gaps in the TSV.
+- The official source coverage and remaining item-level gaps for the five additional providers are recorded in the Lane E TSV. These updates validate only the fields named in each evidence note; they do not imply that unrelated unchanged metadata was refreshed.
 - No YAML schema validator, build, tests, or application execution was run. `git diff --check` is the permitted whitespace check.
 - Manual API/catalog acceptance: NOT RUN.

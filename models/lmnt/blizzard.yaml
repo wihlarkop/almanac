@@ -8,15 +8,17 @@ sunset_date: null
 replacement: null
 replacement_absence:
   reason_code: provider_discontinued
-  summary: "LMNT permanently shut down its first-party website, documentation, and closed TTS API around September 2026 (exact calendar sunset date undocumented) with no successor model."
+  summary: "LMNT official documentation says its speech-generation service has ended; the effective shutdown date and model-specific successor are not published."
   effective_date: null
   sources:
     - url: https://lmnt.com
       last_verified: 2026-12-17
     - url: https://bland.ai/blog/6-lmnt-alternatives-in-2026-now-that-lmnt-has-shut-down
       last_verified: 2026-12-17
-context_window: 5000
-max_output_tokens: 1
+context_window: null
+context_window_state: unknown
+max_output_tokens: null
+max_output_tokens_state: unknown
 modalities:
   input: [text]
   output: [audio]
@@ -31,12 +33,10 @@ parameters:
   deprecated_for_this_model: []
 pricing: null
 pricing_state: not_applicable
-unpriced_reason: "LMNT permanently shut down its first-party website, docs, and closed TTS API (exact calendar date undocumented)."
+unpriced_reason: "LMNT official documentation says speech generation has ended; exact model-level price and shutdown date are not published."
 last_verified: 2026-12-17
-confidence: official
+confidence: unverified
 endpoint_family: speech
 sources:
-  - url: https://lmnt.com
-    last_verified: 2026-12-17
-  - url: https://bland.ai/blog/6-lmnt-alternatives-in-2026-now-that-lmnt-has-shut-down
+  - url: https://docs.lmnt.com/
     last_verified: 2026-12-17
