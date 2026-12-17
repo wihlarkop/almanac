@@ -979,11 +979,11 @@ async fn models_large_limit_is_capped() {
 
 #[tokio::test]
 async fn models_filtered_total_data_counts_matches_before_pagination() {
-    let all_openai = get_json("/api/v1/models?provider=openai&limit=1000").await;
-    let total = all_openai["data"].as_array().unwrap().len() as u64;
+    let all_anthropic = get_json("/api/v1/models?provider=anthropic&limit=1000").await;
+    let total = all_anthropic["data"].as_array().unwrap().len() as u64;
     assert!(total > 3);
 
-    let page = get_json("/api/v1/models?provider=openai&limit=3&offset=1").await;
+    let page = get_json("/api/v1/models?provider=anthropic&limit=3&offset=1").await;
 
     assert_success_envelope(&page);
     assert_eq!(page["data"].as_array().unwrap().len(), 3);
