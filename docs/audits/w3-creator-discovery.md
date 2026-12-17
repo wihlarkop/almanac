@@ -8,10 +8,10 @@
 | Classification | Count | Notes |
 | --- | ---: | --- |
 | `VERIFIED_CREATOR` (W3-07 onboarded) | 24 | New `providers/<slug>.yaml` + flagship `models/<slug>/*.yaml` added in W3-07 |
-| `VERIFIED_CREATOR` (`w3-decisions` lane) | 2 | `typesafe`, `liquid` — verified creators owned by `w3-decisions`, untouched by W3-07 |
+| `VERIFIED_CREATOR` (`w3-decisions` onboarded) | 4 | `typesafe`, `liquid`, `cloudflare` (`@cf/cloudflare/clef*` only), `respan` (`Span 01`/`01 Lite`/`02` open-weight Decision models only) — see mixed-host exclusions below |
 | `CANDIDATE` | 1 | `kwaipilot` — verified first-party coding model weights; queued pending Kuaishou consolidation review |
-| `AMBIGUOUS_REVIEW` | 2 | `cloudflare` (`w3-decisions` lane), `cursor` (RL post-train on Moonshot `Kimi K2.5`) |
-| `HOST_ONLY_EXCLUDED` | 8 | `respan` (`w3-decisions` lane), `cerebras`, `together`, `fireworks`, `openrouter`, `replicate`, `groq`, `fal` |
+| `AMBIGUOUS_REVIEW` | 1 | `cursor` (RL post-train on Moonshot `Kimi K2.5`) |
+| `HOST_ONLY_EXCLUDED` | 7 | `cerebras`, `together`, `fireworks`, `openrouter`, `replicate`, `groq`, `fal` (plus third-party hosted routes on `cloudflare` Workers AI and `respan` gateway) |
 
 > **Baseline preservation:** All 62 baseline providers retain their BE-16 classifications in [be16-creator-eligibility.md](be16-creator-eligibility.md); the nine mixed first-party/host clouds (`alibaba`, `amazon`, `baidu`, `bytedance`, `google`, `ibm`, `microsoft`, `nvidia`, `tencent`) remain eligible solely for their internally authored model families.
 
@@ -48,12 +48,14 @@
 
 ---
 
-## 2. `VERIFIED_CREATOR` — `w3-decisions` Sibling Lane (Untouched in W3-07)
+## 2. `VERIFIED_CREATOR` — `w3-decisions` Decision API Creators (4)
 
-| Candidate ID | Organization | Families | Primary evidence | Ownership / lane notes |
+| Candidate ID | Organization | Families | Primary evidence | Authorship & mixed-host boundary notes |
 | --- | --- | --- | --- | --- |
-| `typesafe` | TypeSafe AI | Jev (`System One` typed probabilistic decision models) | [typesafe.ai/blog/introducing-system-one-models-and-jev](https://typesafe.ai/blog/introducing-system-one-models-and-jev), [api.typesafe.ai/docs](https://api.typesafe.ai/docs) | Verified first-party non-chat creator per BE-16/BE-17. Owned exclusively by `w3-decisions`; not modified in W3-07. |
-| `liquid` | Liquid AI | LFM2 (`LFM2-350M`..`LFM2-24B-A2B`) | [liquid.ai](https://www.liquid.ai), [huggingface.co/LiquidAI](https://huggingface.co/LiquidAI) | Verified first-party hybrid conv/attention architecture creator. Owned exclusively by `w3-decisions`; not modified in W3-07. |
+| `typesafe` | TypeSafe AI | Jev (`System One` typed probabilistic decision models) | [typesafe.ai/blog/introducing-system-one-models-and-jev](https://typesafe.ai/blog/introducing-system-one-models-and-jev), [api.typesafe.ai/docs](https://api.typesafe.ai/docs) | Verified first-party non-chat creator per BE-16/BE-17. |
+| `liquid` | Liquid AI | LFM2 + `d1` / `d1.1` / `d1.2` native decision models | [liquid.ai](https://www.liquid.ai), [huggingface.co/LiquidAI](https://huggingface.co/LiquidAI) | Verified first-party hybrid conv/attention and native decision model creator. |
+| `cloudflare` | Cloudflare | Clef (`@cf/cloudflare/clef`, `clef-flash`, `clef-omni`, `clef-2`) | [developers.cloudflare.com/workers-ai/models](https://developers.cloudflare.com/workers-ai/models/) | **Mixed creator/host boundary:** Eligible strictly for Cloudflare's first-party Clef Decision models (`@cf/cloudflare/clef*`); third-party models hosted on Workers AI (`@cf/meta/...`, `@cf/qwen/...`, etc.) and AI Gateway routes remain strictly excluded. |
+| `respan` | Respan AI | Span (`span-01`, `span-01-lite`, `span-02`) | [respan.ai](https://respan.ai), [huggingface.co/respanai](https://huggingface.co/respanai) | **Mixed creator/host boundary:** Eligible strictly for Respan's published open-weight native Decision models (`huggingface.co/respanai`); Respan's third-party LLM routing/observability gateway remains strictly excluded as an inference host. |
 
 ---
 
@@ -65,11 +67,10 @@
 
 ---
 
-## 4. `AMBIGUOUS_REVIEW` — Mixed / Post-Trained / Scope-Pending Entities
+## 4. `AMBIGUOUS_REVIEW` — Post-Trained / Scope-Pending Entities (1)
 
 | Entity | Classification | Observed surface | Evidence | Rationale & required resolution |
 | --- | --- | --- | --- | --- |
-| `cloudflare` | `AMBIGUOUS_REVIEW` | Cloudflare Workers AI (`@cf/...`) & AI Gateway (`openai/...`) | [developers.cloudflare.com/workers-ai](https://developers.cloudflare.com/workers-ai/) | Workers AI predominantly serves third-party models (`@cf/meta/...`, `@cf/black-forest-labs/...`) and AI Gateway routes third-party APIs; any first-party Cloudflare-developed weights must be strictly separated from hosted third-party listings. Owned by `w3-decisions`. |
 | `cursor` | `AMBIGUOUS_REVIEW` | Cursor Composer (`kimi-k2p5-rl-0317-s515-fast`) | [cursor.com/blog/composer](https://cursor.com/blog/composer) | Cursor (Anysphere) trains specialized RL/CPT coding models inside the Cursor IDE, but observed model IDs (`kimi-k2p5-rl-...`) reflect post-training over Moonshot AI's `Kimi K2.5` open-weight model without standalone model-card/API publication. Hold for review per `AGENTS.md` Section 1A before admitting as a distinct creator. |
 
 ---
@@ -80,7 +81,6 @@ The following entities **must NOT** be added as canonical `provider` creators in
 
 | Entity | Role | Primary evidence | Exclusion rationale |
 | --- | --- | --- | --- |
-| `respan` | AI gateway & observability platform (formerly Keywords AI) | [respan.ai](https://www.respan.ai) | Routes and observes 1,000+ third-party LLMs; does not author first-party foundation models. Owned by `w3-decisions` decision record; excluded as a creator. |
 | `cerebras` | Inference hardware cloud | [cerebras.ai](https://www.cerebras.ai) | Serves ultra-fast inference for third-party creators (Meta Llama, Qwen, Cognition `swe-grep`, etc.), not an original model-family creator. |
 | `together` | Inference & fine-tuning cloud | [together.ai](https://www.together.ai) | Primarily an inference/hosting platform for third-party open-weight models; host catalog entries cannot create canonical models. |
 | `fireworks` | Serverless inference platform | [fireworks.ai](https://fireworks.ai) | Hosts and accelerates third-party open-weight models; not a canonical first-party creator. |

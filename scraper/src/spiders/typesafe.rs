@@ -62,7 +62,9 @@ impl Spider for TypeSafeSpider {
             .map(|bundle| ScrapedModel {
                 id: bundle.model_id,
                 provider: bundle.provider,
-                display_name: bundle.display_name.and_then(|field| field.state.into_known()),
+                display_name: bundle
+                    .display_name
+                    .and_then(|field| field.state.into_known()),
                 context_window: bundle
                     .context_window
                     .and_then(|field| field.state.into_known()),

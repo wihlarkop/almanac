@@ -11,8 +11,7 @@ impl Spider for NvidiaSpider {
 
     fn start_urls(&self) -> Vec<String> {
         vec![
-            "https://docs.nvidia.com/nim/large-language-models/latest/supported-models.html"
-                .into(),
+            "https://docs.nvidia.com/nim/large-language-models/latest/supported-models.html".into(),
             "https://huggingface.co/nvidia".into(),
         ]
     }

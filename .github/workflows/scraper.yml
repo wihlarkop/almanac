@@ -13,29 +13,43 @@ on:
           - adobe
           - ai21
           - alibaba
+          - allenai
           - amazon
           - anthropic
+          - arcee
           - assemblyai
+          - baai
           - baidu
           - bfl
           - bytedance
           - cartesia
+          - cloudflare
           - cohere
           - deepgram
           - deepseek
           - elevenlabs
+          - essentialai
+          - fishaudio
           - google
           - heygen
+          - hidream
+          - huggingface
           - ibm
           - ideogram
           - inception
+          - inclusionai
           - inflection
+          - internlm
           - inworld
           - jina
+          - kakao
+          - kyutai
           - leonardo
+          - lgai
           - lightricks
-          - lmnt
+          - liquid
           - luma
+          - meituan
           - meshy
           - meta
           - microsoft
@@ -44,18 +58,27 @@ on:
           - moonshot
           - naver
           - nomic
+          - nousresearch
           - nvidia
           - openai
+          - openbmb
           - perplexity
+          - pika
           - pixverse
-          - playht
+          - poolside
+          - primeintellect
           - recraft
           - reka
+          - respan
           - runway
+          - sakana
+          - sarvam
           - stabilityai
           - stepfun
           - tencent
+          - tii
           - tripo
+          - typesafe
           - upstage
           - vidu
           - voyageai
@@ -64,6 +87,7 @@ on:
           - xiaomi
           - yi
           - zai
+          - zyphra
 
 permissions:
   contents: read

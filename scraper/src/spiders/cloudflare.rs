@@ -52,7 +52,8 @@ fn is_valid_catalog_id(id: &str) -> bool {
         return false;
     };
     (first.is_ascii_lowercase() || first.is_ascii_digit())
-        && chars.all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || matches!(c, '.' | '_' | '-'))
+        && chars
+            .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || matches!(c, '.' | '_' | '-'))
 }
 
 fn is_first_party_clef_id(id: &str) -> bool {
