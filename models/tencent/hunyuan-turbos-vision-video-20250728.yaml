@@ -1,0 +1,71 @@
+id: hunyuan-turbos-vision-video-20250728
+provider: tencent
+display_name: Hunyuan Turbos Vision Video 20250728
+status: active
+release_date: '2025-07-28'
+deprecation_date: null
+sunset_date: null
+replacement: null
+context_window: 32000
+max_output_tokens: 8000
+modalities:
+  input:
+  - video
+  output:
+  - text
+capabilities:
+  tools: false
+  vision: true
+  video: true
+  streaming: false
+  json_mode: false
+parameters:
+  supported: []
+  rejected: []
+  deprecated_for_this_model: []
+pricing: null
+pricing_state: published
+unpriced_reason: TokenHub publishes separate input/output CNY token rates; see typed offers.
+pricing_offers:
+- seller_id: tencent
+  seller_role: creator
+  components:
+  - meter: input_tokens
+    direction: input
+    modality: video
+    state: published
+    rate: '3'
+    currency: CNY
+    denominator: 1000000
+    unit: tokens
+    qualifiers:
+      notes: HY-Vision-Video input rate, CNY per 1M tokens.
+    confidence: official
+    source_url: https://cloud.tencent.com/document/product/1823/130055
+    last_verified: '2026-12-17'
+- seller_id: tencent
+  seller_role: creator
+  components:
+  - meter: output_tokens
+    direction: output
+    modality: text
+    state: published
+    rate: '9'
+    currency: CNY
+    denominator: 1000000
+    unit: tokens
+    qualifiers:
+      notes: HY-Vision-Video output rate, CNY per 1M tokens.
+    confidence: official
+    source_url: https://cloud.tencent.com/document/product/1823/130055
+    last_verified: '2026-12-17'
+last_verified: '2026-12-17'
+confidence: official
+endpoint_family: custom
+sources:
+- url: https://cloud.tencent.com/document/product/1823/130051
+  last_verified: '2026-12-17'
+- url: https://cloud.tencent.com/document/product/1823/130055
+  last_verified: '2026-12-17'
+- url: https://cloud.tencent.com/document/product/1729/104753
+  last_verified: '2026-12-17'

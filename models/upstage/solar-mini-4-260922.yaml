@@ -1,0 +1,121 @@
+id: solar-mini-4-260922
+provider: upstage
+display_name: Solar Mini 4
+status: deprecating
+release_date: "2026-09-22"
+deprecation_date: "2026-12-30"
+sunset_date: "2026-12-30"
+replacement: solar-mini-4-5-261203
+context_window: 524288
+context_window_state: published
+max_output_tokens: 131072
+max_output_tokens_state: published
+modalities:
+  input: [text]
+  output: [text]
+capabilities:
+  reasoning: true
+  tools: true
+  json_mode: true
+parameters:
+  supported: [messages, reasoning_effort, tools, response_format]
+  rejected: []
+  deprecated_for_this_model: []
+parameters_state: unknown
+pricing:
+  currency: USD
+  input: 0.10
+  cached_input: 0.01
+  output: 0.40
+  pricing_notes: "List price per 1M tokens excluding 10% VAT. Current listed offer from 2026-10-11 is $0.05 input, $0.005 cached input, and $0.20 output per 1M tokens. Service ends 2026-12-30 KST."
+pricing_state: published
+pricing_offers:
+  - seller_id: upstage
+    seller_role: creator
+    tier_name: list
+    components:
+      - meter: input_tokens
+        direction: input
+        modality: text
+        state: published
+        rate: "0.10"
+        currency: USD
+        denominator: 1000000
+        unit: tokens
+        confidence: official
+        source_url: https://www.upstage.ai/pricing/api
+        last_verified: 2026-12-17
+      - meter: cached_input_tokens
+        direction: input
+        modality: text
+        state: published
+        rate: "0.01"
+        currency: USD
+        denominator: 1000000
+        unit: tokens
+        confidence: official
+        source_url: https://www.upstage.ai/pricing/api
+        last_verified: 2026-12-17
+      - meter: output_tokens
+        direction: output
+        modality: text
+        state: published
+        rate: "0.40"
+        currency: USD
+        denominator: 1000000
+        unit: tokens
+        confidence: official
+        source_url: https://www.upstage.ai/pricing/api
+        last_verified: 2026-12-17
+  - seller_id: upstage
+    seller_role: creator
+    tier_name: current_listed_offer
+    effective_from: "2026-10-11"
+    components:
+      - meter: input_tokens
+        direction: input
+        modality: text
+        state: published
+        rate: "0.05"
+        currency: USD
+        denominator: 1000000
+        unit: tokens
+        qualifiers:
+          tier_name: current_listed_offer
+        confidence: official
+        source_url: https://www.upstage.ai/pricing/api
+        last_verified: 2026-12-17
+      - meter: cached_input_tokens
+        direction: input
+        modality: text
+        state: published
+        rate: "0.005"
+        currency: USD
+        denominator: 1000000
+        unit: tokens
+        qualifiers:
+          tier_name: current_listed_offer
+        confidence: official
+        source_url: https://www.upstage.ai/pricing/api
+        last_verified: 2026-12-17
+      - meter: output_tokens
+        direction: output
+        modality: text
+        state: published
+        rate: "0.20"
+        currency: USD
+        denominator: 1000000
+        unit: tokens
+        qualifiers:
+          tier_name: current_listed_offer
+        confidence: official
+        source_url: https://www.upstage.ai/pricing/api
+        last_verified: 2026-12-17
+last_verified: 2026-12-17
+confidence: official
+endpoint_family: chat_completions
+sources:
+  - url: https://console.upstage.ai/docs/models/history
+    last_verified: 2026-12-17
+  - url: https://www.upstage.ai/pricing/api
+    last_verified: 2026-12-17

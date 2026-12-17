@@ -20,14 +20,16 @@ parameters:
   supported: [messages, voice, stream]
   rejected: []
   deprecated_for_this_model: []
-pricing:
-  currency: USD
-  input: 0.00
-  output: 0.00
-  pricing_notes: "Lightweight audio interaction variant."
-last_verified: 2026-05-23
-confidence: community
+pricing: null
+pricing_state: unknown
+unpriced_reason: "Current official audio overview confirms the Step Audio 2 Mini family and capabilities but the reviewed current price page does not publish a price for this ID."
+last_verified: 2026-12-17
+confidence: official
 endpoint_family: realtime
 sources:
   - url: https://platform.stepfun.ai/docs/en/guides/models/realtime
     last_verified: 2026-05-23
+  - url: https://platform.stepfun.com/docs/zh/guides/models/audio.md
+    last_verified: 2026-12-17
+  - url: https://platform.stepfun.ai/docs/en/guides/pricing/details.md
+    last_verified: 2026-12-17

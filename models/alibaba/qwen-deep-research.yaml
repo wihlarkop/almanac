@@ -1,0 +1,71 @@
+id: qwen-deep-research
+provider: alibaba
+display_name: Qwen Deep Research
+status: active
+release_date: null
+deprecation_date: null
+sunset_date: null
+replacement: null
+context_window: 1000000
+context_window_state: published
+max_output_tokens: 32768
+max_output_tokens_state: published
+modalities:
+  input: [text, image]
+  output: [text]
+capabilities:
+  deep_research: true
+  web_search: true
+  streaming: true
+parameters:
+  supported: [messages, stream, enable_feedback]
+  rejected: []
+  deprecated_for_this_model: []
+parameters_state: known
+pricing:
+  currency: USD
+  input: 7.742
+  output: 23.367
+  pricing_notes: "China (Beijing) region only. $0.007742/1K input and $0.023367/1K output tokens, equivalent to $7.742/$23.367 per 1M. No free quota."
+pricing_state: published
+pricing_offers:
+  - seller_id: alibaba
+    seller_role: creator
+    route: "DashScope Generation streaming API (China Beijing)"
+    operation: deep_research
+    region: China (Beijing)
+    components:
+      - meter: input_tokens
+        direction: input
+        modality: text
+        state: published
+        rate: "7.742"
+        currency: USD
+        denominator: 1000000
+        unit: tokens
+        qualifiers:
+          region: China (Beijing)
+        confidence: official
+        source_url: https://docs.modelstudio.console.alibabacloud.com/en/model-studio/qwen-deep-research
+        last_verified: 2026-12-17
+      - meter: output_tokens
+        direction: output
+        modality: text
+        state: published
+        rate: "23.367"
+        currency: USD
+        denominator: 1000000
+        unit: tokens
+        qualifiers:
+          region: China (Beijing)
+        confidence: official
+        source_url: https://docs.modelstudio.console.alibabacloud.com/en/model-studio/qwen-deep-research
+        last_verified: 2026-12-17
+last_verified: 2026-12-17
+confidence: official
+endpoint_family: custom
+sources:
+  - url: https://docs.modelstudio.console.alibabacloud.com/en/model-studio/qwen-deep-research
+    last_verified: 2026-12-17
+  - url: https://www.alibabacloud.com/help/en/model-studio/model-pricing
+    last_verified: 2026-12-17

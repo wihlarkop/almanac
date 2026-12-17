@@ -6,29 +6,49 @@ release_date: null
 deprecation_date: null
 sunset_date: null
 replacement: null
-context_window: 512
-max_output_tokens: 1
+context_window: null
+max_output_tokens: null
 modalities:
-  input: [text]
-  output: [image]
+  input:
+  - text
+  - image
+  output:
+  - image
 capabilities:
   tools: false
-  vision: false
+  vision: true
+  video: false
   streaming: false
   json_mode: false
 parameters:
-  supported: [prompt, size, seed, watermark]
+  supported:
+  - prompt
+  - size
+  - seed
+  - watermark
   rejected: []
   deprecated_for_this_model: []
 pricing:
   currency: USD
-  input: 0.00
-  output: 0.00
+  input: 0.0
+  output: 0.0
   per_image: 0.04
-  pricing_notes: "Text-to-image generation. Volcano Engine API ID: doubao-seedream-4-5-251128"
-last_verified: 2026-05-23
-confidence: community
+  pricing_notes: 'Text-to-image generation. Volcano Engine API ID: doubao-seedream-4-5-251128'
+last_verified: '2026-12-17'
+confidence: official
 endpoint_family: image_generation
 sources:
-  - url: https://www.volcengine.com/docs/82379/1174490
-    last_verified: 2026-05-23
+- url: https://docs.volcengine.com/docs/ark/image-generation-tutorial?lang=en
+  last_verified: '2026-12-17'
+- url: https://docs.volcengine.com/docs/ark/model-pricing?lang=en&redirect=1
+  last_verified: '2026-12-17'
+- url: https://docs.volcengine.com/docs/ark/model-list?lang=en
+  last_verified: '2026-12-17'
+- url: https://docs.volcengine.com/docs/ark/model-deprecation-notice?lang=en
+  last_verified: '2026-12-17'
+- url: https://docs.volcengine.com/docs/ark/model-release-announcement?lang=zh
+  last_verified: '2026-12-17'
+- url: https://www.volcengine.com/docs/82379/1174490
+  last_verified: '2026-12-17'
+context_window_state: not_applicable
+max_output_tokens_state: not_applicable

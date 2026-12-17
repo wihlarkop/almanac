@@ -22,16 +22,29 @@ parameters:
   supported: [document]
   rejected: []
   deprecated_for_this_model: []
-pricing:
-  currency: USD
-  input: 0.00
-  output: 0.00
-  per_page: 0.0015
-  pricing_notes: "$0.0015/page for document OCR."
+pricing: null
 pricing_state: published
+pricing_offers:
+  - seller_id: upstage
+    seller_role: creator
+    tier_name: standard
+    components:
+      - meter: pages
+        direction: operation
+        modality: document
+        state: published
+        rate: "0.0015"
+        currency: USD
+        denominator: 1
+        unit: pages
+        confidence: official
+        source_url: https://www.upstage.ai/pricing/api
+        last_verified: 2026-12-17
 last_verified: 2026-12-17
 confidence: official
 endpoint_family: ocr
 sources:
-  - url: https://console.upstage.ai/docs/models
+  - url: https://www.upstage.ai/pricing/api
+    last_verified: 2026-12-17
+  - url: https://console.upstage.ai/docs/models/history
     last_verified: 2026-12-17

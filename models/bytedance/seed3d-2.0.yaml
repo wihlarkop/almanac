@@ -9,25 +9,39 @@ replacement: null
 context_window: 512
 max_output_tokens: 1
 modalities:
-  input: [text, image]
-  output: [3d]
+  input:
+  - text
+  - image
+  output:
+  - 3d
 capabilities:
   tools: false
   vision: true
   streaming: false
   json_mode: false
 parameters:
-  supported: [prompt, image, format]
+  supported:
+  - prompt
+  - image
+  - format
   rejected: []
   deprecated_for_this_model: []
 pricing:
   currency: USD
-  input: 0.00
-  output: 0.00
-  pricing_notes: "3D model generation. Available via Volcano Engine Ark."
-last_verified: 2026-12-17
-confidence: community
+  input: 0.0
+  output: 0.0
+  pricing_notes: 3D model generation. Available via Volcano Engine Ark.
+last_verified: '2026-12-17'
+confidence: official
 endpoint_family: mesh_generation
 sources:
-  - url: https://www.volcengine.com/docs/82379/1174490
-    last_verified: 2026-12-17
+- url: https://docs.volcengine.com/docs/ark/model-list?lang=en
+  last_verified: '2026-12-17'
+- url: https://docs.volcengine.com/docs/ark/model-pricing?lang=en&redirect=1
+  last_verified: '2026-12-17'
+- url: https://docs.volcengine.com/docs/ark/model-deprecation-notice?lang=en
+  last_verified: '2026-12-17'
+- url: https://docs.volcengine.com/docs/ark/model-release-announcement?lang=zh
+  last_verified: '2026-12-17'
+- url: https://www.volcengine.com/docs/82379/1174490
+  last_verified: '2026-12-17'

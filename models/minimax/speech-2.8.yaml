@@ -6,29 +6,41 @@ release_date: 2026-01-23
 deprecation_date: null
 sunset_date: null
 replacement: null
-context_window: 5000
-max_output_tokens: 1
+context_window: null
+max_output_tokens: null
 modalities:
-  input: [text]
-  output: [audio]
+  input:
+  - text
+  output:
+  - audio
 capabilities:
   tools: false
   vision: false
   streaming: true
   json_mode: false
 parameters:
-  supported: [model, text, voice_id, speed, vol, pitch, format]
+  supported:
+  - model
+  - text
+  - voice_id
+  - speed
+  - vol
+  - pitch
+  - format
   rejected: []
   deprecated_for_this_model: []
-pricing:
-  currency: USD
-  input: 0.00
-  output: 0.00
-  per_million_chars: 80.00
-  pricing_notes: "Latest MiniMax TTS model."
-last_verified: 2026-05-23
+pricing: null
+last_verified: '2026-12-17'
 confidence: official
-endpoint_family: speech
+endpoint_family: text_to_speech
 sources:
-  - url: https://platform.minimax.io/docs
-    last_verified: 2026-05-23
+- url: https://platform.minimax.cn/docs/guides/models-intro
+  last_verified: '2026-12-17'
+- url: https://platform.minimax.com/document/T2A%20V2?key=66719005a427f0c8a5701643
+  last_verified: '2026-12-17'
+- url: https://platform.minimax.io/docs
+  last_verified: '2026-12-17'
+context_window_state: not_applicable
+max_output_tokens_state: not_applicable
+pricing_state: not_published
+unpriced_reason: The current official model page identifies Speech 2.8 variants and API supports text-to-speech; public API unit tariff for this exact model is not published in the reviewed pages.

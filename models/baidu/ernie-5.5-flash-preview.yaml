@@ -7,7 +7,7 @@ deprecation_date: null
 sunset_date: null
 replacement: null
 context_window: 1024000
-max_output_tokens: 65536
+max_output_tokens: 1000000
 modalities:
   input: [text]
   output: [text]
@@ -22,11 +22,54 @@ parameters:
   rejected: []
   deprecated_for_this_model: []
 pricing:
-  currency: USD
-  input: 0.28
-  output: 1.13
-  pricing_notes: "Baidu Qianfan International pricing: $0.28/1M input tokens, $1.13/1M output tokens."
+  currency: CNY
+  input: 1
+  output: 4
+  pricing_notes: "Peak 08:00-22:00 rate per 1M tokens; cached input ¥0.1. The current product page does not specify timezone. The former international USD amount could not be re-verified from its inaccessible price page."
 pricing_state: published
+pricing_offers:
+  - seller_id: baidu
+    seller_role: creator
+    components:
+      - meter: tokens
+        direction: input
+        modality: text
+        state: published
+        rate: "1"
+        currency: CNY
+        denominator: 1000000
+        unit: tokens
+        qualifiers:
+          notes: "Peak hours 08:00-22:00; product page does not specify the timezone."
+        confidence: official
+        source_url: https://cloud.baidu.com/product/qianfan.html
+        last_verified: 2026-12-17
+      - meter: tokens
+        direction: cached_read
+        modality: text
+        state: published
+        rate: "0.1"
+        currency: CNY
+        denominator: 1000000
+        unit: tokens
+        qualifiers:
+          notes: "Peak hours 08:00-22:00; product page does not specify the timezone."
+        confidence: official
+        source_url: https://cloud.baidu.com/product/qianfan.html
+        last_verified: 2026-12-17
+      - meter: tokens
+        direction: output
+        modality: text
+        state: published
+        rate: "4"
+        currency: CNY
+        denominator: 1000000
+        unit: tokens
+        qualifiers:
+          notes: "Peak hours 08:00-22:00; product page does not specify the timezone."
+        confidence: official
+        source_url: https://cloud.baidu.com/product/qianfan.html
+        last_verified: 2026-12-17
 last_verified: 2026-12-17
 confidence: official
 endpoint_family: chat_completions
@@ -34,4 +77,6 @@ sources:
   - url: https://intl.cloud.baidu.com/en/doc/qianfan/s/7m95lyy43-intl-en
     last_verified: 2026-12-17
   - url: https://cloud.baidu.com/doc/WENXINWORKSHOP/index.html
+    last_verified: 2026-12-17
+  - url: https://cloud.baidu.com/product/qianfan.html
     last_verified: 2026-12-17

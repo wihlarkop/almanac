@@ -7,34 +7,42 @@ deprecation_date: null
 sunset_date: null
 replacement: null
 context_window: 1000000
-max_output_tokens: 131072
+max_output_tokens: 512000
 modalities:
-  input: [text, image, video]
-  output: [text]
+  input:
+  - text
+  - image
+  - video
+  output:
+  - text
 capabilities:
   tools: true
   vision: true
   streaming: true
   json_mode: true
 parameters:
-  supported: [temperature, top_p, max_tokens, stream, stop, response_format, tools]
+  supported:
+  - temperature
+  - top_p
+  - max_tokens
+  - stream
+  - stop
+  - response_format
+  - tools
   rejected: []
   deprecated_for_this_model: []
-pricing:
-  currency: USD
-  input: 0.60
-  output: 2.40
-  tiers:
-    - max_prompt_tokens: 200000
-      input: 0.60
-      output: 2.40
-    - max_prompt_tokens: 1000000
-      input: 1.20
-      output: 4.80
-  pricing_notes: "Open-weight frontier model with 1M context, native multimodal, MSA architecture (15.6× faster decoding). Base tier <=200K tokens ($0.60/$2.40); >200K tier ($1.20/$4.80)."
-last_verified: 2026-12-17
-confidence: inferred
+pricing: null
+last_verified: '2026-12-17'
+confidence: official
 endpoint_family: chat_completions
 sources:
-  - url: https://www.minimaxi.com
-    last_verified: 2026-06-04
+- url: https://platform.minimax.cn/docs/guides/models-intro
+  last_verified: '2026-12-17'
+- url: https://platform.minimax.cn/docs/guides/text-models-matrix
+  last_verified: '2026-12-17'
+- url: https://www.minimaxi.com
+  last_verified: '2026-12-17'
+context_window_state: known
+max_output_tokens_state: known
+pricing_state: not_published
+unpriced_reason: The public model comparison confirms API access and limits but does not publish a model-specific token tariff; the account pricing console/checkout is authoritative.

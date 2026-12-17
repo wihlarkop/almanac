@@ -1,0 +1,151 @@
+id: doubao-seed-evolving
+provider: bytedance
+display_name: Doubao Seed Evolving
+status: active
+release_date: null
+deprecation_date: null
+sunset_date: null
+replacement: null
+context_window: 1024000
+max_output_tokens: 256000
+modalities:
+  input:
+  - text
+  - image
+  - video
+  - audio
+  output:
+  - text
+capabilities:
+  tools: true
+  vision: true
+  video: true
+  streaming: true
+  json_mode: true
+  thinking: true
+  prompt_caching: true
+parameters:
+  supported: []
+  rejected: []
+  deprecated_for_this_model: []
+pricing:
+  currency: CNY
+  input: 6
+  output: 15
+  pricing_notes: Source also lists audio input CNY 45/M, cache hit CNY 0.15/M non-audio or CNY 2.25/M audio, and storage CNY 0.017/M tokens/hour.
+pricing_state: published
+unpriced_reason: See official current Ark per-model tariff; no single scalar rate represents this modality-specific schedule.
+last_verified: '2026-12-17'
+confidence: official
+endpoint_family: chat_completions
+sources:
+- url: https://docs.volcengine.com/docs/ark/model-list?lang=en
+  last_verified: '2026-12-17'
+- url: https://docs.volcengine.com/docs/ark/model-pricing?lang=en&redirect=1
+  last_verified: '2026-12-17'
+- url: https://docs.volcengine.com/docs/ark/model-release-announcement?lang=zh
+  last_verified: '2026-12-17'
+pricing_offers:
+- seller_id: bytedance
+  seller_role: creator
+  components:
+  - meter: input_tokens
+    direction: input
+    modality: text
+    state: published
+    rate: '6'
+    currency: CNY
+    denominator: 1000000
+    unit: tokens
+    qualifiers:
+      notes: Non-audio input; online inference.
+    confidence: official
+    source_url: https://docs.volcengine.com/docs/ark/model-pricing?lang=en&redirect=1
+    last_verified: '2026-12-17'
+  billing_mode: sync
+- seller_id: bytedance
+  seller_role: creator
+  components:
+  - meter: audio_input_tokens
+    direction: input
+    modality: text
+    state: published
+    rate: '45'
+    currency: CNY
+    denominator: 1000000
+    unit: tokens
+    qualifiers:
+      notes: Audio input; online inference.
+    confidence: official
+    source_url: https://docs.volcengine.com/docs/ark/model-pricing?lang=en&redirect=1
+    last_verified: '2026-12-17'
+  billing_mode: sync
+- seller_id: bytedance
+  seller_role: creator
+  components:
+  - meter: cached_input_tokens
+    direction: cached_read
+    modality: text
+    state: published
+    rate: '0.15'
+    currency: CNY
+    denominator: 1000000
+    unit: tokens
+    qualifiers:
+      notes: Cached non-audio input.
+    confidence: official
+    source_url: https://docs.volcengine.com/docs/ark/model-pricing?lang=en&redirect=1
+    last_verified: '2026-12-17'
+  billing_mode: sync
+- seller_id: bytedance
+  seller_role: creator
+  components:
+  - meter: cached_audio_input_tokens
+    direction: cached_read
+    modality: text
+    state: published
+    rate: '2.25'
+    currency: CNY
+    denominator: 1000000
+    unit: tokens
+    qualifiers:
+      notes: Cached audio input.
+    confidence: official
+    source_url: https://docs.volcengine.com/docs/ark/model-pricing?lang=en&redirect=1
+    last_verified: '2026-12-17'
+  billing_mode: sync
+- seller_id: bytedance
+  seller_role: creator
+  components:
+  - meter: output_tokens
+    direction: output
+    modality: text
+    state: published
+    rate: '15'
+    currency: CNY
+    denominator: 1000000
+    unit: tokens
+    qualifiers:
+      notes: Online inference.
+    confidence: official
+    source_url: https://docs.volcengine.com/docs/ark/model-pricing?lang=en&redirect=1
+    last_verified: '2026-12-17'
+  billing_mode: sync
+- seller_id: bytedance
+  seller_role: creator
+  components:
+  - meter: cache_storage
+    direction: storage
+    modality: text
+    state: published
+    rate: '0.017'
+    currency: CNY
+    denominator: 1000000
+    unit: tokens/hour
+    qualifiers:
+      notes: Per million cached tokens per hour.
+    confidence: official
+    source_url: https://docs.volcengine.com/docs/ark/model-pricing?lang=en&redirect=1
+    last_verified: '2026-12-17'
+  billing_mode: sync
+pricing_notes: Regional/product billing is shown in the source. Do not compare audio and non-audio input meters.

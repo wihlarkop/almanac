@@ -25,8 +25,46 @@ pricing:
   currency: USD
   input: 0.10
   output: 0.30
-  pricing_notes: "196B total / 11B active sparse MoE; 100–300 tokens/sec via 3-way Multi-Token Prediction; Apache 2.0 open-source"
-last_verified: 2026-05-15
+  pricing_notes: "Per 1M tokens: cache-miss input $0.10, cache-hit input $0.02, output $0.30."
+pricing_state: published
+pricing_offers:
+  - seller_id: stepfun
+    seller_role: creator
+    components:
+      - meter: tokens
+        direction: input
+        modality: text
+        state: published
+        rate: "0.10"
+        currency: USD
+        denominator: 1000000
+        unit: tokens
+        confidence: official
+        source_url: https://platform.stepfun.ai/docs/en/guides/pricing/details.md
+        last_verified: 2026-12-17
+      - meter: tokens
+        direction: cached_read
+        modality: text
+        state: published
+        rate: "0.02"
+        currency: USD
+        denominator: 1000000
+        unit: tokens
+        confidence: official
+        source_url: https://platform.stepfun.ai/docs/en/guides/pricing/details.md
+        last_verified: 2026-12-17
+      - meter: tokens
+        direction: output
+        modality: text
+        state: published
+        rate: "0.30"
+        currency: USD
+        denominator: 1000000
+        unit: tokens
+        confidence: official
+        source_url: https://platform.stepfun.ai/docs/en/guides/pricing/details.md
+        last_verified: 2026-12-17
+last_verified: 2026-12-17
 confidence: official
 endpoint_family: chat_completions
 sources:
@@ -34,3 +72,5 @@ sources:
     last_verified: 2026-05-15
   - url: https://platform.stepfun.com/docs
     last_verified: 2026-05-15
+  - url: https://platform.stepfun.ai/docs/en/guides/pricing/details.md
+    last_verified: 2026-12-17

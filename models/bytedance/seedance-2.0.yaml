@@ -6,31 +6,55 @@ release_date: 2026-02-01
 deprecation_date: null
 sunset_date: null
 replacement: null
-context_window: 2048
-max_output_tokens: 1
+context_window: null
+max_output_tokens: null
 modalities:
-  input: [text, image]
-  output: [video]
+  input:
+  - text
+  - image
+  - video
+  - audio
+  output:
+  - video
 capabilities:
   tools: false
   vision: true
+  video: true
   streaming: false
   json_mode: false
 parameters:
-  supported: [prompt, image, duration, resolution, aspect_ratio, seed]
+  supported:
+  - prompt
+  - image
+  - duration
+  - resolution
+  - aspect_ratio
+  - seed
   rejected: []
   deprecated_for_this_model: []
 pricing:
   currency: USD
-  input: 0.00
-  output: 0.00
+  input: 0.0
+  output: 0.0
   per_second: 0.15
-  pricing_notes: "Token-based: 7.0 USD/M tokens (480p/720p, text-to-video). BytePlus dreamina-seedance-2-0-260128. Est. per 5s/16:9 video: 480p $0.35, 720p $0.76, 1080p $1.87; ~$0.15/sec reflects 720p."
-last_verified: 2026-06-14
+  pricing_notes: 'Token-based: 7.0 USD/M tokens (480p/720p, text-to-video). BytePlus dreamina-seedance-2-0-260128. Est. per 5s/16:9 video: 480p $0.35, 720p $0.76, 1080p $1.87; ~$0.15/sec reflects 720p.'
+last_verified: '2026-12-17'
 confidence: official
 endpoint_family: video_generation
 sources:
-  - url: https://docs.byteplus.com/en/docs/ModelArk/1544106
-    last_verified: 2026-06-14
-  - url: https://www.volcengine.com/docs/82379/1544106
-    last_verified: 2026-06-14
+- url: https://docs.volcengine.com/docs/ark/video-generation-tutorial?lang=en&redirect=1
+  last_verified: '2026-12-17'
+- url: https://docs.volcengine.com/docs/ark/model-pricing?lang=en&redirect=1
+  last_verified: '2026-12-17'
+- url: https://docs.volcengine.com/docs/ark/model-list?lang=en
+  last_verified: '2026-12-17'
+- url: https://docs.volcengine.com/docs/ark/model-deprecation-notice?lang=en
+  last_verified: '2026-12-17'
+- url: https://docs.volcengine.com/docs/ark/model-release-announcement?lang=zh
+  last_verified: '2026-12-17'
+- url: https://docs.byteplus.com/en/docs/ModelArk/1544106
+  last_verified: '2026-12-17'
+- url: https://www.volcengine.com/docs/82379/1544106
+  last_verified: '2026-12-17'
+context_window_state: unknown
+max_output_tokens_state: not_applicable

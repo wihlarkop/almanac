@@ -1,0 +1,107 @@
+id: doubao-seedance-2-5-flash-261115
+provider: bytedance
+display_name: Doubao Seedance 2.5 Flash 261115
+status: active
+release_date: null
+deprecation_date: null
+sunset_date: null
+replacement: null
+context_window: null
+max_output_tokens: null
+modalities:
+  input:
+  - text
+  - image
+  - video
+  - audio
+  output:
+  - video
+capabilities:
+  tools: false
+  vision: false
+  streaming: false
+  json_mode: false
+parameters:
+  supported: []
+  rejected: []
+  deprecated_for_this_model: []
+pricing: null
+pricing_state: published
+unpriced_reason: Actual cost is video-completion-token consumption multiplied by resolution/input-presence rates; no single per-video rate applies. See typed rate offers and usage completion_tokens.
+last_verified: '2026-12-17'
+confidence: official
+endpoint_family: video_generation
+sources:
+- url: https://docs.volcengine.com/docs/ark/video-generation-tutorial?lang=en&redirect=1
+  last_verified: '2026-12-17'
+- url: https://docs.volcengine.com/docs/ark/model-pricing?lang=en&redirect=1
+  last_verified: '2026-12-17'
+- url: https://docs.volcengine.com/docs/ark/model-list?lang=en
+  last_verified: '2026-12-17'
+context_window_state: unknown
+max_output_tokens_state: not_applicable
+pricing_offers:
+- seller_id: bytedance
+  seller_role: creator
+  components:
+  - meter: video_generation_tokens
+    direction: output
+    modality: video
+    state: published
+    rate: '46'
+    currency: CNY
+    denominator: 1000000
+    unit: tokens
+    qualifiers:
+      notes: Online inference, 480p/720p, input contains no video; charge actual completion-token consumption.
+    confidence: official
+    source_url: https://docs.volcengine.com/docs/ark/model-pricing?lang=en&redirect=1
+    last_verified: '2026-12-17'
+- seller_id: bytedance
+  seller_role: creator
+  components:
+  - meter: video_generation_tokens
+    direction: output
+    modality: video
+    state: published
+    rate: '28'
+    currency: CNY
+    denominator: 1000000
+    unit: tokens
+    qualifiers:
+      notes: Online inference, 480p/720p, input contains video; charge actual completion-token consumption.
+    confidence: official
+    source_url: https://docs.volcengine.com/docs/ark/model-pricing?lang=en&redirect=1
+    last_verified: '2026-12-17'
+- seller_id: bytedance
+  seller_role: creator
+  components:
+  - meter: video_generation_tokens
+    direction: output
+    modality: video
+    state: published
+    rate: '46'
+    currency: CNY
+    denominator: 1000000
+    unit: tokens
+    qualifiers:
+      notes: Online inference, 480p/720p, input contains no video; charge actual completion-token consumption.
+    confidence: official
+    source_url: https://docs.volcengine.com/docs/ark/model-pricing?lang=en&redirect=1
+    last_verified: '2026-12-17'
+- seller_id: bytedance
+  seller_role: creator
+  components:
+  - meter: video_generation_tokens
+    direction: output
+    modality: video
+    state: published
+    rate: '28'
+    currency: CNY
+    denominator: 1000000
+    unit: tokens
+    qualifiers:
+      notes: Online inference, 480p/720p, input contains video; charge actual completion-token consumption.
+    confidence: official
+    source_url: https://docs.volcengine.com/docs/ark/model-pricing?lang=en&redirect=1
+    last_verified: '2026-12-17'

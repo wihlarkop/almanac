@@ -3,14 +3,16 @@ provider: tencent
 display_name: Hunyuan T1
 status: retired
 release_date: 2025-09-01
-deprecation_date: 2026-06-22
-sunset_date: 2026-06-22
-replacement: hy3
+deprecation_date: '2026-06-22'
+sunset_date: '2026-06-22'
+replacement: hy3-preview
 context_window: 32768
 max_output_tokens: 16384
 modalities:
-  input: [text]
-  output: [text]
+  input:
+  - text
+  output:
+  - text
 capabilities:
   tools: false
   vision: false
@@ -18,19 +20,24 @@ capabilities:
   json_mode: false
   thinking: true
 parameters:
-  supported: [temperature, top_p, max_tokens, stream, stop]
+  supported:
+  - temperature
+  - top_p
+  - max_tokens
+  - stream
+  - stop
   rejected: []
   deprecated_for_this_model: []
 pricing:
   currency: USD
-  input: 1.20
-  output: 4.80
-  pricing_notes: "Thinking/reasoning model variant from Tencent Hunyuan."
-last_verified: 2026-12-17
+  input: 1.2
+  output: 4.8
+  pricing_notes: Thinking/reasoning model variant from Tencent Hunyuan.
+last_verified: '2026-12-17'
 confidence: official
 endpoint_family: chat_completions
 sources:
-  - url: https://cloud.tencent.com/product/hunyuan
-    last_verified: 2026-05-24
-  - url: https://cloud.tencent.com/document/product/1729/131925
-    last_verified: 2026-12-17
+- url: https://cloud.tencent.com/announce/detail/2301
+  last_verified: '2026-12-17'
+- url: https://cloud.tencent.com/document/product/1823/130051
+  last_verified: '2026-12-17'

@@ -1,0 +1,73 @@
+id: doubao-embedding-vision-251215
+provider: bytedance
+display_name: Doubao Embedding Vision 251215
+status: active
+release_date: null
+deprecation_date: null
+sunset_date: null
+replacement: null
+context_window: 128000
+max_output_tokens: null
+modalities:
+  input:
+  - text
+  - image
+  - video
+  output:
+  - embedding
+capabilities:
+  tools: false
+  vision: true
+  video: true
+  streaming: false
+  json_mode: false
+parameters:
+  supported: []
+  rejected: []
+  deprecated_for_this_model: []
+pricing: null
+pricing_state: published
+unpriced_reason: 'Input modalities have separate creator tariffs: CNY 0.7/M text tokens and CNY 1.8/M image tokens. Video tariff not present on the reviewed official source.'
+last_verified: '2026-12-17'
+confidence: official
+endpoint_family: embeddings
+sources:
+- url: https://docs.volcengine.com/docs/ark/model-list?lang=en
+  last_verified: '2026-12-17'
+- url: https://docs.volcengine.com/docs/lake-ai-service/photo-textembedding-doubao-series-models?lang=en
+  last_verified: '2026-12-17'
+- url: https://docs.volcengine.com/docs/ark/model-pricing?lang=zh
+  last_verified: '2026-12-17'
+pricing_offers:
+- seller_id: bytedance
+  seller_role: creator
+  components:
+  - meter: input_tokens
+    direction: input
+    modality: text
+    state: published
+    rate: '0.7'
+    currency: CNY
+    denominator: 1000000
+    unit: tokens
+    qualifiers:
+      notes: Text embedding input tariff.
+    confidence: official
+    source_url: https://docs.volcengine.com/docs/ark/model-pricing?lang=zh
+    last_verified: '2026-12-17'
+- seller_id: bytedance
+  seller_role: creator
+  components:
+  - meter: input_tokens
+    direction: input
+    modality: image
+    state: published
+    rate: '1.8'
+    currency: CNY
+    denominator: 1000000
+    unit: tokens
+    qualifiers:
+      notes: Image embedding input tariff.
+    confidence: official
+    source_url: https://docs.volcengine.com/docs/ark/model-pricing?lang=zh
+    last_verified: '2026-12-17'

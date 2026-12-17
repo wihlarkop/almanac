@@ -11,15 +11,20 @@ context_window_state: unknown
 max_output_tokens: null
 max_output_tokens_state: unknown
 modalities:
-  input: [image, file]
-  output: [text]
+  input:
+  - image
+  - file
+  output:
+  - text
 capabilities:
   tools: false
   vision: true
   streaming: false
   json_mode: true
 parameters:
-  supported: [model, file]
+  supported:
+  - model
+  - file
   rejected: []
   deprecated_for_this_model: []
 pricing:
@@ -27,9 +32,47 @@ pricing:
   input: 0.03
   output: 0.03
 pricing_state: published
-last_verified: 2026-12-17
+last_verified: '2026-12-17'
 confidence: official
 endpoint_family: ocr
 sources:
-  - url: https://docs.z.ai/guides/overview/pricing
-    last_verified: 2026-12-17
+- url: https://docs.z.ai/guides/overview/pricing.md
+  last_verified: '2026-12-17'
+- url: https://docs.z.ai/llms.txt
+  last_verified: '2026-12-17'
+- url: https://docs.z.ai/guides/overview/pricing
+  last_verified: '2026-12-17'
+pricing_offers:
+- seller_id: zai
+  seller_role: creator
+  components:
+  - meter: input_tokens
+    direction: input
+    modality: text
+    state: published
+    rate: '0.03'
+    currency: USD
+    denominator: 1000000
+    unit: tokens
+    qualifiers:
+      notes: Per 1M input tokens.
+    confidence: official
+    source_url: https://docs.z.ai/guides/overview/pricing.md
+    last_verified: '2026-12-17'
+- seller_id: zai
+  seller_role: creator
+  components:
+  - meter: output_tokens
+    direction: output
+    modality: text
+    state: published
+    rate: '0.03'
+    currency: USD
+    denominator: 1000000
+    unit: tokens
+    qualifiers:
+      notes: Per 1M output tokens.
+    confidence: official
+    source_url: https://docs.z.ai/guides/overview/pricing.md
+    last_verified: '2026-12-17'
+pricing_notes: Rates are USD per million tokens; cached storage is a separate limited-time free component.

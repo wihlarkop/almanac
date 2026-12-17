@@ -9,24 +9,103 @@ replacement: null
 context_window: 128000
 max_output_tokens: 128000
 modalities:
-  input: [text]
-  output: [text]
+  input:
+  - text
+  output:
+  - text
 capabilities:
   tools: true
   vision: false
   streaming: true
   json_mode: true
 parameters:
-  supported: [temperature, top_p, max_tokens, stream, stop, tools, response_format]
+  supported:
+  - temperature
+  - top_p
+  - max_tokens
+  - stream
+  - stop
+  - tools
+  - response_format
   rejected: []
   deprecated_for_this_model: []
 pricing:
   currency: USD
-  input: 0.30
-  output: 0.90
-last_verified: 2026-05-09
+  input: 0.6
+  output: 2.2
+last_verified: '2026-12-17'
 confidence: official
 endpoint_family: custom
 sources:
-  - url: https://docs.z.ai/guides/overview/pricing
-    last_verified: 2026-05-09
+- url: https://docs.z.ai/guides/overview/pricing.md
+  last_verified: '2026-12-17'
+- url: https://docs.z.ai/api-reference/llm/chat-completion.md
+  last_verified: '2026-12-17'
+- url: https://docs.z.ai/guides/overview/pricing
+  last_verified: '2026-12-17'
+pricing_state: published
+pricing_offers:
+- seller_id: zai
+  seller_role: creator
+  components:
+  - meter: input_tokens
+    direction: input
+    modality: text
+    state: published
+    rate: '0.6'
+    currency: USD
+    denominator: 1000000
+    unit: tokens
+    qualifiers:
+      notes: Per 1M input tokens.
+    confidence: official
+    source_url: https://docs.z.ai/guides/overview/pricing.md
+    last_verified: '2026-12-17'
+- seller_id: zai
+  seller_role: creator
+  components:
+  - meter: output_tokens
+    direction: output
+    modality: text
+    state: published
+    rate: '2.2'
+    currency: USD
+    denominator: 1000000
+    unit: tokens
+    qualifiers:
+      notes: Per 1M output tokens.
+    confidence: official
+    source_url: https://docs.z.ai/guides/overview/pricing.md
+    last_verified: '2026-12-17'
+- seller_id: zai
+  seller_role: creator
+  components:
+  - meter: cached_input_tokens
+    direction: cached_read
+    modality: text
+    state: published
+    rate: '0.11'
+    currency: USD
+    denominator: 1000000
+    unit: tokens
+    qualifiers:
+      notes: Per 1M cached input tokens.
+    confidence: official
+    source_url: https://docs.z.ai/guides/overview/pricing.md
+    last_verified: '2026-12-17'
+- seller_id: zai
+  seller_role: creator
+  components:
+  - meter: cached_input_storage
+    direction: storage
+    modality: text
+    state: free
+    currency: USD
+    denominator: 1000000
+    unit: tokens/hour
+    qualifiers:
+      notes: Limited-time free; provider gives no end date.
+    confidence: official
+    source_url: https://docs.z.ai/guides/overview/pricing.md
+    last_verified: '2026-12-17'
+pricing_notes: Rates are USD per million tokens; cached storage is a separate limited-time free component.

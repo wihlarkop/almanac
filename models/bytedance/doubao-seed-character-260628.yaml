@@ -1,0 +1,121 @@
+id: doubao-seed-character-260628
+provider: bytedance
+display_name: Doubao Seed Character 260628
+status: active
+release_date: null
+deprecation_date: null
+sunset_date: null
+replacement: null
+context_window: 128000
+max_output_tokens: 32000
+modalities:
+  input:
+  - text
+  - image
+  output:
+  - text
+capabilities:
+  tools: true
+  vision: true
+  streaming: true
+  json_mode: true
+  thinking: true
+parameters:
+  supported: []
+  rejected: []
+  deprecated_for_this_model: []
+pricing:
+  currency: CNY
+  input: 0.8
+  output: 2.0
+  tiers:
+  - max_prompt_tokens: 32000
+    input: 0.8
+    cached_input: 0.16
+    output: 2.0
+  - max_prompt_tokens: 128000
+    input: 1.2
+    cached_input: 0.16
+    output: 6.0
+pricing_state: published
+unpriced_reason: See official current Ark per-model tariff; no single scalar rate represents this modality-specific schedule.
+last_verified: '2026-12-17'
+confidence: official
+endpoint_family: chat_completions
+sources:
+- url: https://docs.volcengine.com/docs/ark/model-list?lang=en
+  last_verified: '2026-12-17'
+- url: https://docs.volcengine.com/docs/ark/model-pricing?lang=en&redirect=1
+  last_verified: '2026-12-17'
+- url: https://docs.volcengine.com/docs/ark/model-release-announcement?lang=zh
+  last_verified: '2026-12-17'
+pricing_offers:
+- seller_id: bytedance
+  seller_role: creator
+  components:
+  - meter: input_tokens
+    direction: input
+    modality: text
+    state: published
+    rate: '0.80'
+    currency: CNY
+    denominator: 1000000
+    unit: tokens
+    qualifiers:
+      notes: Prompt length [0,32]K; online.
+    confidence: official
+    source_url: https://docs.volcengine.com/docs/ark/model-pricing?lang=en&redirect=1
+    last_verified: '2026-12-17'
+  billing_mode: sync
+- seller_id: bytedance
+  seller_role: creator
+  components:
+  - meter: cached_input_tokens
+    direction: cached_read
+    modality: text
+    state: published
+    rate: '0.16'
+    currency: CNY
+    denominator: 1000000
+    unit: tokens
+    qualifiers:
+      notes: Prompt length [0,32]K; online.
+    confidence: official
+    source_url: https://docs.volcengine.com/docs/ark/model-pricing?lang=en&redirect=1
+    last_verified: '2026-12-17'
+  billing_mode: sync
+- seller_id: bytedance
+  seller_role: creator
+  components:
+  - meter: output_tokens
+    direction: output
+    modality: text
+    state: published
+    rate: '2.00'
+    currency: CNY
+    denominator: 1000000
+    unit: tokens
+    qualifiers:
+      notes: Prompt length [0,32]K; online.
+    confidence: official
+    source_url: https://docs.volcengine.com/docs/ark/model-pricing?lang=en&redirect=1
+    last_verified: '2026-12-17'
+  billing_mode: sync
+- seller_id: bytedance
+  seller_role: creator
+  components:
+  - meter: cache_storage
+    direction: storage
+    modality: text
+    state: published
+    rate: '0.017'
+    currency: CNY
+    denominator: 1000000
+    unit: tokens/hour
+    qualifiers:
+      notes: Per million tokens per hour.
+    confidence: official
+    source_url: https://docs.volcengine.com/docs/ark/model-pricing?lang=en&redirect=1
+    last_verified: '2026-12-17'
+  billing_mode: sync
+pricing_notes: Prompt length [32,128]K has separate higher token rates; cache rate remains CNY 0.16/M. See official table.

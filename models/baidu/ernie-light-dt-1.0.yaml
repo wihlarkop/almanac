@@ -7,7 +7,7 @@ deprecation_date: null
 sunset_date: null
 replacement: null
 context_window: 1024000
-max_output_tokens: 131072
+max_output_tokens: 128000
 modalities:
   input: [text]
   output: [text]
@@ -22,8 +22,45 @@ parameters:
   rejected: []
   deprecated_for_this_model: []
 pricing: null
-pricing_state: unknown
-unpriced_reason: "Based on Baidu Search Lightning research and open-source GLM lineage with Baidu Sparse Attention (BSA); first-party Qianfan international pricing not verified in this update."
+pricing_state: published
+unpriced_reason: "Current public product page publishes RMB per million token prices; typed offer preserves currency and units."
+pricing_offers:
+  - seller_id: baidu
+    seller_role: creator
+    components:
+      - meter: tokens
+        direction: input
+        modality: text
+        state: published
+        rate: "8"
+        currency: CNY
+        denominator: 1000000
+        unit: tokens
+        confidence: official
+        source_url: https://cloud.baidu.com/product/qianfan.html
+        last_verified: 2026-12-17
+      - meter: tokens
+        direction: cached_read
+        modality: text
+        state: published
+        rate: "0.8"
+        currency: CNY
+        denominator: 1000000
+        unit: tokens
+        confidence: official
+        source_url: https://cloud.baidu.com/product/qianfan.html
+        last_verified: 2026-12-17
+      - meter: tokens
+        direction: output
+        modality: text
+        state: published
+        rate: "28"
+        currency: CNY
+        denominator: 1000000
+        unit: tokens
+        confidence: official
+        source_url: https://cloud.baidu.com/product/qianfan.html
+        last_verified: 2026-12-17
 last_verified: 2026-12-17
 confidence: official
 endpoint_family: chat_completions
@@ -31,4 +68,6 @@ sources:
   - url: https://intl.cloud.baidu.com/en/doc/qianfan/s/7m95lyy43-intl-en
     last_verified: 2026-12-17
   - url: https://cloud.baidu.com/doc/WENXINWORKSHOP/index.html
+    last_verified: 2026-12-17
+  - url: https://cloud.baidu.com/product/qianfan.html
     last_verified: 2026-12-17

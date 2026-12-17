@@ -1,16 +1,21 @@
 id: mimo-v2-omni
 provider: xiaomi
 display_name: MiMo V2 Omni
-status: active
+status: retired
 release_date: 2026-03-18
-deprecation_date: null
-sunset_date: null
-replacement: null
+deprecation_date: '2026-06-30'
+sunset_date: '2026-06-30'
+replacement: mimo-v2.5
 context_window: 262144
 max_output_tokens: 65536
 modalities:
-  input: [text, image, video, audio]
-  output: [text]
+  input:
+  - text
+  - image
+  - video
+  - audio
+  output:
+  - text
 capabilities:
   tools: true
   vision: true
@@ -18,18 +23,24 @@ capabilities:
   streaming: true
   json_mode: true
 parameters:
-  supported: [temperature, top_p, max_tokens, stream, stop, response_format]
+  supported:
+  - temperature
+  - top_p
+  - max_tokens
+  - stream
+  - stop
+  - response_format
   rejected: []
   deprecated_for_this_model: []
 pricing:
   currency: USD
-  input: 0.40
-  output: 2.00
-last_verified: 2026-05-15
+  input: 0.4
+  output: 2.0
+last_verified: '2026-12-17'
 confidence: official
 endpoint_family: chat_completions
 sources:
-  - url: https://pricepertoken.com/pricing-page/model/xiaomi-mimo-v2-omni
-    last_verified: 2026-05-15
-  - url: https://platform.xiaomimimo.com/docs
-    last_verified: 2026-05-15
+- url: https://mimo.mi.com/docs/updates/deprecate
+  last_verified: '2026-12-17'
+- url: https://mimo.mi.com/docs/en-US/quick-start/model
+  last_verified: '2026-12-17'

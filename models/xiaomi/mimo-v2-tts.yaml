@@ -1,34 +1,41 @@
 id: mimo-v2-tts
 provider: xiaomi
 display_name: MiMo V2 TTS
-status: active
+status: retired
 release_date: 2026-03-18
-deprecation_date: null
-sunset_date: null
-replacement: null
+deprecation_date: '2026-06-30'
+sunset_date: '2026-06-30'
+replacement: mimo-v2.5-tts
 context_window: 1
 max_output_tokens: 1
 modalities:
-  input: [text]
-  output: [audio]
+  input:
+  - text
+  output:
+  - audio
 capabilities:
   tools: false
   vision: false
   streaming: true
   json_mode: false
 parameters:
-  supported: [voice, speed, response_format]
+  supported:
+  - voice
+  - speed
+  - response_format
   rejected: []
   deprecated_for_this_model: []
 pricing:
   currency: USD
-  input: 0.00
-  output: 0.00
-  per_million_chars: 5.00
-  pricing_notes: "Supports emotional transitions, mid-sentence tone shifts, singing, and regional dialects"
-last_verified: 2026-05-15
-confidence: inferred
+  input: 0.0
+  output: 0.0
+  per_million_chars: 5.0
+  pricing_notes: Supports emotional transitions, mid-sentence tone shifts, singing, and regional dialects
+last_verified: '2026-12-17'
+confidence: official
 endpoint_family: speech
 sources:
-  - url: https://platform.xiaomimimo.com/docs
-    last_verified: 2026-05-15
+- url: https://mimo.mi.com/docs/updates/deprecate
+  last_verified: '2026-12-17'
+- url: https://mimo.mi.com/docs/en-US/quick-start/model
+  last_verified: '2026-12-17'

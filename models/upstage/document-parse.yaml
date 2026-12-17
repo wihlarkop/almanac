@@ -22,12 +22,7 @@ parameters:
   supported: [document, mode, ocr, output_formats]
   rejected: []
   deprecated_for_this_model: []
-pricing:
-  currency: USD
-  input: 0.00
-  output: 0.00
-  per_page: 0.01
-  pricing_notes: "Standard mode: $0.01/page; Enhanced mode: $0.03/page."
+pricing: null
 pricing_state: published
 pricing_offers:
   - seller_id: upstage
@@ -43,7 +38,7 @@ pricing_offers:
         denominator: 1
         unit: pages
         confidence: official
-        source_url: https://console.upstage.ai/docs/models
+        source_url: https://www.upstage.ai/pricing/api
         last_verified: 2026-12-17
   - seller_id: upstage
     seller_role: creator
@@ -58,11 +53,32 @@ pricing_offers:
         denominator: 1
         unit: pages
         confidence: official
-        source_url: https://console.upstage.ai/docs/models
+        source_url: https://www.upstage.ai/pricing/api
+        last_verified: 2026-12-17
+  - seller_id: upstage
+    seller_role: creator
+    tier_name: standard_promotion
+    effective_from: "2026-11-16"
+    effective_until: "2027-02-16"
+    components:
+      - meter: pages
+        direction: operation
+        modality: document
+        state: published
+        rate: "0.005"
+        currency: USD
+        denominator: 1
+        unit: pages
+        qualifiers:
+          notes: "Temporary standard-mode promotion; provider page shows effective timestamps 2026-11-16T00:00Z through 2027-02-16T00:00Z. Auto mode selects standard or enhanced per page."
+        confidence: official
+        source_url: https://www.upstage.ai/pricing/api
         last_verified: 2026-12-17
 last_verified: 2026-12-17
 confidence: official
 endpoint_family: ocr
 sources:
-  - url: https://console.upstage.ai/docs/models
+  - url: https://www.upstage.ai/pricing/api
+    last_verified: 2026-12-17
+  - url: https://console.upstage.ai/docs/models/history
     last_verified: 2026-12-17

@@ -2,12 +2,12 @@ id: solar-embedding-2-query
 provider: upstage
 display_name: Solar Embedding 2 (Query)
 status: active
-release_date: null
+release_date: "2026-06-30"
 deprecation_date: null
 sunset_date: null
 replacement: null
-context_window: null
-context_window_state: unknown
+context_window: 8000
+context_window_state: published
 max_output_tokens: null
 max_output_tokens_state: not_applicable
 modalities:
@@ -22,9 +22,28 @@ parameters:
   supported: [input, model]
   rejected: []
   deprecated_for_this_model: []
-pricing: null
-pricing_state: unknown
-unpriced_reason: "Public USD token rate for solar-embedding-2-query not yet confirmed against Upstage console pricing."
+pricing:
+  currency: USD
+  input: 0.02
+  output: 0
+  pricing_notes: "Embed 2 is priced at $0.02 per 1M input tokens; embedding vectors have no separate output-token meter."
+pricing_state: published
+pricing_offers:
+  - seller_id: upstage
+    seller_role: creator
+    operation: embeddings
+    components:
+      - meter: input_tokens
+        direction: input
+        modality: text
+        state: published
+        rate: "0.02"
+        currency: USD
+        denominator: 1000000
+        unit: tokens
+        confidence: official
+        source_url: https://www.upstage.ai/pricing/api
+        last_verified: 2026-12-17
 last_verified: 2026-12-17
 confidence: official
 endpoint_family: embeddings

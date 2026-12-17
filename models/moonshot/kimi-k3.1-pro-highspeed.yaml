@@ -1,0 +1,110 @@
+id: kimi-k3.1-pro-highspeed
+provider: moonshot
+display_name: Kimi K3.1 Pro Highspeed
+status: active
+release_date: null
+deprecation_date: null
+sunset_date: null
+replacement: null
+context_window: 1048576
+context_window_state: known
+max_output_tokens: null
+max_output_tokens_state: unknown
+modalities:
+  input:
+  - text
+  - image
+  output:
+  - text
+capabilities:
+  vision: true
+  thinking: true
+parameters:
+  supported: []
+  rejected: []
+  deprecated_for_this_model: []
+parameters_state: unknown
+pricing: null
+pricing_state: published
+unpriced_reason: null
+pricing_offers:
+- seller_id: moonshot
+  seller_role: creator
+  components:
+  - meter: input_tokens
+    direction: input
+    modality: text
+    state: published
+    denominator: 1000000
+    unit: tokens
+    rate: '4.00'
+    currency: USD
+    confidence: official
+    source_url: https://platform.kimi.ai/
+    last_verified: '2026-12-17'
+    qualifiers:
+      notes: Kimi API K3.1 Pro Highspeed, per 1M tokens; uncached input.
+  tier_name: standard
+- seller_id: moonshot
+  seller_role: creator
+  components:
+  - meter: cached_input_tokens
+    direction: cache_write
+    modality: text
+    state: published
+    denominator: 1000000
+    unit: tokens
+    rate: '4.00'
+    currency: USD
+    confidence: official
+    source_url: https://platform.kimi.ai/
+    last_verified: '2026-12-17'
+    qualifiers:
+      notes: Kimi API K3.1 Pro Highspeed, per 1M tokens; cache write.
+  tier_name: standard
+- seller_id: moonshot
+  seller_role: creator
+  components:
+  - meter: cached_input_tokens
+    direction: cache_hit
+    modality: text
+    state: published
+    denominator: 1000000
+    unit: tokens
+    rate: '0.20'
+    currency: USD
+    confidence: official
+    source_url: https://platform.kimi.ai/
+    last_verified: '2026-12-17'
+    qualifiers:
+      notes: Kimi API K3.1 Pro Highspeed, per 1M tokens; cache hit.
+  tier_name: standard
+- seller_id: moonshot
+  seller_role: creator
+  components:
+  - meter: output_tokens
+    direction: output
+    modality: text
+    state: published
+    denominator: 1000000
+    unit: tokens
+    rate: '20.00'
+    currency: USD
+    confidence: official
+    source_url: https://platform.kimi.ai/
+    last_verified: '2026-12-17'
+    qualifiers:
+      notes: Kimi API K3.1 Pro Highspeed, per 1M tokens; output.
+  tier_name: standard
+last_verified: '2026-12-17'
+confidence: official
+endpoint_family: chat_completions
+sources:
+- url: https://platform.kimi.ai/docs/models
+  last_verified: '2026-12-17'
+- url: https://platform.kimi.ai/docs/get-your-api-key
+  last_verified: '2026-12-17'
+- url: https://platform.kimi.ai/
+  last_verified: '2026-12-17'
+- url: https://platform.kimi.ai/docs/pricing/chat
+  last_verified: '2026-12-17'

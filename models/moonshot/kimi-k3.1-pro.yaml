@@ -6,13 +6,16 @@ release_date: null
 deprecation_date: null
 sunset_date: null
 replacement: null
-context_window: null
-context_window_state: unknown
+context_window: 1048576
+context_window_state: known
 max_output_tokens: null
 max_output_tokens_state: unknown
 modalities:
-  input: [text, image, video]
-  output: [text]
+  input:
+  - text
+  - image
+  output:
+  - text
 capabilities:
   tools: true
   vision: true
@@ -22,15 +25,98 @@ capabilities:
   prompt_caching: true
   thinking: true
 parameters:
-  supported: [max_tokens, stream, tools, response_format, thinking]
+  supported:
+  - max_tokens
+  - stream
+  - tools
+  - response_format
+  - thinking
   rejected: []
   deprecated_for_this_model: []
-pricing: null
-pricing_state: unknown
-unpriced_reason: "Public USD token rates for kimi-k3.1-pro not yet confirmed on platform.kimi.ai."
-last_verified: 2026-12-17
+pricing:
+  currency: USD
+  input: 2.0
+  output: 10.0
+pricing_state: published
+unpriced_reason: null
+last_verified: '2026-12-17'
 confidence: official
 endpoint_family: chat_completions
 sources:
-  - url: https://platform.kimi.ai/docs/models
-    last_verified: 2026-12-17
+- url: https://platform.kimi.ai/docs/models
+  last_verified: '2026-12-17'
+- url: https://platform.kimi.ai/docs/pricing/chat
+  last_verified: '2026-12-17'
+- url: https://platform.kimi.ai/
+  last_verified: '2026-12-17'
+- url: https://platform.kimi.ai/docs/get-your-api-key
+  last_verified: '2026-12-17'
+pricing_offers:
+- seller_id: moonshot
+  seller_role: creator
+  components:
+  - meter: input_tokens
+    direction: input
+    modality: text
+    state: published
+    denominator: 1000000
+    unit: tokens
+    rate: '2.00'
+    currency: USD
+    confidence: official
+    source_url: https://platform.kimi.ai/
+    last_verified: '2026-12-17'
+    qualifiers:
+      notes: Official Kimi API price, per 1M tokens; uncached input.
+  tier_name: standard
+- seller_id: moonshot
+  seller_role: creator
+  components:
+  - meter: cached_input_tokens
+    direction: cached_write
+    modality: text
+    state: published
+    denominator: 1000000
+    unit: tokens
+    rate: '2.00'
+    currency: USD
+    confidence: official
+    source_url: https://platform.kimi.ai/
+    last_verified: '2026-12-17'
+    qualifiers:
+      notes: Official Kimi API price, per 1M tokens; cache write.
+  tier_name: standard
+- seller_id: moonshot
+  seller_role: creator
+  components:
+  - meter: cached_input_tokens
+    direction: cached_read
+    modality: text
+    state: published
+    denominator: 1000000
+    unit: tokens
+    rate: '0.20'
+    currency: USD
+    confidence: official
+    source_url: https://platform.kimi.ai/
+    last_verified: '2026-12-17'
+    qualifiers:
+      notes: Official Kimi API price, per 1M tokens; cache hit.
+  tier_name: standard
+- seller_id: moonshot
+  seller_role: creator
+  components:
+  - meter: output_tokens
+    direction: output
+    modality: text
+    state: published
+    denominator: 1000000
+    unit: tokens
+    rate: '10.00'
+    currency: USD
+    confidence: official
+    source_url: https://platform.kimi.ai/
+    last_verified: '2026-12-17'
+    qualifiers:
+      notes: Official Kimi API price, per 1M tokens; output.
+  tier_name: standard

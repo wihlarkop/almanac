@@ -1,0 +1,44 @@
+id: longcat-2.5
+provider: meituan
+display_name: LongCat 2.5
+status: active
+release_date: '2026-11-02'
+deprecation_date: null
+sunset_date: null
+replacement: null
+context_window: 1048576
+max_output_tokens: 262144
+modalities:
+  input:
+  - text
+  - image
+  output:
+  - text
+capabilities:
+  vision: true
+  tools: true
+  streaming: true
+  thinking: true
+parameters:
+  supported: []
+  rejected: []
+  deprecated_for_this_model: []
+parameters_state: unknown
+pricing: null
+pricing_state: not_published
+unpriced_reason: Current quick start/API docs list LongCat 2.5 as supported but the only public model-specific pay-as-you-go price page reviewed is for LongCat 2.0; no LongCat 2.5 tariff was published.
+last_verified: '2026-12-17'
+confidence: official
+endpoint_family: chat_completions
+sources:
+- url: https://huggingface.co/meituan-longcat/LongCat-2.5
+  last_verified: '2026-12-17'
+- url: https://longcat.chat/platform/docs/
+  last_verified: '2026-12-17'
+- url: https://longcat.chat/platform/docs/api/model-params
+  last_verified: '2026-12-17'
+- url: https://longcat.chat/platform/docs/ChangeLog.html
+  last_verified: '2026-12-17'
+supported_endpoint_families:
+- chat_completions
+- responses

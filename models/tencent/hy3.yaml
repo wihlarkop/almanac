@@ -6,29 +6,138 @@ release_date: null
 deprecation_date: null
 sunset_date: null
 replacement: null
-context_window: 262144
-max_output_tokens: 16384
+context_window: 256000
+max_output_tokens: 128000
 modalities:
-  input: [text]
-  output: [text]
+  input:
+  - text
+  output:
+  - text
 capabilities:
   tools: true
   vision: false
   streaming: true
   json_mode: true
   thinking: true
+  prompt_caching: true
 parameters:
-  supported: [temperature, top_p, max_tokens, stream, stop]
+  supported:
+  - temperature
+  - top_p
+  - max_tokens
+  - stream
+  - stop
   rejected: []
   deprecated_for_this_model: []
 pricing: null
-pricing_state: unknown
-unpriced_reason: "Apache-2.0 open-weight release (295B total / 21B active MoE) also hosted on Tencent Cloud TokenHub; exact TokenHub API rates not verified."
-last_verified: 2026-12-17
+pricing_state: published
+unpriced_reason: TokenHub publishes CNY rates by region and separate online/batch billing; see typed offers.
+last_verified: '2026-12-17'
 confidence: official
 endpoint_family: chat_completions
 sources:
-  - url: https://cloud.tencent.com/document/product/1729
-    last_verified: 2026-12-17
-  - url: https://huggingface.co/tencent
-    last_verified: 2026-12-17
+- url: https://cloud.tencent.com/document/product/1823/130051
+  last_verified: '2026-12-17'
+- url: https://cloud.tencent.com/document/product/1823/130055
+  last_verified: '2026-12-17'
+pricing_offers:
+- seller_id: tencent
+  seller_role: creator
+  billing_mode: sync
+  components:
+  - meter: input_tokens
+    direction: input
+    modality: text
+    state: published
+    rate: '1'
+    currency: CNY
+    denominator: 1000000
+    unit: tokens
+    qualifiers:
+      notes: Online inference, Guangzhou/Singapore; CNY per 1M tokens.
+    confidence: official
+    source_url: https://cloud.tencent.com/document/product/1823/130055
+    last_verified: '2026-12-17'
+- seller_id: tencent
+  seller_role: creator
+  billing_mode: sync
+  components:
+  - meter: output_tokens
+    direction: output
+    modality: text
+    state: published
+    rate: '4'
+    currency: CNY
+    denominator: 1000000
+    unit: tokens
+    qualifiers:
+      notes: Online inference, Guangzhou/Singapore; CNY per 1M tokens.
+    confidence: official
+    source_url: https://cloud.tencent.com/document/product/1823/130055
+    last_verified: '2026-12-17'
+- seller_id: tencent
+  seller_role: creator
+  billing_mode: sync
+  components:
+  - meter: cached_input_tokens
+    direction: cached_read
+    modality: text
+    state: published
+    rate: '0.25'
+    currency: CNY
+    denominator: 1000000
+    unit: tokens
+    qualifiers:
+      notes: Online inference, Guangzhou/Singapore; CNY per 1M tokens.
+    confidence: official
+    source_url: https://cloud.tencent.com/document/product/1823/130055
+    last_verified: '2026-12-17'
+- seller_id: tencent
+  seller_role: creator
+  billing_mode: batch
+  components:
+  - meter: input_tokens
+    direction: input
+    modality: text
+    state: published
+    rate: '0.5'
+    currency: CNY
+    denominator: 1000000
+    unit: tokens
+    qualifiers:
+      notes: Batch inference; CNY per 1M tokens.
+    confidence: official
+    source_url: https://cloud.tencent.com/document/product/1823/130055
+    last_verified: '2026-12-17'
+- seller_id: tencent
+  seller_role: creator
+  components:
+  - meter: output_tokens
+    direction: output
+    modality: text
+    state: published
+    rate: '2'
+    currency: CNY
+    denominator: 1000000
+    unit: Batch inference; CNY per 1M tokens.
+    qualifiers:
+      notes: https://cloud.tencent.com/document/product/1823/130055
+    confidence: official
+    source_url: batch
+    last_verified: '2026-12-17'
+- seller_id: tencent
+  seller_role: creator
+  components:
+  - meter: cached_input_tokens
+    direction: cached_read
+    modality: text
+    state: published
+    rate: '0.125'
+    currency: CNY
+    denominator: 1000000
+    unit: Batch inference; CNY per 1M tokens.
+    qualifiers:
+      notes: https://cloud.tencent.com/document/product/1823/130055
+    confidence: official
+    source_url: batch
+    last_verified: '2026-12-17'
