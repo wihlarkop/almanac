@@ -1349,14 +1349,20 @@ async fn run_all_providers_v2(
         return Ok((Vec::new(), Vec::new(), HashMap::new(), HashMap::new(), 0));
     }
 
+    type ProviderAdapterResult = Result<(ProviderMultiSourceReceipt, Vec<ModelObservationBundle>)>;
+    struct ProviderTaskOutcome {
+        idx: usize,
+        elapsed_ms: u64,
+        result: ProviderAdapterResult,
+    }
+    struct OrderedProviderOutcome {
+        elapsed_ms: u64,
+        result: ProviderAdapterResult,
+    }
+
     let semaphore = Arc::new(Semaphore::new(concurrency.max(1)));
     let shared_origins = SharedOriginLimiter::new();
-    let mut join_set: JoinSet<(
-        usize,
-        &'static str,
-        u64,
-        Result<(ProviderMultiSourceReceipt, Vec<ModelObservationBundle>)>,
-    )> = JoinSet::new();
+    let mut join_set: JoinSet<ProviderTaskOutcome> = JoinSet::new();
     let mut in_flight: HashMap<tokio::task::Id, (usize, &'static str, tokio::time::Instant)> =
         HashMap::new();
 
@@ -1392,36 +1398,41 @@ async fn run_all_providers_v2(
             .await
             .unwrap_or_else(|| Err(anyhow::anyhow!("missing v2 adapter dispatch for '{name}'")));
             let elapsed_ms = started.elapsed().as_millis() as u64;
-            (idx, name, elapsed_ms, result)
+            ProviderTaskOutcome {
+                idx,
+                elapsed_ms,
+                result,
+            }
         });
         in_flight.insert(abort_handle.id(), (idx, name, started));
     }
 
-    let mut ordered_results: Vec<
-        Option<(
-            &'static str,
-            u64,
-            Result<(ProviderMultiSourceReceipt, Vec<ModelObservationBundle>)>,
-        )>,
-    > = (0..targets.len()).map(|_| None).collect();
+    let mut ordered_results: Vec<Option<OrderedProviderOutcome>> =
+        (0..targets.len()).map(|_| None).collect();
 
     while let Some(joined) = join_set.join_next().await {
         match joined {
-            Ok((idx, name, elapsed_ms, result)) => {
-                ordered_results[idx] = Some((name, elapsed_ms, result));
+            Ok(outcome) => {
+                ordered_results[outcome.idx] = Some(OrderedProviderOutcome {
+                    elapsed_ms: outcome.elapsed_ms,
+                    result: outcome.result,
+                });
             }
             Err(join_err) => {
                 let task_id = join_err.id();
                 if let Some((idx, name, started)) = in_flight.remove(&task_id) {
                     let elapsed_ms = started.elapsed().as_millis() as u64;
                     let message = if join_err.is_cancelled() {
-                        format!("provider task cancelled: {join_err}")
+                        format!("provider '{name}' task cancelled: {join_err}")
                     } else if join_err.is_panic() {
-                        format!("provider task panicked: {join_err}")
+                        format!("provider '{name}' task panicked: {join_err}")
                     } else {
-                        format!("provider task failed unexpectedly: {join_err}")
+                        format!("provider '{name}' task failed unexpectedly: {join_err}")
                     };
-                    ordered_results[idx] = Some((name, elapsed_ms, Err(anyhow::anyhow!(message))));
+                    ordered_results[idx] = Some(OrderedProviderOutcome {
+                        elapsed_ms,
+                        result: Err(anyhow::anyhow!(message)),
+                    });
                 } else {
                     tracing::error!("untracked provider task failed unexpectedly: {join_err}");
                 }
@@ -1436,14 +1447,14 @@ async fn run_all_providers_v2(
 
     for (idx, item) in ordered_results.into_iter().enumerate() {
         let name = targets[idx];
-        let Some((_, elapsed_ms, result)) = item else {
+        let Some(outcome) = item else {
             let msg = "cancelled before dispatch".to_string();
             failures.insert(name.to_string(), msg.clone());
             receipts.push(failed_multi_receipt(name, generated_at, msg));
             continue;
         };
-        durations.insert(name.to_string(), elapsed_ms);
-        match result {
+        durations.insert(name.to_string(), outcome.elapsed_ms);
+        match outcome.result {
             Ok((multi_receipt, provider_bundles)) => {
                 receipts.push(multi_receipt);
                 bundles.extend(provider_bundles);
