@@ -22,9 +22,8 @@ parameters:
   supported: [model, prompt, duration, audio, strength, mask_start, mask_end, steps, cfg_scale, seed, output_format]
   rejected: []
   deprecated_for_this_model: []
-pricing:
-  currency: USD
-  pricing_notes: "$0.08 per successful generation (8 API credits); duration-dependent rate not published as per-second pricing."
+pricing: null
+unpriced_reason: "The model is billed per successful generation, not by input/output tokens; the current offer is $0.08 (8 API credits) per generation."
 pricing_state: published
 pricing_offers:
   - seller_id: stabilityai
@@ -39,8 +38,7 @@ pricing_offers:
         denominator: 1
         unit: generations
         qualifiers:
-          credits: 8
-          note: "Flat per successful generation; duration 1-380 seconds."
+          notes: "Flat per successful generation; 8 API credits; duration 1-380 seconds."
         confidence: official
         source_url: https://platform.stability.ai/playground
         last_verified: 2026-12-17

@@ -35,7 +35,7 @@ pricing_state: not_published
 unpriced_reason: The current official model page identifies Speech 2.8 variants and API supports text-to-speech; public API unit tariff for this exact model is not published in the reviewed pages.
 last_verified: '2026-12-17'
 confidence: official
-endpoint_family: text_to_speech
+endpoint_family: speech
 sources:
 - url: https://platform.minimax.cn/docs/guides/models-intro
   last_verified: '2026-12-17'

@@ -32,7 +32,7 @@ parameters:
 pricing: null
 last_verified: '2026-12-17'
 confidence: official
-endpoint_family: text_to_speech
+endpoint_family: speech
 sources:
 - url: https://platform.minimax.cn/docs/guides/models-intro
   last_verified: '2026-12-17'

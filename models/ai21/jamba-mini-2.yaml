@@ -13,10 +13,7 @@ modalities:
   input: [text]
   output: [text]
 capabilities:
-  tools: unknown
   vision: false
-  streaming: unknown
-  json_mode: unknown
 parameters:
   supported: []
   rejected: []

@@ -10,7 +10,7 @@ context_window: 65536
 max_output_tokens: null
 max_output_tokens_state: not_applicable
 modalities:
-  input: [text, json, image]
+  input: [text, image]
   output: [decision]
 capabilities:
   decisions: true

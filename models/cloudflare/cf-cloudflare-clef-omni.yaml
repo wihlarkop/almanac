@@ -10,7 +10,7 @@ context_window: 64000
 max_output_tokens: null
 max_output_tokens_state: not_applicable
 modalities:
-  input: [text, json, image, audio, video]
+  input: [text, image, audio, video]
   output: [decision]
 capabilities:
   decisions: true

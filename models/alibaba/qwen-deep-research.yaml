@@ -7,9 +7,9 @@ deprecation_date: null
 sunset_date: null
 replacement: null
 context_window: 1000000
-context_window_state: published
+context_window_state: known
 max_output_tokens: 32768
-max_output_tokens_state: published
+max_output_tokens_state: known
 modalities:
   input: [text, image]
   output: [text]

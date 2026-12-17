@@ -8,7 +8,7 @@ sunset_date: null
 replacement: null
 context_window: 128000
 context_window_state: known
-max_output_tokens: 50000
+max_output_tokens: null
 max_output_tokens_state: not_applicable
 modalities:
   input: [text]

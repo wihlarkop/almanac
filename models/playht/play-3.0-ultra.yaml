@@ -28,7 +28,7 @@ pricing: null
 pricing_state: unknown
 unpriced_reason: "No current model-specific API or numeric tariff was found for this model identity in PlayHT documentation; lifecycle and offer mapping remain unknown."
 last_verified: 2026-12-17
-confidence: unverified
+confidence: unknown
 endpoint_family: speech
 sources:
   - url: https://docs.play.ht/reference/models

@@ -1,7 +1,7 @@
 id: microsoft-decision-1
 provider: microsoft
 display_name: Microsoft Decision 1 (System One)
-status: preview
+status: active
 release_date: null
 deprecation_date: null
 sunset_date: '2027-02-04'

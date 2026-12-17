@@ -28,6 +28,7 @@ pricing_offers:
     seller_role: creator
     components:
       - meter: requests
+        denominator: 1
         direction: operation
         modality: text
         state: free

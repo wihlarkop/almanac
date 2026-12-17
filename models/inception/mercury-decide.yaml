@@ -86,7 +86,7 @@ decision_api:
   endpoints:
     - "POST /v1/decisions"
   availability: hosted_api
-  primitives: [noul, choice, score, extract]
+  primitives: [noul, choice, score, span]
   supported_input_modalities: [text, image]
   probabilities_supported: true
   sources:

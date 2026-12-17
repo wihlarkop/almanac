@@ -30,7 +30,7 @@ pricing: null
 pricing_state: unknown
 unpriced_reason: "Udio documents consumer subscriptions/credits; no public model-specific developer API rate was verified."
 last_verified: 2026-12-17
-confidence: unverified
+confidence: unknown
 endpoint_family: music_generation
 sources:
   - url: https://help.udio.com/en/articles/10756068-model-updates

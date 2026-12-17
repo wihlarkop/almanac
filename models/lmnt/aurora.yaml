@@ -37,7 +37,7 @@ pricing: null
 pricing_state: not_applicable
 unpriced_reason: "LMNT official documentation says speech generation has ended; exact model-level price and shutdown date are not published."
 last_verified: 2026-12-17
-confidence: unverified
+confidence: unknown
 endpoint_family: speech
 sources:
   - url: https://docs.lmnt.com/
