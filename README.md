@@ -1,221 +1,274 @@
 # Almanac
 
-A free, open-source model catalog and REST API for LLM developers.
+**An open-source AI model catalog and REST API for developers.**
 
-817 models · 62 providers · 292 aliases — all queryable, filterable, and comparable via a single HTTP API.
+Discover first-party AI models, look up canonical model identifiers, check capabilities and lifecycle status, and compare documented pricing through a single API.
 
 [![CI](https://github.com/wihlarkop/almanac/actions/workflows/validate.yml/badge.svg)](https://github.com/wihlarkop/almanac/actions/workflows/validate.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
----
+[Quick start](#quick-start) · [API reference](#api-reference) · [Catalog](#catalog) · [Scraper](#scraper) · [Deployment](docs/deployment.md) · [Web frontend](https://github.com/wihlarkop/almanac-web)
 
-## What it answers
+## Catalog at a glance
 
-- What models exist across major LLM providers?
-- Is this model string valid for this provider?
-- Is this model active, deprecated, or retired?
-- What capabilities, modalities, context limits, and pricing are known?
-- What canonical model ID does this alias resolve to?
-- Which model is cheapest for input/output tokens?
+| Models | Model creators | Aliases | Native Decision API models |
+| ---: | ---: | ---: | ---: |
+| 1,107 | 90 | 353 | 21 |
 
----
+*Repository snapshot after [Wave 3](https://github.com/wihlarkop/almanac/pull/102), December 17, 2026. Counts describe catalog records, not live API availability or independently verified current pricing. The Decision API count spans nine creators. Use `GET /api/v1/stats` for statistics from your running instance.*
 
-## Quick Start
+## What Almanac provides
 
-**Run with Docker (pre-built image):**
+- **Discovery:** search and filter language, image, video, audio, speech, music, embedding, 3D and native decision models.
+- **Model metadata:** canonical IDs, aliases, context and output limits, modalities, supported parameters and endpoint families.
+- **Lifecycle tracking:** active, deprecating, deprecated, retired and unknown states, with documented successors where available.
+- **Pricing:** token-based and other typed billing offers, with commercial conditions and explicit unknown/free distinctions.
+- **Validation:** check model identifiers and parameter compatibility against the catalog without making inference requests.
+- **Comparison:** compare model details while separating incompatible pricing units or commercial terms.
+- **Data quality:** source references, verification dates, confidence, catalog health and issue reporting.
+
+Almanac serves metadata. It does not run inference, proxy provider APIs, or require model-provider API keys to serve its local catalog.
+
+## Quick start
+
+### Docker
+
+Run the published image, including its bundled catalog:
 
 ```bash
-docker run -p 8080:8080 ghcr.io/wihlarkop/almanac:latest
+docker run --rm -p 8080:8080 ghcr.io/wihlarkop/almanac:latest
 ```
 
-**Try it:**
+The image's catalog can differ from the latest source checkout.
+
+### Query the API
 
 ```bash
-# Health check
+# Server and catalog health
 curl http://localhost:8080/api/v1/health
+curl http://localhost:8080/api/v1/catalog/health
 
-# List models
-curl http://localhost:8080/api/v1/models?provider=openai&limit=5
+# Discover models by creator or capability
+curl "http://localhost:8080/api/v1/models?provider=openai&limit=5"
+curl "http://localhost:8080/api/v1/models?capability=vision&limit=5"
 
-# Validate a model parameter
+# Search and compare
+curl "http://localhost:8080/api/v1/search?q=claude&limit=5"
+curl "http://localhost:8080/api/v1/compare?models=openai/gpt-4o,anthropic/claude-opus-4-7"
+
+# Discover native Decision APIs
+curl "http://localhost:8080/api/v1/models?decision=true&limit=10"
+
+# Validate model parameters against catalog metadata
 curl -X POST http://localhost:8080/api/v1/validate \
   -H "content-type: application/json" \
   -d '{"model":"gpt-4o","provider":"openai","parameters":{"temperature":0.7}}'
-
-# Search
-curl "http://localhost:8080/api/v1/search?q=claude&limit=5"
-
-# Compare models
-curl "http://localhost:8080/api/v1/compare?models=openai/gpt-4o,anthropic/claude-opus-4-7"
 ```
 
-**Interactive API docs:**
-- Swagger UI: `http://localhost:8080/swagger-ui/`
-- Scalar: `http://localhost:8080/scalar`
-- OpenAPI JSON: `http://localhost:8080/openapi.json`
+### Interactive documentation
 
----
+When the server is running:
 
-## API Reference
+| Reference | URL |
+| --- | --- |
+| Swagger UI | [localhost:8080/swagger-ui/](http://localhost:8080/swagger-ui/) |
+| Scalar | [localhost:8080/scalar](http://localhost:8080/scalar) |
+| OpenAPI JSON | [localhost:8080/openapi.json](http://localhost:8080/openapi.json) |
 
-| Method | Path | Purpose |
-|---|---|---|
-| `GET` | `/` | API landing metadata |
-| `GET` | `/api/v1/health` | Server health and catalog stats |
-| `GET` | `/api/v1/models` | List and filter models |
-| `GET` | `/api/v1/models/{provider}/{id}` | Get one model |
-| `GET` | `/api/v1/search` | Fuzzy search models |
-| `GET` | `/api/v1/compare` | Side-by-side model comparison with pricing breakdown |
-| `POST` | `/api/v1/validate` | Validate model + parameter usage |
-| `GET` | `/api/v1/suggest` | Suggest canonical model IDs |
-| `GET` | `/api/v1/providers` | List providers |
-| `GET` | `/api/v1/providers/{id}` | Get provider details |
-| `GET` | `/api/v1/aliases` | List aliases |
-| `GET` | `/api/v1/aliases/{alias}` | Resolve one alias |
-| `GET` | `/api/v1/catalog/health` | Catalog health summary |
-| `GET` | `/api/v1/catalog/issues` | Catalog quality issues |
-| `GET` | `/metrics` | Prometheus metrics (requires `--features metrics`) |
+## API reference
 
-All responses use a consistent JSON envelope:
+All catalog endpoints are under `/api/v1`.
+
+| Method | Path | Description |
+| --- | --- | --- |
+| GET | `/health` | Server health |
+| GET | `/models` | Filter, sort and paginate models |
+| GET | `/models/{provider}/{id}` | Retrieve a model |
+| GET | `/providers` | List model creators |
+| GET | `/providers/{id}` | Retrieve creator metadata |
+| GET | `/aliases` | List aliases |
+| GET | `/aliases/{alias}` | Resolve an alias |
+| GET | `/search` | Search model metadata |
+| GET | `/suggest` | Suggest canonical model identifiers |
+| GET | `/compare` | Compare models and documented pricing |
+| POST | `/validate` | Validate identifiers and parameters |
+| GET | `/stats` | Catalog statistics |
+| GET | `/catalog/health` | Catalog coverage and freshness |
+| GET | `/catalog/issues` | Catalog quality issues |
+
+The API also exposes `GET /` for landing metadata and, with the `metrics` Cargo feature enabled, `GET /metrics` for Prometheus metrics.
+
+### Response format
+
+Catalog API responses use an envelope:
 
 ```json
 {
   "success": true,
   "message": "OK",
   "data": {},
-  "meta": { "timestamp": "2026-05-16T00:00:00Z" },
+  "meta": {
+    "timestamp": "2026-12-17T00:00:00Z"
+  },
   "error": null
 }
 ```
 
-Paginated responses add `limit`, `offset`, and `total_data` to `meta`. Public list/search endpoints cap page size to protect the API from oversized responses. Error responses set `success: false`, `data: null`, and include an `error.code` string.
+Paginated endpoints include `limit`, `offset`, and `total_data` in `meta`. Model and search requests support a page size of up to 100. Error responses include a machine-readable `error.code`.
 
-Every response includes an `x-request-id` header. Responses are gzip-compressed when the client sends `Accept-Encoding: gzip`. List endpoints support `ETag` / `If-None-Match` for conditional requests. When caching is enabled, responses include `x-cache: HIT/MISS`. When rate limiting is enabled, responses include `x-ratelimit-remaining`; requests exceeding the limit get a `429` with a `retry-after` header.
+Request IDs, gzip compression, conditional requests (ETag), optional response caching, and optional per-IP rate limiting are supported. See the [API contracts](docs/api-contracts.md) and generated OpenAPI document for details.
 
----
+## Catalog
 
-## Deployment
+### Creator-first inclusion policy
 
-See [docs/deployment.md](docs/deployment.md) for full instructions covering:
+In Almanac, a **provider is the original developer of a model**: a company, organization, or research laboratory. Both proprietary and open-weight models can qualify.
 
-- **Render** (reference deployment)
-- **Fly.io**
-- **Railway**
-- **Google Cloud Run**
-- **Docker / Docker Compose** (self-hosted)
-- **Build from source**
+A platform is not a model creator simply because it hosts, resells, routes, distributes, self-hosts, or provides inference for somebody else's model. Companies that both develop models and host third-party models are included only for their own model families.
 
----
+First-party model cards on public registries such as Hugging Face can be used as source evidence. Hosting or distribution does not establish model ownership.
 
-## Repository Structure
+### Native Decision APIs
 
-```
-providers/          one YAML file per provider
-models/<provider>/  one YAML file per model
-aliases.yaml        shorthand aliases → canonical model IDs
-schema/             JSON Schemas for catalog validation
-validator/          Rust CLI that validates the catalog
-server/             Rust HTTP API server
-docs/               deployment guide, API contracts
-```
+Almanac distinguishes native structured judgment and discriminative endpoints from an LLM generating JSON, using tools, or answering a classification prompt.
 
----
+Use `decision=true` or `endpoint_family=decisions` to discover models supporting native decisions. A model with multiple endpoint families keeps one canonical identity. Decision-specific billing is not treated as ordinary text-generation pricing.
 
-## Run Locally
+Read the [Decision API contract](docs/contracts/w3-decision-api-and-web-compat.md) for schema and client compatibility details.
+
+### Data integrity
+
+The source of truth is the checked-in YAML catalog, validated against JSON Schema and application rules.
+
+Unknown values are not assumed to be free, active, supported, or verified. Prices may depend on endpoint, modality, billing unit, tier, or other commercial terms. Catalog presence does not guarantee that a model is currently available through a live API.
+
+## Scraper
+
+Almanac includes a Rust scraper that discovers model metadata from public sources and produces evidence-backed review reports. Sources can include first-party model lists, structured documentation, release notes, and verified creator repositories.
+
+| Registration status | Providers |
+| --- | ---: |
+| Custom scraper | 76 |
+| Generic scraper | 2 |
+| Unregistered | 12 |
+| **Total** | **90** |
+
+*Wave 3 snapshot. Registration does not imply successful live extraction. Live verification and adapter repairs are the focus of Wave 4.*
+
+### Run a discovery report
+
+From a source checkout, with appropriate permission to access the public sources:
 
 ```bash
-# Copy env file (all values optional, defaults work out of the box)
+cargo run --locked -p almanac-scraper -- \
+  --root . \
+  --provider openai \
+  --report-json scraper-report.json \
+  --review-json review-queue.json \
+  --review-summary review-summary.md
+```
+
+Use `--provider all` for a sequential run across registered providers. To create isolated review-only candidates, use `--stage-dir` with a directory outside the catalog tree. Inspect staged runs with `--inspect-staging` and revalidate a specific run with `--validate-staging`.
+
+Direct catalog writes using `--write` are disabled. Candidate changes need review and validation before incorporation into the trusted catalog. Missing or unsuccessful fetches must not replace trusted values with guesses.
+
+The [Scraper workflow](https://github.com/wihlarkop/almanac/actions/workflows/scraper.yml) can be run manually and uploads run receipts and review reports. Recurring scraping and automatic catalog publication are not enabled by this documentation.
+
+See the [provider coverage matrix](docs/audits/w3-provider-coverage-matrix.md) for individual adapter status and limitations.
+
+## Development
+
+Requires Rust 1.100.1 (workspace minimum: 1.100).
+
+```bash
+git clone https://github.com/wihlarkop/almanac.git
+cd almanac
 cp .env.example .env
-
-# API server
-cargo run -p almanac-server
-
-# Release build (much faster)
-cargo run -p almanac-server --release
-
-# With Prometheus metrics endpoint at GET /metrics
-cargo run -p almanac-server --features metrics
+cargo run --locked -p almanac-server
 ```
 
-Server listens on `0.0.0.0:8080` by default. Set `PORT` to change it.
-
----
-
-## Environment Variables
-
-Copy `.env.example` to `.env` for local development — all variables are optional and have sensible defaults.
-
-| Variable | Default | Description |
-|---|---|---|
-| `PORT` | `8080` | TCP port |
-| `DATA_DIR` | `.` | Directory containing catalog files |
-| `REDIS_URL` | _(unset)_ | Redis connection string (`rediss://...`). Required for redis-backed rate limiting and caching |
-| `RATE_LIMIT_RPS` | _(unset)_ | Max requests/sec per IP. Unset = disabled |
-| `RATE_LIMIT_BACKEND` | `memory` | `memory` or `redis`. Falls back to memory if `REDIS_URL` is absent |
-| `TRUST_PROXY_HEADERS` | _(unset)_ | Set to `true` only behind a trusted proxy/load balancer so rate limiting uses forwarded client IPs |
-| `CACHE_BACKEND` | `none` | `none`, `memory`, or `redis`. Caches all `GET /api/v1/*` responses |
-| `CACHE_TTL_SECS` | `300` | Cache time-to-live in seconds |
-| `RUST_LOG` | `almanac_server=info` | Log level filter |
-| `LOG_FORMAT` | _(unset)_ | Set to `json` for structured logs |
-| `CATALOG_INCLUDE_PROVIDERS` | _(unset)_ | Comma-separated provider IDs to include |
-| `CATALOG_EXCLUDE_PROVIDERS` | _(unset)_ | Comma-separated provider IDs to exclude |
-| `CATALOG_INCLUDE_MODELS` | _(unset)_ | Comma-separated `provider/model-id` to include |
-| `CATALOG_EXCLUDE_MODELS` | _(unset)_ | Comma-separated `provider/model-id` to exclude |
-| `CATALOG_SCOPE_FILE` | _(unset)_ | YAML file for fine-grained catalog scoping |
-
----
-
-## Catalog Scoping
-
-Expose only part of the catalog without editing YAML files:
+The API listens on port 8080 by default. The local catalog is loaded from YAML; no database is required.
 
 ```bash
-# Env vars (simple)
-CATALOG_INCLUDE_PROVIDERS=openai,anthropic cargo run -p almanac-server
+# Optimized server
+cargo run --release --locked -p almanac-server
 
-# Scope file (complex)
-CATALOG_SCOPE_FILE=/etc/almanac/scope.yaml cargo run -p almanac-server
+# Optional Prometheus metrics
+cargo run --locked -p almanac-server --features metrics
 ```
 
-Scope file format:
+### Configuration
 
-```yaml
-include:
-  providers: [openai, anthropic]
-  models: [google/gemini-2.5-pro]
-exclude:
-  providers: [xai]
-  models: [openai/gpt-4o-mini]
-```
+Copy [`.env.example`](.env.example) for the full set of supported settings.
 
-Includes are applied first, excludes second. Hidden models are removed from all endpoints including search, suggest, validate, compare, and metrics.
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `PORT` | `8080` | HTTP port |
+| `DATA_DIR` | `.` | Catalog directory |
+| `CACHE_BACKEND` | `none` | Response caching: none, memory or Redis |
+| `CACHE_TTL_SECS` | `300` | Cache lifetime in seconds |
+| `RATE_LIMIT_RPS` | unset | Optional per-IP request limit |
+| `RATE_LIMIT_BACKEND` | `memory` | Memory or Redis rate limiting |
+| `REDIS_URL` | unset | Optional Redis connection |
+| `TRUST_PROXY_HEADERS` | unset | Enable only behind a trusted proxy |
+| `RUST_LOG`, `LOG_FORMAT` | see example | Logging configuration |
+| `CATALOG_INCLUDE_PROVIDERS`, `CATALOG_EXCLUDE_PROVIDERS` | unset | Scope exposed creators |
+| `CATALOG_INCLUDE_MODELS`, `CATALOG_EXCLUDE_MODELS` | unset | Scope exposed model IDs |
+| `CATALOG_SCOPE_FILE` | unset | YAML catalog scope |
 
----
-
-## Local CI Checks
-
-Run before pushing:
+For example, expose only models from OpenAI and Anthropic:
 
 ```bash
-cargo fmt --check
-cargo clippy --workspace --all-targets -- -D warnings
-cargo run -p almanac-validator
-cargo test
-cargo build -p almanac-server
+CATALOG_INCLUDE_PROVIDERS=openai,anthropic cargo run --locked -p almanac-server
 ```
 
----
+See the [deployment guide](docs/deployment.md) for Docker, Docker Compose, Render, Fly.io, Railway, Google Cloud Run and source builds.
+
+### Repository structure
+
+```text
+almanac/
+├── models/              Model YAML files, organized by creator
+├── providers/           Model creator metadata
+├── aliases.yaml         Aliases and canonical model identifiers
+├── schema/              JSON Schema contracts
+├── server/              Rust / Axum REST API
+├── scraper/             Source adapters, reconciliation and review staging
+├── validator/           Catalog and registry validation
+└── docs/                API contracts, audits and deployment documentation
+```
 
 ## Contributing
 
-When adding or updating a model:
+Contributions to model coverage, source accuracy, scraper adapters, and the API are welcome.
 
-1. Add or update `models/<provider>/<model-id>.yaml`
-2. Ensure `id` matches the filename (without `.yaml`)
-3. Ensure `provider` matches the directory name and `providers/<provider>.yaml`
-4. Set `replacement` when deprecating or retiring a model
-5. Update `aliases.yaml` if a new alias is needed
-6. Include at least one source URL with a `last_verified` date
-7. Run `cargo run -p almanac-validator && cargo test`
+For catalog contributions:
 
-See `schema/model.schema.json` for the full model contract and `docs/api-contracts.md` for the response envelope spec.
+1. Verify the original model creator and use authoritative source references.
+2. Add or update `models/<provider>/<model-id>.yaml`, preserving canonical identifiers.
+3. Use explicit unknown values when pricing, capabilities, lifecycle dates or limits cannot be established.
+4. Document any verified successor or replacement-absence reason where required.
+5. Attach relevant sources and accurate verification dates.
+6. Update aliases only when the mapping is defensible.
+7. Follow [AGENTS.md](AGENTS.md), the [model schema](schema/model.schema.json), and existing review procedures.
+
+After source review, the existing verification suite can be run with:
+
+```bash
+cargo fmt --check
+cargo clippy --workspace --all-targets --locked -- -D warnings
+cargo run --locked -p almanac-validator
+cargo run --locked -p almanac-validator -- --check-registry
+cargo test --workspace --locked
+cargo build --workspace --locked
+```
+
+## Project links
+
+- [Almanac Web](https://github.com/wihlarkop/almanac-web) — frontend consuming the catalog API.
+- [Roadmap](https://github.com/wihlarkop/almanac/issues/52) — development priorities and status.
+- [Issues](https://github.com/wihlarkop/almanac/issues) — report incorrect metadata, missing model creators, or scraper bugs.
+
+## License
+
+[MIT](LICENSE).
