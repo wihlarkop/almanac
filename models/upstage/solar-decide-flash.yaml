@@ -7,7 +7,7 @@ deprecation_date: null
 sunset_date: null
 replacement: null
 context_window: 524288
-context_window_state: published
+context_window_state: known
 max_output_tokens: null
 max_output_tokens_state: not_applicable
 modalities:
@@ -47,7 +47,7 @@ pricing_offers:
           notes: "Beta rate; organization owner must accept model terms."
         confidence: official
         source_url: https://console.upstage.ai/docs/models/solar-decide-flash
-        last_verified: 2026-12-17
+        last_verified: 2026-12-18
       - meter: cached_input_tokens
         direction: input
         modality: decision
@@ -60,7 +60,7 @@ pricing_offers:
           tier_name: beta
         confidence: official
         source_url: https://console.upstage.ai/docs/models/solar-decide-flash
-        last_verified: 2026-12-17
+        last_verified: 2026-12-18
       - meter: output_tokens
         direction: output
         modality: decision
@@ -73,8 +73,8 @@ pricing_offers:
           notes: "No generated prose; decision output tokens are not billed."
         confidence: official
         source_url: https://console.upstage.ai/api/systemone
-        last_verified: 2026-12-17
-last_verified: 2026-12-17
+        last_verified: 2026-12-18
+last_verified: 2026-12-18
 confidence: official
 endpoint_family: decisions
 decision_api:
@@ -84,22 +84,22 @@ decision_api:
     - "POST https://api.upstage.ai/v1/systemone"
   availability: hosted_api
   primitives: [choice, score, noul]
-  supported_input_modalities: [text, json]
+  supported_input_modalities: [text]
   context_window: 524288
   probabilities_supported: true
   base_model_lineage: Solar Mini 4
   notes: "Beta low-latency variant; organization owner must accept model terms. choice accepts 2 to 26 options. Produces typed decisions without prose in one forward pass."
   sources:
     - url: https://console.upstage.ai/api/systemone
-      last_verified: 2026-12-17
+      last_verified: 2026-12-18
     - url: https://console.upstage.ai/docs/models/solar-decide-flash
-      last_verified: 2026-12-17
+      last_verified: 2026-12-18
     - url: https://console.upstage.ai/docs/guides/beta
-      last_verified: 2026-12-17
+      last_verified: 2026-12-18
 sources:
   - url: https://console.upstage.ai/api/systemone
-    last_verified: 2026-12-17
+    last_verified: 2026-12-18
   - url: https://console.upstage.ai/docs/models/solar-decide-flash
-    last_verified: 2026-12-17
+    last_verified: 2026-12-18
   - url: https://console.upstage.ai/docs/models/history
-    last_verified: 2026-12-17
+    last_verified: 2026-12-18

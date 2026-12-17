@@ -7,7 +7,7 @@ deprecation_date: null
 sunset_date: null
 replacement: null
 context_window: 8000
-context_window_state: published
+context_window_state: known
 max_output_tokens: null
 max_output_tokens_state: not_applicable
 modalities:
@@ -43,10 +43,10 @@ pricing_offers:
         unit: tokens
         confidence: official
         source_url: https://www.upstage.ai/pricing/api
-        last_verified: 2026-12-17
-last_verified: 2026-12-17
+        last_verified: 2026-12-18
+last_verified: 2026-12-18
 confidence: official
 endpoint_family: embeddings
 sources:
   - url: https://console.upstage.ai/docs/models
-    last_verified: 2026-12-17
+    last_verified: 2026-12-18

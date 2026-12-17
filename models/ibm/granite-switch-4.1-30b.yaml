@@ -7,6 +7,7 @@ deprecation_date: null
 sunset_date: null
 replacement: null
 context_window: 131072
+context_window_state: known
 max_output_tokens: null
 max_output_tokens_state: unknown
 modalities:
@@ -26,15 +27,16 @@ parameters:
 pricing: null
 pricing_state: not_published
 unpriced_reason: "IBM publishes no exact inference price for Granite Switch 4.1 30B on the current watsonx.ai pricing page; open-weight local deployment pricing depends on operator infrastructure."
-last_verified: 2026-12-17
+last_verified: 2026-12-18
 confidence: official
-endpoint_family: chat_completions
+endpoint_family: decisions
+supported_endpoint_families: [chat_completions, decisions]
 decision_api:
   native: true
   native_name: Granite Switch 4.1 Decision adapter
   availability: open_weight
   primitives: [choice, score, probability, confidence]
-  supported_input_modalities: [text, json]
+  supported_input_modalities: [text]
   context_window: 131072
   probabilities_supported: true
   confidence_semantics: "Adapter returns a probability distribution over the caller-supplied answer labels; probabilities are read from next-token logits."
@@ -42,17 +44,17 @@ decision_api:
   notes: "Activate the `decision` aLoRA adapter on a supplied Granite Switch checkpoint; state text/JSON and a question with fixed labelled options are scored. The documented local inference surface uses the chat template's adapter_name field; no separate creator-hosted REST decision route was found. The same checkpoint also includes guardian-core and an English speech-to-text encoder."
   sources:
     - url: https://huggingface.co/ibm-granite/granite-switch-4.1-30b
-      last_verified: 2026-12-17
+      last_verified: 2026-12-18
     - url: https://huggingface.co/ibm-granite/granitelib-core-r1.0/blob/main/decision/README.md
-      last_verified: 2026-12-17
+      last_verified: 2026-12-18
     - url: https://www.ibm.com/granite/playground/model-selector/models
-      last_verified: 2026-12-17
+      last_verified: 2026-12-18
 sources:
   - url: https://huggingface.co/ibm-granite/granite-switch-4.1-30b
-    last_verified: 2026-12-17
+    last_verified: 2026-12-18
   - url: https://huggingface.co/ibm-granite/granitelib-core-r1.0/blob/main/decision/README.md
-    last_verified: 2026-12-17
+    last_verified: 2026-12-18
   - url: https://www.ibm.com/granite/playground/model-selector/models
-    last_verified: 2026-12-17
+    last_verified: 2026-12-18
   - url: https://www.ibm.com/products/watsonx-ai/pricing
-    last_verified: 2026-12-17
+    last_verified: 2026-12-18

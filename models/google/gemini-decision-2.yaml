@@ -8,8 +8,8 @@ sunset_date: null
 replacement: null
 context_window: 262144
 context_window_state: known
-max_output_tokens: 0
-max_output_tokens_state: known
+max_output_tokens: null
+max_output_tokens_state: not_applicable
 modalities:
   input: [text, image, video, audio, file]
   output: [decision]
@@ -42,7 +42,7 @@ pricing_offers:
           notes: "Paid tier; free tier input is free. Shared input is billed once per request; each question adds its own instruction, criteria, and formatting tokens."
         confidence: official
         source_url: https://aistudio.google.com/docs/models/gemini-decision-2
-        last_verified: 2026-12-17
+        last_verified: 2026-12-18
       - meter: output_tokens
         direction: output
         modality: decision
@@ -52,8 +52,8 @@ pricing_offers:
         reason: "Decisions return typed answers with zero output tokens."
         confidence: official
         source_url: https://aistudio.google.com/docs/models/gemini-decision-2
-        last_verified: 2026-12-17
-last_verified: 2026-12-17
+        last_verified: 2026-12-18
+last_verified: 2026-12-18
 confidence: official
 endpoint_family: decisions
 decision_api:
@@ -62,17 +62,17 @@ decision_api:
   endpoints: ["POST /v1beta/decisions"]
   availability: hosted_api
   primitives: [noul, choice, score]
-  supported_input_modalities: [text, json, image, video, audio, file]
+  supported_input_modalities: [text, image, video, audio, file]
   max_questions_per_request: 1000
   context_window: 262144
   probabilities_supported: true
   sources:
     - url: https://aistudio.google.com/docs/models/gemini-decision-2
-      last_verified: 2026-12-17
+      last_verified: 2026-12-18
     - url: https://aistudio.google.com/docs/decisions-api
-      last_verified: 2026-12-17
+      last_verified: 2026-12-18
 sources:
   - url: https://aistudio.google.com/docs/models/gemini-decision-2
-    last_verified: 2026-12-17
+    last_verified: 2026-12-18
   - url: https://aistudio.google.com/docs/decisions-api
-    last_verified: 2026-12-17
+    last_verified: 2026-12-18

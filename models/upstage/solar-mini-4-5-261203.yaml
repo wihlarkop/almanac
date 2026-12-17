@@ -7,7 +7,7 @@ deprecation_date: null
 sunset_date: null
 replacement: null
 context_window: 524288
-context_window_state: published
+context_window_state: known
 max_output_tokens: 131072
 max_output_tokens_state: published
 modalities:
@@ -21,7 +21,7 @@ parameters:
   supported: [messages, reasoning_effort, tools, response_format]
   rejected: []
   deprecated_for_this_model: []
-parameters_state: unknown
+parameters_state: known
 pricing:
   currency: USD
   input: 0.10
@@ -44,7 +44,7 @@ pricing_offers:
         unit: tokens
         confidence: official
         source_url: https://www.upstage.ai/pricing/api
-        last_verified: 2026-12-17
+        last_verified: 2026-12-18
       - meter: cached_input_tokens
         direction: input
         modality: text
@@ -55,7 +55,7 @@ pricing_offers:
         unit: tokens
         confidence: official
         source_url: https://www.upstage.ai/pricing/api
-        last_verified: 2026-12-17
+        last_verified: 2026-12-18
       - meter: output_tokens
         direction: output
         modality: text
@@ -66,7 +66,7 @@ pricing_offers:
         unit: tokens
         confidence: official
         source_url: https://www.upstage.ai/pricing/api
-        last_verified: 2026-12-17
+        last_verified: 2026-12-18
   - seller_id: upstage
     seller_role: creator
     tier_name: launch_promotion
@@ -86,7 +86,7 @@ pricing_offers:
           notes: "Temporary 70% promotion; prices exclude VAT."
         confidence: official
         source_url: https://www.upstage.ai/pricing/api
-        last_verified: 2026-12-17
+        last_verified: 2026-12-18
       - meter: cached_input_tokens
         direction: input
         modality: text
@@ -99,7 +99,7 @@ pricing_offers:
           tier_name: launch_promotion
         confidence: official
         source_url: https://www.upstage.ai/pricing/api
-        last_verified: 2026-12-17
+        last_verified: 2026-12-18
       - meter: output_tokens
         direction: output
         modality: text
@@ -112,14 +112,14 @@ pricing_offers:
           tier_name: launch_promotion
         confidence: official
         source_url: https://www.upstage.ai/pricing/api
-        last_verified: 2026-12-17
-last_verified: 2026-12-17
+        last_verified: 2026-12-18
+last_verified: 2026-12-18
 confidence: official
 endpoint_family: chat_completions
 sources:
   - url: https://console.upstage.ai/docs/models/history
-    last_verified: 2026-12-17
+    last_verified: 2026-12-18
   - url: https://console.upstage.ai/docs/capabilities/generate/chat
-    last_verified: 2026-12-17
+    last_verified: 2026-12-18
   - url: https://www.upstage.ai/pricing/api
-    last_verified: 2026-12-17
+    last_verified: 2026-12-18
