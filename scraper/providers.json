@@ -300,7 +300,7 @@
     {
       "id": "kling",
       "display_name": "Kling AI",
-      "api_docs": "https://kling.ai/llms.txt",
+      "api_docs": "https://klingai.com/global/dev/docs",
       "registration": "custom",
       "extraction_status": "unverified",
       "disposition": "registered_unverified"
