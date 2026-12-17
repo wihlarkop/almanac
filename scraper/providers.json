@@ -380,7 +380,7 @@
     {
       "id": "meta",
       "display_name": "Meta",
-      "api_docs": "https://llama.meta.com/docs",
+      "api_docs": "https://dev.meta.ai/docs/models",
       "registration": "custom",
       "extraction_status": "unverified",
       "disposition": "registered_unverified"
