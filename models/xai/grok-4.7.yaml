@@ -7,8 +7,8 @@ deprecation_date: null
 sunset_date: null
 replacement: null
 context_window: 500000
-max_output_tokens: null
-max_output_tokens_state: unknown
+max_output_tokens: 500000
+max_output_tokens_state: known
 modalities:
   input: [text, image]
   output: [text]
@@ -29,14 +29,15 @@ pricing:
   output: 6.00
   cached_input: 0.50
   tiers:
-    - max_prompt_tokens: 200000
+    - max_prompt_tokens: 199999
       input: 2.00
       output: 6.00
       cached_input: 0.50
     - max_prompt_tokens: null
       input: 4.00
       output: 12.00
-  pricing_notes: "<=200K tokens: $2.00/$0.50/$6.00 per 1M; >200K tokens: $4.00/$12.00 per 1M."
+      cached_input: 1.00
+  pricing_notes: "Prompt <200K tokens: $2.00 input/$0.50 cached input/$6.00 output per 1M; prompt >=200K: $4.00/$1.00/$12.00 per 1M. Long-context rates apply to all tokens in the request once the prompt reaches 200K. Batch API has a 20% discount; US regional endpoint has a 10% premium."
 pricing_state: published
 pricing_offers:
   - seller_id: xai
@@ -52,9 +53,9 @@ pricing_offers:
         denominator: 1000000
         unit: tokens
         prompt_min_tokens: 0
-        prompt_max_tokens: 200000
+        prompt_max_tokens: 199999
         confidence: official
-        source_url: https://docs.x.ai/docs/models
+        source_url: https://docs.grok.com/developers/models/grok-4.7
         last_verified: 2026-12-17
       - meter: cached_input_tokens
         direction: cached_read
@@ -65,9 +66,9 @@ pricing_offers:
         denominator: 1000000
         unit: tokens
         prompt_min_tokens: 0
-        prompt_max_tokens: 200000
+        prompt_max_tokens: 199999
         confidence: official
-        source_url: https://docs.x.ai/docs/models
+        source_url: https://docs.grok.com/developers/models/grok-4.7
         last_verified: 2026-12-17
       - meter: output_tokens
         direction: output
@@ -78,9 +79,9 @@ pricing_offers:
         denominator: 1000000
         unit: tokens
         prompt_min_tokens: 0
-        prompt_max_tokens: 200000
+        prompt_max_tokens: 199999
         confidence: official
-        source_url: https://docs.x.ai/docs/models
+        source_url: https://docs.grok.com/developers/models/grok-4.7
         last_verified: 2026-12-17
       - meter: input_tokens
         direction: input
@@ -90,10 +91,23 @@ pricing_offers:
         currency: USD
         denominator: 1000000
         unit: tokens
-        prompt_min_tokens: 200001
+        prompt_min_tokens: 200000
         prompt_max_tokens: null
         confidence: official
-        source_url: https://docs.x.ai/docs/models
+        source_url: https://docs.grok.com/developers/models/grok-4.7
+        last_verified: 2026-12-17
+      - meter: cached_input_tokens
+        direction: cached_read
+        modality: text
+        state: published
+        rate: "1.00"
+        currency: USD
+        denominator: 1000000
+        unit: tokens
+        prompt_min_tokens: 200000
+        prompt_max_tokens: null
+        confidence: official
+        source_url: https://docs.grok.com/developers/models/grok-4.7
         last_verified: 2026-12-17
       - meter: output_tokens
         direction: output
@@ -103,14 +117,16 @@ pricing_offers:
         currency: USD
         denominator: 1000000
         unit: tokens
-        prompt_min_tokens: 200001
+        prompt_min_tokens: 200000
         prompt_max_tokens: null
         confidence: official
-        source_url: https://docs.x.ai/docs/models
+        source_url: https://docs.grok.com/developers/models/grok-4.7
         last_verified: 2026-12-17
 last_verified: 2026-12-17
 confidence: official
 endpoint_family: chat_completions
 sources:
-  - url: https://docs.x.ai/docs/models
+  - url: https://docs.grok.com/developers/models/grok-4.7
+    last_verified: 2026-12-17
+  - url: https://docs.grok.com/developers/pricing
     last_verified: 2026-12-17

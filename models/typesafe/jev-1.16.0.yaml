@@ -105,7 +105,7 @@ decision_api:
   supported_input_modalities: [text, image]
   context_window: 65536
   probabilities_supported: true
-  notes: "LTSafe 24-month support lifecycle (launched 2026-12-16)."
+  notes: "LTSafe 24-month support through at least 2028-12-16; 64K tokens per request and 32K per question by default, optional header raises both to 262144."
   sources:
     - url: https://docs.typesafe.ai/models
       last_verified: 2026-12-17

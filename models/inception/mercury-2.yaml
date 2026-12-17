@@ -24,9 +24,10 @@ pricing:
   currency: USD
   input: 0.25
   output: 0.75
-last_verified: 2026-05-09
+  pricing_notes: "Cached input is listed separately at USD 0.025 per million tokens."
+last_verified: 2026-12-17
 confidence: official
 endpoint_family: chat_completions
 sources:
-  - url: https://docs.inceptionlabs.ai
-    last_verified: 2026-05-09
+  - url: https://docs.inceptionlabs.ai/get-started/models.md
+    last_verified: 2026-12-17

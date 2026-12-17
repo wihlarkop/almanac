@@ -6,10 +6,10 @@ release_date: null
 deprecation_date: null
 sunset_date: null
 replacement: null
-context_window: null
-context_window_state: unknown
-max_output_tokens: null
-max_output_tokens_state: unknown
+context_window: 1000000
+context_window_state: known
+max_output_tokens: 131072
+max_output_tokens_state: known
 modalities:
   input: [text]
   output: [text]
@@ -22,12 +22,68 @@ parameters:
   supported: [temperature, max_tokens, stream]
   rejected: []
   deprecated_for_this_model: []
-pricing: null
-pricing_state: unknown
-unpriced_reason: "Public USD token rates for mercury-3 not yet confirmed on docs.inceptionlabs.ai."
+pricing:
+  currency: USD
+  input: 0.10
+  output: 0.35
+  pricing_notes: "50% launch promotion; regular listed rates are USD 0.20 input and USD 0.70 output per million tokens."
+pricing_state: published
+pricing_offers:
+  - seller_id: inception
+    seller_role: creator
+    tier_name: launch_promotion
+    components:
+      - meter: input_tokens
+        direction: input
+        modality: text
+        state: published
+        rate: "0.10"
+        currency: USD
+        denominator: 1000000
+        unit: tokens
+        confidence: official
+        source_url: https://docs.inceptionlabs.ai/get-started/models.md
+        last_verified: 2026-12-17
+      - meter: output_tokens
+        direction: output
+        modality: text
+        state: published
+        rate: "0.35"
+        currency: USD
+        denominator: 1000000
+        unit: tokens
+        confidence: official
+        source_url: https://docs.inceptionlabs.ai/get-started/models.md
+        last_verified: 2026-12-17
+  - seller_id: inception
+    seller_role: creator
+    tier_name: regular_list_price
+    components:
+      - meter: input_tokens
+        direction: input
+        modality: text
+        state: published
+        rate: "0.20"
+        currency: USD
+        denominator: 1000000
+        unit: tokens
+        confidence: official
+        source_url: https://docs.inceptionlabs.ai/get-started/models.md
+        last_verified: 2026-12-17
+      - meter: output_tokens
+        direction: output
+        modality: text
+        state: published
+        rate: "0.70"
+        currency: USD
+        denominator: 1000000
+        unit: tokens
+        confidence: official
+        source_url: https://docs.inceptionlabs.ai/get-started/models.md
+        last_verified: 2026-12-17
 last_verified: 2026-12-17
 confidence: official
 endpoint_family: chat_completions
 sources:
-  - url: https://docs.inceptionlabs.ai
+  - url: https://docs.inceptionlabs.ai/get-started/models.md
     last_verified: 2026-12-17

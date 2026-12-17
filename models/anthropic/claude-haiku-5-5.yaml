@@ -6,10 +6,10 @@ release_date: null
 deprecation_date: null
 sunset_date: null
 replacement: null
-context_window: null
-context_window_state: unknown
-max_output_tokens: null
-max_output_tokens_state: unknown
+context_window: 1000000
+context_window_state: known
+max_output_tokens: 128000
+max_output_tokens_state: known
 modalities:
   input: [text, image]
   output: [text]
@@ -21,12 +21,17 @@ parameters:
   rejected: [temperature, top_p, top_k]
   deprecated_for_this_model: []
 parameters_state: known
-pricing: null
-pricing_state: unknown
-unpriced_reason: "Pricing and token limits not confirmed in W3-01 research snapshot; verify on https://platform.claude.com/docs/en/about-claude/models/all-models."
+pricing:
+  currency: USD
+  input: 0.10
+  output: 0.50
+  pricing_notes: Starting rates; official pricing is tiered by input size.
+pricing_state: published
 last_verified: 2026-12-17
 confidence: official
 endpoint_family: custom
 sources:
   - url: https://platform.claude.com/docs/en/about-claude/models/all-models
+    last_verified: 2026-12-17
+  - url: https://platform.claude.com/docs/en/models/overview
     last_verified: 2026-12-17

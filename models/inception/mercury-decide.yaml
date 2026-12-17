@@ -32,11 +32,13 @@ pricing_offers:
         modality: decision
         state: published
         rate: "0.04"
+        qualifiers:
+          notes: "Standard listed input price; 50% launch promotion is USD 0.02 per million input tokens."
         currency: USD
         denominator: 1000000
         unit: tokens
         confidence: official
-        source_url: https://docs.inceptionlabs.ai
+        source_url: https://docs.inceptionlabs.ai/get-started/models.md
         last_verified: 2026-12-17
       - meter: output_tokens
         direction: output
@@ -46,23 +48,54 @@ pricing_offers:
         denominator: 1000000
         unit: tokens
         confidence: official
-        source_url: https://docs.inceptionlabs.ai
+        source_url: https://docs.inceptionlabs.ai/get-started/models.md
+        last_verified: 2026-12-17
+  - seller_id: inception
+    seller_role: creator
+    route: "POST /v1/decisions"
+    operation: decision
+    tier_name: launch_promotion
+    components:
+      - meter: input_tokens
+        direction: input
+        modality: decision
+        state: published
+        rate: "0.02"
+        currency: USD
+        denominator: 1000000
+        unit: tokens
+        confidence: official
+        source_url: https://docs.inceptionlabs.ai/get-started/models.md
+        last_verified: 2026-12-17
+      - meter: output_tokens
+        direction: output
+        modality: decision
+        state: free
+        currency: USD
+        denominator: 1000000
+        unit: tokens
+        confidence: official
+        source_url: https://docs.inceptionlabs.ai/get-started/models.md
         last_verified: 2026-12-17
 last_verified: 2026-12-17
 confidence: official
 endpoint_family: decisions
 decision_api:
   native: true
-  native_name: "System One"
+  native_name: "Mercury Decide"
   endpoints:
     - "POST /v1/decisions"
   availability: hosted_api
-  primitives: [noul, choice, score, locate]
-  supported_input_modalities: [text, json]
+  primitives: [noul, choice, score, extract]
+  supported_input_modalities: [text, image]
   probabilities_supported: true
   sources:
-    - url: https://docs.inceptionlabs.ai
+    - url: https://docs.inceptionlabs.ai/get-started/models.md
+      last_verified: 2026-12-17
+    - url: https://docs.inceptionlabs.ai/capabilities/decisions.md
       last_verified: 2026-12-17
 sources:
-  - url: https://docs.inceptionlabs.ai
+  - url: https://docs.inceptionlabs.ai/get-started/models.md
+    last_verified: 2026-12-17
+  - url: https://docs.inceptionlabs.ai/capabilities/decisions.md
     last_verified: 2026-12-17

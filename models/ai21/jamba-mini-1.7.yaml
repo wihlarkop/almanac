@@ -1,9 +1,9 @@
 id: jamba-mini-1.7
 provider: ai21
 display_name: Jamba Mini 1.7
-status: active
+status: deprecated
 release_date: 2025-07-07
-deprecation_date: null
+deprecation_date: 2026-02-01
 sunset_date: null
 replacement: null
 context_window: 262144
@@ -24,11 +24,11 @@ pricing:
   currency: USD
   input: 0.20
   output: 0.40
-last_verified: 2026-05-12
+last_verified: 2026-12-17
 confidence: inferred
 endpoint_family: chat_completions
 sources:
   - url: https://docs.ai21.com/docs/jamba-foundation-models
-    last_verified: 2026-05-12
+    last_verified: 2026-12-17
   - url: https://openrouter.ai/ai21/jamba-mini-1.7
     last_verified: 2026-05-12

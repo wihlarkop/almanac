@@ -6,8 +6,8 @@ release_date: null
 deprecation_date: null
 sunset_date: null
 replacement: null
-context_window: null
-context_window_state: unknown
+context_window: 1000000
+context_window_state: known
 max_output_tokens: null
 max_output_tokens_state: unknown
 modalities:
@@ -31,4 +31,6 @@ sources:
   - url: https://ai.google.dev/gemini-api/docs/models
     last_verified: 2026-12-17
   - url: https://aistudio.google.com/docs/pricing
+    last_verified: 2026-12-17
+  - url: https://aistudio.google.com/models/neon
     last_verified: 2026-12-17
