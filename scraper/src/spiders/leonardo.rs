@@ -36,12 +36,27 @@ fn is_third_party(s: &str) -> bool {
     THIRD_PARTY.iter().any(|p| s.contains(p))
 }
 
+fn normalize_leonardo_id(raw: &str) -> String {
+    let lower = raw.trim_end_matches('.').to_ascii_lowercase();
+    let trimmed = lower.strip_prefix("leonardo/").unwrap_or(&lower);
+    match trimmed {
+        "motion_2.0" => "motion-2.0".to_string(),
+        "motion_2.0-fast" => "motion-2.0-fast".to_string(),
+        _ => trimmed.to_string(),
+    }
+}
+
 fn is_allowed_leonardo_id(id: &str) -> bool {
     let is_first_party = FIRST_PARTY_PREFIXES.iter().any(|p| id.starts_with(p));
     let is_noise = id.ends_with("-latest")
         || matches!(
             id,
-            "leonardo-ai" | "leonardo-api" | "leonardo-docs" | "leonardo-sdk" | "leonardo-cloud"
+            "leonardo-ai"
+                | "leonardo-api"
+                | "leonardo-docs"
+                | "leonardo-sdk"
+                | "leonardo-cloud"
+                | "leonardoai-mcp"
         );
     is_first_party && !is_third_party(id) && !is_noise
 }
@@ -57,7 +72,7 @@ impl Spider for LeonardoSpider {
 
     async fn scrape(&self, res: &HtmlResponse<'_>) -> Result<SpiderOutput> {
         let follow_urls = if res.url == LLMS_TXT_URL {
-            extract_llms_txt_follow_links(
+            let mut candidates: Vec<String> = extract_llms_txt_follow_links(
                 res.body,
                 res.url,
                 &[
@@ -70,7 +85,7 @@ impl Spider for LeonardoSpider {
                     "deprecations-changes",
                     "reference/getmodels",
                 ],
-                40,
+                60,
             )
             .into_iter()
             .filter(|u| {
@@ -93,8 +108,11 @@ impl Spider for LeonardoSpider {
                     && !lower.contains("happy-horse")
                     && !lower.contains("happy-wan")
             })
-            .take(15)
-            .collect()
+            .collect();
+            // Prioritize canonical `/docs/` and `/reference/` pages ahead of `/recipes/`.
+            candidates.sort_by_key(|u| if u.contains("/recipes/") { 1 } else { 0 });
+            candidates.truncate(15);
+            candidates
         } else {
             Vec::new()
         };
@@ -105,9 +123,24 @@ impl Spider for LeonardoSpider {
             .into_iter()
             .chain(extract_model_ids(res.body, "leonardo", res.url))
         {
-            m.id = m.id.trim_end_matches('.').to_string();
+            m.id = normalize_leonardo_id(&m.id);
             if is_allowed_leonardo_id(&m.id) && seen.insert(m.id.clone()) {
                 models.push(m);
+            }
+        }
+
+        // Catch `motion_2.0`, `motion_2.0-fast`, and `leonardo/lucid-motion` in sample payloads.
+        for raw in res.body.split(|c: char| {
+            c.is_whitespace() || matches!(c, '`' | '"' | '\'' | ',' | ';' | '(' | ')' | '[' | ']')
+        }) {
+            let candidate = normalize_leonardo_id(raw);
+            if is_allowed_leonardo_id(&candidate) && seen.insert(candidate.clone()) {
+                models.push(crate::model::ScrapedModel {
+                    id: candidate,
+                    provider: "leonardo".into(),
+                    source_url: res.url.into(),
+                    ..Default::default()
+                });
             }
         }
 

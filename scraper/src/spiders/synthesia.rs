@@ -27,6 +27,8 @@ impl Spider for SynthesiaSpider {
     fn start_urls(&self) -> Vec<String> {
         vec![
             "https://docs.synthesia.io/llms.txt".into(),
+            "https://docs.synthesia.io/docs/synthesia-avatars.md".into(),
+            "https://docs.synthesia.io/docs/avatar.md".into(),
             "https://docs.synthesia.io/docs/studio-avatars.md".into(),
         ]
     }

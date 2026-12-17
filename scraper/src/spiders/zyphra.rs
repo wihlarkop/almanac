@@ -17,13 +17,14 @@ impl Spider for ZyphraSpider {
     }
 
     async fn scrape(&self, res: &HtmlResponse<'_>) -> Result<SpiderOutput> {
-        Ok(
-            SpiderOutput::new().items(crate::spiders::hf::extract_hf_models(
-                res.body,
-                "zyphra",
-                &["Zyphra/"],
-                &["zamba", "zonos"],
-            )?),
-        )
+        let mut models = crate::spiders::hf::extract_hf_models(
+            res.body,
+            "zyphra",
+            &["Zyphra/"],
+            &["zamba", "zonos"],
+        )?;
+        models
+            .retain(|m| !m.id.ends_with("-transformers") && !m.id.ends_with("-speaker-embedding"));
+        Ok(SpiderOutput::new().items(models))
     }
 }

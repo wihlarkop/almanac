@@ -9,11 +9,29 @@ use std::collections::HashSet;
 const LLMS_TXT_URL: &str = "https://docs.bfl.ml/llms.txt";
 const HF_API_URL: &str = "https://huggingface.co/api/models?author=black-forest-labs&sort=lastModified&direction=-1&limit=100";
 
+const TARGET_FOLLOW_PATHS: &[&str] = &[
+    "/quick_start/pricing.md",
+    "/flux_3_1/flux31_image_overview.md",
+    "/flux_3_1/flux31_video_overview.md",
+    "/flux_3/flux3_overview.md",
+    "/flux_3/flux3_image_generate.md",
+    "/flux_3/flux3_image_klein.md",
+    "/flux_3/flux3_video.md",
+    "/flux_2/flux2_overview.md",
+    "/kontext/kontext_overview.md",
+    "/flux_models/flux_1_1_pro.md",
+    "/flux_models/flux_1_1_pro_ultra_raw.md",
+    "/flux_1_fill.md",
+];
+
 pub struct BflSpider;
 
 fn is_allowed_bfl_id(id: &str) -> bool {
     (id.starts_with("flux-") || id.starts_with("flux."))
         && !id.ends_with("-latest")
+        && !id.ends_with("-comfy")
+        && !id.ends_with("-pup")
+        && !id.ends_with("-lora")
         && !matches!(id, "flux-api" | "flux-docs" | "flux-overview" | "flux-sdk")
 }
 
@@ -37,14 +55,7 @@ impl Spider for BflSpider {
         }
 
         let follow_urls = if res.url == LLMS_TXT_URL {
-            extract_llms_txt_follow_links(res.body, res.url, &[".md"], 100)
-                .into_iter()
-                .filter(|u| {
-                    let lower = u.to_ascii_lowercase();
-                    lower.ends_with(".md") && lower.contains("flux")
-                })
-                .take(12)
-                .collect()
+            extract_llms_txt_follow_links(res.body, res.url, TARGET_FOLLOW_PATHS, 16)
         } else {
             Vec::new()
         };

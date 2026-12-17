@@ -27,13 +27,13 @@ impl Spider for ZaiSpider {
     async fn scrape(&self, res: &HtmlResponse<'_>) -> Result<SpiderOutput> {
         if res.url.starts_with("https://huggingface.co/api/models") {
             let mut models = extract_hf_models(res.body, "zai", &["zai-org/"], ZAI_HF_PREFIXES)?;
-            models.retain(|m| !m.id.ends_with("-latest"));
+            models.retain(|m| is_allowed_zai_id(&m.id, ZAI_HF_PREFIXES));
             return Ok(SpiderOutput::new().items(models));
         }
 
         if res.url.ends_with("/llms.txt") {
             let mut items = extract_markdown_models(res.body, "zai", res.url, ZAI_DOC_PREFIXES);
-            items.retain(|m| !m.id.ends_with("-latest"));
+            items.retain(|m| is_allowed_zai_id(&m.id, ZAI_DOC_PREFIXES));
             let follow_urls = prioritize_md_links(
                 extract_llms_txt_follow_links(res.body, res.url, &[".md"], 100),
                 &[
@@ -49,12 +49,20 @@ impl Spider for ZaiSpider {
         } else {
             extract_model_ids(res.body, "zai", res.url)
         };
-        models.retain(|m| {
-            let lower = m.id.to_ascii_lowercase();
-            ZAI_DOC_PREFIXES.iter().any(|p| lower.starts_with(p)) && !lower.ends_with("-latest")
-        });
+        models.retain(|m| is_allowed_zai_id(&m.id, ZAI_DOC_PREFIXES));
         Ok(SpiderOutput::new().items(models))
     }
+}
+
+fn is_allowed_zai_id(id: &str, prefixes: &[&str]) -> bool {
+    let lower = id.to_ascii_lowercase();
+    prefixes.iter().any(|p| lower.starts_with(p))
+        && !lower.ends_with("-latest")
+        && !lower.ends_with("-base")
+        && !lower.ends_with("-base-0414")
+        && !lower.ends_with("-powered")
+        && !lower.ends_with("-sat")
+        && lower != "glm-legal"
 }
 
 fn prioritize_md_links(links: Vec<String>, keywords: &[&str], limit: usize) -> Vec<String> {

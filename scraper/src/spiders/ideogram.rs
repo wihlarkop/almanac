@@ -36,10 +36,10 @@ fn is_version_enum_id(id: &str) -> bool {
 }
 
 fn is_allowed_ideogram_id(id: &str) -> bool {
-    if is_third_party(id) || id.ends_with("-latest") {
+    if is_third_party(id) || id.ends_with("-latest") || id.ends_with("-custom-model") {
         return false;
     }
-    if is_version_enum_id(id) {
+    if is_version_enum_id(id) || id == "p-image-ideogram" {
         return true;
     }
     id.starts_with("ideogram-")
@@ -56,8 +56,8 @@ impl Spider for IdeogramSpider {
 
     fn start_urls(&self) -> Vec<String> {
         vec![
-            "https://developer.ideogram.ai/llms.txt".into(),
             "https://developer.ideogram.ai/v2/ideogram-api/models.md".into(),
+            "https://developer.ideogram.ai/v2/ideogram-api/deprecations.md".into(),
         ]
     }
 
@@ -71,7 +71,7 @@ impl Spider for IdeogramSpider {
                 res.body,
                 "ideogram",
                 res.url,
-                &["ideogram-"],
+                &["ideogram-", "p-image-ideogram"],
             ))
         {
             m.id = m.id.trim_end_matches('.').to_ascii_lowercase();

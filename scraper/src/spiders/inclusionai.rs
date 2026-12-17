@@ -17,13 +17,13 @@ impl Spider for InclusionAiSpider {
     }
 
     async fn scrape(&self, res: &HtmlResponse<'_>) -> Result<SpiderOutput> {
-        Ok(
-            SpiderOutput::new().items(crate::spiders::hf::extract_hf_models(
-                res.body,
-                "inclusionai",
-                &["inclusionAI/"],
-                &["ling-", "ring-", "ming-"],
-            )?),
-        )
+        let mut models = crate::spiders::hf::extract_hf_models(
+            res.body,
+            "inclusionai",
+            &["inclusionAI/"],
+            &["ling-", "ring-", "ming-"],
+        )?;
+        models.retain(|m| !m.id.ends_with("-latest") && !m.id.ends_with("-base"));
+        Ok(SpiderOutput::new().items(models))
     }
 }

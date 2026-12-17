@@ -13,17 +13,25 @@ impl Spider for BaaiSpider {
         vec![
             "https://huggingface.co/api/models?author=BAAI&sort=lastModified&direction=-1&limit=100"
                 .into(),
+            "https://huggingface.co/api/models?author=BAAI&sort=downloads&direction=-1&limit=100"
+                .into(),
         ]
     }
 
     async fn scrape(&self, res: &HtmlResponse<'_>) -> Result<SpiderOutput> {
-        Ok(
-            SpiderOutput::new().items(crate::spiders::hf::extract_hf_models(
-                res.body,
-                "baai",
-                &["BAAI/"],
-                &["bge-", "emu", "aquila"],
-            )?),
-        )
+        let mut models = crate::spiders::hf::extract_hf_models(
+            res.body,
+            "baai",
+            &["BAAI/"],
+            &["bge-", "emu", "aquila", "omnigen", "robobrain2"],
+        )?;
+        models.retain(|m| {
+            !m.id.ends_with("-intermediate")
+                && !m.id.ends_with("-stage1")
+                && !m.id.ends_with("-visiontokenizer")
+                && !m.id.ends_with("-s1")
+                && !m.id.ends_with("-s2")
+        });
+        Ok(SpiderOutput::new().items(models))
     }
 }

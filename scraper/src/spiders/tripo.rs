@@ -7,6 +7,9 @@ use anyhow::Result;
 use std::collections::HashSet;
 
 const LLMS_TXT_URL: &str = "https://developers.tripo3d.ai/llms.txt";
+const MODELS_VERSIONS_MD_URL: &str = "https://developers.tripo3d.ai/en/docs/models-and-versions.md";
+const DEPRECATIONS_MD_URL: &str =
+    "https://developers.tripo3d.ai/en/blog/legacy-model-deprecation.md";
 const STANDARD_MD_URL: &str =
     "https://developers.tripo3d.ai/en/docs/generation-text-to-model/standard.md";
 const P_MD_URL: &str = "https://developers.tripo3d.ai/en/docs/generation-text-to-model/p.md";
@@ -14,7 +17,7 @@ const P_MD_URL: &str = "https://developers.tripo3d.ai/en/docs/generation-text-to
 pub struct TripoSpider;
 
 fn is_allowed_tripo_id(id: &str) -> bool {
-    if id.is_empty() || id.len() > 64 || id.ends_with("-latest") {
+    if id.is_empty() || id.len() > 64 || id.ends_with("-latest") || id.ends_with("-light") {
         return false;
     }
     let valid_chars = id
@@ -49,7 +52,13 @@ impl Spider for TripoSpider {
     }
 
     fn start_urls(&self) -> Vec<String> {
-        vec![LLMS_TXT_URL.into(), STANDARD_MD_URL.into(), P_MD_URL.into()]
+        vec![
+            LLMS_TXT_URL.into(),
+            MODELS_VERSIONS_MD_URL.into(),
+            DEPRECATIONS_MD_URL.into(),
+            STANDARD_MD_URL.into(),
+            P_MD_URL.into(),
+        ]
     }
 
     async fn scrape(&self, res: &HtmlResponse<'_>) -> Result<SpiderOutput> {
@@ -57,7 +66,7 @@ impl Spider for TripoSpider {
             extract_llms_txt_follow_links(
                 res.body,
                 res.url,
-                &["generation-text-to-model", "generation", "model"],
+                &["/en/models/", "h35-model", "generation-text-to-model"],
                 30,
             )
             .into_iter()
