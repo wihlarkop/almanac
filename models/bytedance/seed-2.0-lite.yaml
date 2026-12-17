@@ -24,11 +24,11 @@ pricing:
   currency: USD
   input: 0.25
   output: 2.00
-last_verified: 2026-05-12
+last_verified: 2026-12-17
 confidence: official
 endpoint_family: chat_completions
 sources:
-  - url: https://seed.bytedance.com/en/blog/seed2-0-正式发布
-    last_verified: 2026-05-12
+  - url: https://seed.bytedance.com/en/blog/seed2-0-%E6%AD%A3%E5%BC%8F%E5%8F%91%E5%B8%83
+    last_verified: 2026-12-17
   - url: https://www.volcengine.com/docs/82379/1174490
     last_verified: 2026-05-12

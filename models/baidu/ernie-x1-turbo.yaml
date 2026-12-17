@@ -1,11 +1,11 @@
 id: ernie-x1-turbo
 provider: baidu
 display_name: ERNIE X1 Turbo
-status: active
+status: retired
 release_date: 2025-03-16
-deprecation_date: null
-sunset_date: null
-replacement: null
+deprecation_date: 2026-12-17
+sunset_date: 2026-12-17
+replacement: ernie-5.5-flash-preview
 context_window: 131072
 max_output_tokens: 4096
 modalities:
@@ -21,9 +21,11 @@ parameters:
   supported: [temperature, top_p, max_tokens, stream, stop]
   rejected: []
   deprecated_for_this_model: []
-last_verified: 2026-05-09
-confidence: inferred
+last_verified: 2026-12-17
+confidence: official
 endpoint_family: custom
 sources:
   - url: https://cloud.baidu.com/doc/WENXINWORKSHOP/index.html
     last_verified: 2026-05-09
+  - url: https://intl.cloud.baidu.com/en/doc/qianfan/s/7m95lyy43-intl-en
+    last_verified: 2026-12-17

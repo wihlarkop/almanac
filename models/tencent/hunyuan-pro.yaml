@@ -1,11 +1,11 @@
 id: hunyuan-pro
 provider: tencent
 display_name: Hunyuan Pro
-status: active
+status: retired
 release_date: 2024-11-05
-deprecation_date: null
-sunset_date: null
-replacement: null
+deprecation_date: 2026-06-22
+sunset_date: 2026-06-22
+replacement: hy3
 context_window: 131072
 max_output_tokens: 4096
 modalities:
@@ -20,9 +20,11 @@ parameters:
   supported: [temperature, top_p, max_tokens, stream, stop]
   rejected: []
   deprecated_for_this_model: []
-last_verified: 2026-05-09
-confidence: inferred
+last_verified: 2026-12-17
+confidence: official
 endpoint_family: custom
 sources:
   - url: https://cloud.tencent.com/document/product/1729
     last_verified: 2026-05-09
+  - url: https://cloud.tencent.com/document/product/1729/131925
+    last_verified: 2026-12-17

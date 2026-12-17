@@ -6,8 +6,8 @@ release_date: 2026-03-04
 deprecation_date: null
 sunset_date: null
 replacement: null
-context_window: 32768
-max_output_tokens: 32768
+context_window: 16384
+max_output_tokens: 16384
 modalities:
   input: [text, image]
   output: [text]
@@ -25,11 +25,11 @@ pricing:
   currency: USD
   input: 1.50
   output: 4.00
-last_verified: 2026-05-23
+last_verified: 2026-12-17
 confidence: inferred
 endpoint_family: chat_completions
 sources:
   - url: https://www.microsoft.com/en-us/research/blog/phi-4-reasoning-vision-and-the-lessons-of-training-a-multimodal-reasoning-model/
-    last_verified: 2026-05-23
+    last_verified: 2026-12-17
   - url: https://huggingface.co/microsoft/Phi-4-reasoning-vision-15B
-    last_verified: 2026-05-23
+    last_verified: 2026-12-17

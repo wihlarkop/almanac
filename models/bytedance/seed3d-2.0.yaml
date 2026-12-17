@@ -10,7 +10,7 @@ context_window: 512
 max_output_tokens: 1
 modalities:
   input: [text, image]
-  output: [image]
+  output: [3d]
 capabilities:
   tools: false
   vision: true
@@ -25,9 +25,9 @@ pricing:
   input: 0.00
   output: 0.00
   pricing_notes: "3D model generation. Available via Volcano Engine Ark."
-last_verified: 2026-05-23
+last_verified: 2026-12-17
 confidence: community
 endpoint_family: mesh_generation
 sources:
   - url: https://www.volcengine.com/docs/82379/1174490
-    last_verified: 2026-05-23
+    last_verified: 2026-12-17

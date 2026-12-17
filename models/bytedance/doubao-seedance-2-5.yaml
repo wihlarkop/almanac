@@ -1,0 +1,37 @@
+id: doubao-seedance-2-5
+provider: bytedance
+display_name: Doubao Seedance 2.5
+status: active
+release_date: null
+deprecation_date: null
+sunset_date: null
+replacement: null
+context_window: null
+context_window_state: unknown
+max_output_tokens: null
+max_output_tokens_state: not_applicable
+modalities:
+  input: [text, image, video, audio]
+  output: [video, audio]
+capabilities:
+  tools: false
+  vision: true
+  video: true
+  audio: true
+  streaming: false
+  json_mode: false
+parameters:
+  supported: [prompt, image, duration, resolution, aspect_ratio, seed]
+  rejected: []
+  deprecated_for_this_model: []
+pricing: null
+pricing_state: unknown
+unpriced_reason: "BytePlus ModelArk / Volcengine video generation rates for Seedance 2.5 not verified in this update."
+last_verified: 2026-12-17
+confidence: official
+endpoint_family: video_generation
+sources:
+  - url: https://docs.byteplus.com/en/docs/ModelArk/1544106
+    last_verified: 2026-12-17
+  - url: https://www.volcengine.com/docs/82379/1544106
+    last_verified: 2026-12-17

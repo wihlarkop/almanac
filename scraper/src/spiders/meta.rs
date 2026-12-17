@@ -10,19 +10,13 @@ impl Spider for MetaSpider {
     }
 
     fn start_urls(&self) -> Vec<String> {
-        vec!["https://www.llama.com/docs/model-cards-and-prompt-formats/llama3_1/".into()]
+        vec!["https://www.llama.com/docs/model-cards-and-prompt-formats/".into()]
     }
 
     async fn scrape(&self, res: &HtmlResponse<'_>) -> Result<SpiderOutput> {
         let mut models = extract_model_ids(res.body, "meta", res.url);
         let follow_urls =
             extract_follow_links(res.body, "https://www.llama.com", "/docs/model-cards");
-        if models.is_empty() {
-            return Ok(SpiderOutput {
-                items: vec![],
-                follow_urls,
-            });
-        }
         models.retain(|m| {
             m.id.starts_with("llama-")
                 || m.id.starts_with("llama3")
@@ -30,6 +24,9 @@ impl Spider for MetaSpider {
                 || m.id.starts_with("codellama-")
                 || m.id.starts_with("meta-llama-")
         });
-        Ok(SpiderOutput::new().items(models))
+        Ok(SpiderOutput {
+            items: models,
+            follow_urls,
+        })
     }
 }

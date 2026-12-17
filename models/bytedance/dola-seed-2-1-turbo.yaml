@@ -1,0 +1,36 @@
+id: dola-seed-2-1-turbo
+provider: bytedance
+display_name: Dola Seed 2.1 Turbo
+status: active
+release_date: null
+deprecation_date: null
+sunset_date: null
+replacement: null
+context_window: null
+context_window_state: unknown
+max_output_tokens: null
+max_output_tokens_state: unknown
+modalities:
+  input: [text, image]
+  output: [text]
+capabilities:
+  tools: true
+  vision: true
+  streaming: true
+  json_mode: true
+  thinking: true
+parameters:
+  supported: [temperature, top_p, max_tokens, stream, stop, tools]
+  rejected: []
+  deprecated_for_this_model: []
+pricing: null
+pricing_state: unknown
+unpriced_reason: "BytePlus ModelArk / Volcengine Seed 2.1 Turbo token rates not verified in this update."
+last_verified: 2026-12-17
+confidence: official
+endpoint_family: chat_completions
+sources:
+  - url: https://docs.byteplus.com/en/docs/ModelArk/1544106
+    last_verified: 2026-12-17
+  - url: https://www.volcengine.com/docs/82379/1174490
+    last_verified: 2026-12-17

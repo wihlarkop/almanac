@@ -1,0 +1,36 @@
+id: llama-guard-4-12b
+provider: meta
+display_name: Llama Guard 4 12B
+status: active
+release_date: 2025-04-29
+deprecation_date: null
+sunset_date: null
+replacement: null
+context_window: 131072
+max_output_tokens: 4096
+modalities:
+  input: [text, image]
+  output: [text]
+capabilities:
+  tools: false
+  vision: true
+  streaming: true
+  json_mode: false
+  content_moderation: true
+parameters:
+  supported: [temperature, top_p, max_tokens, stream]
+  rejected: []
+  deprecated_for_this_model: []
+pricing: null
+pricing_state: not_published
+unpriced_reason: "Open-weight model; Meta retired first-party api.llama.com."
+last_verified: 2026-12-17
+confidence: official
+endpoint_family: chat_completions
+sources:
+  - url: https://llama.meta.com/docs/model-cards-and-prompt-formats/llama-guard-4/
+    last_verified: 2026-12-17
+  - url: https://www.llama.com/docs/model-cards-and-prompt-formats/llama-guard-4/
+    last_verified: 2026-12-17
+  - url: https://huggingface.co/meta-llama/Llama-Guard-4-12B
+    last_verified: 2026-12-17
