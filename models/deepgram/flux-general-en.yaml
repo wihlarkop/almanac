@@ -27,20 +27,7 @@ parameters:
   - smart_format
   rejected: []
   deprecated_for_this_model: []
-pricing:
-  currency: USD
-  input: 0.0
-  output: 0.0
-  per_minute: 0.0065
-  pricing_notes: English-only Flux model. See deepgram.com/pricing.
-last_verified: '2026-12-17'
-confidence: official
-endpoint_family: transcription
-sources:
-- url: https://developers.deepgram.com/docs/models-languages-overview
-  last_verified: '2026-12-17'
-- url: https://deepgram.com/pricing
-  last_verified: '2026-12-17'
+pricing: null
 pricing_state: published
 pricing_offers:
 - seller_id: deepgram
@@ -79,3 +66,11 @@ pricing_offers:
     confidence: official
     source_url: https://deepgram.com/pricing
     last_verified: '2026-12-17'
+last_verified: '2026-12-17'
+confidence: official
+endpoint_family: transcription
+sources:
+- url: https://developers.deepgram.com/docs/models-languages-overview
+  last_verified: '2026-12-17'
+- url: https://deepgram.com/pricing
+  last_verified: '2026-12-17'

@@ -31,13 +31,27 @@ parameters:
   rejected: []
   deprecated_for_this_model: []
 parameters_state: known
-pricing:
-  currency: USD
-  input: 0.0
-  output: 0.0
-  per_minute: 0.003333
-  pricing_notes: $0.20/hour ($0.003333/min) batch transcription. Superseded by scribe-v3.
+pricing: null
 pricing_state: published
+pricing_offers:
+- seller_id: elevenlabs
+  seller_role: creator
+  operation: speech_to_text_batch
+  tier_name: api_list
+  components:
+  - meter: audio_minutes
+    direction: operation
+    modality: audio
+    state: published
+    rate: '0.20'
+    currency: USD
+    denominator: 60
+    unit: audio_minutes
+    qualifiers:
+      notes: $0.20 per audio hour; divided into 60 audio-minute units.
+    confidence: official
+    source_url: https://elevenlabs.io/pricing/api
+    last_verified: '2026-12-17'
 last_verified: '2026-12-17'
 confidence: official
 endpoint_family: transcription

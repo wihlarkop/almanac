@@ -24,12 +24,7 @@ parameters:
   rejected: []
   deprecated_for_this_model: []
 parameters_state: unknown
-pricing:
-  currency: USD
-  input: 0.0
-  output: 0.0
-  request_fee: 0.01
-  pricing_notes: $0.01 per successful API request.
+pricing: null
 pricing_state: published
 pricing_offers:
 - seller_id: fishaudio

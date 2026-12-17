@@ -30,12 +30,7 @@ parameters:
   - container
   rejected: []
   deprecated_for_this_model: []
-pricing:
-  currency: USD
-  input: 0.0
-  output: 0.0
-  per_million_chars: 45.0
-  pricing_notes: $45.00/M chars ($0.045/1k chars) Pay-As-You-Go; $40.50/M chars ($0.0405/1k chars) Growth.
+pricing: null
 pricing_state: published
 pricing_offers:
 - seller_id: deepgram

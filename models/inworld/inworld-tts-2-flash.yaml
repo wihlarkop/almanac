@@ -25,12 +25,7 @@ parameters:
   - sample_rate
   rejected: []
   deprecated_for_this_model: []
-pricing:
-  currency: USD
-  input: 0.0
-  output: 0.0
-  per_million_chars: 15.0
-  pricing_notes: $15.00/M chars On-Demand; $7.00/M chars Growth; $5.00/M chars Enterprise.
+pricing: null
 pricing_state: published
 pricing_offers:
 - seller_id: inworld
@@ -43,6 +38,54 @@ pricing_offers:
     modality: text
     state: published
     rate: '15.00'
+    currency: USD
+    denominator: 1000000
+    unit: characters
+    confidence: official
+    source_url: https://inworld.ai/pricing
+    last_verified: '2026-12-17'
+- seller_id: inworld
+  seller_role: creator
+  operation: text_to_speech_creator
+  tier_name: creator
+  components:
+  - meter: characters
+    direction: operation
+    modality: text
+    state: published
+    rate: '10.00'
+    currency: USD
+    denominator: 1000000
+    unit: characters
+    confidence: official
+    source_url: https://inworld.ai/pricing
+    last_verified: '2026-12-17'
+- seller_id: inworld
+  seller_role: creator
+  operation: text_to_speech_builder
+  tier_name: builder
+  components:
+  - meter: characters
+    direction: operation
+    modality: text
+    state: published
+    rate: '9.00'
+    currency: USD
+    denominator: 1000000
+    unit: characters
+    confidence: official
+    source_url: https://inworld.ai/pricing
+    last_verified: '2026-12-17'
+- seller_id: inworld
+  seller_role: creator
+  operation: text_to_speech_developer
+  tier_name: developer
+  components:
+  - meter: characters
+    direction: operation
+    modality: text
+    state: published
+    rate: '8.00'
     currency: USD
     denominator: 1000000
     unit: characters
@@ -73,11 +116,13 @@ pricing_offers:
   - meter: characters
     direction: operation
     modality: text
-    state: published
-    rate: '5.00'
+    state: not_published
+    rate: null
     currency: USD
     denominator: 1000000
     unit: characters
+    qualifiers:
+      notes: Official pages conflict: /pricing says below $5 per 1M characters, while /tts/ FAQ says $5; the exact custom rate is unpublished.
     confidence: official
     source_url: https://inworld.ai/pricing
     last_verified: '2026-12-17'
@@ -88,4 +133,6 @@ sources:
 - url: https://docs.inworld.ai
   last_verified: 2026-12-17
 - url: https://inworld.ai/pricing
+  last_verified: 2026-12-17
+- url: https://inworld.ai/tts/
   last_verified: 2026-12-17

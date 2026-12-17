@@ -29,28 +29,46 @@ parameters:
   rejected: []
   deprecated_for_this_model: []
 parameters_state: known
-pricing:
-  currency: USD
-  input: 0.0
-  output: 0.0
-  per_minute: 0.0075
-  pricing_notes: $0.45/hour ($0.0075/min) streaming session duration; 32 languages with code-switching.
+pricing: null
 pricing_state: published
 pricing_offers:
 - seller_id: assemblyai
   seller_role: creator
+  route: realtime
+  operation: speech_to_text_realtime
   billing_mode: realtime
   components:
-  - meter: audio_minutes
+  - meter: session_minutes
     direction: operation
     modality: audio
     state: published
     rate: '0.0075'
     currency: USD
     denominator: 1
-    unit: audio_minutes
+    unit: session_minutes
+    qualifiers:
+      notes: $0.45 per session hour; billed by realtime session duration.
     confidence: official
-    source_url: https://www.assemblyai.com/pricing
+    source_url: https://www.assemblyai.com/blog/which-assemblyai-stt-3-7-model
+    last_verified: '2026-12-17'
+- seller_id: assemblyai
+  seller_role: creator
+  route: sync
+  operation: speech_to_text_sync
+  billing_mode: sync
+  components:
+  - meter: audio_minutes
+    direction: operation
+    modality: audio
+    state: published
+    rate: '0.005'
+    currency: USD
+    denominator: 1
+    unit: audio_minutes
+    qualifiers:
+      notes: $0.30 per hour of audio sent.
+    confidence: official
+    source_url: https://www.assemblyai.com/blog/which-assemblyai-stt-3-7-model
     last_verified: '2026-12-17'
 last_verified: '2026-12-17'
 confidence: official
@@ -59,4 +77,6 @@ sources:
 - url: https://www.assemblyai.com/docs/getting-started/models
   last_verified: '2026-12-17'
 - url: https://www.assemblyai.com/pricing
+  last_verified: '2026-12-17'
+- url: https://www.assemblyai.com/blog/which-assemblyai-stt-3-7-model
   last_verified: '2026-12-17'

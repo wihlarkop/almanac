@@ -30,12 +30,7 @@ parameters:
   rejected: []
   deprecated_for_this_model: []
 parameters_state: known
-pricing:
-  currency: USD
-  input: 0.0
-  output: 0.0
-  per_million_chars: 15.0
-  pricing_notes: $15.00 per 1M input characters.
+pricing: null
 pricing_state: published
 pricing_offers:
 - seller_id: assemblyai

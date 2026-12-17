@@ -3,9 +3,9 @@ provider: assemblyai
 display_name: Universal-3.5 Pro
 status: deprecated
 release_date: null
-deprecation_date: '2026-12-17'
-sunset_date: '2027-02-01'
-replacement: universal-3-6-pro
+deprecation_date: '2026-11-17'
+sunset_date: null
+replacement: null
 context_window: 1
 max_output_tokens: 1
 modalities:
@@ -30,10 +30,11 @@ parameters:
 parameters_state: known
 pricing: null
 pricing_state: unknown
-unpriced_reason: Deprecated Universal-3.5 Pro STT model (sunset scheduled 2027-02-01); superseded by universal-3-6-pro.
 last_verified: '2026-12-17'
 confidence: official
 endpoint_family: transcription
 sources:
 - url: https://www.assemblyai.com/docs/getting-started/model-versions-and-deprecations
+  last_verified: '2026-12-17'
+- url: https://www.assemblyai.com/blog/which-assemblyai-stt-3-7-model
   last_verified: '2026-12-17'

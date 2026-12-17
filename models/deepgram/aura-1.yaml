@@ -29,20 +29,7 @@ parameters:
   - container
   rejected: []
   deprecated_for_this_model: []
-pricing:
-  currency: USD
-  input: 0.0
-  output: 0.0
-  per_million_chars: 15.0
-  pricing_notes: '$15/M chars ($0.015/1K chars). Original (gen-1) Aura TTS; English only. Voice selected via the model id aura-[voice]-en — 12 voices: asteria, luna, stella, athena, hera, orion, arcas, perseus, angus, orpheus, helios, zeus (US/UK/Irish accents). Superseded by aura-2 (multilingual, $30/M) for new projects; still active.'
-last_verified: '2026-12-17'
-confidence: official
-endpoint_family: speech
-sources:
-- url: https://developers.deepgram.com/docs/tts-models
-  last_verified: '2026-12-17'
-- url: https://deepgram.com/pricing
-  last_verified: '2026-12-17'
+pricing: null
 pricing_state: published
 pricing_offers:
 - seller_id: deepgram
@@ -81,3 +68,11 @@ pricing_offers:
     confidence: official
     source_url: https://deepgram.com/pricing
     last_verified: '2026-12-17'
+last_verified: '2026-12-17'
+confidence: official
+endpoint_family: speech
+sources:
+- url: https://developers.deepgram.com/docs/tts-models
+  last_verified: '2026-12-17'
+- url: https://deepgram.com/pricing
+  last_verified: '2026-12-17'

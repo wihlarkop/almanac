@@ -1,11 +1,11 @@
 id: transcribe-1-pro
 provider: fishaudio
 display_name: Fish Audio Transcribe 1 Pro
-status: deprecated
+status: active
 release_date: null
-deprecation_date: '2026-12-17'
+deprecation_date: null
 sunset_date: null
-replacement: transcribe-2-pro
+replacement: null
 context_window: null
 context_window_state: not_applicable
 max_output_tokens: null
@@ -24,13 +24,27 @@ parameters:
   rejected: []
   deprecated_for_this_model: []
 parameters_state: unknown
-pricing:
-  currency: USD
-  input: 0.0
-  output: 0.0
-  per_minute: 0.006
-  pricing_notes: $0.36/audio hour ($0.006/min). Superseded by transcribe-2-pro.
+pricing: null
 pricing_state: published
+pricing_offers:
+- seller_id: fishaudio
+  seller_role: creator
+  operation: speech_to_text_transcription
+  tier_name: api_list
+  components:
+  - meter: audio_seconds
+    direction: operation
+    modality: audio
+    state: published
+    rate: '0.36'
+    currency: USD
+    denominator: 3600
+    unit: audio_seconds
+    qualifiers:
+      notes: $0.36 per audio hour; rounded up and billed per second.
+    confidence: official
+    source_url: https://docs.fish.audio/developer-guide/models-pricing/pricing-and-rate-limits
+    last_verified: '2026-12-17'
 last_verified: '2026-12-17'
 confidence: official
 endpoint_family: transcription
@@ -38,4 +52,6 @@ sources:
 - url: https://docs.fish.audio/developer-guide/models-pricing/models-overview
   last_verified: '2026-12-17'
 - url: https://docs.fish.audio/developer-guide/models-pricing/deprecations
+  last_verified: '2026-12-17'
+- url: https://docs.fish.audio/developer-guide/models-pricing/pricing-and-rate-limits
   last_verified: '2026-12-17'

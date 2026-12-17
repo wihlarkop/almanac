@@ -3,8 +3,8 @@ provider: fishaudio
 display_name: Fish Audio S1
 status: deprecated
 release_date: null
-deprecation_date: '2026-12-17'
-sunset_date: null
+deprecation_date: null
+sunset_date: '2026-12-31'
 replacement: s3-pro
 context_window: null
 context_window_state: not_applicable
@@ -26,13 +26,32 @@ parameters:
   deprecated_for_this_model: []
 parameters_state: unknown
 pricing: null
-pricing_state: unknown
-unpriced_reason: Deprecated legacy cloud TTS model; requests automatically routed toward newer s2.1-pro/s3-pro models.
+pricing_state: published
 last_verified: '2026-12-17'
 confidence: official
 endpoint_family: speech
+pricing_offers:
+- seller_id: fishaudio
+  seller_role: creator
+  operation: text_to_speech_s1
+  tier_name: api_list
+  effective_until: '2026-12-31'
+  components:
+  - meter: input_text_bytes
+    direction: input
+    modality: text
+    state: published
+    rate: '15.00'
+    currency: USD
+    denominator: 1000000
+    unit: UTF-8 bytes
+    confidence: official
+    source_url: https://docs.fish.audio/developer-guide/models-pricing/pricing-and-rate-limits
+    last_verified: '2026-12-17'
 sources:
 - url: https://docs.fish.audio/developer-guide/models-pricing/models-overview
   last_verified: '2026-12-17'
 - url: https://docs.fish.audio/developer-guide/models-pricing/deprecations
+  last_verified: '2026-12-17'
+- url: https://docs.fish.audio/developer-guide/models-pricing/pricing-and-rate-limits
   last_verified: '2026-12-17'

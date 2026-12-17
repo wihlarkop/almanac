@@ -30,13 +30,25 @@ parameters:
   rejected: []
   deprecated_for_this_model: []
 parameters_state: known
-pricing:
-  currency: USD
-  input: 0.0
-  output: 0.0
-  per_second: 0.002
-  pricing_notes: $0.002/second ($0.12/minute). Sound effects generation v3.
+pricing: null
 pricing_state: published
+pricing_offers:
+- seller_id: elevenlabs
+  seller_role: creator
+  operation: sound_effects_generation
+  tier_name: api_list
+  components:
+  - meter: audio_minutes
+    direction: operation
+    modality: audio
+    state: published
+    rate: '0.12'
+    currency: USD
+    denominator: 1
+    unit: audio_minutes
+    confidence: official
+    source_url: https://elevenlabs.io/pricing/api
+    last_verified: '2026-12-17'
 last_verified: '2026-12-17'
 confidence: official
 endpoint_family: speech
