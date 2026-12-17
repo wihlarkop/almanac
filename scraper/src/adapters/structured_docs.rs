@@ -2137,6 +2137,8 @@ fn parse_explicit_token_pricing(
             seller_role: None,
             route: None,
             operation: None,
+            effective_from: None,
+            effective_until: None,
             meter,
             direction,
             modality: PricingModality::Text,

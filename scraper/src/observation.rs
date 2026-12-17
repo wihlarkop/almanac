@@ -138,6 +138,10 @@ pub struct PricingDimensionObservation {
     pub seller_role: Option<SellerRole>,
     pub route: Option<String>,
     pub operation: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub effective_from: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub effective_until: Option<String>,
     pub meter: BillingMeter,
     pub direction: BillingDirection,
     pub modality: PricingModality,
@@ -621,6 +625,8 @@ where
         seller_role: None,
         route,
         operation: None,
+        effective_from: None,
+        effective_until: None,
         meter: meter.clone(),
         direction,
         modality: *modality,

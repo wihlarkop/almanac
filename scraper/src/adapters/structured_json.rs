@@ -1020,7 +1020,7 @@ fn extract_typesafe_changelog_entries(response: &SourceResponse<'_>) -> SourceEx
         // Only record an explicit deprecation/retirement notice specifically targeting
         // this entry's model ID; never promote a changelog mention to Active.
         if let Some((status, excerpt, dep_date, sun_date)) =
-            detect_typesafe_entry_deprecation(&section, &model_id)
+            detect_typesafe_entry_deprecation(&section, &model_id, response.retrieved_at)
         {
             bundle.lifecycle_status =
                 Some(ctx.field(FieldState::Known(status), Some(&excerpt), None));
@@ -1129,8 +1129,14 @@ fn extract_typesafe_changelog_model_id(lines: &[String]) -> Option<String> {
 fn detect_typesafe_entry_deprecation(
     section: &TypeSafeChangelogSection,
     model_id: &str,
+    retrieved_at: &str,
 ) -> Option<(ObservedLifecycle, String, Option<String>, Option<String>)> {
     let heading_lower = section.heading.to_ascii_lowercase();
+    let retrieved_date = retrieved_at
+        .trim()
+        .get(..10)
+        .filter(|d| crate::catalog_validate::is_valid_ymd(d));
+
     for line in &section.lines {
         let plain = strip_typesafe_md_cell(line);
         for sentence in plain.split(". ") {
@@ -1144,6 +1150,10 @@ fn detect_typesafe_entry_deprecation(
                 || lower.contains("not retiring")
                 || lower.contains("remain available")
                 || lower.contains("remains available")
+                || lower.contains("lifespan")
+                || lower.contains("before retiring")
+                || lower.contains("notice before")
+                || lower.contains("until at least")
             {
                 continue;
             }
@@ -1157,42 +1167,83 @@ fn detect_typesafe_entry_deprecation(
                 continue;
             }
 
-            let status = if lower.contains("retired")
+            let dates = parse_all_english_or_iso_dates(sent);
+            let has_future_date =
+                retrieved_date.is_some_and(|rd| dates.iter().any(|d| d.as_str() > rd));
+            let has_past_or_current_date =
+                retrieved_date.is_some_and(|rd| dates.iter().any(|d| d.as_str() <= rd));
+
+            let is_future_notice = lower.contains("will be retired")
+                || lower.contains("will be sunset")
+                || lower.contains("will be deprecated")
+                || lower.contains("scheduled for deprecation")
+                || lower.contains("scheduled to be retired")
+                || lower.contains("scheduled for retirement")
+                || lower.contains("scheduled to be sunset")
+                || lower.contains("deprecating");
+
+            let is_completed_retirement = lower.contains("has been retired")
+                || lower.contains("has been sunset")
+                || lower.contains("is retired")
+                || lower.contains("was retired")
+                || lower.contains("was discontinued")
+                || lower.contains("has been discontinued")
+                || lower.contains("is discontinued")
+                || lower.contains("reached end of life")
+                || lower.contains("reached end-of-life")
+                || lower.contains("is end of life")
+                || lower.contains("is end-of-life");
+
+            let has_retirement_wording = lower.contains("retired")
+                || lower.contains("retire")
+                || lower.contains("sunset")
                 || lower.contains("end of life")
                 || lower.contains("end-of-life")
-                || lower.contains("discontinued")
-                || lower.contains("has been sunset")
+                || lower.contains("discontinued");
+
+            let has_deprecation_wording = lower.contains("deprecated")
+                || lower.contains("deprecation")
+                || lower.contains("deprecate");
+
+            if !has_retirement_wording && !has_deprecation_wording && !is_future_notice {
+                continue;
+            }
+
+            let lifecycle = if has_future_date || (is_future_notice && !has_past_or_current_date) {
+                ObservedLifecycle::Deprecating
+            } else if has_retirement_wording
+                && (has_past_or_current_date || is_completed_retirement)
             {
-                Some(ObservedLifecycle::Retired)
-            } else if lower.contains("will be deprecated")
-                || lower.contains("scheduled for deprecation")
-                || lower.contains("deprecating")
-                || lower.contains("will be sunset")
-                || lower.contains("will be retired")
-            {
-                Some(ObservedLifecycle::Deprecating)
+                ObservedLifecycle::Retired
+            } else if has_retirement_wording {
+                ObservedLifecycle::Deprecating
             } else if lower.contains("deprecated") {
-                Some(ObservedLifecycle::Deprecated)
+                ObservedLifecycle::Deprecated
             } else {
-                None
+                ObservedLifecycle::Deprecating
             };
 
-            if let Some(lifecycle) = status {
-                let date = parse_english_or_iso_date(sent);
-                let (dep_date, sun_date) = match lifecycle {
-                    ObservedLifecycle::Retired => (None, date),
-                    ObservedLifecycle::Deprecated => (date, None),
-                    ObservedLifecycle::Deprecating => {
-                        if lower.contains("sunset") || lower.contains("retire") {
-                            (None, date)
-                        } else {
-                            (date, None)
-                        }
+            let (dep_date, sun_date) = match lifecycle {
+                ObservedLifecycle::Retired => (None, dates.last().cloned()),
+                ObservedLifecycle::Deprecated => (dates.first().cloned(), None),
+                ObservedLifecycle::Deprecating => {
+                    if dates.len() >= 2 && has_deprecation_wording && has_retirement_wording {
+                        (dates.first().cloned(), dates.last().cloned())
+                    } else if (has_retirement_wording && !has_deprecation_wording)
+                        || lower.contains("will be retired")
+                        || lower.contains("will be sunset")
+                        || lower.contains("scheduled to be retired")
+                        || lower.contains("scheduled to be sunset")
+                        || lower.contains("scheduled for retirement")
+                    {
+                        (None, dates.last().cloned())
+                    } else {
+                        (dates.first().cloned(), None)
                     }
-                    ObservedLifecycle::Active | ObservedLifecycle::Unknown => (None, None),
-                };
-                return Some((lifecycle, sent.to_string(), dep_date, sun_date));
-            }
+                }
+                ObservedLifecycle::Active | ObservedLifecycle::Unknown => (None, None),
+            };
+            return Some((lifecycle, sent.to_string(), dep_date, sun_date));
         }
     }
     None
@@ -1366,7 +1417,6 @@ fn extract_typesafe_markdown_models(response: &SourceResponse<'_>) -> SourceExtr
             } else if label_lower.contains("question type") || label_lower.contains("primitive") {
                 parsed_primitives = parse_typesafe_primitives(cell);
             } else if label_lower.contains("standard price") || label_lower.contains("price") {
-                let callout_offer = parse_typesafe_callout_for_model(&callout_text, &model_id);
                 let pricing_modality = if has_system_one_endpoint {
                     PricingModality::Decision
                 } else {
@@ -1381,101 +1431,252 @@ fn extract_typesafe_markdown_models(response: &SourceResponse<'_>) -> SourceExtr
                     (None, None)
                 };
 
-                if let Some(callout) = &callout_offer
-                    && let Ok(denom) = Denomination::iso_currency("USD")
-                {
-                    let intro_notes = callout.intro_cutoff_date.as_ref().map_or_else(
-                        || "Introductory rate".to_string(),
-                        |d| format!("Introductory rate through {d} UTC"),
-                    );
-                    bundle.pricing_dimensions.push(ctx.field(
-                        FieldState::Known(PricingDimensionObservation {
-                            seller_id: TYPESAFE_PROVIDER_ID.to_string(),
-                            seller_role: Some(SellerRole::Creator),
-                            route: route.clone(),
-                            operation: operation.clone(),
-                            meter: BillingMeter::InputTokens,
-                            direction: BillingDirection::Input,
-                            modality: pricing_modality,
-                            state: ComponentState::KnownPrice,
-                            rate: Some(callout.intro_rate),
-                            denomination: Some(denom),
-                            scale: Some(BillingScale::per_million_tokens()),
-                            qualifiers: BillingQualifiers {
-                                tier_name: Some("introductory".to_string()),
-                                notes: Some(intro_notes),
-                                ..Default::default()
-                            },
-                        }),
-                        Some(&callout.raw_excerpt),
-                        None,
-                    ));
-                }
-
-                if price_bullet_input_only
-                    && let Some((rate, denom, scale)) =
-                        parse_typesafe_standard_price(row_label, cell)
-                {
-                    let std_notes = callout_offer
-                        .as_ref()
-                        .and_then(|c| c.standard_start_note.clone())
-                        .unwrap_or_else(|| format!("Standard rate ({row_label}: {cell})"));
-                    bundle.pricing_dimensions.push(ctx.field(
-                        FieldState::Known(PricingDimensionObservation {
-                            seller_id: TYPESAFE_PROVIDER_ID.to_string(),
-                            seller_role: Some(SellerRole::Creator),
-                            route: route.clone(),
-                            operation: operation.clone(),
-                            meter: BillingMeter::InputTokens,
-                            direction: BillingDirection::Input,
-                            modality: pricing_modality,
-                            state: ComponentState::KnownPrice,
-                            rate: Some(rate),
-                            denomination: Some(denom),
-                            scale: Some(scale),
-                            qualifiers: BillingQualifiers {
-                                tier_name: Some("standard".to_string()),
-                                notes: Some(std_notes),
-                                ..Default::default()
-                            },
-                        }),
-                        Some(cell),
-                        None,
-                    ));
-                } else if !cell.is_empty() && !is_typesafe_placeholder(cell) {
+                let cell_lower = cell.to_ascii_lowercase();
+                let cell_has_temporal = cell_lower.contains("introductory")
+                    || cell_lower.contains("through ")
+                    || cell_lower.contains("starting ");
+                if cell_has_temporal && parse_english_or_iso_date(cell).is_none() {
                     bundle.pricing_dimensions.push(ctx.field(
                         FieldState::Unknown,
                         Some(cell),
                         Some(
-                            "standard price cell lacked unambiguous direction or scale".to_string(),
+                            "time-limited pricing cell contained temporal wording without a parseable ISO date"
+                                .to_string(),
                         ),
                     ));
+                    continue;
                 }
 
-                if price_bullet_output_free && let Ok(denom) = Denomination::iso_currency("USD") {
-                    bundle.pricing_dimensions.push(ctx.field(
-                        FieldState::Known(PricingDimensionObservation {
-                            seller_id: TYPESAFE_PROVIDER_ID.to_string(),
-                            seller_role: Some(SellerRole::Creator),
-                            route,
-                            operation,
-                            meter: BillingMeter::OutputTokens,
-                            direction: BillingDirection::Output,
-                            modality: pricing_modality,
-                            state: ComponentState::KnownFree,
-                            rate: Some(ExactDecimal::ZERO),
-                            denomination: Some(denom),
-                            scale: Some(BillingScale::per_one(BillingUnitKind::Tokens)),
-                            qualifiers: BillingQualifiers {
-                                notes: Some(
-                                    "You pay per input token. Output tokens are free.".to_string(),
+                match parse_typesafe_callout_for_model(&callout_text, &model_id) {
+                    TypeSafeCalloutOutcome::Ambiguous {
+                        reason,
+                        raw_excerpt,
+                    } => {
+                        bundle.pricing_dimensions.push(ctx.field(
+                            FieldState::Unknown,
+                            Some(&raw_excerpt),
+                            Some(reason),
+                        ));
+                    }
+                    TypeSafeCalloutOutcome::Parsed(callout) => {
+                        let intro_operation = operation
+                            .as_ref()
+                            .map(|op| format!("{op}_introductory"))
+                            .or_else(|| Some("introductory".to_string()));
+                        if let (Some(intro_rate), Some(intro_cutoff_date)) =
+                            (callout.intro_rate, &callout.intro_cutoff_date)
+                            && let Ok(denom) = Denomination::iso_currency("USD")
+                        {
+                            let intro_notes =
+                                format!("Introductory rate through {intro_cutoff_date} UTC");
+                            bundle.pricing_dimensions.push(ctx.field(
+                                FieldState::Known(PricingDimensionObservation {
+                                    seller_id: TYPESAFE_PROVIDER_ID.to_string(),
+                                    seller_role: Some(SellerRole::Creator),
+                                    route: route.clone(),
+                                    operation: intro_operation.clone(),
+                                    effective_from: None,
+                                    effective_until: Some(intro_cutoff_date.clone()),
+                                    meter: BillingMeter::InputTokens,
+                                    direction: BillingDirection::Input,
+                                    modality: pricing_modality,
+                                    state: ComponentState::KnownPrice,
+                                    rate: Some(intro_rate),
+                                    denomination: Some(denom.clone()),
+                                    scale: Some(BillingScale::per_million_tokens()),
+                                    qualifiers: BillingQualifiers {
+                                        tier_name: Some("introductory".to_string()),
+                                        notes: Some(intro_notes),
+                                        ..Default::default()
+                                    },
+                                }),
+                                Some(&callout.raw_excerpt),
+                                None,
+                            ));
+
+                            if price_bullet_output_free {
+                                bundle.pricing_dimensions.push(ctx.field(
+                                    FieldState::Known(PricingDimensionObservation {
+                                        seller_id: TYPESAFE_PROVIDER_ID.to_string(),
+                                        seller_role: Some(SellerRole::Creator),
+                                        route: route.clone(),
+                                        operation: intro_operation,
+                                        effective_from: None,
+                                        effective_until: Some(intro_cutoff_date.clone()),
+                                        meter: BillingMeter::OutputTokens,
+                                        direction: BillingDirection::Output,
+                                        modality: pricing_modality,
+                                        state: ComponentState::KnownFree,
+                                        rate: Some(ExactDecimal::ZERO),
+                                        denomination: Some(denom),
+                                        scale: Some(BillingScale::per_one(BillingUnitKind::Tokens)),
+                                        qualifiers: BillingQualifiers {
+                                            tier_name: Some("introductory".to_string()),
+                                            notes: Some(
+                                                "You pay per input token. Output tokens are free."
+                                                    .to_string(),
+                                            ),
+                                            ..Default::default()
+                                        },
+                                    }),
+                                    price_bullet.map(String::as_str),
+                                    None,
+                                ));
+                            }
+                        }
+
+                        if price_bullet_input_only
+                            && let Some((rate, denom, scale)) =
+                                parse_typesafe_standard_price(row_label, cell)
+                        {
+                            let std_notes = callout
+                                .standard_start_note
+                                .clone()
+                                .unwrap_or_else(|| format!("Standard rate ({row_label}: {cell})"));
+                            bundle.pricing_dimensions.push(ctx.field(
+                                FieldState::Known(PricingDimensionObservation {
+                                    seller_id: TYPESAFE_PROVIDER_ID.to_string(),
+                                    seller_role: Some(SellerRole::Creator),
+                                    route: route.clone(),
+                                    operation: operation.clone(),
+                                    effective_from: callout.standard_start_date.clone(),
+                                    effective_until: None,
+                                    meter: BillingMeter::InputTokens,
+                                    direction: BillingDirection::Input,
+                                    modality: pricing_modality,
+                                    state: ComponentState::KnownPrice,
+                                    rate: Some(rate),
+                                    denomination: Some(denom),
+                                    scale: Some(scale),
+                                    qualifiers: BillingQualifiers {
+                                        tier_name: Some("standard".to_string()),
+                                        notes: Some(std_notes),
+                                        ..Default::default()
+                                    },
+                                }),
+                                Some(cell),
+                                None,
+                            ));
+
+                            if price_bullet_output_free
+                                && let Ok(out_denom) = Denomination::iso_currency("USD")
+                            {
+                                bundle.pricing_dimensions.push(ctx.field(
+                                    FieldState::Known(PricingDimensionObservation {
+                                        seller_id: TYPESAFE_PROVIDER_ID.to_string(),
+                                        seller_role: Some(SellerRole::Creator),
+                                        route,
+                                        operation,
+                                        effective_from: callout.standard_start_date,
+                                        effective_until: None,
+                                        meter: BillingMeter::OutputTokens,
+                                        direction: BillingDirection::Output,
+                                        modality: pricing_modality,
+                                        state: ComponentState::KnownFree,
+                                        rate: Some(ExactDecimal::ZERO),
+                                        denomination: Some(out_denom),
+                                        scale: Some(BillingScale::per_one(BillingUnitKind::Tokens)),
+                                        qualifiers: BillingQualifiers {
+                                            tier_name: Some("standard".to_string()),
+                                            notes: Some(
+                                                "You pay per input token. Output tokens are free."
+                                                    .to_string(),
+                                            ),
+                                            ..Default::default()
+                                        },
+                                    }),
+                                    price_bullet.map(String::as_str),
+                                    None,
+                                ));
+                            }
+                        } else if !cell.is_empty() && !is_typesafe_placeholder(cell) {
+                            bundle.pricing_dimensions.push(
+                                ctx.field(
+                                    FieldState::Unknown,
+                                    Some(cell),
+                                    Some(
+                                        "standard price cell lacked unambiguous direction or scale"
+                                            .to_string(),
+                                    ),
                                 ),
-                                ..Default::default()
-                            },
-                        }),
-                        price_bullet.map(String::as_str),
-                        None,
-                    ));
+                            );
+                        }
+                    }
+                    TypeSafeCalloutOutcome::None => {
+                        if price_bullet_input_only
+                            && let Some((rate, denom, scale)) =
+                                parse_typesafe_standard_price(row_label, cell)
+                        {
+                            let std_notes = format!("Standard rate ({row_label}: {cell})");
+                            bundle.pricing_dimensions.push(ctx.field(
+                                FieldState::Known(PricingDimensionObservation {
+                                    seller_id: TYPESAFE_PROVIDER_ID.to_string(),
+                                    seller_role: Some(SellerRole::Creator),
+                                    route: route.clone(),
+                                    operation: operation.clone(),
+                                    effective_from: None,
+                                    effective_until: None,
+                                    meter: BillingMeter::InputTokens,
+                                    direction: BillingDirection::Input,
+                                    modality: pricing_modality,
+                                    state: ComponentState::KnownPrice,
+                                    rate: Some(rate),
+                                    denomination: Some(denom),
+                                    scale: Some(scale),
+                                    qualifiers: BillingQualifiers {
+                                        notes: Some(std_notes),
+                                        ..Default::default()
+                                    },
+                                }),
+                                Some(cell),
+                                None,
+                            ));
+                        } else if !cell.is_empty() && !is_typesafe_placeholder(cell) {
+                            bundle.pricing_dimensions.push(
+                                ctx.field(
+                                    FieldState::Unknown,
+                                    Some(cell),
+                                    Some(
+                                        "standard price cell lacked unambiguous direction or scale"
+                                            .to_string(),
+                                    ),
+                                ),
+                            );
+                        }
+
+                        if price_bullet_output_free
+                            && let Ok(denom) = Denomination::iso_currency("USD")
+                        {
+                            bundle.pricing_dimensions.push(
+                                ctx.field(
+                                    FieldState::Known(PricingDimensionObservation {
+                                        seller_id: TYPESAFE_PROVIDER_ID.to_string(),
+                                        seller_role: Some(SellerRole::Creator),
+                                        route,
+                                        operation,
+                                        effective_from: None,
+                                        effective_until: None,
+                                        meter: BillingMeter::OutputTokens,
+                                        direction: BillingDirection::Output,
+                                        modality: pricing_modality,
+                                        state: ComponentState::KnownFree,
+                                        rate: Some(ExactDecimal::ZERO),
+                                        denomination: Some(denom),
+                                        scale: Some(BillingScale::per_one(BillingUnitKind::Tokens)),
+                                        qualifiers: BillingQualifiers {
+                                            notes: Some(
+                                                "You pay per input token. Output tokens are free."
+                                                    .to_string(),
+                                            ),
+                                            ..Default::default()
+                                        },
+                                    }),
+                                    price_bullet.map(String::as_str),
+                                    None,
+                                ),
+                            );
+                        }
+                    }
                 }
             }
         }
@@ -1929,27 +2130,51 @@ fn parse_dollar_rate_token(raw: &str) -> Option<(ExactDecimal, Denomination)> {
 }
 
 struct TypeSafeCalloutPricing {
-    intro_rate: ExactDecimal,
+    intro_rate: Option<ExactDecimal>,
     intro_cutoff_date: Option<String>,
+    standard_start_date: Option<String>,
     standard_start_note: Option<String>,
     raw_excerpt: String,
 }
 
-fn parse_typesafe_callout_for_model(
-    callout_text: &str,
-    model_id: &str,
-) -> Option<TypeSafeCalloutPricing> {
+enum TypeSafeCalloutOutcome {
+    None,
+    Parsed(TypeSafeCalloutPricing),
+    Ambiguous { reason: String, raw_excerpt: String },
+}
+
+fn slice_temporal_clause<'a>(text: &'a str, marker: &str) -> Option<&'a str> {
+    let lower = text.to_ascii_lowercase();
+    let idx = lower.find(marker)?;
+    let tail = &text[idx + marker.len()..];
+    let tail_lower = tail.to_ascii_lowercase();
+    let mut end = tail.len();
+    for stop in [". ", ";", "\n", "starting ", "through ", "until "] {
+        if let Some(pos) = tail_lower.find(stop) {
+            end = end.min(pos);
+        }
+    }
+    Some(tail[..end].trim())
+}
+
+fn parse_typesafe_callout_for_model(callout_text: &str, model_id: &str) -> TypeSafeCalloutOutcome {
     let clean = strip_typesafe_md_cell(callout_text);
     let lower_full = clean.to_ascii_lowercase();
     if !contains_exact_token(&lower_full, model_id) {
-        return None;
+        return TypeSafeCalloutOutcome::None;
     }
 
-    let cutoff_date = lower_full
-        .find("through ")
-        .and_then(|idx| parse_english_or_iso_date(&clean[idx + "through ".len()..]));
+    let has_intro_or_through =
+        lower_full.contains("introductory") || lower_full.contains("through ");
+    let has_starting_temporal = lower_full.contains("starting ");
+
+    if !has_intro_or_through && !has_starting_temporal {
+        return TypeSafeCalloutOutcome::None;
+    }
 
     let mut intro_rate: Option<ExactDecimal> = None;
+    let mut intro_cutoff_date: Option<String> = None;
+    let mut standard_start_date: Option<String> = None;
     let mut standard_start_note: Option<String> = None;
 
     for sentence in clean.split(". ") {
@@ -1960,14 +2185,15 @@ fn parse_typesafe_callout_for_model(
             && let Some(rate) = extract_first_dollar_decimal(sentence)
         {
             intro_rate = Some(rate);
+            if let Some(clause) = slice_temporal_clause(sentence, "through ") {
+                intro_cutoff_date = parse_english_or_iso_date(clause);
+            }
         }
         if s_lower.contains("standard rate")
             && s_lower.contains("per million input tokens")
-            && let Some(start_idx) = s_lower.find("starting ")
+            && let Some(clause) = slice_temporal_clause(sentence, "starting ")
         {
-            let tail = sentence[start_idx + "starting ".len()..]
-                .trim()
-                .trim_end_matches('.');
+            let tail = clause.trim_end_matches('.');
             if let Some(start_date) = parse_english_or_iso_date(tail) {
                 let utc_time = if tail.to_ascii_lowercase().contains("00:00 utc") {
                     " 00:00 UTC"
@@ -1976,15 +2202,73 @@ fn parse_typesafe_callout_for_model(
                 } else {
                     ""
                 };
+                standard_start_date = Some(start_date.clone());
                 standard_start_note =
                     Some(format!("Standard rate starting {start_date}{utc_time}."));
             }
         }
     }
 
-    Some(TypeSafeCalloutPricing {
-        intro_rate: intro_rate?,
-        intro_cutoff_date: cutoff_date,
+    if intro_cutoff_date.is_none()
+        && let Some(clause) = slice_temporal_clause(&clean, "through ")
+    {
+        intro_cutoff_date = parse_english_or_iso_date(clause);
+    }
+
+    if standard_start_date.is_none()
+        && let Some(clause) = slice_temporal_clause(&clean, "starting ")
+    {
+        let tail = clause.trim_end_matches('.');
+        if let Some(start_date) = parse_english_or_iso_date(tail) {
+            let utc_time = if tail.to_ascii_lowercase().contains("00:00 utc") {
+                " 00:00 UTC"
+            } else if tail.to_ascii_lowercase().contains("utc") {
+                " UTC"
+            } else {
+                ""
+            };
+            standard_start_date = Some(start_date.clone());
+            standard_start_note = Some(format!("Standard rate starting {start_date}{utc_time}."));
+        }
+    }
+
+    if has_intro_or_through && intro_rate.is_none() {
+        return TypeSafeCalloutOutcome::Ambiguous {
+            reason: "time-limited introductory pricing callout lacked unambiguous rate".to_string(),
+            raw_excerpt: clean,
+        };
+    }
+
+    if has_intro_or_through && intro_cutoff_date.is_none() {
+        return TypeSafeCalloutOutcome::Ambiguous {
+            reason: "time-limited introductory pricing lacked parseable effective_until date"
+                .to_string(),
+            raw_excerpt: clean,
+        };
+    }
+
+    if has_starting_temporal && standard_start_date.is_none() {
+        return TypeSafeCalloutOutcome::Ambiguous {
+            reason: "time-bounded standard pricing lacked parseable effective_from date"
+                .to_string(),
+            raw_excerpt: clean,
+        };
+    }
+
+    if let (Some(intro_cutoff), Some(std_start)) = (&intro_cutoff_date, &standard_start_date)
+        && intro_cutoff > std_start
+    {
+        return TypeSafeCalloutOutcome::Ambiguous {
+            reason: "introductory effective_until date is after standard effective_from date"
+                .to_string(),
+            raw_excerpt: clean,
+        };
+    }
+
+    TypeSafeCalloutOutcome::Parsed(TypeSafeCalloutPricing {
+        intro_rate,
+        intro_cutoff_date,
+        standard_start_date,
         standard_start_note,
         raw_excerpt: clean,
     })
@@ -2002,11 +2286,17 @@ fn extract_first_dollar_decimal(text: &str) -> Option<ExactDecimal> {
 }
 
 fn parse_english_or_iso_date(text: &str) -> Option<String> {
-    // Try YYYY-MM-DD first.
+    parse_all_english_or_iso_dates(text).into_iter().next()
+}
+
+fn parse_all_english_or_iso_dates(text: &str) -> Vec<String> {
+    let mut matches: Vec<(usize, String)> = Vec::new();
     let bytes = text.as_bytes();
-    for i in 0..bytes.len() {
-        if i + 10 <= bytes.len()
-            && bytes[i..i + 4].iter().all(|b| b.is_ascii_digit())
+
+    // Match YYYY-MM-DD spans with their byte offsets.
+    let mut i = 0usize;
+    while i + 10 <= bytes.len() {
+        if bytes[i..i + 4].iter().all(|b| b.is_ascii_digit())
             && bytes[i + 4] == b'-'
             && bytes[i + 5..i + 7].iter().all(|b| b.is_ascii_digit())
             && bytes[i + 7] == b'-'
@@ -2015,32 +2305,61 @@ fn parse_english_or_iso_date(text: &str) -> Option<String> {
             let left_ok = i == 0 || !bytes[i - 1].is_ascii_digit();
             let right_ok = i + 10 == bytes.len() || !bytes[i + 10].is_ascii_digit();
             if left_ok && right_ok {
-                let m: u32 = text[i + 5..i + 7].parse().ok()?;
-                let d: u32 = text[i + 8..i + 10].parse().ok()?;
-                if (1..=12).contains(&m) && (1..=31).contains(&d) {
-                    return Some(text[i..i + 10].to_string());
+                let candidate = &text[i..i + 10];
+                if crate::catalog_validate::is_valid_ymd(candidate) {
+                    matches.push((i, candidate.to_string()));
+                    i += 10;
+                    continue;
                 }
+            }
+        }
+        i += 1;
+    }
+
+    // Match "Month DD, YYYY" with byte offset of the month token.
+    let mut token_spans: Vec<(usize, &str)> = Vec::new();
+    let mut in_tok = false;
+    let mut tok_start = 0usize;
+    for (idx, ch) in text.char_indices() {
+        if ch.is_whitespace() {
+            if in_tok {
+                token_spans.push((tok_start, &text[tok_start..idx]));
+                in_tok = false;
+            }
+        } else if !in_tok {
+            tok_start = idx;
+            in_tok = true;
+        }
+    }
+    if in_tok {
+        token_spans.push((tok_start, &text[tok_start..]));
+    }
+
+    for win in token_spans.windows(3) {
+        let month_tok = win[0].1.trim_matches(|c: char| !c.is_ascii_alphabetic());
+        let Some(month) = parse_english_month(month_tok) else {
+            continue;
+        };
+        let day_tok = win[1].1.trim_matches(|c: char| !c.is_ascii_digit());
+        let year_tok = win[2].1.trim_matches(|c: char| !c.is_ascii_digit());
+        if let (Ok(day), Ok(year)) = (day_tok.parse::<u32>(), year_tok.parse::<u32>())
+            && (2000..=2100).contains(&year)
+        {
+            let formatted = format!("{year:04}-{month:02}-{day:02}");
+            if crate::catalog_validate::is_valid_ymd(&formatted) {
+                matches.push((win[0].0, formatted));
             }
         }
     }
 
-    // Try "Month DD, YYYY".
-    let tokens: Vec<&str> = text.split_whitespace().collect();
-    for win in tokens.windows(3) {
-        let month_tok = win[0].trim_matches(|c: char| !c.is_ascii_alphabetic());
-        let Some(month) = parse_english_month(month_tok) else {
-            continue;
-        };
-        let day_tok = win[1].trim_matches(|c: char| !c.is_ascii_digit());
-        let year_tok = win[2].trim_matches(|c: char| !c.is_ascii_digit());
-        if let (Ok(day), Ok(year)) = (day_tok.parse::<u32>(), year_tok.parse::<u32>())
-            && (1..=31).contains(&day)
-            && (2000..=2100).contains(&year)
-        {
-            return Some(format!("{year:04}-{month:02}-{day:02}"));
+    matches.sort_by_key(|(pos, _)| *pos);
+    let mut out = Vec::new();
+    for (_, date) in matches {
+        if !out.contains(&date) {
+            out.push(date);
         }
     }
-    None
+    out
 }
 
 fn parse_english_month(raw: &str) -> Option<u32> {
@@ -2857,6 +3176,8 @@ fn build_pricing_field(
         seller_role: config.seller_role,
         route: None,
         operation: None,
+        effective_from: None,
+        effective_until: None,
         meter,
         direction,
         modality,
