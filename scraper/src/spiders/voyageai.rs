@@ -184,27 +184,78 @@ fn is_md_separator_row(cells: &[&str]) -> bool {
         })
 }
 
+fn is_unambiguous_input_token_header(header: &str) -> bool {
+    let has_token_scale = header.contains("per million tokens") || header.contains("per 1m tokens");
+    if !has_token_scale {
+        return false;
+    }
+    let excluded_terms = [
+        "output",
+        "cached",
+        "cache",
+        "batch",
+        "free",
+        "pixel",
+        "request",
+        "conditional",
+        "tier",
+        "discount",
+        "promo",
+        "credit",
+        "storage",
+    ];
+    if excluded_terms.iter().any(|term| header.contains(term)) {
+        return false;
+    }
+    matches!(
+        header,
+        "price per million tokens"
+            | "price per 1m tokens"
+            | "input price per million tokens"
+            | "input price per 1m tokens"
+            | "input price (1m tokens)"
+            | "input price (per 1m tokens)"
+            | "standard price per million tokens"
+            | "standard input price per million tokens"
+    )
+}
+
 fn parse_single_usd_price(cell: &str) -> Option<f64> {
-    let cleaned = cell.replace(['*', ','], "").trim().to_string();
+    let trimmed = cell.trim();
+    let unwrapped = trimmed
+        .strip_prefix("**")
+        .and_then(|s| s.strip_suffix("**"))
+        .unwrap_or(trimmed)
+        .trim();
+    let cleaned = unwrapped.replace(',', "");
     if cleaned.is_empty() || matches!(cleaned.as_str(), "-" | "—" | "N/A" | "n/a") {
         return None;
     }
-    let dollar_count = cleaned.matches('$').count();
-    if dollar_count != 1 {
+    if cleaned.matches('$').count() != 1 {
         return None;
     }
-    let after = cleaned.split('$').nth(1)?;
-    let num: String = after
-        .chars()
-        .take_while(|c| c.is_ascii_digit() || *c == '.')
-        .collect();
-    let tail = after[num.len()..].trim();
-    if !tail.is_empty() {
+    // Reject any prefix before `$` (e.g. `From $0.12`, `Batch $0.08`, `~$0.12`)
+    // and any trailing footnote/condition marker (e.g. `$0.12*`, `$0.12/1M`).
+    let after = cleaned.strip_prefix('$')?.trim_start();
+    if after.is_empty() || !after.bytes().all(|b| b.is_ascii_digit() || b == b'.') {
         return None;
     }
-    num.parse::<f64>()
+    after
+        .parse::<f64>()
         .ok()
         .filter(|&v| v.is_finite() && v > 0.0)
+}
+
+fn heading_implies_conditional_pricing(line: &str) -> bool {
+    let trimmed = line.trim();
+    if !trimmed.starts_with('#') {
+        return false;
+    }
+    let lower = trimmed.to_ascii_lowercase();
+    lower.contains("batch")
+        || lower.contains("discount")
+        || lower.contains("fine-tuned")
+        || lower.contains("storage")
 }
 
 fn extract_pricing_md(body: &str, source_url: &str) -> Vec<ScrapedModel> {
@@ -212,9 +263,16 @@ fn extract_pricing_md(body: &str, source_url: &str) -> Vec<ScrapedModel> {
     let mut models = Vec::new();
     let mut pending_header: Option<Vec<String>> = None;
     let mut active_cols: Option<(usize, Option<usize>)> = None;
+    let mut in_conditional_section = false;
 
     for line in body.lines() {
         let trimmed = line.trim();
+        if trimmed.starts_with('#') {
+            in_conditional_section = heading_implies_conditional_pricing(trimmed);
+            pending_header = None;
+            active_cols = None;
+            continue;
+        }
         if !trimmed.starts_with('|') {
             pending_header = None;
             active_cols = None;
@@ -224,16 +282,33 @@ fn extract_pricing_md(body: &str, source_url: &str) -> Vec<ScrapedModel> {
         if is_md_separator_row(&cells) {
             if let Some(headers) = pending_header.take()
                 && headers.len() == cells.len()
+                && !in_conditional_section
             {
                 let model_col = headers
                     .iter()
                     .position(|h| h == "model" || h.starts_with("model "));
-                let per_million_col = headers.iter().position(|h| {
-                    (h.contains("per million tokens") || h.contains("per 1m tokens"))
-                        && !h.contains("free")
-                        && !h.contains("pixel")
-                        && !h.contains("request")
-                });
+                let matching_price_cols: Vec<usize> = headers
+                    .iter()
+                    .enumerate()
+                    .filter_map(|(idx, h)| is_unambiguous_input_token_header(h).then_some(idx))
+                    .collect();
+                let competing_token_cols = headers
+                    .iter()
+                    .filter(|h| {
+                        (h.contains("million tokens") || h.contains("1m tokens"))
+                            && (h.contains("batch")
+                                || h.contains("conditional")
+                                || h.contains("discount")
+                                || h.contains("output")
+                                || h.contains("cached"))
+                    })
+                    .count();
+                let per_million_col = if matching_price_cols.len() == 1 && competing_token_cols == 0
+                {
+                    Some(matching_price_cols[0])
+                } else {
+                    None
+                };
                 active_cols = model_col.map(|mc| (mc, per_million_col));
             } else {
                 active_cols = None;

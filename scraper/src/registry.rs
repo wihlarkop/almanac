@@ -75,7 +75,7 @@ use crate::spiders::{
     pika::PikaSpider,
     poolside::PoolsideSpider,
     primeintellect::PrimeIntellectSpider,
-    recraft::RecraftSpider,
+    recraft::{RecraftDocsAdapter, RecraftSpider},
     reka::RekaSpider,
     respan::RespanSpider,
     runway::RunwaySpider,
@@ -347,6 +347,7 @@ pub fn adapter_availability(id: &str) -> AdapterAvailability {
             | "inception"
             | "sarvam"
             | "deepgram"
+            | "recraft"
     ) {
         return AdapterAvailability::MultiSourceProofAndLegacy;
     }
@@ -367,6 +368,7 @@ fn proof_source_descriptors(id: &str) -> Vec<SourceDescriptor> {
         "inception" => InceptionDocsAdapter.sources(),
         "sarvam" => SarvamDocsAdapter.sources(),
         "deepgram" => DeepgramPricingAdapter.sources(),
+        "recraft" => RecraftDocsAdapter.sources(),
         _ => Vec::new(),
     }
 }
@@ -502,6 +504,17 @@ pub async fn run_registered_provider_v2_with_origins(
             return Some(
                 run_provider_adapter_with_origins(
                     &DeepgramPricingAdapter,
+                    limits,
+                    cache,
+                    shared_origins,
+                )
+                .await,
+            );
+        }
+        "recraft" => {
+            return Some(
+                run_provider_adapter_with_origins(
+                    &RecraftDocsAdapter,
                     limits,
                     cache,
                     shared_origins,

@@ -139,7 +139,7 @@ impl ProviderSourceAdapter for InceptionDocsAdapter {
                     FieldCapability::DecisionApi,
                     FieldCapability::Pricing,
                 ],
-                SourceCoverageExpectation::FullCatalog,
+                SourceCoverageExpectation::PartialModelSubset,
             ),
             docs_source(
                 "inception_decisions_md",
@@ -766,7 +766,12 @@ fn extract_inception_models_md_bundle(response: &SourceResponse<'_>) -> SourceEx
         }
     }
 
-    let mut output = SourceExtractionOutput::new(SourceCoverageClaim::FullCatalog);
+    let claim = if bundles.is_empty() {
+        SourceCoverageClaim::PartialOrSubset
+    } else {
+        SourceCoverageClaim::EnumeratedListedModelsOnly
+    };
+    let mut output = SourceExtractionOutput::new(claim);
     output.observations = bundles;
     output
 }

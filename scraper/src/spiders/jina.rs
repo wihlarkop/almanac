@@ -56,34 +56,8 @@ fn extract_jina_api_models(body: &str, source_url: &str) -> Result<Vec<ScrapedMo
         let context_window = entry["context_length"].as_u64().filter(|&v| v > 0);
         let max_output_tokens = entry["max_output_length"].as_u64().filter(|&v| v > 0);
 
-        let pricing_obj = entry["pricing"].as_object();
-        let currency_ok = pricing_obj
-            .and_then(|p| p.get("currency"))
-            .and_then(|v| v.as_str())
-            .is_none_or(|c| c.eq_ignore_ascii_case("USD"));
-        let has_extra_surcharge = pricing_obj.is_some_and(|p| {
-            ["image", "request", "input_cache_read", "input_cache_write"]
-                .iter()
-                .any(|key| p.get(*key).is_some_and(has_nonzero_or_unparsed_charge))
-        });
-
-        let (input_price, output_price, price_currency, price_unit) = if currency_ok
-            && !has_extra_surcharge
-        {
-            let input_price = parse_per_token_to_per_million(&entry["pricing"]["prompt"]);
-            // OpenAI/OpenRouter-style Jina model JSON reports `"0"` for output on
-            // embeddings, rerankers, and some vision/reader models without stating an
-            // explicit free-output policy; preserve zero/non-positive values as unknown.
-            let output_price = parse_per_token_to_per_million(&entry["pricing"]["completion"]);
-            let (price_currency, price_unit) = if input_price.is_some() || output_price.is_some() {
-                (Some("USD".into()), Some("per_million_tokens".into()))
-            } else {
-                (None, None)
-            };
-            (input_price, output_price, price_currency, price_unit)
-        } else {
-            (None, None, None, None)
-        };
+        let (input_price, output_price, price_currency, price_unit) =
+            extract_jina_entry_pricing(entry);
 
         models.push(ScrapedModel {
             id,
@@ -103,12 +77,69 @@ fn extract_jina_api_models(body: &str, source_url: &str) -> Result<Vec<ScrapedMo
     Ok(models)
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum JinaCurrencyStatus {
+    Absent,
+    ExplicitUsd,
+    MalformedOrUnsupported,
+}
+
+fn classify_currency_field(val: Option<&serde_json::Value>) -> JinaCurrencyStatus {
+    match val {
+        None => JinaCurrencyStatus::Absent,
+        Some(serde_json::Value::String(s)) => {
+            if s.trim().eq_ignore_ascii_case("USD") {
+                JinaCurrencyStatus::ExplicitUsd
+            } else {
+                JinaCurrencyStatus::MalformedOrUnsupported
+            }
+        }
+        Some(_) => JinaCurrencyStatus::MalformedOrUnsupported,
+    }
+}
+
+fn resolve_jina_currency(
+    entry: &serde_json::Value,
+    pricing: &serde_json::Map<String, serde_json::Value>,
+) -> JinaCurrencyStatus {
+    let top = classify_currency_field(entry.get("currency"));
+    let nested = classify_currency_field(pricing.get("currency"));
+    match (top, nested) {
+        (JinaCurrencyStatus::MalformedOrUnsupported, _)
+        | (_, JinaCurrencyStatus::MalformedOrUnsupported) => {
+            JinaCurrencyStatus::MalformedOrUnsupported
+        }
+        (JinaCurrencyStatus::ExplicitUsd, _) | (_, JinaCurrencyStatus::ExplicitUsd) => {
+            JinaCurrencyStatus::ExplicitUsd
+        }
+        (JinaCurrencyStatus::Absent, JinaCurrencyStatus::Absent) => JinaCurrencyStatus::Absent,
+    }
+}
+
+fn validate_nonnegative_decimal_field(val: Option<&serde_json::Value>) -> Option<Option<f64>> {
+    let Some(v) = val else {
+        return Some(None);
+    };
+    let raw = match v {
+        serde_json::Value::String(s) => s.trim().parse::<f64>().ok()?,
+        serde_json::Value::Number(n) => n.as_f64()?,
+        _ => return None,
+    };
+    if !raw.is_finite() || raw < 0.0 {
+        return None;
+    }
+    if raw == 0.0 {
+        return Some(None);
+    }
+    let per_million = (raw * 1_000_000.0 * 1_000_000.0).round() / 1_000_000.0;
+    Some(Some(per_million))
+}
+
 fn has_nonzero_or_unparsed_charge(val: &serde_json::Value) -> bool {
     match val {
-        serde_json::Value::Null => false,
         serde_json::Value::String(s) => match s.trim().parse::<f64>() {
             Ok(v) => !(v.is_finite() && v == 0.0),
-            Err(_) => !s.trim().is_empty(),
+            Err(_) => true,
         },
         serde_json::Value::Number(n) => match n.as_f64() {
             Some(v) => !(v.is_finite() && v == 0.0),
@@ -118,17 +149,69 @@ fn has_nonzero_or_unparsed_charge(val: &serde_json::Value) -> bool {
     }
 }
 
-fn parse_per_token_to_per_million(val: &serde_json::Value) -> Option<f64> {
-    let raw = match val {
-        serde_json::Value::String(s) => s.trim().parse::<f64>().ok()?,
-        serde_json::Value::Number(n) => n.as_f64()?,
-        _ => return None,
+fn extract_jina_entry_pricing(
+    entry: &serde_json::Value,
+) -> (Option<f64>, Option<f64>, Option<String>, Option<String>) {
+    let Some(pricing_obj) = entry["pricing"].as_object() else {
+        return (None, None, None, None);
     };
-    if !raw.is_finite() || raw <= 0.0 {
-        return None;
+
+    if matches!(
+        resolve_jina_currency(entry, pricing_obj),
+        JinaCurrencyStatus::MalformedOrUnsupported
+    ) {
+        return (None, None, None, None);
     }
-    let per_million = (raw * 1_000_000.0 * 1_000_000.0).round() / 1_000_000.0;
-    Some(per_million)
+
+    // Reject ambiguous pricing objects carrying unknown keys (e.g. non-token units or tiers).
+    let has_unknown_keys = pricing_obj.keys().any(|k| {
+        !matches!(
+            k.as_str(),
+            "prompt"
+                | "completion"
+                | "image"
+                | "request"
+                | "input_cache_read"
+                | "input_cache_write"
+                | "currency"
+        )
+    });
+    if has_unknown_keys {
+        return (None, None, None, None);
+    }
+
+    let has_extra_surcharge = ["image", "request", "input_cache_read", "input_cache_write"]
+        .iter()
+        .any(|key| {
+            pricing_obj
+                .get(*key)
+                .is_some_and(has_nonzero_or_unparsed_charge)
+        });
+    if has_extra_surcharge {
+        return (None, None, None, None);
+    }
+
+    let Some(input_price) = validate_nonnegative_decimal_field(pricing_obj.get("prompt")) else {
+        return (None, None, None, None);
+    };
+    // OpenAI/OpenRouter-style Jina model JSON reports `"0"` for output on embeddings, rerankers,
+    // and some vision/reader models without an explicit free-output policy; keep `0` as unknown,
+    // while malformed/negative completion strings reject pricing cleanly.
+    let Some(output_price) = validate_nonnegative_decimal_field(pricing_obj.get("completion"))
+    else {
+        return (None, None, None, None);
+    };
+
+    if input_price.is_some() || output_price.is_some() {
+        (
+            input_price,
+            output_price,
+            Some("USD".into()),
+            Some("per_million_tokens".into()),
+        )
+    } else {
+        (None, None, None, None)
+    }
 }
 
 fn flush_jina_llms_model(
