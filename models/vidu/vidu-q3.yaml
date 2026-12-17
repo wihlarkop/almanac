@@ -17,18 +17,15 @@ capabilities:
   streaming: false
   json_mode: false
 parameters:
-  supported: [model, prompt, image, duration, aspect_ratio, seed]
+  supported: [model, prompt, image, duration, aspect_ratio, resolution, seed]
   rejected: []
   deprecated_for_this_model: []
-pricing:
-  currency: USD
-  input: 0.00
-  output: 0.00
-  per_second: 0.16
-  pricing_notes: "Latest Vidu model. Multimodal audio+video, multi-shot, up to 16s."
-last_verified: 2026-05-23
-confidence: community
+pricing: null
+pricing_state: unknown
+unpriced_reason: "Previous $0.16/s community estimate invalidated; Vidu Q3 rates vary by resolution and tier on platform.vidu.com/docs."
+last_verified: 2026-12-17
+confidence: official
 endpoint_family: video_generation
 sources:
-  - url: https://github.com/viduhq/api-docs
-    last_verified: 2026-05-23
+  - url: https://platform.vidu.com/docs
+    last_verified: 2026-12-17

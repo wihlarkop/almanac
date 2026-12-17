@@ -1,11 +1,20 @@
 id: reve-image-1.0
 provider: reve
 display_name: Reve Image 1.0
-status: active
+status: retired
 release_date: 2025-03-01
-deprecation_date: null
-sunset_date: null
+deprecation_date: 2026-08-14
+sunset_date: 2026-09-27
 replacement: null
+replacement_absence:
+  reason_code: no_direct_successor
+  summary: "Reve discontinued first-party api.reve.com endpoints on 2026-08-14 and permanently terminated creative generation on reve.com on 2026-09-27 (export deadline 2026-10-31) while pivoting focus, leaving no successor Reve image model."
+  effective_date: 2026-09-27
+  sources:
+    - url: https://www.recraft.ai/blog/reve-vs-recraft-studio
+      last_verified: 2026-12-17
+    - url: https://www.linearity.io/blog/reve-ai-is-shutting-down/
+      last_verified: 2026-12-17
 context_window: 4096
 max_output_tokens: 1
 modalities:
@@ -20,17 +29,14 @@ parameters:
   supported: [prompt, width, height, steps, guidance, seed, output_format]
   rejected: []
   deprecated_for_this_model: []
-pricing:
-  currency: USD
-  input: 0.00
-  output: 0.00
-  per_image: 0.04
-  pricing_notes: "12B parameter hybrid multimodal + parallel diffusion transformer; native 2048x2048 (upscale to 4K); 98% text accuracy via proprietary typography engine; held #1 on Artificial Analysis Image Arena"
-last_verified: 2026-05-15
-confidence: official
+pricing: null
+pricing_state: not_published
+unpriced_reason: "First-party api.reve.com discontinued 2026-08-14; reve.com generation terminated 2026-09-27; account exports ended 2026-10-31."
+last_verified: 2026-12-17
+confidence: inferred
 endpoint_family: image_generation
 sources:
-  - url: https://venturebeat.com/ai/the-new-best-ai-image-generation-model-is-here-say-hello-to-reve-image-1-0
-    last_verified: 2026-05-15
-  - url: https://replicate.com/reve-image
-    last_verified: 2026-05-15
+  - url: https://www.recraft.ai/blog/reve-vs-recraft-studio
+    last_verified: 2026-12-17
+  - url: https://www.linearity.io/blog/reve-ai-is-shutting-down/
+    last_verified: 2026-12-17

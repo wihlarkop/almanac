@@ -1,0 +1,45 @@
+id: d1-omni-2b
+provider: liquid
+display_name: Liquid D1 Omni 2B
+status: active
+release_date: null
+deprecation_date: null
+sunset_date: null
+replacement: null
+context_window: null
+context_window_state: unknown
+max_output_tokens: null
+max_output_tokens_state: not_applicable
+modalities:
+  input: [text, image, audio]
+  output: [decision]
+capabilities:
+  decisions: true
+  vision: true
+  audio: true
+parameters:
+  supported: []
+  rejected: []
+  deprecated_for_this_model: []
+parameters_state: unknown
+pricing: null
+pricing_state: not_published
+unpriced_reason: "Open-weight model on Hugging Face (LiquidAI); no first-party hosted per-token rate published."
+last_verified: 2026-12-17
+confidence: official
+endpoint_family: decisions
+decision_api:
+  native: true
+  native_name: Liquid Decisions
+  availability: open_weight
+  supported_input_modalities: [text, image, audio]
+  sources:
+    - url: https://huggingface.co/LiquidAI
+      last_verified: 2026-12-17
+    - url: https://www.liquid.ai
+      last_verified: 2026-12-17
+sources:
+  - url: https://huggingface.co/LiquidAI
+    last_verified: 2026-12-17
+  - url: https://www.liquid.ai
+    last_verified: 2026-12-17

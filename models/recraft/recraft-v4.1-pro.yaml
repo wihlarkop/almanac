@@ -20,15 +20,46 @@ parameters:
   supported: [prompt, style, size, n, controls]
   rejected: []
   deprecated_for_this_model: []
-pricing:
-  currency: USD
-  input: 0.00
-  output: 0.00
-  per_image: 0.08
-  pricing_notes: "High-resolution tier of V4.1."
-last_verified: 2026-05-23
+pricing: null
+pricing_state: published
+pricing_offers:
+  - seller_id: recraft
+    seller_role: creator
+    operation: raster
+    components:
+      - meter: images
+        direction: operation
+        modality: image
+        state: published
+        rate: "0.21"
+        currency: USD
+        denominator: 1
+        unit: images
+        qualifiers:
+          notes: "Raster image output ($0.21/image)."
+        confidence: official
+        source_url: https://www.recraft.ai/docs
+        last_verified: 2026-12-17
+  - seller_id: recraft
+    seller_role: creator
+    operation: vector
+    components:
+      - meter: images
+        direction: operation
+        modality: image
+        state: published
+        rate: "0.30"
+        currency: USD
+        denominator: 1
+        unit: images
+        qualifiers:
+          notes: "Vector SVG output ($0.30/image)."
+        confidence: official
+        source_url: https://www.recraft.ai/docs
+        last_verified: 2026-12-17
+last_verified: 2026-12-17
 confidence: official
 endpoint_family: image_generation
 sources:
   - url: https://www.recraft.ai/docs
-    last_verified: 2026-05-23
+    last_verified: 2026-12-17

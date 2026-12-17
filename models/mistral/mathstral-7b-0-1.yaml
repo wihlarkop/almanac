@@ -22,14 +22,12 @@ parameters:
   supported: [temperature, top_p, max_tokens, stream, stop]
   rejected: []
   deprecated_for_this_model: []
-pricing:
-  currency: USD
-  input: 0
-  output: 0
-  pricing_notes: "Open-weight (Apache 2.0) Mathstral 7B (math-specialized); self-host, no first-party API pricing."
-last_verified: 2026-06-14
+pricing: null
+pricing_state: not_applicable
+unpriced_reason: "Open-weight (Apache 2.0) Mathstral 7B; self-host only, no first-party API pricing."
+last_verified: 2026-12-17
 confidence: official
 endpoint_family: chat_completions
 sources:
   - url: https://docs.mistral.ai/getting-started/models/models_overview/
-    last_verified: 2026-06-14
+    last_verified: 2026-12-17

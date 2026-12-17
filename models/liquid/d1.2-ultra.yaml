@@ -1,0 +1,70 @@
+id: d1.2-ultra
+provider: liquid
+display_name: Liquid D1.2 Ultra
+status: active
+release_date: null
+deprecation_date: null
+sunset_date: null
+replacement: null
+context_window: null
+context_window_state: unknown
+max_output_tokens: null
+max_output_tokens_state: not_applicable
+modalities:
+  input: [text, image, audio]
+  output: [decision]
+capabilities:
+  decisions: true
+  vision: true
+  audio: true
+parameters:
+  supported: []
+  rejected: []
+  deprecated_for_this_model: []
+parameters_state: unknown
+pricing: null
+pricing_state: published
+pricing_offers:
+  - seller_id: liquid
+    seller_role: creator
+    route: "POST https://api.liquid.ai/decisions"
+    operation: decision
+    components:
+      - meter: input_tokens
+        direction: input
+        modality: decision
+        state: published
+        rate: "0.042"
+        currency: USD
+        denominator: 1000000
+        unit: tokens
+        confidence: inferred
+        source_url: https://www.liquid.ai
+        last_verified: 2026-12-17
+      - meter: output_tokens
+        direction: output
+        modality: decision
+        state: free
+        currency: USD
+        denominator: 1
+        unit: tokens
+        confidence: inferred
+        source_url: https://www.liquid.ai
+        last_verified: 2026-12-17
+last_verified: 2026-12-17
+confidence: inferred
+endpoint_family: decisions
+decision_api:
+  native: true
+  native_name: Liquid Decisions
+  endpoints:
+    - "POST https://api.liquid.ai/decisions"
+  availability: hosted_api
+  supported_input_modalities: [text, image, audio]
+  notes: "Hosted Liquid AI native decision endpoint; direct liquid.ai pricing page details unverified."
+  sources:
+    - url: https://www.liquid.ai
+      last_verified: 2026-12-17
+sources:
+  - url: https://www.liquid.ai
+    last_verified: 2026-12-17

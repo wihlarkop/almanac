@@ -2292,6 +2292,8 @@ fn build_model_bundle(
         capabilities: Vec::new(),
         parameters: None,
         endpoint_family: None,
+        supported_endpoint_families: None,
+        decision_api: None,
         pricing_dimensions: Vec::new(),
         creator_attribution: None,
         unsupported_fields: default_changelog_unsupported_fields(),
@@ -2374,6 +2376,15 @@ fn default_changelog_unsupported_fields() -> Vec<(FieldCapability, String)> {
         (
             FieldCapability::EndpointFamily,
             "changelog/feed source does not provide structured endpoint_family".to_string(),
+        ),
+        (
+            FieldCapability::SupportedEndpointFamilies,
+            "changelog/feed source does not provide structured supported_endpoint_families"
+                .to_string(),
+        ),
+        (
+            FieldCapability::DecisionApi,
+            "changelog/feed source does not provide structured decision_api".to_string(),
         ),
         (
             FieldCapability::Pricing,

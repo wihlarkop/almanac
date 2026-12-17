@@ -1,0 +1,46 @@
+id: pixverse-v5.6
+provider: pixverse
+display_name: PixVerse V5.6
+status: active
+release_date: null
+deprecation_date: null
+sunset_date: null
+replacement: null
+context_window: 2048
+max_output_tokens: 1
+modalities:
+  input: [text, image]
+  output: [video]
+capabilities:
+  tools: false
+  vision: true
+  streaming: false
+  json_mode: false
+parameters:
+  supported: [prompt, negative_prompt, image_url, duration, aspect_ratio, quality, seed]
+  rejected: []
+  deprecated_for_this_model: []
+pricing: null
+pricing_state: unknown
+unpriced_reason: "Credit-based pricing; exact PixVerse credit tariff per resolution and duration pending verification against docs.pixverse.ai."
+pricing_offers:
+  - seller_id: pixverse
+    seller_role: creator
+    components:
+      - meter: credits
+        direction: credit
+        modality: video
+        state: unknown
+        credit_issuer: pixverse
+        denominator: 1
+        unit: credits
+        reason: "Credit-based video generation; exact credit tariff pending verification against docs.pixverse.ai."
+        confidence: unknown
+        source_url: https://docs.pixverse.ai/
+        last_verified: 2026-12-17
+last_verified: 2026-12-17
+confidence: official
+endpoint_family: video_generation
+sources:
+  - url: https://docs.pixverse.ai/
+    last_verified: 2026-12-17

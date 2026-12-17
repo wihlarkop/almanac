@@ -1,7 +1,7 @@
 id: palmyra-vision
 provider: writer
 display_name: Palmyra Vision
-status: deprecating
+status: deprecated
 release_date: null
 deprecation_date: 2026-07-13
 sunset_date: 2026-07-13
@@ -25,9 +25,9 @@ pricing:
   input: 0.80
   output: 2.40
   pricing_notes: "Vision-capable Palmyra model for document and image understanding."
-last_verified: 2026-05-24
+last_verified: 2026-12-17
 confidence: inferred
 endpoint_family: chat_completions
 sources:
   - url: https://dev.writer.com/api-guides/models
-    last_verified: 2026-05-24
+    last_verified: 2026-12-17

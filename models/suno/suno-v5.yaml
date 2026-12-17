@@ -24,15 +24,12 @@ parameters:
   supported: [prompt, lyrics, style, instrumental, seed]
   rejected: []
   deprecated_for_this_model: []
-pricing:
-  currency: USD
-  input: 0.00
-  output: 0.00
-  request_fee: 0.04
-  pricing_notes: "~$0.04 per song. Suno V5 — major quality leap; cover song capability; longer songs up to 4 minutes"
-last_verified: 2026-05-15
+pricing: null
+pricing_state: not_published
+unpriced_reason: "Consumer-only web/mobile product; no official public developer API."
+last_verified: 2026-12-17
 confidence: inferred
 endpoint_family: music_generation
 sources:
-  - url: https://docs.suno.com
-    last_verified: 2026-05-15
+  - url: https://suno.com
+    last_verified: 2026-12-17

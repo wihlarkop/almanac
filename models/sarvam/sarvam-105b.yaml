@@ -1,0 +1,36 @@
+id: sarvam-105b
+provider: sarvam
+display_name: Sarvam 105B
+status: active
+release_date: null
+deprecation_date: null
+sunset_date: null
+replacement: null
+context_window: null
+context_window_state: unknown
+max_output_tokens: null
+max_output_tokens_state: unknown
+modalities:
+  input: [text]
+  output: [text]
+modalities_state: known
+capabilities: {}
+capabilities_state: unknown
+parameters:
+  supported: []
+  rejected: []
+  deprecated_for_this_model: []
+parameters_state: unknown
+pricing:
+  currency: INR
+  input: 10.0
+  output: 25.0
+  cached_input: 0.25
+  pricing_notes: "Introductory serverless INR pricing per 1M tokens excluding GST on docs.sarvam.ai."
+pricing_state: published
+last_verified: 2026-12-17
+confidence: official
+endpoint_family: chat_completions
+sources:
+  - url: https://docs.sarvam.ai
+    last_verified: 2026-12-17

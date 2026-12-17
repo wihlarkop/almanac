@@ -1,11 +1,11 @@
 id: gen4-aleph
 provider: runway
 display_name: Gen-4 Aleph
-status: active
+status: retired
 release_date: 2025-08-01
-deprecation_date: null
-sunset_date: null
-replacement: null
+deprecation_date: 2026-06-01
+sunset_date: 2026-12-17
+replacement: aleph2
 context_window: 4096
 max_output_tokens: 1
 modalities:
@@ -20,15 +20,12 @@ parameters:
   supported: [prompt, prompt_image, prompt_video, duration, ratio, seed]
   rejected: []
   deprecated_for_this_model: []
-pricing:
-  currency: USD
-  input: 0.00
-  output: 0.00
-  per_second: 0.20
-  pricing_notes: "Supports video + text/image as input for video generation."
-last_verified: 2026-05-23
+pricing: null
+pricing_state: not_published
+unpriced_reason: "Retired model superseded by aleph2."
+last_verified: 2026-12-17
 confidence: official
 endpoint_family: video_generation
 sources:
   - url: https://docs.dev.runwayml.com/guides/models/
-    last_verified: 2026-05-23
+    last_verified: 2026-12-17

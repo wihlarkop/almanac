@@ -1,7 +1,7 @@
 id: nova-premier-v1
 provider: amazon
 display_name: Amazon Nova Premier
-status: deprecating
+status: retired
 release_date: 2025-04-01
 deprecation_date: 2026-09-14
 sunset_date: 2026-09-14
@@ -25,7 +25,7 @@ pricing:
   input: 2.50
   output: 12.50
   pricing_notes: "Bedrock model ID: amazon.nova-premier-v1:0"
-last_verified: 2026-05-09
+last_verified: 2026-12-17
 confidence: official
 endpoint_family: custom
 sources:
@@ -33,3 +33,5 @@ sources:
     last_verified: 2026-05-09
   - url: https://aws.amazon.com/nova/pricing/
     last_verified: 2026-05-09
+  - url: https://docs.aws.amazon.com/bedrock/latest/userguide/model-lifecycle.html
+    last_verified: 2026-12-17

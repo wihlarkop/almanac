@@ -1,6 +1,15 @@
 # Almanac development roadmap
 
-> Planning snapshot: **2026-11-17**. [Canonical GitHub ROADMAP-001 #52](https://github.com/wihlarkop/almanac/issues/52) is the execution/DAG ledger; individual linked issues are the requirement and acceptance contracts. This document is a human-readable, repo-local mirror, not a second independently maintained roadmap. **All new implementation items are PROPOSED** until the owner authorizes a bounded issue/phase/batch. Check live GitHub state before dispatch.
+> Snapshot updated: **2026-12-17** (post-Wave 2 PR #100 merge at `72b555c999d1d6e097698f1d64391a5d0e2ca3fe`; Wave 3 Draft PR candidate on `codex/wave3-integrated`). [Canonical GitHub ROADMAP-001 #52](https://github.com/wihlarkop/almanac/issues/52) is the execution/DAG ledger; individual linked issues are the requirement and acceptance contracts. This document is a human-readable, repo-local mirror, not a second independently maintained roadmap. **Unauthorized future items remain PROPOSED** until the owner authorizes a bounded issue/phase/batch. Check live GitHub state before dispatch.
+
+## Delivery status snapshot (2026-12-17)
+
+- **Wave 1 & Wave 2 (MERGED on `main`):** PR #100 (`72b555c999d1d6e097698f1d64391a5d0e2ca3fe`) landed BE-01/BE-02/BE-03/BE-10/BE-18/BE-19 foundations (`Observation`, `PricingContract`, conditional HTTP cache/SSRF guards, `TypeSafePublicApiAdapter` scaffold, proof adapters, and transactional staging). Prior backend PR #49 is closed (`mergedAt: null`); BE-16 creator-eligibility policy (#71) is closed/complete.
+- **Wave 3 (`codex/wave3-integrated` Draft PR candidate — SOURCE REVIEW PENDING):**
+  - **Shared contracts & Decision APIs (#101, BE-17 #72):** Added native `decision` output modality, `decisions` endpoint family, `supported_endpoint_families`, `decision_api` schema/validator/OpenAPI support, `decision` REST query filter, and `GET /api/v1/stats` (`CatalogStats`) `decision_models` count without breaking existing `/api/v1` clients (`docs/contracts/w3-decision-api-and-web-compat.md`). Preserved dual-use model identities (`gpt-6-luna`, `gemini-decision-1`, etc.) with route-specific `pricing_offers`.
+  - **Cohort updates (BE-05..09 #59–#63):** Updated model catalogs, lifecycles, pricing contracts, and aliases across all 62 baseline providers, promoting 26 generic providers + 2 previously unregistered providers (`hidream`, `pika`) to provider-specific custom spiders, retiring discontinued `lmnt` and `playht` registrations, and retaining explicit `UNSUPPORTED`/`BLOCKED` reasons for the remaining 6 unregistered baseline providers (`haiper`, `kling`, `reve`, `suno`, `synthesia`, `udio`).
+  - **New first-party creators (BE-04 #58, BE-20 #75):** Onboarded 4 Decision creators (`typesafe`, `liquid`, `cloudflare` Clef-only, `respan` Span-only) + 24 W3-07 verified first-party creators (`90` total providers, `76` custom spiders + `2` generic + `12` unregistered, `1,107` model YAMLs, `353` aliases) backed by [w3-creator-discovery](audits/w3-creator-discovery.md) and [w3-provider-coverage-matrix](audits/w3-provider-coverage-matrix.md).
+  - **Pending verification (`AGENTS.md` §0C):** Independent exact-HEAD source review (`SOURCE GO`) and post-review workspace `cargo` build/clippy/test/validator + offline acceptance checks remain `NOT RUN — SOURCE REVIEW PENDING`; live network scraping (`LIVE_SCRAPE_VERIFIED`) remains `NOT RUN`.
 
 ## Product mission and boundaries
 
@@ -84,7 +93,7 @@ This policy supersedes treating an inference seller/host as a `provider` solely 
 
 - Official company model announcement (2026-09-15): https://typesafe.ai/blog/introducing-system-one-models-and-jev
 - Official Jev 1.14.0 announcement (2026-10-14): https://typesafe.ai/blog/jev-1-14
-- Official API docs expose `GET /v1/models` and `POST /v1/systemone`: https://api.typesafe.ai/docs
+- Official API docs expose `GET /v1/models` (bearer-authenticated) and `POST /v1/systemone`: https://api.typesafe.ai/docs (OpenAPI JSON at https://api.typesafe.ai/openapi.json)
 - Published price reference: https://help.typesafe.ai/articles/5187202169-how-much-does-jev-cost — verify units/time/tier at implementation, not a guaranteed universal future price.
 - The **proposed canonical provider slug is `typesafe`**, not `jev`. Jev is a **System One model** for typed probabilistic judgments; do not fake chat, image generation, token output, streaming or model ID. Verify actual API ID, lifecycle, parameters, context and capabilities via primary source before creating YAML.
 - **Planning issue:** [BE-17 #72](https://github.com/wihlarkop/almanac/issues/72). No new model entry is published by this documentation-only planning change.

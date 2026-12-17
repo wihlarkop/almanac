@@ -16,8 +16,9 @@ impl Spider for CartesiaSpider {
     async fn scrape(&self, res: &HtmlResponse<'_>) -> Result<SpiderOutput> {
         let mut models = extract_model_ids(res.body, "cartesia", res.url);
         // Cartesia docs embed code snippets with API field names (model_id,
-        // output_format, sample_rate, etc.) — keep only the Sonic model family.
-        models.retain(|m| m.id.starts_with("sonic-") || m.id == "sonic");
+        // output_format, sample_rate, etc.) — keep only Sonic TTS and Ink STT families.
+        models
+            .retain(|m| m.id.starts_with("sonic-") || m.id == "sonic" || m.id.starts_with("ink-"));
         Ok(SpiderOutput::new().items(models))
     }
 }

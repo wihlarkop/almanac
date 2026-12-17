@@ -28,10 +28,10 @@ pricing:
   input: 0.00
   output: 0.00
   per_second: 0.003
-  pricing_notes: "~$0.003/second of audio. Stable Audio 2.5 — improved musical coherence and longer clip support over Stable Audio 2"
-last_verified: 2026-05-15
+  pricing_notes: "Flat per-generation credit billing on Stability API (20 credits / $0.20 per clip; ~$0.003/s effective rate at max clip length)."
+last_verified: 2026-12-17
 confidence: inferred
 endpoint_family: music_generation
 sources:
   - url: https://platform.stability.ai/docs/api-reference
-    last_verified: 2026-05-15
+    last_verified: 2026-12-17

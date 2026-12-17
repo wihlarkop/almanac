@@ -908,6 +908,11 @@ fn merge_bundles_for_staging(
         fill_opt_field(&mut merged.modalities, &other.modalities);
         fill_opt_field(&mut merged.parameters, &other.parameters);
         fill_opt_field(&mut merged.endpoint_family, &other.endpoint_family);
+        fill_opt_field(
+            &mut merged.supported_endpoint_families,
+            &other.supported_endpoint_families,
+        );
+        fill_opt_field(&mut merged.decision_api, &other.decision_api);
         fill_opt_field(&mut merged.creator_attribution, &other.creator_attribution);
     }
 

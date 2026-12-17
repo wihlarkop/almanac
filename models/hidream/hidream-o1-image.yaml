@@ -20,15 +20,12 @@ parameters:
   supported: [prompt, negative_prompt, width, height, steps, guidance, seed]
   rejected: []
   deprecated_for_this_model: []
-pricing:
-  currency: USD
-  input: 0.00
-  output: 0.00
-  per_image: 0.02
-  pricing_notes: "8B pixel-native Unified Transformer (UiT); no external VAE; native 2K (2048x2048); outscores models 7x its size; #8 on Artificial Analysis Image Arena (highest-ranked open-weight)"
-last_verified: 2026-05-15
-confidence: inferred
+pricing: null
+pricing_state: not_published
+unpriced_reason: "Open-weight MIT / enterprise HiHarness API without public USD tariff; third-party host rates excluded from creator pricing."
+last_verified: 2026-12-17
+confidence: official
 endpoint_family: image_generation
 sources:
-  - url: https://wavespeed.ai/blog/posts/hidream-o1-image-dev-pixel-unified-transformer/
-    last_verified: 2026-05-15
+  - url: https://huggingface.co/HiDream-ai
+    last_verified: 2026-12-17

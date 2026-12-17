@@ -1,11 +1,11 @@
 id: deepseek-v3-0324
 provider: deepseek
 display_name: DeepSeek V3 0324
-status: active
+status: retired
 release_date: 2025-03-24
 deprecation_date: null
 sunset_date: null
-replacement: null
+replacement: deepseek-flash
 context_window: 131072
 max_output_tokens: 8192
 modalities:
@@ -24,11 +24,11 @@ pricing:
   currency: USD
   input: 0.27
   output: 1.10
-last_verified: 2026-05-11
+last_verified: 2026-12-17
 confidence: official
 endpoint_family: chat_completions
 sources:
   - url: https://api-docs.deepseek.com/
-    last_verified: 2026-05-11
+    last_verified: 2026-12-17
   - url: https://platform.deepseek.com/api-docs/en/
-    last_verified: 2026-05-11
+    last_verified: 2026-12-17

@@ -2,7 +2,7 @@ id: grok-4.20
 provider: xai
 display_name: Grok 4.20
 status: active
-release_date: null
+release_date: 2026-03-10
 deprecation_date: null
 sunset_date: null
 replacement: null
@@ -22,9 +22,9 @@ parameters:
   supported: [temperature, top_p, max_tokens, stream, tools, response_format, seed]
   rejected: []
   deprecated_for_this_model: []
-last_verified: 2026-06-13
+last_verified: 2026-12-17
 confidence: official
 endpoint_family: chat_completions
 sources:
   - url: https://docs.x.ai/developers/models
-    last_verified: 2026-06-13
+    last_verified: 2026-12-17

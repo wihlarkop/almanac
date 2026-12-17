@@ -22,15 +22,12 @@ parameters:
   supported: [prompt, negative_prompt, size, style, structure_strength, style_strength, seeds]
   rejected: []
   deprecated_for_this_model: []
-pricing:
-  currency: USD
-  input: 0.00
-  output: 0.00
-  per_image: 0.05
-  pricing_notes: "~$0.05/image. Commercially safe generative images by Adobe. Part of Firefly Services API."
-last_verified: 2026-05-11
-confidence: inferred
+pricing: null
+pricing_state: not_published
+unpriced_reason: "Enterprise Firefly Services API; public USD per-image rates not published."
+last_verified: 2026-12-17
+confidence: official
 endpoint_family: image_generation
 sources:
-  - url: https://developer.adobe.com/firefly-api/
-    last_verified: 2026-05-11
+  - url: https://developer.adobe.com/firefly-api/docs/guides/models/
+    last_verified: 2026-12-17

@@ -56,9 +56,12 @@ pub struct ModelFilter {
     /// Filter by pricing availability: available, unavailable, free, paid
     #[param(example = "paid")]
     pub(crate) pricing: Option<String>,
-    /// Filter by endpoint family (e.g. chat_completions, responses)
+    /// Filter by endpoint family (e.g. chat_completions, responses, decisions)
     #[param(example = "chat_completions")]
     pub(crate) endpoint_family: Option<String>,
+    /// Filter to native Decision API / System One models (true) or non-decision models (false)
+    #[param(example = true)]
+    pub(crate) decision: Option<bool>,
     /// Substring match on model id or display name
     #[param(example = "gpt")]
     pub(crate) query: Option<String>,
@@ -437,7 +440,12 @@ pub(crate) fn model_matches_filter(model: &Model, filter: &ModelFilter) -> bool 
         }
     }
     if let Some(ef) = filter.endpoint_family()
-        && model.endpoint_family.as_str() != ef
+        && !model.supports_endpoint_family(ef)
+    {
+        return false;
+    }
+    if let Some(decision) = filter.decision
+        && model.supports_native_decisions() != decision
     {
         return false;
     }
@@ -531,6 +539,7 @@ mod pricing_filter_tests {
             deprecation_date: None,
             sunset_date: None,
             replacement: None,
+            replacement_absence: None,
             context_window: None,
             context_window_state: None,
             max_output_tokens: None,
@@ -576,6 +585,8 @@ mod pricing_filter_tests {
             last_verified: None,
             confidence: Confidence::Unknown,
             endpoint_family: EndpointFamily::ChatCompletions,
+            supported_endpoint_families: None,
+            decision_api: None,
             sources: vec![],
         }
     }
@@ -648,6 +659,7 @@ mod pricing_filter_tests {
             max_output_price: None,
             pricing: Some("free".to_string()),
             endpoint_family: None,
+            decision: None,
             query: None,
         };
         assert!(!model_matches_filter(&unknown, &free_filter));

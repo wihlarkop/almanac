@@ -20,15 +20,27 @@ parameters:
   supported: [prompt, negative_prompt, image_url, duration, aspect_ratio, quality, seed]
   rejected: []
   deprecated_for_this_model: []
-pricing:
-  currency: USD
-  input: 0.00
-  output: 0.00
-  per_second: 0.12
-  pricing_notes: "Latest PixVerse model. Director-focused with multi-image fusion and native audio."
-last_verified: 2026-05-23
+pricing: null
+pricing_state: unknown
+unpriced_reason: "Credit-based pricing; exact PixVerse credit tariff per resolution and duration pending verification against docs.pixverse.ai."
+pricing_offers:
+  - seller_id: pixverse
+    seller_role: creator
+    components:
+      - meter: credits
+        direction: credit
+        modality: video
+        state: unknown
+        credit_issuer: pixverse
+        denominator: 1
+        unit: credits
+        reason: "Credit-based video generation; exact credit tariff pending verification against docs.pixverse.ai."
+        confidence: unknown
+        source_url: https://docs.pixverse.ai/
+        last_verified: 2026-12-17
+last_verified: 2026-12-17
 confidence: official
 endpoint_family: video_generation
 sources:
-  - url: https://docs.platform.pixverse.ai
-    last_verified: 2026-05-23
+  - url: https://docs.pixverse.ai/
+    last_verified: 2026-12-17

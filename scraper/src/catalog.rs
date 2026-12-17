@@ -43,6 +43,8 @@ pub struct CatalogEntry {
     #[serde(default)]
     pub replacement: Option<String>,
     #[serde(default)]
+    pub replacement_absence: Option<serde_json::Value>,
+    #[serde(default)]
     pub modalities: Option<ObservedModalities>,
     #[serde(default)]
     pub capabilities: Option<BTreeMap<String, bool>>,
@@ -54,6 +56,10 @@ pub struct CatalogEntry {
     pub last_verified: Option<String>,
     #[serde(default)]
     pub endpoint_family: Option<String>,
+    #[serde(default)]
+    pub supported_endpoint_families: Option<Vec<String>>,
+    #[serde(default)]
+    pub decision_api: Option<serde_json::Value>,
     #[serde(default)]
     pub unpriced_reason: Option<String>,
     #[serde(default, deserialize_with = "deserialize_opt_pricing_offers")]

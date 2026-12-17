@@ -1,0 +1,31 @@
+id: stable-point-aware-3d
+provider: stabilityai
+display_name: Stable Point Aware 3D
+status: active
+release_date: 2025-01-09
+deprecation_date: null
+sunset_date: null
+replacement: null
+context_window: 1024
+max_output_tokens: 1
+modalities:
+  input: [image]
+  output: [3d]
+capabilities:
+  tools: false
+  vision: true
+  streaming: false
+  json_mode: false
+parameters:
+  supported: [image, texture_resolution, foreground_ratio, remesh, target_count]
+  rejected: []
+  deprecated_for_this_model: []
+pricing: null
+pricing_state: not_published
+unpriced_reason: "Open-weight / Stability Community License model; public Stability API per-asset USD tariff not published."
+last_verified: 2026-12-17
+confidence: official
+endpoint_family: mesh_generation
+sources:
+  - url: https://platform.stability.ai/docs/api-reference
+    last_verified: 2026-12-17

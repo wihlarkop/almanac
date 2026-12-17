@@ -1,11 +1,11 @@
 id: embed-english-light-v2.0
 provider: cohere
 display_name: Embed English Light v2.0
-status: deprecated
+status: retired
 release_date: null
-deprecation_date: null
-sunset_date: null
-replacement: embed-english-light-v3.0
+deprecation_date: 2026-04-04
+sunset_date: 2026-04-04
+replacement: embed-v5.0-fast
 context_window: 2048
 max_output_tokens: 1
 modalities:
@@ -22,13 +22,27 @@ parameters:
   supported: [texts, truncate]
   rejected: []
   deprecated_for_this_model: []
-pricing:
-  currency: USD
-  input: 0.10
-  output: 0.00
-last_verified: 2026-06-05
-confidence: inferred
+pricing: null
+pricing_state: published
+pricing_offers:
+  - seller_id: cohere
+    seller_role: creator
+    billing_mode: sync
+    components:
+      - meter: input_tokens
+        direction: input
+        modality: text
+        state: published
+        rate: "0.10"
+        currency: USD
+        denominator: 1000000
+        unit: tokens
+        confidence: official
+        source_url: https://docs.cohere.com/v2/docs/models
+        last_verified: 2026-12-17
+last_verified: 2026-12-17
+confidence: official
 endpoint_family: embeddings
 sources:
   - url: https://docs.cohere.com/v2/docs/models
-    last_verified: 2026-06-05
+    last_verified: 2026-12-17

@@ -1,0 +1,33 @@
+id: smollm3-3b
+provider: huggingface
+display_name: SmolLM3 3B
+status: active
+release_date: 2025-07-08
+deprecation_date: null
+sunset_date: null
+replacement: null
+context_window: 131072
+context_window_state: known
+max_output_tokens: null
+max_output_tokens_state: unknown
+modalities:
+  input: [text]
+  output: [text]
+modalities_state: known
+capabilities:
+  reasoning: true
+capabilities_state: known
+parameters:
+  supported: []
+  rejected: []
+  deprecated_for_this_model: []
+parameters_state: unknown
+pricing: null
+pricing_state: not_published
+unpriced_reason: "Open-weight first-party model released without a dedicated first-party token tariff."
+last_verified: 2026-12-17
+confidence: official
+endpoint_family: chat_completions
+sources:
+  - url: https://huggingface.co/HuggingFaceTB/SmolLM3-3B
+    last_verified: 2026-12-17

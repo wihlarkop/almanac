@@ -1,0 +1,33 @@
+id: hermes-4-70b
+provider: nousresearch
+display_name: Hermes 4 70B
+status: active
+release_date: 2025-08-25
+deprecation_date: null
+sunset_date: null
+replacement: null
+context_window: 131072
+context_window_state: known
+max_output_tokens: null
+max_output_tokens_state: unknown
+modalities:
+  input: [text]
+  output: [text]
+modalities_state: known
+capabilities:
+  reasoning: true
+capabilities_state: known
+parameters:
+  supported: []
+  rejected: []
+  deprecated_for_this_model: []
+parameters_state: unknown
+pricing: null
+pricing_state: not_published
+unpriced_reason: "Open-weight model released without a first-party hosted API tariff."
+last_verified: 2026-12-17
+confidence: official
+endpoint_family: chat_completions
+sources:
+  - url: https://huggingface.co/NousResearch/Hermes-4-70B
+    last_verified: 2026-12-17

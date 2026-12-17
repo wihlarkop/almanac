@@ -23,15 +23,12 @@ parameters:
   supported: [script, avatar, background, language, voice]
   rejected: []
   deprecated_for_this_model: []
-pricing:
-  currency: USD
-  input: 0.00
-  output: 0.00
-  per_minute: 0.50
-  pricing_notes: "~$0.50/minute of video. Enterprise avatar video generation platform."
-last_verified: 2026-05-11
-confidence: inferred
+pricing: null
+pricing_state: not_published
+unpriced_reason: "Enterprise plan/minute-quota billing; public per-minute USD API tariff not published."
+last_verified: 2026-12-17
+confidence: official
 endpoint_family: video_generation
 sources:
   - url: https://docs.synthesia.io/reference
-    last_verified: 2026-05-11
+    last_verified: 2026-12-17

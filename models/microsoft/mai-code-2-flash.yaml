@@ -1,0 +1,38 @@
+id: mai-code-2-flash
+provider: microsoft
+display_name: MAI-Code-2 Flash
+status: active
+release_date: 2026-11-17
+deprecation_date: null
+sunset_date: null
+replacement: null
+context_window: 1000000
+max_output_tokens: null
+max_output_tokens_state: unknown
+modalities:
+  input: [text]
+  output: [text]
+capabilities:
+  tools: true
+  vision: false
+  streaming: true
+  json_mode: true
+parameters:
+  supported: [temperature, top_p, max_tokens, stream, stop]
+  rejected: []
+  deprecated_for_this_model: []
+pricing:
+  currency: USD
+  input: 0.05
+  output: 0.25
+  cached_input: 0.005
+  pricing_notes: "Promotional pricing ($0.05/1M input, $0.005/1M cached input, $0.25/1M output) through 2027-05-17; standard list pricing $0.10/1M input, $0.01/1M cached input, $0.50/1M output."
+pricing_state: published
+last_verified: 2026-12-17
+confidence: official
+endpoint_family: chat_completions
+sources:
+  - url: https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/models-sold-directly-by-azure-region-availability
+    last_verified: 2026-12-17
+  - url: https://azure.microsoft.com/en-us/pricing/details/ai-foundry-models/microsoft/
+    last_verified: 2026-12-17

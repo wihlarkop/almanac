@@ -1,8 +1,8 @@
 id: phoenix-2
 provider: leonardo
 display_name: Leonardo Phoenix 2
-status: active
-release_date: 2025-02-01
+status: unknown
+release_date: null
 deprecation_date: null
 sunset_date: null
 replacement: null
@@ -22,15 +22,12 @@ parameters:
   supported: [prompt, negative_prompt, model_id, width, height, num_images, guidance_scale, seed, style_uuid]
   rejected: []
   deprecated_for_this_model: []
-pricing:
-  currency: USD
-  input: 0.00
-  output: 0.00
-  per_image: 0.04
-  pricing_notes: "~$0.04/image (credit-based). Leonardo AI flagship image generation model."
-last_verified: 2026-05-11
-confidence: inferred
+pricing: null
+pricing_state: unknown
+unpriced_reason: "Unverified against official docs; phoenix-1.0 is the documented Phoenix API model."
+last_verified: 2026-12-17
+confidence: unknown
 endpoint_family: image_generation
 sources:
   - url: https://docs.leonardo.ai/reference/creategeneration
-    last_verified: 2026-05-11
+    last_verified: 2026-12-17

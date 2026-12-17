@@ -60,9 +60,12 @@ pub struct SearchQuery {
     /// Filter by pricing availability: available, unavailable, free, paid
     #[param(example = "paid")]
     pricing: Option<String>,
-    /// Filter by endpoint family (e.g. chat_completions, responses)
+    /// Filter by endpoint family (e.g. chat_completions, responses, decisions)
     #[param(example = "chat_completions")]
     endpoint_family: Option<String>,
+    /// Filter to native Decision API / System One models (true) or non-decision models (false)
+    #[param(example = true)]
+    decision: Option<bool>,
 }
 
 impl SearchQuery {
@@ -86,6 +89,7 @@ impl SearchQuery {
             max_output_price: self.max_output_price,
             pricing: self.pricing.clone(),
             endpoint_family: self.endpoint_family.clone(),
+            decision: self.decision,
             query: None,
         }
     }

@@ -1,0 +1,35 @@
+id: gpt-image-2.6-sunburst
+provider: openai
+display_name: GPT Image 2.6 Sunburst
+status: active
+release_date: null
+deprecation_date: null
+sunset_date: null
+replacement: null
+context_window: null
+context_window_state: unknown
+max_output_tokens: null
+max_output_tokens_state: unknown
+modalities:
+  input: [text, image]
+  output: [image]
+modalities_state: known
+capabilities:
+  vision: true
+capabilities_state: known
+parameters:
+  supported: []
+  rejected: []
+  deprecated_for_this_model: []
+parameters_state: unknown
+pricing: null
+pricing_state: unknown
+unpriced_reason: "Per-image and token pricing not confirmed in W3-01 research snapshot; verify on https://openai.com/api/pricing/."
+last_verified: 2026-12-17
+confidence: official
+endpoint_family: image_generation
+sources:
+  - url: https://developers.openai.com/api/docs/models
+    last_verified: 2026-12-17
+  - url: https://openai.com/api/pricing/
+    last_verified: 2026-12-17

@@ -225,17 +225,37 @@ pub fn validate_url(errors: &mut Vec<String>, rel: &str, field: &str, value: Opt
 }
 
 fn validate_sources(errors: &mut Vec<String>, rel: &str, data: &serde_json::Value) {
-    let Some(sources) = data["sources"].as_array() else {
-        return;
-    };
+    if let Some(sources) = data["sources"].as_array() {
+        for (index, source) in sources.iter().enumerate() {
+            validate_url(
+                errors,
+                rel,
+                &format!("sources[{index}].url"),
+                source["url"].as_str(),
+            );
+        }
+    }
 
-    for (index, source) in sources.iter().enumerate() {
-        validate_url(
-            errors,
-            rel,
-            &format!("sources[{index}].url"),
-            source["url"].as_str(),
-        );
+    if let Some(sources) = data["decision_api"]["sources"].as_array() {
+        for (index, source) in sources.iter().enumerate() {
+            validate_url(
+                errors,
+                rel,
+                &format!("decision_api.sources[{index}].url"),
+                source["url"].as_str(),
+            );
+        }
+    }
+
+    if let Some(sources) = data["replacement_absence"]["sources"].as_array() {
+        for (index, source) in sources.iter().enumerate() {
+            validate_url(
+                errors,
+                rel,
+                &format!("replacement_absence.sources[{index}].url"),
+                source["url"].as_str(),
+            );
+        }
     }
 }
 
@@ -331,7 +351,16 @@ pub fn validate_official_confidence_sources(
                 .filter_map(|source| source["url"].as_str())
                 .any(|url| is_official_provider_url(url, &allowed_roots))
         })
-        .unwrap_or(false);
+        .unwrap_or(false)
+        || data["decision_api"]["sources"]
+            .as_array()
+            .map(|sources| {
+                sources
+                    .iter()
+                    .filter_map(|source| source["url"].as_str())
+                    .any(|url| is_official_provider_url(url, &allowed_roots))
+            })
+            .unwrap_or(false);
 
     if !has_official_source {
         errors.push(format!(
@@ -458,6 +487,71 @@ pub fn validate_no_parameter_overlap(errors: &mut Vec<String>, rel: &str, meta: 
             "{rel}: parameter '{param}' cannot be both rejected and deprecated for this model"
         ));
     }
+}
+
+pub fn validate_decision_api(errors: &mut Vec<String>, rel: &str, data: &serde_json::Value) {
+    let endpoint_family = data["endpoint_family"].as_str().unwrap_or("unknown");
+    let supported_has_decisions = data["supported_endpoint_families"]
+        .as_array()
+        .is_some_and(|arr| arr.iter().any(|v| v.as_str() == Some("decisions")));
+
+    if let Some(decision_obj) = data["decision_api"].as_object() {
+        let native = decision_obj
+            .get("native")
+            .and_then(|v| v.as_bool())
+            .unwrap_or(false);
+        if !native && (endpoint_family == "decisions" || supported_has_decisions) {
+            errors.push(format!(
+                "{rel}: decision_api.native is false, so endpoint_family and supported_endpoint_families cannot include 'decisions'"
+            ));
+        } else if native && endpoint_family != "decisions" && !supported_has_decisions {
+            errors.push(format!(
+                "{rel}: decision_api.native is true, so endpoint_family or supported_endpoint_families must include 'decisions'"
+            ));
+        }
+    } else if endpoint_family == "decisions" || supported_has_decisions {
+        errors.push(format!(
+            "{rel}: models supporting 'decisions' endpoint_family must define decision_api with native: true"
+        ));
+    }
+}
+
+#[derive(Debug, Clone)]
+struct ReplacementAbsenceMeta {
+    reason_code: String,
+    summary: String,
+}
+
+fn validate_replacement_absence(
+    errors: &mut Vec<String>,
+    rel: &str,
+    data: &serde_json::Value,
+) -> Option<ReplacementAbsenceMeta> {
+    let absence = data["replacement_absence"].as_object()?;
+    let status = data["status"].as_str().unwrap_or_default();
+    if status != "retired" || optional_string(data, "replacement").is_some() {
+        errors.push(format!(
+            "{rel}: replacement_absence is only allowed on retired models with replacement: null"
+        ));
+        return None;
+    }
+
+    let reason_code = absence
+        .get("reason_code")
+        .and_then(|v| v.as_str())
+        .unwrap_or_default()
+        .to_string();
+    let summary = absence
+        .get("summary")
+        .and_then(|v| v.as_str())
+        .map(str::trim)
+        .unwrap_or_default()
+        .to_string();
+
+    Some(ReplacementAbsenceMeta {
+        reason_code,
+        summary,
+    })
 }
 
 pub fn validate_pricing_offers(errors: &mut Vec<String>, rel: &str, data: &serde_json::Value) {
@@ -840,6 +934,26 @@ fn collect_sources(data: &serde_json::Value, rel: &str, index: &mut BTreeMap<Str
                 .push(rel.to_string());
         }
     }
+    if let Some(decision_sources) = data["decision_api"]["sources"].as_array() {
+        for source in decision_sources {
+            if let Some(url) = source["url"].as_str() {
+                index
+                    .entry(url.to_string())
+                    .or_default()
+                    .push(rel.to_string());
+            }
+        }
+    }
+    if let Some(absence_sources) = data["replacement_absence"]["sources"].as_array() {
+        for source in absence_sources {
+            if let Some(url) = source["url"].as_str() {
+                index
+                    .entry(url.to_string())
+                    .or_default()
+                    .push(rel.to_string());
+            }
+        }
+    }
 }
 
 pub fn load_and_validate_providers(
@@ -943,6 +1057,8 @@ pub fn validate_catalog_tree_detailed(
     let mut model_ids: HashMap<String, String> = HashMap::new();
     let mut model_meta: HashMap<String, ModelMeta> = HashMap::new();
     let mut model_values: Vec<serde_json::Value> = Vec::new();
+    let mut active_providers: HashSet<String> = HashSet::new();
+    let mut replacement_absences: HashMap<String, ReplacementAbsenceMeta> = HashMap::new();
     let mut alias_count = 0usize;
 
     for path in yaml_files_recursive(&root.join("models")) {
@@ -1013,7 +1129,10 @@ pub fn validate_catalog_tree_detailed(
                                 &data,
                                 &providers.meta,
                             );
+                            validate_decision_api(&mut errors, &rel, &data);
                             validate_pricing_offers(&mut errors, &rel, &data);
+                            let absence_meta =
+                                validate_replacement_absence(&mut errors, &rel, &data);
                             for msg in &errors[before_err_len..] {
                                 model_events.push(ValidationEvent::Error(msg.clone()));
                             }
@@ -1025,6 +1144,13 @@ pub fn validate_catalog_tree_detailed(
                             }
 
                             collect_sources(&data, &rel, &mut source_index);
+                            let status_str = data["status"].as_str().unwrap_or_default();
+                            if matches!(status_str, "active" | "deprecating") {
+                                active_providers.insert(provider.to_string());
+                            }
+                            if let Some(meta) = absence_meta {
+                                replacement_absences.insert(actual.to_string(), meta);
+                            }
                             model_meta.insert(
                                 actual.to_string(),
                                 ModelMeta {
@@ -1059,13 +1185,43 @@ pub fn validate_catalog_tree_detailed(
         }
     }
 
-    let mut ordered_meta: Vec<_> = model_meta.values().collect();
-    ordered_meta.sort_by(|a, b| a.path.cmp(&b.path));
-    for meta in ordered_meta {
+    let mut ordered_meta: Vec<_> = model_meta.iter().collect();
+    ordered_meta.sort_by(|(_, a), (_, b)| a.path.cmp(&b.path));
+    for (id, meta) in ordered_meta {
         let rel = rel_path(root, &meta.path);
         let before_err_len = errors.len();
+        let provider_dir = meta
+            .path
+            .parent()
+            .and_then(|p| p.file_name())
+            .and_then(|s| s.to_str())
+            .unwrap_or_default();
+        let absence_opt = if meta.status == "retired" && meta.replacement.is_none() {
+            replacement_absences.get(id.as_str())
+        } else {
+            None
+        };
 
-        validate_lifecycle_replacement(&mut errors, &rel, meta, &model_ids);
+        if let Some(absence) = absence_opt {
+            if absence.reason_code == "provider_discontinued"
+                && active_providers.contains(provider_dir)
+            {
+                let msg = format!(
+                    "{rel}: replacement_absence.reason_code is 'provider_discontinued' but provider '{provider_dir}' still has active or deprecating models"
+                );
+                errors.push(msg.clone());
+                model_events.push(ValidationEvent::Error(msg));
+            } else {
+                let msg = format!(
+                    "{rel}: retired model has no replacement ({}: {})",
+                    absence.reason_code, absence.summary
+                );
+                warnings.push(msg.clone());
+                model_events.push(ValidationEvent::Warning(msg));
+            }
+        } else {
+            validate_lifecycle_replacement(&mut errors, &rel, meta, &model_ids);
+        }
         validate_date_order(
             &mut errors,
             &rel,

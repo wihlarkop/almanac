@@ -22,9 +22,12 @@ parameters:
   supported: [temperature, max_tokens, stream, stop]
   rejected: []
   deprecated_for_this_model: []
-last_verified: 2026-05-02
+pricing: null
+pricing_state: not_published
+unpriced_reason: "Open-weight / research Tiny Aya release; no public Cohere API pricing published."
+last_verified: 2026-12-17
 confidence: official
 endpoint_family: custom
 sources:
   - url: https://docs.cohere.com/v2/docs/models/
-    last_verified: 2026-05-02
+    last_verified: 2026-12-17

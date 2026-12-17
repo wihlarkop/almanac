@@ -10,13 +10,16 @@ impl Spider for ZaiSpider {
     }
 
     fn start_urls(&self) -> Vec<String> {
-        vec!["https://docs.z.ai/".into()]
+        vec![
+            "https://docs.z.ai/".into(),
+            "https://docs.z.ai/guides/overview/pricing".into(),
+        ]
     }
 
     async fn scrape(&self, res: &HtmlResponse<'_>) -> Result<SpiderOutput> {
         let mut models = extract_model_ids(res.body, "zai", res.url);
-        // Z.AI (Zhipu) model IDs: glm-*
-        models.retain(|m| m.id.starts_with("glm-"));
+        // Z.ai (Zhipu) model IDs: glm-* (including glm-ocr)
+        models.retain(|m| m.id.starts_with("glm-") && !m.id.ends_with("-latest"));
         Ok(SpiderOutput::new().items(models))
     }
 }

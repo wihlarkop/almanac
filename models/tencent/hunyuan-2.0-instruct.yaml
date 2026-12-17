@@ -1,11 +1,11 @@
 id: hunyuan-2.0-instruct
 provider: tencent
 display_name: Hunyuan 2.0 Instruct
-status: active
+status: retired
 release_date: 2025-12-05
-deprecation_date: null
-sunset_date: null
-replacement: null
+deprecation_date: 2026-06-22
+sunset_date: 2026-06-22
+replacement: hy3
 context_window: 262144
 max_output_tokens: 32768
 modalities:
@@ -25,9 +25,11 @@ pricing:
   input: 0.30
   output: 0.90
   pricing_notes: "406B total / 32B active MoE; chat/creative-focused variant of Hunyuan 2.0"
-last_verified: 2026-05-15
-confidence: inferred
+last_verified: 2026-12-17
+confidence: official
 endpoint_family: chat_completions
 sources:
   - url: https://cloud.tencent.com/product/hunyuan
     last_verified: 2026-05-15
+  - url: https://cloud.tencent.com/document/product/1729/131925
+    last_verified: 2026-12-17

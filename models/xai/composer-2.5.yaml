@@ -1,7 +1,7 @@
 id: composer-2.5
 provider: xai
 display_name: Composer 2.5
-status: active
+status: unknown
 release_date: 2026-06-01
 deprecation_date: null
 sunset_date: null
@@ -20,13 +20,11 @@ parameters:
   supported: [temperature, top_p, max_tokens, stream, stop, tools, response_format]
   rejected: []
   deprecated_for_this_model: []
-pricing:
-  currency: USD
-  input: 0.50
-  output: 2.50
-  pricing_notes: "Agentic coding model for long-running tasks. Primarily available via Grok Build CLI; standalone API model ID may differ."
-last_verified: 2026-06-04
-confidence: inferred
+pricing: null
+pricing_state: unknown
+unpriced_reason: "AMBIGUOUS_REVIEW (BE-16 creator eligibility): Cursor/third-party attribution under review rather than verified first-party xAI authorship; preserved pending migration/removal plan."
+last_verified: 2026-12-17
+confidence: unknown
 endpoint_family: chat_completions
 sources:
   - url: https://x.ai/news/composer-2-5

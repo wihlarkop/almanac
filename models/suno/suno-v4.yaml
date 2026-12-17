@@ -23,15 +23,12 @@ parameters:
   supported: [prompt, lyrics, style, instrumental, seed]
   rejected: []
   deprecated_for_this_model: []
-pricing:
-  currency: USD
-  input: 0.00
-  output: 0.00
-  request_fee: 0.03
-  pricing_notes: "~$0.03 per song generated (subscription credit-based). API pricing varies."
-last_verified: 2026-05-11
+pricing: null
+pricing_state: not_published
+unpriced_reason: "Consumer-only web/mobile product; no official public developer API."
+last_verified: 2026-12-17
 confidence: inferred
 endpoint_family: music_generation
 sources:
-  - url: https://docs.suno.com
-    last_verified: 2026-05-11
+  - url: https://suno.com
+    last_verified: 2026-12-17

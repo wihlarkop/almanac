@@ -25,8 +25,8 @@ pricing:
   currency: USD
   input: 0.00
   output: 0.00
-  pricing_notes: "$0.003 per 1K speech input tokens, $0.012 per 1K speech output tokens. Supports 7 languages with polyglot voices. Bedrock model ID: amazon.nova-2-sonic-v1:0"
-last_verified: 2026-05-12
+  pricing_notes: "$0.003 per 1K speech input tokens, $0.012 per 1K speech output tokens. Supports 7 languages with polyglot voices. Bedrock model ID: amazon.nova-2-sonic-v1:0. Superseded for newer deployments by nova-2.5-sonic."
+last_verified: 2026-12-17
 confidence: official
 endpoint_family: custom
 sources:

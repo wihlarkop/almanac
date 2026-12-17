@@ -1,7 +1,7 @@
 use crate::model::ScrapedModel;
 use crate::observation::{
-    Confidence, FieldState, ModelObservationBundle, ObservedField, ObservedLifecycle,
-    PricingDimensionObservation,
+    Confidence, FieldState, ModelObservationBundle, ObservedDecisionApi, ObservedField,
+    ObservedLifecycle, PricingDimensionObservation,
 };
 use crate::pricing_contract::{
     BillingDirection, BillingMeter, BillingMode, BillingScale, BillingUnitKind, ChargeComponent,
@@ -219,7 +219,26 @@ pub fn generate_candidate_yaml_from_bundle(
     let (modalities, modalities_state) = resolve_modalities(&bundle.modalities);
     let (capabilities, capabilities_state) = resolve_capabilities(&bundle.capabilities);
     let (parameters, parameters_state) = resolve_parameters(&bundle.parameters);
-    let endpoint_family = resolve_endpoint_family(&bundle.endpoint_family);
+    let mut endpoint_family = resolve_endpoint_family(&bundle.endpoint_family);
+    let mut supported_endpoint_families =
+        resolve_supported_endpoint_families(&bundle.supported_endpoint_families);
+    let mut decision_api = resolve_decision_api(&bundle.decision_api);
+    let has_verified_native_decision = decision_api
+        .as_ref()
+        .and_then(|v| v.get("native").and_then(serde_json::Value::as_bool))
+        == Some(true);
+
+    // Fail closed: never emit 'decisions' without verified decision_api.native == true,
+    // and never emit orphaned native decision_api without a verified 'decisions' endpoint.
+    if !has_verified_native_decision {
+        if endpoint_family == "decisions" {
+            endpoint_family = "unknown";
+        }
+        supported_endpoint_families.retain(|ef| *ef != "decisions");
+    } else if endpoint_family != "decisions" && !supported_endpoint_families.contains(&"decisions")
+    {
+        decision_api = None;
+    }
 
     let (last_verified, confidence) = derive_candidate_confidence(bundle, catalog_root_existing)?;
 
@@ -286,6 +305,15 @@ pub fn generate_candidate_yaml_from_bundle(
     root.insert("last_verified".to_string(), json!(last_verified));
     root.insert("confidence".to_string(), json!(confidence));
     root.insert("endpoint_family".to_string(), json!(endpoint_family));
+    if !supported_endpoint_families.is_empty() {
+        root.insert(
+            "supported_endpoint_families".to_string(),
+            json!(supported_endpoint_families),
+        );
+    }
+    if let Some(decision_obj) = decision_api {
+        root.insert("decision_api".to_string(), decision_obj);
+    }
     root.insert("sources".to_string(), json!([{ "url": source_url }]));
 
     let document = serde_json::Value::Object(root);
@@ -827,6 +855,7 @@ fn resolve_modalities(
         "embedding",
         "music",
         "3d",
+        "decision",
     ];
 
     match field.as_ref().map(|f| &f.state) {
@@ -954,37 +983,154 @@ fn resolve_parameters(
     }
 }
 
-fn resolve_endpoint_family(field: &Option<ObservedField<String>>) -> &'static str {
-    const ALLOWED: &[&str] = &[
-        "unknown",
-        "chat_completions",
-        "responses",
-        "custom",
-        "agent",
-        "search",
-        "embeddings",
-        "reranking",
-        "image_generation",
-        "speech",
-        "transcription",
-        "video_generation",
-        "realtime",
-        "ocr",
-        "music_generation",
-        "mesh_generation",
-    ];
+const ALLOWED_ENDPOINT_FAMILIES: &[&str] = &[
+    "unknown",
+    "chat_completions",
+    "responses",
+    "custom",
+    "agent",
+    "search",
+    "embeddings",
+    "reranking",
+    "image_generation",
+    "speech",
+    "transcription",
+    "video_generation",
+    "realtime",
+    "ocr",
+    "music_generation",
+    "mesh_generation",
+    "decisions",
+];
 
+fn normalize_endpoint_family_name(raw: &str) -> &'static str {
+    let norm = raw.trim().to_ascii_lowercase();
+    ALLOWED_ENDPOINT_FAMILIES
+        .iter()
+        .copied()
+        .find(|candidate| *candidate == norm)
+        .unwrap_or("unknown")
+}
+
+fn resolve_endpoint_family(field: &Option<ObservedField<String>>) -> &'static str {
     match field.as_ref().map(|f| &f.state) {
-        Some(FieldState::Known(value)) => {
-            let norm = value.trim().to_ascii_lowercase();
-            ALLOWED
-                .iter()
-                .copied()
-                .find(|candidate| *candidate == norm)
-                .unwrap_or("unknown")
-        }
+        Some(FieldState::Known(value)) => normalize_endpoint_family_name(value),
         Some(FieldState::Unknown) | Some(FieldState::NotApplicable) | None => "unknown",
     }
+}
+
+fn resolve_supported_endpoint_families(
+    field: &Option<ObservedField<Vec<String>>>,
+) -> Vec<&'static str> {
+    let Some(FieldState::Known(values)) = field.as_ref().map(|f| &f.state) else {
+        return Vec::new();
+    };
+    let mut out = Vec::new();
+    for raw in values {
+        let norm = normalize_endpoint_family_name(raw);
+        if norm != "unknown" && !out.contains(&norm) {
+            out.push(norm);
+        }
+    }
+    out
+}
+
+fn resolve_decision_api(
+    field: &Option<ObservedField<ObservedDecisionApi>>,
+) -> Option<serde_json::Value> {
+    const ALLOWED_AVAILABILITY: &[&str] = &[
+        "hosted_api",
+        "open_weight",
+        "hosted_and_open_weight",
+        "preview",
+        "deprecated",
+        "retired",
+        "unavailable",
+        "unknown",
+    ];
+    const ALLOWED_PRIMITIVES: &[&str] = &[
+        "noul",
+        "predicate",
+        "boolean",
+        "choice",
+        "score",
+        "box",
+        "locate",
+        "number",
+        "rubric",
+        "probability",
+        "confidence",
+    ];
+    const ALLOWED_INPUT_MODALITIES: &[&str] = &["text", "json", "image", "audio", "video", "file"];
+
+    let Some(FieldState::Known(obs)) = field.as_ref().map(|f| &f.state) else {
+        return None;
+    };
+
+    let mut obj = serde_json::Map::new();
+    obj.insert("native".to_string(), json!(obs.native));
+
+    if let Some(name) = trim_non_empty(obs.native_name.as_deref()) {
+        obj.insert("native_name".to_string(), json!(name));
+    }
+
+    let endpoints = dedup_non_empty(&obs.endpoints);
+    if !endpoints.is_empty() {
+        obj.insert("endpoints".to_string(), json!(endpoints));
+    }
+
+    if let Some(avail) = trim_non_empty(obs.availability.as_deref()) {
+        let norm = avail.to_ascii_lowercase();
+        if ALLOWED_AVAILABILITY.contains(&norm.as_str()) {
+            obj.insert("availability".to_string(), json!(norm));
+        }
+    }
+
+    let primitives: Vec<String> = dedup_non_empty(&obs.primitives)
+        .into_iter()
+        .map(|s| s.to_ascii_lowercase())
+        .filter(|s| ALLOWED_PRIMITIVES.contains(&s.as_str()))
+        .collect();
+    if !primitives.is_empty() {
+        obj.insert("primitives".to_string(), json!(primitives));
+    }
+
+    if let Some(mods) = &obs.supported_input_modalities {
+        let filtered: Vec<String> = dedup_non_empty(mods)
+            .into_iter()
+            .map(|s| s.to_ascii_lowercase())
+            .filter(|s| ALLOWED_INPUT_MODALITIES.contains(&s.as_str()))
+            .collect();
+        if !filtered.is_empty() {
+            obj.insert("supported_input_modalities".to_string(), json!(filtered));
+        }
+    }
+
+    if let Some(max_q) = obs.max_questions_per_request.filter(|&v| v >= 1) {
+        obj.insert("max_questions_per_request".to_string(), json!(max_q));
+    }
+
+    if let Some(ctx) = obs.context_window.filter(|&v| v >= 1) {
+        obj.insert("context_window".to_string(), json!(ctx));
+    }
+
+    if let Some(prob) = obs.probabilities_supported {
+        obj.insert("probabilities_supported".to_string(), json!(prob));
+    }
+
+    if let Some(conf_sem) = trim_non_empty(obs.confidence_semantics.as_deref()) {
+        obj.insert("confidence_semantics".to_string(), json!(conf_sem));
+    }
+
+    if let Some(lineage) = trim_non_empty(obs.base_model_lineage.as_deref()) {
+        obj.insert("base_model_lineage".to_string(), json!(lineage));
+    }
+
+    if let Some(notes) = trim_non_empty(obs.notes.as_deref()) {
+        obj.insert("notes".to_string(), json!(notes));
+    }
+
+    Some(serde_json::Value::Object(obj))
 }
 
 fn derive_candidate_confidence(
@@ -1046,6 +1192,8 @@ fn derive_candidate_confidence(
     }
     collect_known_confidence(&bundle.parameters, &mut known_confidences);
     collect_known_confidence(&bundle.endpoint_family, &mut known_confidences);
+    collect_known_confidence(&bundle.supported_endpoint_families, &mut known_confidences);
+    collect_known_confidence(&bundle.decision_api, &mut known_confidences);
     for field in &bundle.pricing_dimensions {
         if field.state.is_known() {
             known_confidences.push(field.confidence);

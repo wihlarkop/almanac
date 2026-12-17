@@ -15,14 +15,21 @@ impl Spider for LeonardoSpider {
 
     async fn scrape(&self, res: &HtmlResponse<'_>) -> Result<SpiderOutput> {
         let mut models = extract_model_ids(res.body, "leonardo", res.url);
-        // Leonardo model IDs: phoenix-*, kino-*, diffusion-*, vision-*
+        // Keep only first-party Leonardo model families; exclude third-party hosted models (FLUX, Kling, Veo, Wan).
         models.retain(|m| {
-            m.id.starts_with("phoenix-")
+            let is_first_party = m.id.starts_with("phoenix-")
+                || m.id.starts_with("lucid-")
+                || m.id.starts_with("motion-")
                 || m.id.starts_with("kino-")
                 || m.id.starts_with("diffusion-")
                 || m.id.starts_with("vision-")
                 || m.id.starts_with("leonardo-")
-                || m.id.starts_with("albedo-")
+                || m.id.starts_with("albedo-");
+            let is_third_party = m.id.starts_with("flux")
+                || m.id.starts_with("kling")
+                || m.id.starts_with("veo")
+                || m.id.starts_with("wan");
+            is_first_party && !is_third_party
         });
         Ok(SpiderOutput::new().items(models))
     }

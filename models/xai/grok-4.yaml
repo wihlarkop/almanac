@@ -1,11 +1,11 @@
 id: grok-4
 provider: xai
 display_name: Grok 4
-status: deprecated
+status: retired
 release_date: 2025-07-09
 deprecation_date: 2026-05-06
 sunset_date: 2026-05-15
-replacement: grok-4.3
+replacement: grok-4.7
 context_window: 256000
 max_output_tokens: 256000
 modalities:
@@ -26,11 +26,11 @@ pricing:
   currency: USD
   input: 3.00
   output: 15.00
-last_verified: 2026-05-11
+last_verified: 2026-12-17
 confidence: official
 endpoint_family: chat_completions
 sources:
   - url: https://x.ai/news/grok-4
-    last_verified: 2026-05-11
+    last_verified: 2026-12-17
   - url: https://docs.x.ai/developers/models
-    last_verified: 2026-05-11
+    last_verified: 2026-12-17

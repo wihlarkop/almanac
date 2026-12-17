@@ -1,11 +1,11 @@
 id: hunyuan-t1
 provider: tencent
 display_name: Hunyuan T1
-status: active
+status: retired
 release_date: 2025-09-01
-deprecation_date: null
-sunset_date: null
-replacement: null
+deprecation_date: 2026-06-22
+sunset_date: 2026-06-22
+replacement: hy3
 context_window: 32768
 max_output_tokens: 16384
 modalities:
@@ -26,9 +26,11 @@ pricing:
   input: 1.20
   output: 4.80
   pricing_notes: "Thinking/reasoning model variant from Tencent Hunyuan."
-last_verified: 2026-05-24
-confidence: inferred
+last_verified: 2026-12-17
+confidence: official
 endpoint_family: chat_completions
 sources:
   - url: https://cloud.tencent.com/product/hunyuan
     last_verified: 2026-05-24
+  - url: https://cloud.tencent.com/document/product/1729/131925
+    last_verified: 2026-12-17

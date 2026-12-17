@@ -1,0 +1,36 @@
+id: nova-2-multimodal-embeddings
+provider: amazon
+display_name: Amazon Nova 2 Multimodal Embeddings
+status: active
+release_date: 2025-10-28
+deprecation_date: null
+sunset_date: null
+replacement: null
+context_window: 8192
+max_output_tokens: null
+max_output_tokens_state: not_applicable
+modalities:
+  input: [text, image, video, audio, file]
+  output: [embedding]
+capabilities:
+  tools: false
+  vision: true
+  video: true
+  audio: true
+  streaming: false
+  json_mode: false
+parameters:
+  supported: [embeddingConfig, inputText, inputImage, inputVideo, inputAudio]
+  rejected: []
+  deprecated_for_this_model: []
+pricing: null
+pricing_state: unknown
+unpriced_reason: "Bedrock multimodal embedding rates vary by modality (text/image/video/audio/document) and are not verified in this catalog entry."
+last_verified: 2026-12-17
+confidence: official
+endpoint_family: embeddings
+sources:
+  - url: https://aws.amazon.com/nova/
+    last_verified: 2026-12-17
+  - url: https://docs.aws.amazon.com/bedrock/latest/userguide/models-supported.html
+    last_verified: 2026-12-17

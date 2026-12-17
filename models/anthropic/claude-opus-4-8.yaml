@@ -18,17 +18,17 @@ capabilities:
   json_mode: true
   prompt_caching: true
 parameters:
-  supported: [temperature, top_p, max_tokens, stream, stop, tools]
-  rejected: []
+  supported: [max_tokens, stream, stop, tools]
+  rejected: [temperature, top_p, top_k]
   deprecated_for_this_model: []
 pricing:
   currency: USD
   input: 5.00
   output: 25.00
   pricing_notes: "Strongest computer-use/browser-agent model. 1M context, Fast mode available at 2.5× speed."
-last_verified: 2026-06-04
+last_verified: 2026-12-17
 confidence: official
 endpoint_family: custom
 sources:
   - url: https://www.anthropic.com/news/claude-opus-4-8
-    last_verified: 2026-06-04
+    last_verified: 2026-12-17

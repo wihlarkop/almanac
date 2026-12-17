@@ -50,6 +50,42 @@
       "type": ["string", "null"],
       "description": "Canonical id of the successor model"
     },
+    "replacement_absence": {
+      "type": ["object", "null"],
+      "required": ["reason_code", "summary", "sources"],
+      "additionalProperties": false,
+      "description": "Explicit, sourced justification when a retired model legitimately has no replacement model ID. Never valid for deprecating/deprecated models or inferred from missing coverage.",
+      "properties": {
+        "reason_code": {
+          "type": "string",
+          "enum": ["provider_discontinued", "no_direct_successor"]
+        },
+        "summary": {
+          "type": "string",
+          "minLength": 10
+        },
+        "effective_date": {
+          "type": ["string", "null"],
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "sources": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": ["url"],
+            "additionalProperties": false,
+            "properties": {
+              "url": { "type": "string" },
+              "last_verified": {
+                "type": ["string", "null"],
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+              }
+            }
+          }
+        }
+      }
+    },
     "context_window": {
       "type": ["integer", "null"],
       "minimum": 1,
@@ -84,7 +120,7 @@
           "type": "array",
           "items": {
             "type": "string",
-            "enum": ["text", "image", "audio", "video", "embedding", "music", "3d"]
+            "enum": ["text", "image", "audio", "video", "embedding", "music", "3d", "decision"]
           },
           "minItems": 1,
           "uniqueItems": true
@@ -136,9 +172,89 @@
       "description": "Confidence level for the model metadata."
     },
     "endpoint_family": {
-      "type": "string",
-      "enum": ["unknown", "chat_completions", "responses", "custom", "agent", "search", "embeddings", "reranking", "image_generation", "speech", "transcription", "video_generation", "realtime", "ocr", "music_generation", "mesh_generation"],
+      "$ref": "#/definitions/endpoint_family",
       "description": "Primary API shape used by this provider/model."
+    },
+    "supported_endpoint_families": {
+      "type": ["array", "null"],
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": { "$ref": "#/definitions/endpoint_family" },
+      "description": "All supported API endpoint families when a single canonical model exposes multiple native endpoints (e.g. responses and decisions)."
+    },
+    "decision_api": {
+      "type": ["object", "null"],
+      "required": ["native"],
+      "additionalProperties": false,
+      "description": "Metadata for native Decision APIs and discriminative System One models. Must not be populated as native for generic LLM JSON/structured-output prompting.",
+      "properties": {
+        "native": {
+          "type": "boolean",
+          "description": "True only for first-party native decision/discriminative endpoints or native System One models."
+        },
+        "native_name": {
+          "type": ["string", "null"],
+          "minLength": 1
+        },
+        "endpoints": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 },
+          "uniqueItems": true
+        },
+        "availability": {
+          "type": ["string", "null"],
+          "enum": ["hosted_api", "open_weight", "hosted_and_open_weight", "preview", "deprecated", "retired", "unavailable", "unknown", null]
+        },
+        "primitives": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": ["noul", "predicate", "boolean", "choice", "score", "box", "locate", "number", "rubric", "probability", "confidence"]
+          },
+          "uniqueItems": true
+        },
+        "supported_input_modalities": {
+          "type": ["array", "null"],
+          "items": { "type": "string", "enum": ["text", "json", "image", "audio", "video", "file"] },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "max_questions_per_request": {
+          "type": ["integer", "null"],
+          "minimum": 1
+        },
+        "context_window": {
+          "type": ["integer", "null"],
+          "minimum": 1
+        },
+        "probabilities_supported": {
+          "type": ["boolean", "null"]
+        },
+        "confidence_semantics": {
+          "type": ["string", "null"]
+        },
+        "base_model_lineage": {
+          "type": ["string", "null"]
+        },
+        "notes": {
+          "type": ["string", "null"]
+        },
+        "sources": {
+          "type": ["array", "null"],
+          "items": {
+            "type": "object",
+            "required": ["url"],
+            "additionalProperties": false,
+            "properties": {
+              "url": { "type": "string" },
+              "last_verified": {
+                "type": ["string", "null"],
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+              }
+            }
+          }
+        }
+      }
     },
     "pricing": {
       "type": ["object", "null"],
@@ -477,6 +593,10 @@
     }
   },
   "definitions": {
+    "endpoint_family": {
+      "type": "string",
+      "enum": ["unknown", "chat_completions", "responses", "custom", "agent", "search", "embeddings", "reranking", "image_generation", "speech", "transcription", "video_generation", "realtime", "ocr", "music_generation", "mesh_generation", "decisions"]
+    },
     "metadata_state": {
       "type": "string",
       "enum": ["known", "unknown", "not_applicable"],
@@ -699,6 +819,84 @@
     {
       "if": { "properties": { "modalities_state": { "enum": ["unknown", "not_applicable"] } }, "required": ["modalities_state"] },
       "then": { "properties": { "modalities": { "type": "null" } } }
+    },
+    {
+      "if": { "properties": { "endpoint_family": { "const": "decisions" } }, "required": ["endpoint_family"] },
+      "then": {
+        "required": ["decision_api"],
+        "properties": {
+          "decision_api": {
+            "type": "object",
+            "required": ["native"],
+            "properties": { "native": { "const": true } }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "supported_endpoint_families": {
+            "type": "array",
+            "contains": { "const": "decisions" }
+          }
+        },
+        "required": ["supported_endpoint_families"]
+      },
+      "then": {
+        "required": ["decision_api"],
+        "properties": {
+          "decision_api": {
+            "type": "object",
+            "required": ["native"],
+            "properties": { "native": { "const": true } }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "decision_api": {
+            "type": "object",
+            "required": ["native"],
+            "properties": { "native": { "const": true } }
+          }
+        },
+        "required": ["decision_api"]
+      },
+      "then": {
+        "anyOf": [
+          {
+            "properties": { "endpoint_family": { "const": "decisions" } },
+            "required": ["endpoint_family"]
+          },
+          {
+            "properties": {
+              "supported_endpoint_families": {
+                "type": "array",
+                "contains": { "const": "decisions" }
+              }
+            },
+            "required": ["supported_endpoint_families"]
+          }
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "replacement_absence": { "type": "object" }
+        },
+        "required": ["replacement_absence"]
+      },
+      "then": {
+        "properties": {
+          "status": { "const": "retired" },
+          "replacement": { "type": "null" }
+        },
+        "required": ["status"]
+      }
     }
   ]
 }

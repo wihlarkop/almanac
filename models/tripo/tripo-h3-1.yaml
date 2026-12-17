@@ -23,15 +23,27 @@ parameters:
   supported: [prompt, image_url, style, texture_quality, seed]
   rejected: []
   deprecated_for_this_model: []
-pricing:
-  currency: USD
-  input: 0.00
-  output: 0.00
-  request_fee: 0.50
-  pricing_notes: "~$0.50 per 3D model. Tripo H3.1 — high fidelity generation; supports animation-ready rigging; outputs .glb/.fbx"
-last_verified: 2026-05-15
-confidence: inferred
+pricing: null
+pricing_state: unknown
+unpriced_reason: "Credit-based 3D generation; exact Tripo credit tariff pending verification against platform.tripo3d.ai/docs."
+pricing_offers:
+  - seller_id: tripo
+    seller_role: creator
+    components:
+      - meter: credits
+        direction: credit
+        modality: "3d"
+        state: unknown
+        credit_issuer: tripo
+        denominator: 1
+        unit: credits
+        reason: "Credit-based 3D generation; exact credit tariff pending verification against platform.tripo3d.ai/docs."
+        confidence: unknown
+        source_url: https://platform.tripo3d.ai/docs
+        last_verified: 2026-12-17
+last_verified: 2026-12-17
+confidence: official
 endpoint_family: mesh_generation
 sources:
   - url: https://platform.tripo3d.ai/docs
-    last_verified: 2026-05-15
+    last_verified: 2026-12-17

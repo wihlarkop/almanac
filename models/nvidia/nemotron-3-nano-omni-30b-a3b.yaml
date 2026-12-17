@@ -22,12 +22,10 @@ parameters:
   supported: [temperature, top_p, max_tokens, stream, stop, tools, response_format]
   rejected: []
   deprecated_for_this_model: []
-pricing:
-  currency: USD
-  input: 0.00
-  output: 0.00
-  pricing_notes: "Free via NIM build.nvidia.com. Enterprise deployment priced separately."
-last_verified: 2026-05-12
+pricing: null
+pricing_state: not_published
+unpriced_reason: "Open-weight multimodal model with free developer preview on build.nvidia.com (rate-limited NIM prototype); production self-hosted NIM requires NVIDIA AI Enterprise ($4,500/GPU/yr); first-party per-token API pricing is not published."
+last_verified: 2026-12-17
 confidence: official
 endpoint_family: chat_completions
 sources:

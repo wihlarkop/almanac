@@ -1,8 +1,9 @@
 use crate::catalog::{CatalogEntry, CatalogSnapshot, PricingState};
 use crate::evidence::{ConflictDetail, FieldEvidence, PricingDimensionMeta, VerificationStatus};
 use crate::observation::{
-    Confidence, FieldState, ModelObservationBundle, ObservedField, ObservedLifecycle,
-    ObservedModalities, ObservedParameters, PricingDimensionObservation, bound_excerpt,
+    Confidence, FieldState, ModelObservationBundle, ObservedDecisionApi, ObservedField,
+    ObservedLifecycle, ObservedModalities, ObservedParameters, PricingDimensionObservation,
+    bound_excerpt,
 };
 use crate::pricing_contract::{
     BillingDirection, ChargeComponent, ComponentComparison, ComponentState, OfferComparison,
@@ -75,6 +76,10 @@ pub struct ReconciledCandidate {
     pub capabilities: BTreeMap<String, bool>,
     pub parameters: Option<ObservedParameters>,
     pub endpoint_family: Option<String>,
+    #[serde(default)]
+    pub supported_endpoint_families: Vec<String>,
+    #[serde(default)]
+    pub decision_api: Option<ObservedDecisionApi>,
     pub pricing_offers: Vec<PricingOffer>,
     pub pricing_comparisons: Vec<OfferComparison>,
     /// Populated strictly from `CatalogEntry::last_verified` when the catalog
@@ -759,7 +764,7 @@ pub fn reconcile_observations(
 
         let catalog_endpoint = catalog_entry
             .and_then(|e| non_empty_str(e.endpoint_family.as_deref()).filter(|v| v != "unknown"));
-        let endpoint_family = reconcile_scalar(
+        let mut endpoint_family = reconcile_scalar(
             &group_bundles,
             &receipt_ref_for,
             "endpoint_family",
@@ -778,6 +783,99 @@ pub fn reconcile_observations(
             &mut findings,
             &mut has_conflict,
         );
+
+        let catalog_supported_endpoints = catalog_entry
+            .and_then(|e| e.supported_endpoint_families.as_ref())
+            .and_then(|v| normalize_endpoint_family_list(v.clone()));
+        let mut supported_endpoint_families = reconcile_scalar(
+            &group_bundles,
+            &receipt_ref_for,
+            "supported_endpoint_families",
+            |b| b.supported_endpoint_families.as_ref(),
+            normalize_endpoint_family_list,
+            catalog_supported_endpoints,
+            catalog_exists,
+            catalog_official,
+            catalog_verified_at.as_deref(),
+            &provider,
+            &model_id,
+            DriftKind::ModelChanged,
+            &mut model_evidence,
+            &mut conflicts,
+            &mut protected_fields,
+            &mut findings,
+            &mut has_conflict,
+        )
+        .unwrap_or_default();
+
+        let catalog_decision_api = catalog_entry
+            .and_then(|e| e.decision_api.as_ref())
+            .and_then(|v| serde_json::from_value::<ObservedDecisionApi>(v.clone()).ok())
+            .and_then(normalize_decision_api);
+        let mut decision_api = reconcile_scalar(
+            &group_bundles,
+            &receipt_ref_for,
+            "decision_api",
+            |b| b.decision_api.as_ref(),
+            normalize_decision_api,
+            catalog_decision_api,
+            catalog_exists,
+            catalog_official,
+            catalog_verified_at.as_deref(),
+            &provider,
+            &model_id,
+            DriftKind::ModelChanged,
+            &mut model_evidence,
+            &mut conflicts,
+            &mut protected_fields,
+            &mut findings,
+            &mut has_conflict,
+        );
+
+        let claims_decisions = endpoint_family.as_deref() == Some("decisions")
+            || supported_endpoint_families
+                .iter()
+                .any(|ef| ef == "decisions");
+        let verified_native_decision = decision_api.as_ref().is_some_and(|d| d.native);
+
+        if claims_decisions && !verified_native_decision {
+            if endpoint_family.as_deref() == Some("decisions") {
+                endpoint_family = None;
+            }
+            supported_endpoint_families.retain(|ef| ef != "decisions");
+            let msg = format!(
+                "candidate '{provider}/{model_id}' claimed 'decisions' endpoint capability without verified decision_api.native == true; failed closed"
+            );
+            warnings_set.insert(msg.clone());
+            findings.push(DriftFinding {
+                kind: DriftKind::Unsupported,
+                provider: provider.clone(),
+                model_id: Some(model_id.clone()),
+                field_id: Some("decision_api".to_string()),
+                summary: msg,
+                protected_catalog_value: None,
+                observed_value: None,
+                source_urls: source_urls.clone(),
+                requires_human_review: true,
+            });
+        } else if verified_native_decision && !claims_decisions {
+            decision_api = None;
+            let msg = format!(
+                "candidate '{provider}/{model_id}' declared decision_api.native == true without 'decisions' endpoint family evidence; failed closed"
+            );
+            warnings_set.insert(msg.clone());
+            findings.push(DriftFinding {
+                kind: DriftKind::Unsupported,
+                provider: provider.clone(),
+                model_id: Some(model_id.clone()),
+                field_id: Some("decision_api".to_string()),
+                summary: msg,
+                protected_catalog_value: None,
+                observed_value: None,
+                source_urls: source_urls.clone(),
+                requires_human_review: true,
+            });
+        }
 
         // Creator attribution checks (BE-16 creator eligibility).
         reconcile_creator_attribution(
@@ -891,6 +989,8 @@ pub fn reconcile_observations(
             capabilities,
             parameters,
             endpoint_family,
+            supported_endpoint_families,
+            decision_api,
             pricing_offers,
             pricing_comparisons,
             verified_at: catalog_verified_at,
@@ -2478,6 +2578,64 @@ fn normalize_endpoint_family(s: String) -> Option<String> {
     } else {
         Some(trimmed.to_string())
     }
+}
+
+fn normalize_endpoint_family_list(items: Vec<String>) -> Option<Vec<String>> {
+    let normalized: Vec<String> = items
+        .into_iter()
+        .filter_map(|item| {
+            let trimmed = item.trim().to_ascii_lowercase();
+            if trimmed.is_empty() || trimmed == "unknown" {
+                None
+            } else {
+                Some(trimmed)
+            }
+        })
+        .collect::<BTreeSet<_>>()
+        .into_iter()
+        .collect();
+    if normalized.is_empty() {
+        None
+    } else {
+        Some(normalized)
+    }
+}
+
+fn normalize_decision_api(mut d: ObservedDecisionApi) -> Option<ObservedDecisionApi> {
+    d.native_name = non_empty_str(d.native_name.as_deref());
+    d.endpoints = d
+        .endpoints
+        .into_iter()
+        .map(|s| s.trim().to_string())
+        .filter(|s| !s.is_empty())
+        .collect::<BTreeSet<_>>()
+        .into_iter()
+        .collect();
+    d.availability = non_empty_str(d.availability.as_deref()).map(|s| s.to_ascii_lowercase());
+    d.primitives = d
+        .primitives
+        .into_iter()
+        .map(|s| s.trim().to_ascii_lowercase())
+        .filter(|s| !s.is_empty())
+        .collect::<BTreeSet<_>>()
+        .into_iter()
+        .collect();
+    d.supported_input_modalities = d.supported_input_modalities.and_then(|mods| {
+        let clean: Vec<String> = mods
+            .into_iter()
+            .map(|s| s.trim().to_ascii_lowercase())
+            .filter(|s| !s.is_empty())
+            .collect::<BTreeSet<_>>()
+            .into_iter()
+            .collect();
+        if clean.is_empty() { None } else { Some(clean) }
+    });
+    d.max_questions_per_request = d.max_questions_per_request.filter(|&v| v >= 1);
+    d.context_window = d.context_window.filter(|&v| v >= 1);
+    d.confidence_semantics = non_empty_str(d.confidence_semantics.as_deref());
+    d.base_model_lineage = non_empty_str(d.base_model_lineage.as_deref());
+    d.notes = non_empty_str(d.notes.as_deref());
+    Some(d)
 }
 
 fn normalize_modalities(mut m: ObservedModalities) -> Option<ObservedModalities> {

@@ -25,7 +25,9 @@ pricing:
   currency: USD
   input: 0.16
   output: 0.16
-last_verified: 2026-05-02
+  pricing_notes: "Meta retired first-party api.llama.com; community reference rates reflect third-party inference hosts."
+unpriced_reason: "Open-weight model; Meta retired first-party api.llama.com; listed rates reflect representative third-party hosts."
+last_verified: 2026-12-17
 confidence: community
 endpoint_family: chat_completions
 sources:

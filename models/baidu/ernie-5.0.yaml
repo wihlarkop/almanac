@@ -1,11 +1,11 @@
 id: ernie-5.0
 provider: baidu
 display_name: ERNIE 5.0
-status: active
+status: retired
 release_date: 2026-01-22
-deprecation_date: null
-sunset_date: null
-replacement: null
+deprecation_date: 2026-12-17
+sunset_date: 2026-12-17
+replacement: ernie-5.1
 context_window: 1000000
 max_output_tokens: 32768
 modalities:
@@ -25,9 +25,11 @@ pricing:
   currency: USD
   input: 0.60
   output: 2.10
-last_verified: 2026-05-12
+last_verified: 2026-12-17
 confidence: official
 endpoint_family: custom
 sources:
   - url: https://cloud.baidu.com/doc/WENXINWORKSHOP/index.html
     last_verified: 2026-05-12
+  - url: https://intl.cloud.baidu.com/en/doc/qianfan/s/7m95lyy43-intl-en
+    last_verified: 2026-12-17

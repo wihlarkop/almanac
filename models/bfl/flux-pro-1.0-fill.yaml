@@ -26,11 +26,27 @@ pricing:
   currency: USD
   input: 0.00
   output: 0.00
-  per_image: 0.04
-  pricing_notes: "Inpainting and outpainting model."
-last_verified: 2026-05-23
+  per_image: 0.05
+  pricing_notes: "$0.05/image. Inpainting and outpainting model."
+pricing_state: published
+pricing_offers:
+  - seller_id: bfl
+    seller_role: creator
+    components:
+      - meter: images
+        direction: operation
+        modality: image
+        state: published
+        rate: "0.05"
+        currency: USD
+        denominator: 1
+        unit: images
+        confidence: official
+        source_url: https://docs.bfl.ml
+        last_verified: 2026-12-17
+last_verified: 2026-12-17
 confidence: official
 endpoint_family: image_generation
 sources:
   - url: https://docs.bfl.ml
-    last_verified: 2026-05-23
+    last_verified: 2026-12-17

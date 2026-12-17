@@ -1,11 +1,11 @@
 id: elevenlabs-music-1
 provider: elevenlabs
 display_name: ElevenLabs Music 1
-status: active
+status: deprecated
 release_date: 2025-10-01
-deprecation_date: null
+deprecation_date: 2026-12-17
 sunset_date: null
-replacement: null
+replacement: music-v2-5
 context_window: 1024
 max_output_tokens: 1
 modalities:
@@ -28,9 +28,9 @@ pricing:
   output: 0.00
   per_second: 0.005
   pricing_notes: "~$0.005/second. ElevenLabs Music 1 — text-to-music generation; high fidelity audio; multiple genres and moods"
-last_verified: 2026-05-15
+last_verified: 2026-12-17
 confidence: inferred
 endpoint_family: music_generation
 sources:
   - url: https://elevenlabs.io/docs/api-reference
-    last_verified: 2026-05-15
+    last_verified: 2026-12-17

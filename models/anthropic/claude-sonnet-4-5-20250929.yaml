@@ -1,11 +1,11 @@
 id: claude-sonnet-4-5-20250929
 provider: anthropic
 display_name: Claude Sonnet 4.5
-status: active
+status: retired
 release_date: 2025-09-29
 deprecation_date: null
 sunset_date: null
-replacement: null
+replacement: claude-sonnet-4-6
 context_window: 200000
 max_output_tokens: 64000
 modalities:
@@ -25,11 +25,11 @@ pricing:
   currency: USD
   input: 3.00
   output: 15.00
-last_verified: 2026-05-11
+last_verified: 2026-12-17
 confidence: official
 endpoint_family: custom
 sources:
   - url: https://www.anthropic.com/news/claude-sonnet-4-5
-    last_verified: 2026-05-11
+    last_verified: 2026-12-17
   - url: https://platform.claude.com/docs/en/about-claude/models/overview
-    last_verified: 2026-05-11
+    last_verified: 2026-12-17

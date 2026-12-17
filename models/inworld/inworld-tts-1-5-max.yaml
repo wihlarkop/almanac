@@ -1,11 +1,11 @@
 id: inworld-tts-1-5-max
 provider: inworld
 display_name: Inworld TTS 1.5 Max
-status: active
+status: deprecated
 release_date: 2025-10-01
-deprecation_date: null
+deprecation_date: 2026-12-17
 sunset_date: null
-replacement: null
+replacement: inworld-tts-2
 context_window: 1
 max_output_tokens: 1
 modalities:
@@ -24,11 +24,14 @@ pricing:
   currency: USD
   input: 0.00
   output: 0.00
-  per_million_chars: 30.00
-  pricing_notes: "Highest quality Inworld TTS 1.5 variant; expressive and emotionally nuanced speech; designed for premium interactive experiences"
-last_verified: 2026-05-15
+  per_million_chars: 10.00
+  pricing_notes: "$10.00/M chars. Highest quality Inworld TTS 1.5 variant; superseded by inworld-tts-2."
+pricing_state: published
+last_verified: 2026-12-17
 confidence: official
 endpoint_family: speech
 sources:
   - url: https://inworld.ai/blog/inworld-tts-1-5
-    last_verified: 2026-05-15
+    last_verified: 2026-12-17
+  - url: https://inworld.ai/pricing
+    last_verified: 2026-12-17

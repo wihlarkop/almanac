@@ -9,21 +9,21 @@ aliases:
   gpt-4-turbo-latest: gpt-4-turbo
   gpt-4-latest: gpt-4
   o1-latest: o1
-  o3-latest: o3-pro
-  o3-mini-latest: o3-mini
-  o4-mini-latest: o4-mini
-  o3-pro-latest: o3-pro
+  o3-latest: gpt-6.3-astra
+  o3-mini-latest: gpt-6.1-terra
+  o4-mini-latest: gpt-6.1-terra
+  o3-pro-latest: gpt-6.3-astra
   gpt-4.1-latest: gpt-4.1
   gpt-4.1-mini-latest: gpt-4.1-mini
-  gpt-4.1-nano-latest: gpt-4.1-nano
+  gpt-4.1-nano-latest: gpt-6-luna
   gpt-5-latest: gpt-5.5
   gpt-5.2-latest: gpt-5.2
-  gpt-5.1-latest: gpt-5.1
-  gpt-5-mini-latest: gpt-5-mini
-  gpt-5-nano-latest: gpt-5-nano
+  gpt-5.1-latest: gpt-5.5
+  gpt-5-mini-latest: gpt-5.4-mini
+  gpt-5-nano-latest: gpt-6-luna
   gpt-5.4-latest: gpt-5.4
   gpt-5.4-mini-latest: gpt-5.4-mini
-  gpt-5.4-nano-latest: gpt-5.4-nano
+  gpt-5.4-nano-latest: gpt-6-luna
   gpt-5.5-latest: gpt-5.5
   gpt-image-1.5-latest: gpt-image-1.5
   gpt-image-2-latest: gpt-image-2
@@ -33,13 +33,13 @@ aliases:
   claude-opus-4: claude-opus-4-7
   claude-sonnet-4: claude-sonnet-4-6
   claude-haiku-4: claude-haiku-4-5-20251001
-  claude-3-5-sonnet-latest: claude-3-5-sonnet-20241022
-  claude-3-5-haiku-latest: claude-3-5-haiku-20241022
+  claude-3-5-sonnet-latest: claude-sonnet-4-6
+  claude-3-5-haiku-latest: claude-haiku-4-5-20251001
 
   # Google shorthand aliases
   gemini-pro: gemini-1.5-flash
-  gemini-2.5-pro-latest: gemini-2.5-pro
-  gemini-2.5-flash-latest: gemini-2.5-flash
+  gemini-2.5-pro-latest: gemini-4-carbon
+  gemini-2.5-flash-latest: gemini-3.8-flash
   gemini-3.1-pro-latest: gemini-3.1-pro-preview
   gemini-3.1-flash-lite-latest: gemini-3.1-flash-lite
   gemini-3-flash-latest: gemini-3-flash
@@ -49,8 +49,8 @@ aliases:
   imagen-ultra-latest: imagen-4.0-ultra-generate-001
 
   # Mistral shorthand aliases
-  mistral-medium-latest: mistral-medium-3.5
-  mistral-large-latest: mistral-large-2512
+  mistral-medium-latest: mistral-large-2610
+  mistral-large-latest: mistral-large-2610
   mistral-small-latest: mistral-small-2603
   ministral-latest: ministral-14b-2512
   pixtral-large-latest: pixtral-large-2411
@@ -72,23 +72,21 @@ aliases:
   command-a-translate-latest: command-a-translate-08-2025
 
   # DeepSeek shorthand aliases
-  deepseek-v3-latest: deepseek-v3
-  deepseek-r1-latest: deepseek-r1
-  deepseek-v3-2-latest: deepseek-v3-2
-  deepseek-v4-flash-latest: deepseek-v4-flash
+  deepseek-v3-latest: deepseek-flash
+  deepseek-r1-latest: deepseek-flash
+  deepseek-v3-2-latest: deepseek-flash
+  deepseek-v4-flash-latest: deepseek-flash
   deepseek-v4-pro-latest: deepseek-v4-pro
-  deepseek-v4-pro-max-latest: deepseek-v4-pro-max
 
   # xAI shorthand aliases
-  grok-latest: grok-4.3
-  grok-4-latest: grok-4.3
+  grok-latest: grok-4.7
+  grok-4-latest: grok-4.7
   grok-4.1-latest: grok-4.1
   grok-4.3-latest: grok-4.3
   grok-4.20-latest: grok-4.20-reasoning
-  composer-latest: composer-2.5
 
   # Alibaba shorthand aliases
-  qwen-latest: qwen3-max
+  qwen-latest: qwen3.8-max
   qwen3-max-latest: qwen3-max
   qwen3.5-plus-latest: qwen3.5-plus
   qwen3.5-flash-latest: qwen3.5-flash
@@ -96,25 +94,25 @@ aliases:
   qwen3.5-27b-latest: qwen3.5-27b
 
   # Moonshot AI shorthand aliases
-  kimi-latest: kimi-k2.6
+  kimi-latest: kimi-k3.1-pro
   kimi-k2-latest: kimi-k2.6
-  kimi-k2.5-latest: kimi-k2.5
+  kimi-k2.5-latest: kimi-k3
   kimi-k2.6-latest: kimi-k2.6
   moonshot-latest: moonshot-v1-128k
 
   # Xiaomi MiMo shorthand aliases
   mimo-latest: mimo-v2.5
-  mimo-pro-latest: mimo-v2.5-pro
-  mimo-flash-latest: mimo-v2-flash
+  mimo-pro-latest: mimo-v2.6-pro
+  mimo-flash-latest: mimo-v2.6-flash
   mimo-omni-latest: mimo-v2-omni
 
   # MiniMax shorthand aliases
-  minimax-latest: minimax-m2.7
-  minimax-m2-latest: minimax-m2.7
+  minimax-latest: minimax-m4
+  minimax-m2-latest: minimax-m2.7-highspeed
 
   # Z.ai shorthand aliases
-  glm-latest: glm-5.1
-  glm-5-latest: glm-5.1
+  glm-latest: glm-5.4
+  glm-5-latest: glm-5.4
   glm-4.7-latest: glm-4.7
   glm-4.6v-latest: glm-4.6v
   glm-4.5-latest: glm-4.5
@@ -132,13 +130,13 @@ aliases:
   jamba-mini-latest: jamba-mini-1.7
 
   # NVIDIA Nemotron shorthand aliases
-  nemotron-latest: llama-3.3-nemotron-super-49b-v1
+  nemotron-latest: nemotron-3.5-super-vl-120b-a12b
   nemotron-super-latest: llama-3.3-nemotron-super-49b-v1
   nemotron-nano-latest: llama-3.3-nemotron-nano-8b-v1
 
   # Upstage Solar shorthand aliases
-  solar-latest: solar-pro
-  solar-pro-latest: solar-pro
+  solar-latest: solar-pro-4
+  solar-pro-latest: solar-pro-4
   solar-mini-latest: solar-mini
 
   # Inflection shorthand aliases
@@ -160,13 +158,13 @@ aliases:
   # Baidu ERNIE shorthand aliases
   ernie-latest: ernie-4.5-21b
   ernie-4.5-latest: ernie-4.5-21b
-  ernie-x1-latest: ernie-x1
+  ernie-x1-latest: ernie-5.1
 
   # Tencent Hunyuan shorthand aliases
   hunyuan-latest: hunyuan-a13b-instruct
-  hunyuan-turbo-latest: hunyuan-turbo
-  hunyuan-pro-latest: hunyuan-pro
-  hunyuan-lite-latest: hunyuan-lite
+  hunyuan-turbo-latest: hy3
+  hunyuan-pro-latest: hy3
+  hunyuan-lite-latest: hunyuan-a13b-instruct
 
   # Microsoft Phi shorthand aliases
   phi-latest: phi-4
@@ -182,18 +180,18 @@ aliases:
   nova-premier-latest: nova-pro-v1
 
   # Inception AI shorthand aliases
-  mercury-latest: mercury-2
+  mercury-latest: mercury-3
   mercury-2-latest: mercury-2
   mercury-coder-latest: mercury-coder
 
   # Writer shorthand aliases
-  palmyra-latest: palmyra-x5
+  palmyra-latest: palmyra-x6
   palmyra-x5-latest: palmyra-x5
 
   # 01.AI (Yi) shorthand aliases
   yi-latest: yi-lightning
   yi-lightning-latest: yi-lightning
-  yi-large-latest: yi-large
+  yi-large-latest: yi-lightning
 
   # OpenAI embedding aliases
   text-embedding-latest: text-embedding-3-large
@@ -204,7 +202,7 @@ aliases:
   gpt-image-latest: gpt-image-1
 
   # OpenAI audio aliases
-  whisper-latest: whisper-1
+  whisper-latest: gpt-transcribe
   tts-latest: tts-1-hd
 
   # Voyage AI aliases
@@ -219,7 +217,7 @@ aliases:
   jina-embed-v3-latest: jina-embeddings-v3
 
   # Cohere embed aliases
-  embed-latest: embed-v4.0
+  embed-latest: embed-v5.0-pro
 
   # Google embedding aliases
   text-embedding-google-latest: text-embedding-005
@@ -239,33 +237,33 @@ aliases:
   stable-diffusion-3.5-medium-latest: stable-diffusion-3.5-medium
 
   # Black Forest Labs aliases
-  flux-latest: flux-2-max
+  flux-latest: flux-3-image
   flux-fast-latest: flux-2-klein
   flux-kontext-latest: flux-kontext
 
   # Ideogram aliases
-  ideogram-latest: ideogram-3.0
+  ideogram-latest: ideogram-4-6
 
   # ElevenLabs aliases
-  elevenlabs-latest: eleven-v3
-  elevenlabs-turbo-latest: eleven-flash-v2-5
+  elevenlabs-latest: eleven-v4
+  elevenlabs-turbo-latest: eleven-v4-turbo
 
   # Cartesia aliases
-  sonic-latest: sonic-3
+  sonic-latest: sonic-3.6
 
   # Deepgram aliases
   deepgram-latest: nova-3
   nova-latest-stt: nova-3
 
   # AssemblyAI aliases
-  assemblyai-latest: universal-3-pro
+  assemblyai-latest: assemblyai-stt-3-7
   assemblyai-fast-latest: universal-2
 
   # Runway aliases
   runway-latest: gen-4.5
 
   # Kling aliases
-  kling-latest: kling-v3.0
+  kling-latest: kling-v4
 
   # Google TTS/Realtime/Embedding/Video aliases
   gemini-flash-tts-latest: gemini-2.5-flash-tts-preview
@@ -280,8 +278,8 @@ aliases:
   gpt-4o-mini-realtime-latest: gpt-4o-mini-realtime-preview
   gpt-4o-audio-latest: gpt-4o-audio-preview
   gpt-4o-mini-audio-latest: gpt-4o-mini-audio-preview
-  gpt-4o-transcribe-latest: gpt-4o-transcribe
-  gpt-4o-mini-transcribe-latest: gpt-4o-mini-transcribe
+  gpt-4o-transcribe-latest: gpt-transcribe
+  gpt-4o-mini-transcribe-latest: gpt-transcribe
   gpt-image-1-mini-latest: gpt-image-1-mini
 
   # Mistral audio/OCR aliases
@@ -290,7 +288,7 @@ aliases:
   voxtral-stt-latest: voxtral-mini-2507
 
   # Cohere transcribe aliases
-  cohere-transcribe-latest: cohere-transcribe-03-2026
+  cohere-transcribe-latest: cohere-transcribe-2.0
 
   # xAI audio/image/video aliases
   grok-stt-latest: grok-stt
@@ -299,8 +297,8 @@ aliases:
   grok-video-latest: grok-imagine-video
 
   # ElevenLabs STT aliases
-  scribe-latest: scribe-v2
-  scribe-realtime-latest: scribe-v2-realtime
+  scribe-latest: scribe-v3
+  scribe-realtime-latest: scribe-v3-live
 
   # Deepgram TTS aliases
   aura-latest: aura-2
@@ -312,7 +310,7 @@ aliases:
   pika-latest: pika-v2-5
 
   # Luma aliases
-  ray-latest: ray-3.14
+  ray-latest: ray-3.2
 
   # OpenAI Sora aliases
   sora-latest: sora-2
@@ -327,7 +325,7 @@ aliases:
   hailuo-video-latest: hailuo-video-01
 
   # Alibaba Wan video aliases
-  wan-latest: wan-2.7
+  wan-latest: wan3.0-video
   wan-2-latest: wan-2.7
   wan-2.1-latest: wan-2.1
   seedance-latest: seedance-2.0
@@ -344,47 +342,46 @@ aliases:
   udio-latest: udio-v2
 
   # Haiper aliases
-  haiper-latest: haiper-video-2
 
   # Lightricks aliases
-  ltx-latest: ltx-video
+  ltx-latest: ltx-2-5-pro
 
   # Vidu aliases
-  vidu-latest: vidu-2
+  vidu-latest: viduq3-pro
 
   # HeyGen aliases
-  heygen-latest: avatar-4
+  heygen-latest: avatar-5
 
   # Synthesia aliases
   synthesia-latest: synthesia-1
 
   # StepFun aliases
-  step-latest: step-3.5-flash
+  step-latest: step-5
   step-2-latest: step-2
   step-3-latest: step-3
   step-3.5-flash-latest: step-3.5-flash
 
   # Meshy aliases
-  meshy-latest: meshy-6
+  meshy-latest: meshy-7.5
 
   # Tripo aliases
-  tripo-latest: tripo-p1-0
+  tripo-latest: tripo-v3.0
   tripo-h3-latest: tripo-h3-1
   tripo-p1-latest: tripo-p1-0
 
   # Cohere reranker aliases
-  rerank-latest: rerank-v4.0-fast
-  cohere-rerank-latest: rerank-v4.0-fast
-  cohere-rerank-pro-latest: rerank-v4.0-pro
+  rerank-latest: rerank-v5.0-fast
+  cohere-rerank-latest: rerank-v5.0-fast
+  cohere-rerank-pro-latest: rerank-v5.0-pro
 
   # Voyage reranker aliases
-  voyage-rerank-latest: rerank-2.5
-  voyage-rerank-lite-latest: rerank-2.5-lite
+  voyage-rerank-latest: rerank-3
+  voyage-rerank-lite-latest: rerank-3-lite
   voyage-rerank-2.5-latest: rerank-2.5
   voyage-rerank-lite-2.5-latest: rerank-2.5-lite
 
   # Voyage specialized model aliases
-  voyage-code-latest: voyage-code-3
+  voyage-code-latest: voyage-code-4
   voyage-multimodal-latest: voyage-multimodal-3
   voyage-finance-latest: voyage-finance-2
   voyage-law-latest: voyage-law-2
@@ -392,7 +389,7 @@ aliases:
   voyage-3.5-lite-latest: voyage-3.5-lite
 
   # Jina reranker aliases
-  jina-reranker-latest: jina-reranker-v3
+  jina-reranker-latest: jina-reranker-v3.5
   jina-reranker-v3-latest: jina-reranker-v3
   jina-reranker-en-latest: jina-reranker-v3
   codestral-embed-latest: codestral-embed-2505
@@ -402,12 +399,10 @@ aliases:
   o1-pro-latest: o1-pro
 
   # Leonardo aliases
-  leonardo-latest: phoenix-2
-  phoenix-latest: phoenix-2
+  leonardo-latest: phoenix-1.0
+  phoenix-latest: phoenix-1.0
 
   # PlayHT aliases
-  playht-latest: play-3.0-ultra
-  play-ultra-latest: play-3.0-ultra
 
   # Naver aliases
   hyperclova-latest: hyperclova-x-seed-think-32b
@@ -421,11 +416,9 @@ aliases:
   granite-mini-latest: granite-3.3-2b-instruct
 
   # PixVerse aliases
-  pixverse-latest: pixverse-v4
+  pixverse-latest: pixverse-v6
 
   # LMNT aliases
-  lmnt-latest: aurora
-  aurora-latest: aurora
 
   # Stability AI audio aliases
   stable-audio-latest: stable-audio-2-5
@@ -443,8 +436,8 @@ aliases:
   phi-4-mini-flash-reasoning-latest: phi-4-mini-flash-reasoning
 
   # DeepSeek versioned aliases
-  deepseek-r1-0528-latest: deepseek-r1-0528
-  deepseek-v3-0324-latest: deepseek-v3-0324
+  deepseek-r1-0528-latest: deepseek-flash
+  deepseek-v3-0324-latest: deepseek-flash
 
   # Google Gemma 3 aliases
   gemma-3-latest: gemma-3-27b-it
@@ -456,13 +449,13 @@ aliases:
   grok-3-mini-latest: grok-3-mini
 
   # Mistral dev aliases
-  devstral-latest: mistral-medium-3-5
+  devstral-latest: mistral-small-2603
   codestral-mamba-latest: codestral-mamba-2407
 
   # Inworld TTS aliases
-  inworld-tts-latest: inworld-tts-1-5-max
-  inworld-tts-mini-latest: inworld-tts-1-5-mini
-  inworld-tts-max-latest: inworld-tts-1-5-max
+  inworld-tts-latest: inworld-tts-2
+  inworld-tts-mini-latest: inworld-tts-2-flash
+  inworld-tts-max-latest: inworld-tts-2
 
   # Mistral STT aliases
   voxtral-small-latest: voxtral-small-24b-2507
@@ -472,7 +465,79 @@ aliases:
   chirp-latest: chirp-3
 
   # ElevenLabs music aliases
-  elevenlabs-music-latest: elevenlabs-music-1
+  elevenlabs-music-latest: music-v2-5
 
   # Microsoft TRELLIS aliases
   trellis-latest: trellis-2-4b
+
+  # Wave 3 Core LLM, Multimodal & Decision API aliases
+  gpt-6-latest: gpt-6.3-astra
+  gpt-6-luna-latest: gpt-6-luna
+  gpt-6-astra-latest: gpt-6.3-astra
+  gpt-6-sol-latest: gpt-6.2-sol
+  gpt-6-terra-latest: gpt-6.1-terra
+  gpt-5.6-latest: gpt-5.6
+  gpt-transcribe-latest: gpt-transcribe
+  gpt-realtime-latest: gpt-realtime-2.1
+  claude-opus-latest: claude-opus-5-5
+  claude-sonnet-latest: claude-sonnet-5-5
+  claude-haiku-latest: claude-haiku-5-5
+  claude-fable-latest: claude-fable-5-2
+  claude-mythos-latest: claude-mythos-5-2
+  gemini-4-latest: gemini-4-carbon
+  gemini-3.8-flash-latest: gemini-3.8-flash
+  gemini-decision-latest: gemini-decision-1
+  gemini-4-live-latest: gemini-4-live
+  mistral-large-4: mistral-large-2610
+  mistral-large-4-latest: mistral-large-2610
+  deepseek-flash-latest: deepseek-flash
+  z-image-latest: z-image-turbo
+  nova-2-pro-latest: nova-2-pro-preview
+  nova-sonic-latest: nova-2.5-sonic
+  mai-thinking-latest: mai-thinking-1
+  mai-code-latest: mai-code-2
+  seed-2.1-latest: dola-seed-2-1-turbo
+  seedream-latest: dola-seedream-5-5
+  seed3d-latest: dola-seed3d-3-0
+  ink-latest: ink-2
+  pplx-decider-latest: pplx-decider-v1.3
+  jev-latest: jev-1.14.0
+  clef: cf-cloudflare-clef
+  clef-flash: cf-cloudflare-clef-flash
+  clef-omni: cf-cloudflare-clef-omni
+  clef-2: cf-cloudflare-clef-2
+  clef-latest: cf-cloudflare-clef-2
+  "@cf/cloudflare/clef": cf-cloudflare-clef
+  "@cf/cloudflare/clef-flash": cf-cloudflare-clef-flash
+  "@cf/cloudflare/clef-omni": cf-cloudflare-clef-omni
+  "@cf/cloudflare/clef-2": cf-cloudflare-clef-2
+  d1.2-latest: d1.2
+  span-latest: span-02
+
+  # Wave 3 verified new creator shorthand aliases
+  olmo-2-latest: olmo-2-32b-instruct
+  molmo-2-latest: molmo2-8b
+  trinity-latest: trinity-large-thinking
+  hermes-latest: hermes-4-70b
+  hermes-4-latest: hermes-4-70b
+  zamba2-latest: zamba2-7b-instruct
+  intellect-latest: intellect-3
+  rnj-1-latest: rnj-1.5-instruct
+  smollm3-latest: smollm3-3b
+  smolvlm2-latest: smolvlm2-2.2b-instruct
+  longcat-latest: longcat-flash-chat
+  internlm3-latest: internlm3-8b-instruct
+  internvl3-latest: internvl3-78b
+  minicpm4-latest: minicpm4-8b
+  falcon3-latest: falcon3-10b-instruct
+  falcon-h1-latest: falcon-h1-34b-instruct
+  exaone-latest: exaone-4.0-32b
+  hume-evi-latest: hume-evi-3
+  sarvam-latest: sarvam-105b
+  kanana-latest: kanana-1.5-8b-instruct-2505
+  fish-speech-latest: s2-pro
+  bge-latest: bge-m3
+  sensenova-latest: sensenova-v6-pro
+  spark-latest: spark-4.0-ultra
+  swe-grep-latest: swe-grep
+  laguna-latest: laguna-m.1

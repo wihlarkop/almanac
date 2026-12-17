@@ -6,7 +6,7 @@ release_date: 2026-03-16
 deprecation_date: null
 sunset_date: null
 replacement: null
-context_window: 128000
+context_window: 262144
 max_output_tokens: 16384
 modalities:
   input: [text, image]
@@ -23,12 +23,14 @@ parameters:
   deprecated_for_this_model: []
 pricing:
   currency: USD
-  input: 0.10
-  output: 0.30
+  input: 0.15
+  output: 0.60
   pricing_notes: "Unified model combining reasoning (Magistral), vision (Pixtral), and coding (Devstral) capabilities."
-last_verified: 2026-06-04
-confidence: inferred
+last_verified: 2026-12-17
+confidence: official
 endpoint_family: chat_completions
 sources:
-  - url: https://mistral.ai/models
-    last_verified: 2026-06-04
+  - url: https://docs.mistral.ai/models/mistral-small-4-0-26-03
+    last_verified: 2026-12-17
+  - url: https://mistral.ai/pricing
+    last_verified: 2026-12-17

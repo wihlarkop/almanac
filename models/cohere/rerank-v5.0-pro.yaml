@@ -1,0 +1,51 @@
+id: rerank-v5.0-pro
+provider: cohere
+display_name: Rerank v5.0 Pro
+status: active
+release_date: null
+deprecation_date: null
+sunset_date: null
+replacement: null
+context_window: null
+context_window_state: unknown
+max_output_tokens: null
+max_output_tokens_state: not_applicable
+modalities:
+  input: [text]
+  output: [text]
+capabilities:
+  tools: false
+  vision: false
+  streaming: false
+  json_mode: false
+  multilingual: true
+parameters:
+  supported: [query, documents, top_n, return_documents, rank_fields]
+  rejected: []
+  deprecated_for_this_model: []
+pricing: null
+pricing_state: published
+pricing_offers:
+  - seller_id: cohere
+    seller_role: creator
+    billing_mode: sync
+    components:
+      - meter: input_tokens
+        direction: input
+        modality: text
+        state: published
+        rate: "0.05"
+        currency: USD
+        denominator: 1000000
+        unit: tokens
+        confidence: official
+        source_url: https://cohere.com/pricing
+        last_verified: 2026-12-17
+last_verified: 2026-12-17
+confidence: official
+endpoint_family: reranking
+sources:
+  - url: https://cohere.com/pricing
+    last_verified: 2026-12-17
+  - url: https://docs.cohere.com/v2/docs/models
+    last_verified: 2026-12-17

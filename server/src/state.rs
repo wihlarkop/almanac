@@ -157,6 +157,7 @@ fn compute_stats(
     let mut models_by_output_modality: HashMap<String, usize> = HashMap::new();
     let mut models_by_confidence: HashMap<String, usize> = HashMap::new();
     let mut free_models = 0usize;
+    let mut decision_models = 0usize;
     let mut models_without_pricing = 0usize;
     let mut cheapest_input: Option<ModelPriceStat> = None;
     let mut most_expensive_input: Option<ModelPriceStat> = None;
@@ -177,6 +178,9 @@ fn compute_stats(
         *models_by_confidence
             .entry(model.confidence.as_str().to_string())
             .or_insert(0) += 1;
+        if model.supports_native_decisions() {
+            decision_models += 1;
+        }
         if let Some(modalities) = &model.modalities {
             for m in &modalities.input {
                 *models_by_input_modality.entry(m.clone()).or_insert(0) += 1;
@@ -271,6 +275,7 @@ fn compute_stats(
         models_by_output_modality,
         models_by_confidence,
         free_models,
+        decision_models,
         models_without_pricing,
         cheapest_input: (comparable_price_currencies.len() == 1)
             .then_some(cheapest_input)
@@ -413,6 +418,7 @@ mod tests {
             deprecation_date: None,
             sunset_date: None,
             replacement: None,
+            replacement_absence: None,
             context_window: Some(4096),
             context_window_state: Some(crate::catalog::MetadataState::Known),
             max_output_tokens: Some(1024),
@@ -437,6 +443,8 @@ mod tests {
             last_verified: Some("2024-01-01".to_string()),
             confidence: Confidence::Official,
             endpoint_family: EndpointFamily::ChatCompletions,
+            supported_endpoint_families: None,
+            decision_api: None,
             sources: vec![],
         }
     }

@@ -1,0 +1,30 @@
+id: grok-4.5
+provider: xai
+display_name: Grok 4.5
+status: active
+release_date: 2026-07-08
+deprecation_date: null
+sunset_date: null
+replacement: null
+context_window: null
+context_window_state: unknown
+max_output_tokens: null
+max_output_tokens_state: unknown
+modalities: null
+modalities_state: unknown
+capabilities: {}
+capabilities_state: unknown
+parameters:
+  supported: []
+  rejected: []
+  deprecated_for_this_model: []
+parameters_state: unknown
+pricing: null
+pricing_state: unknown
+unpriced_reason: "Grok 4.5 pricing and token limits not yet verified from official xAI docs."
+last_verified: 2026-12-17
+confidence: official
+endpoint_family: chat_completions
+sources:
+  - url: https://docs.x.ai/docs/models
+    last_verified: 2026-12-17

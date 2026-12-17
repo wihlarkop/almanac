@@ -1,0 +1,33 @@
+id: jina-reranker-v3.5
+provider: jina
+display_name: Jina Reranker v3.5
+status: active
+release_date: null
+deprecation_date: null
+sunset_date: null
+replacement: null
+context_window: 131072
+max_output_tokens: null
+max_output_tokens_state: not_applicable
+modalities:
+  input: [text]
+  output: [text]
+capabilities:
+  tools: false
+  vision: false
+  streaming: false
+  json_mode: false
+  multilingual: true
+parameters:
+  supported: [query, documents, top_n, return_documents]
+  rejected: []
+  deprecated_for_this_model: []
+pricing: null
+pricing_state: unknown
+unpriced_reason: "Per-token reranking rate for jina-reranker-v3.5 not separately confirmed at catalog update."
+last_verified: 2026-12-17
+confidence: official
+endpoint_family: reranking
+sources:
+  - url: https://jina.ai/models/
+    last_verified: 2026-12-17

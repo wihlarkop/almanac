@@ -23,12 +23,100 @@ parameters:
   deprecated_for_this_model: []
 pricing:
   currency: USD
-  input: 3.50
-  output: 7.00
-  pricing_notes: "Flagship coding model. Available via DashScope and Amazon Bedrock."
-last_verified: 2026-05-23
-confidence: community
+  input: 0.574
+  output: 2.294
+  pricing_notes: "Alibaba Cloud Model Studio Singapore tiered pricing: 0-32K ($0.574/$2.294), 256K-1M ($2.868/$28.671)."
+pricing_state: published
+pricing_offers:
+  - seller_id: alibaba
+    seller_role: first_party_host
+    route: modelstudio-singapore
+    region: ap-southeast-1
+    billing_mode: sync
+    components:
+      - meter: input_tokens
+        direction: input
+        modality: text
+        state: published
+        rate: "0.574"
+        currency: USD
+        denominator: 1000000
+        unit: tokens
+        prompt_min_tokens: 0
+        prompt_max_tokens: 32768
+        confidence: official
+        source_url: https://www.alibabacloud.com/help/en/model-studio/billing-for-model-studio
+        last_verified: 2026-12-17
+      - meter: output_tokens
+        direction: output
+        modality: text
+        state: published
+        rate: "2.294"
+        currency: USD
+        denominator: 1000000
+        unit: tokens
+        prompt_min_tokens: 0
+        prompt_max_tokens: 32768
+        confidence: official
+        source_url: https://www.alibabacloud.com/help/en/model-studio/billing-for-model-studio
+        last_verified: 2026-12-17
+      - meter: input_tokens
+        direction: input
+        modality: text
+        state: unknown
+        rate: null
+        denominator: 1000000
+        unit: tokens
+        prompt_min_tokens: 32769
+        prompt_max_tokens: 262144
+        reason: "Intermediate Singapore 32K-256K prompt tiers not verified in this update."
+        confidence: official
+        source_url: https://www.alibabacloud.com/help/en/model-studio/billing-for-model-studio
+        last_verified: 2026-12-17
+      - meter: output_tokens
+        direction: output
+        modality: text
+        state: unknown
+        rate: null
+        denominator: 1000000
+        unit: tokens
+        prompt_min_tokens: 32769
+        prompt_max_tokens: 262144
+        reason: "Intermediate Singapore 32K-256K prompt tiers not verified in this update."
+        confidence: official
+        source_url: https://www.alibabacloud.com/help/en/model-studio/billing-for-model-studio
+        last_verified: 2026-12-17
+      - meter: input_tokens
+        direction: input
+        modality: text
+        state: published
+        rate: "2.868"
+        currency: USD
+        denominator: 1000000
+        unit: tokens
+        prompt_min_tokens: 262145
+        prompt_max_tokens: 1000000
+        confidence: official
+        source_url: https://www.alibabacloud.com/help/en/model-studio/billing-for-model-studio
+        last_verified: 2026-12-17
+      - meter: output_tokens
+        direction: output
+        modality: text
+        state: published
+        rate: "28.671"
+        currency: USD
+        denominator: 1000000
+        unit: tokens
+        prompt_min_tokens: 262145
+        prompt_max_tokens: 1000000
+        confidence: official
+        source_url: https://www.alibabacloud.com/help/en/model-studio/billing-for-model-studio
+        last_verified: 2026-12-17
+last_verified: 2026-12-17
+confidence: official
 endpoint_family: chat_completions
 sources:
   - url: https://www.alibabacloud.com/help/en/model-studio/qwen-coder
     last_verified: 2026-05-23
+  - url: https://www.alibabacloud.com/help/en/model-studio/billing-for-model-studio
+    last_verified: 2026-12-17

@@ -1,0 +1,36 @@
+id: clir-emb-dolphin
+provider: naver
+display_name: CLOVA Studio Embedding (clir-emb-dolphin)
+status: active
+release_date: null
+deprecation_date: null
+sunset_date: null
+replacement: null
+context_window: null
+context_window_state: unknown
+max_output_tokens: null
+max_output_tokens_state: not_applicable
+modalities:
+  input: [text]
+  output: [embedding]
+capabilities:
+  tools: false
+  vision: false
+  streaming: false
+  json_mode: false
+  korean_optimized: true
+parameters:
+  supported: [text]
+  rejected: []
+  deprecated_for_this_model: []
+pricing: null
+pricing_state: not_published
+unpriced_reason: "CLOVA Studio bills in KRW inside the authenticated NCP console calculator; public USD rate card not published."
+last_verified: 2026-12-17
+confidence: official
+endpoint_family: embeddings
+sources:
+  - url: https://clovastudio.stream.naver.com/
+    last_verified: 2026-12-17
+  - url: https://api.ncloud-docs.com/docs/en/ai-naver-clovastudio-embeddingv2
+    last_verified: 2026-12-17

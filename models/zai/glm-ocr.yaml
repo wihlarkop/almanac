@@ -1,0 +1,35 @@
+id: glm-ocr
+provider: zai
+display_name: GLM OCR
+status: active
+release_date: null
+deprecation_date: null
+sunset_date: null
+replacement: null
+context_window: null
+context_window_state: unknown
+max_output_tokens: null
+max_output_tokens_state: unknown
+modalities:
+  input: [image, file]
+  output: [text]
+capabilities:
+  tools: false
+  vision: true
+  streaming: false
+  json_mode: true
+parameters:
+  supported: [model, file]
+  rejected: []
+  deprecated_for_this_model: []
+pricing:
+  currency: USD
+  input: 0.03
+  output: 0.03
+pricing_state: published
+last_verified: 2026-12-17
+confidence: official
+endpoint_family: ocr
+sources:
+  - url: https://docs.z.ai/guides/overview/pricing
+    last_verified: 2026-12-17

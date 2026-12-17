@@ -1,11 +1,11 @@
 id: palmyra-med
 provider: writer
 display_name: Palmyra Med
-status: active
+status: deprecated
 release_date: null
 deprecation_date: null
 sunset_date: null
-replacement: null
+replacement: palmyra-x5
 context_window: 131072
 max_output_tokens: 8192
 modalities:
@@ -20,9 +20,12 @@ parameters:
   supported: [temperature, top_p, max_tokens, stream, stop, tools, response_format]
   rejected: []
   deprecated_for_this_model: []
-last_verified: 2026-06-13
+pricing: null
+pricing_state: not_published
+unpriced_reason: "Deprecated vertical model; public PAYG pricing replaced by palmyra-x5/x6."
+last_verified: 2026-12-17
 confidence: inferred
 endpoint_family: chat_completions
 sources:
   - url: https://dev.writer.com/api-guides/models
-    last_verified: 2026-06-13
+    last_verified: 2026-12-17

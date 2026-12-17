@@ -1,0 +1,36 @@
+id: wan3.0-video-prime
+provider: alibaba
+display_name: Wan 3.0 Video Prime
+status: active
+release_date: null
+deprecation_date: null
+sunset_date: null
+replacement: null
+context_window: 2048
+max_output_tokens: null
+max_output_tokens_state: not_applicable
+modalities:
+  input: [text, image, audio, video, file]
+  output: [video, audio]
+capabilities:
+  tools: false
+  vision: true
+  audio: true
+  video: true
+  streaming: false
+  json_mode: false
+parameters:
+  supported: [prompt, negative_prompt, duration, resolution, aspect_ratio, seed]
+  rejected: []
+  deprecated_for_this_model: []
+pricing: null
+pricing_state: unknown
+unpriced_reason: "Per-second Model Studio video generation rates by resolution were not verified."
+last_verified: 2026-12-17
+confidence: official
+endpoint_family: video_generation
+sources:
+  - url: https://www.alibabacloud.com/help/en/model-studio/models
+    last_verified: 2026-12-17
+  - url: https://help.aliyun.com/zh/model-studio/billing-for-model-studio
+    last_verified: 2026-12-17

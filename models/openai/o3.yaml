@@ -1,11 +1,11 @@
 id: o3
 provider: openai
 display_name: o3
-status: deprecating
+status: retired
 release_date: 2025-04-16
 deprecation_date: 2026-08-26
 sunset_date: 2026-08-26
-replacement: o3-pro
+replacement: gpt-6.2-sol
 context_window: 200000
 max_output_tokens: 100000
 modalities:
@@ -25,9 +25,9 @@ pricing:
   currency: USD
   input: 10.00
   output: 40.00
-last_verified: 2026-05-02
+last_verified: 2026-12-17
 confidence: official
 endpoint_family: responses
 sources:
   - url: https://platform.openai.com/docs/models/o3
-    last_verified: 2026-05-02
+    last_verified: 2026-12-17

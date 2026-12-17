@@ -1,0 +1,62 @@
+id: mercury-decide
+provider: inception
+display_name: Mercury Decide
+status: active
+release_date: null
+deprecation_date: null
+sunset_date: null
+replacement: null
+context_window: null
+context_window_state: unknown
+max_output_tokens: null
+max_output_tokens_state: not_applicable
+modalities:
+  input: [text]
+  output: [decision]
+capabilities:
+  decisions: true
+parameters:
+  supported: []
+  rejected: []
+  deprecated_for_this_model: []
+pricing: null
+pricing_state: published
+pricing_offers:
+  - seller_id: inception
+    seller_role: creator
+    components:
+      - meter: input_tokens
+        direction: input
+        modality: text
+        state: published
+        rate: "0.04"
+        currency: USD
+        denominator: 1000000
+        unit: tokens
+        confidence: official
+        source_url: https://docs.inceptionlabs.ai
+        last_verified: 2026-12-17
+      - meter: output_tokens
+        direction: output
+        modality: decision
+        state: free
+        denominator: 1000000
+        unit: tokens
+        confidence: official
+        source_url: https://docs.inceptionlabs.ai
+        last_verified: 2026-12-17
+last_verified: 2026-12-17
+confidence: official
+endpoint_family: decisions
+decision_api:
+  native: true
+  native_name: "System One"
+  endpoints:
+    - "POST /v1/decisions"
+  availability: hosted_api
+  primitives: [noul, choice, score, locate]
+  supported_input_modalities: [text, json]
+  probabilities_supported: true
+sources:
+  - url: https://docs.inceptionlabs.ai
+    last_verified: 2026-12-17

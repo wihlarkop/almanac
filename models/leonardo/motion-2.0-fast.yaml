@@ -1,0 +1,31 @@
+id: motion-2.0-fast
+provider: leonardo
+display_name: Leonardo Motion 2.0 Fast
+status: active
+release_date: 2025-05-01
+deprecation_date: null
+sunset_date: null
+replacement: null
+context_window: 1024
+max_output_tokens: 1
+modalities:
+  input: [text, image]
+  output: [video]
+capabilities:
+  tools: false
+  vision: true
+  streaming: false
+  json_mode: false
+parameters:
+  supported: [prompt, imageId, imageType, resolution, duration, seed]
+  rejected: []
+  deprecated_for_this_model: []
+pricing: null
+pricing_state: not_published
+unpriced_reason: "Dynamic cost object returned per API response; static flat USD rate table not published."
+last_verified: 2026-12-17
+confidence: official
+endpoint_family: video_generation
+sources:
+  - url: https://docs.leonardo.ai/docs/models
+    last_verified: 2026-12-17

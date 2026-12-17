@@ -1,11 +1,11 @@
 id: o3-pro
 provider: openai
 display_name: o3-pro
-status: active
+status: retired
 release_date: 2025-06-10
 deprecation_date: null
 sunset_date: null
-replacement: null
+replacement: gpt-6.3-astra
 context_window: 200000
 max_output_tokens: 100000
 modalities:
@@ -26,9 +26,9 @@ pricing:
   currency: USD
   input: 20.00
   output: 80.00
-last_verified: 2026-05-02
+last_verified: 2026-12-17
 confidence: official
 endpoint_family: responses
 sources:
   - url: https://developers.openai.com/api/docs/models
-    last_verified: 2026-05-02
+    last_verified: 2026-12-17

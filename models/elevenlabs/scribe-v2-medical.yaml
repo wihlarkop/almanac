@@ -1,0 +1,39 @@
+id: scribe-v2-medical
+provider: elevenlabs
+display_name: Scribe v2 Medical
+status: active
+release_date: null
+deprecation_date: null
+sunset_date: null
+replacement: null
+context_window: 16384
+max_output_tokens: 4096
+modalities:
+  input: [audio]
+  output: [text]
+capabilities:
+  tools: false
+  vision: false
+  streaming: false
+  json_mode: false
+  speaker_diarization: true
+  multilingual_stt: true
+parameters:
+  supported: [audio, language_code, diarize, timestamps_granularity, tag_audio_events]
+  rejected: []
+  deprecated_for_this_model: []
+pricing:
+  currency: USD
+  input: 0.00
+  output: 0.00
+  per_minute: 0.003333
+  pricing_notes: "$0.003333/minute ($0.20/hour). Domain-adapted medical speech-to-text."
+pricing_state: published
+last_verified: 2026-12-17
+confidence: official
+endpoint_family: transcription
+sources:
+  - url: https://elevenlabs.io/docs/speech-to-text/overview
+    last_verified: 2026-12-17
+  - url: https://elevenlabs.io/pricing/api
+    last_verified: 2026-12-17

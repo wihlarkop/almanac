@@ -1,0 +1,34 @@
+id: sensenova-loop-9b
+provider: sensetime
+display_name: SenseNova Loop 9B
+status: active
+release_date: null
+deprecation_date: null
+sunset_date: null
+replacement: null
+context_window: null
+context_window_state: unknown
+max_output_tokens: null
+max_output_tokens_state: unknown
+modalities:
+  input: [text]
+  output: [text]
+modalities_state: known
+capabilities: {}
+capabilities_state: unknown
+parameters:
+  supported: []
+  rejected: []
+  deprecated_for_this_model: []
+parameters_state: unknown
+pricing: null
+pricing_state: not_published
+unpriced_reason: "Open-weight model released without a first-party hosted API tariff."
+last_verified: 2026-12-17
+confidence: official
+endpoint_family: chat_completions
+sources:
+  - url: https://platform.sensenova.cn/docs
+    last_verified: 2026-12-17
+  - url: https://huggingface.co/sensenova/SenseNova-Loop-9B
+    last_verified: 2026-12-17

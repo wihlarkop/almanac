@@ -1,9 +1,13 @@
 use crate::model::ScrapedModel;
 use crate::spider::{HtmlResponse, Spider, SpiderOutput};
+use crate::spiders::doc_page::{extract_follow_links, extract_model_ids, looks_like_model_id};
 use anyhow::Result;
 use scraper::{Html, Selector};
+use std::collections::HashSet;
 
 const START_URL: &str = "https://docs.mistral.ai/getting-started/models/models_overview/";
+const PRICING_URL: &str = "https://docs.mistral.ai/deployment/pricing/";
+const DEPRECATIONS_URL: &str = "https://docs.mistral.ai/api/deprecations/";
 const BASE: &str = "https://docs.mistral.ai";
 
 pub struct MistralSpider;
@@ -14,19 +18,36 @@ impl Spider for MistralSpider {
     }
 
     fn start_urls(&self) -> Vec<String> {
-        vec![START_URL.into()]
+        vec![
+            START_URL.into(),
+            PRICING_URL.into(),
+            DEPRECATIONS_URL.into(),
+        ]
     }
 
     async fn scrape(&self, res: &HtmlResponse<'_>) -> Result<SpiderOutput> {
-        if res.url.contains("/model-cards/") {
-            Ok(SpiderOutput::new().items(extract_model(res)))
-        } else {
-            Ok(SpiderOutput {
-                items: vec![],
-                follow_urls: extract_links(res),
-            })
+        if is_model_detail_url(res.url) {
+            return Ok(SpiderOutput::new().items(extract_model(res)));
         }
+
+        let mut items = extract_model_ids(res.body, "mistral", res.url);
+        items.retain(|m| is_canonical_mistral_id(&m.id));
+
+        Ok(SpiderOutput {
+            items,
+            follow_urls: extract_links(res),
+        })
     }
+}
+
+fn is_model_detail_url(url: &str) -> bool {
+    let trimmed = url.trim_end_matches('/');
+    if trimmed.contains("/model-cards/") {
+        return true;
+    }
+    trimmed.contains("/models/")
+        && !trimmed.ends_with("/models")
+        && !trimmed.ends_with("/models_overview")
 }
 
 fn extract_model(res: &HtmlResponse<'_>) -> Vec<ScrapedModel> {
@@ -65,19 +86,14 @@ fn extract_model(res: &HtmlResponse<'_>) -> Vec<ScrapedModel> {
         id,
         provider: "mistral".into(),
         display_name,
-        context_window: None,
-        max_output_tokens: None,
-        input_price: None,
-        input_price_candidates: Vec::new(),
-        output_price: None,
-        price_currency: None,
-        price_unit: None,
         source_url: res.url.to_string(),
+        ..Default::default()
     }]
 }
 
-/// Returns true if `s` looks like a compact Mistral API model ID (not a verbose dated URL slug).
-/// Dated slugs like "mistral-medium-3-5-26-04" have 5+ hyphens; compact IDs have ≤3.
+/// Returns true if `s` looks like a canonical Mistral API model ID.
+/// Allows up to 5 hyphens so multi-part IDs like `voxtral-mini-transcribe-realtime-*`
+/// are retained while excluding verbose prose or `-latest` aliases.
 fn is_canonical_mistral_id(s: &str) -> bool {
     const PREFIXES: &[&str] = &[
         "mistral-",
@@ -90,31 +106,30 @@ fn is_canonical_mistral_id(s: &str) -> bool {
         "ministral-",
         "leanstral-",
         "labs-",
+        "mathstral-",
         "open-mistral-",
         "open-mixtral-",
         "ocr-",
     ];
     let hyphen_count = s.chars().filter(|&c| c == '-').count();
-    !s.ends_with("-latest") && hyphen_count <= 3 && PREFIXES.iter().any(|p| s.starts_with(p))
+    looks_like_model_id(s)
+        && !s.ends_with("-latest")
+        && hyphen_count <= 5
+        && PREFIXES.iter().any(|p| s.starts_with(p))
 }
 
 fn extract_links(res: &HtmlResponse<'_>) -> Vec<String> {
-    let doc = Html::parse_document(res.body);
-    let sel = Selector::parse(r#"a[href*="/model-cards/"]"#).unwrap();
-    let mut seen = std::collections::HashSet::new();
+    const FOLLOW_FRAGMENTS: &[&str] = &[
+        "/model-cards/",
+        "/models/",
+        "/deployment/pricing/",
+        "/api/deprecations/",
+    ];
+    let mut seen = HashSet::new();
     let mut links = Vec::new();
-
-    for el in doc.select(&sel) {
-        if let Some(href) = el.value().attr("href") {
-            if href.contains('#') {
-                continue;
-            }
-            let url = if href.starts_with("http") {
-                href.to_string()
-            } else {
-                format!("{BASE}{href}")
-            };
-            if seen.insert(url.clone()) {
+    for fragment in FOLLOW_FRAGMENTS {
+        for url in extract_follow_links(res.body, BASE, fragment) {
+            if url.starts_with(BASE) && seen.insert(url.clone()) {
                 links.push(url);
             }
         }

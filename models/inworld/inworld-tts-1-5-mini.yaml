@@ -1,11 +1,11 @@
 id: inworld-tts-1-5-mini
 provider: inworld
 display_name: Inworld TTS 1.5 Mini
-status: active
+status: deprecated
 release_date: 2025-10-01
-deprecation_date: null
+deprecation_date: 2026-12-17
 sunset_date: null
-replacement: null
+replacement: inworld-tts-2-flash
 context_window: 1
 max_output_tokens: 1
 modalities:
@@ -24,11 +24,14 @@ pricing:
   currency: USD
   input: 0.00
   output: 0.00
-  per_million_chars: 15.00
-  pricing_notes: "Lightweight TTS; optimized for real-time interactive applications and games; low latency; Inworld TTS 1.5 family"
-last_verified: 2026-05-15
+  per_million_chars: 5.00
+  pricing_notes: "$5.00/M chars. Lightweight TTS optimized for low latency; superseded by inworld-tts-2-flash."
+pricing_state: published
+last_verified: 2026-12-17
 confidence: official
 endpoint_family: speech
 sources:
   - url: https://inworld.ai/blog/inworld-tts-1-5
-    last_verified: 2026-05-15
+    last_verified: 2026-12-17
+  - url: https://inworld.ai/pricing
+    last_verified: 2026-12-17

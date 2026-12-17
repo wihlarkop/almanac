@@ -1,0 +1,33 @@
+id: solar-embedding-2-query
+provider: upstage
+display_name: Solar Embedding 2 (Query)
+status: active
+release_date: null
+deprecation_date: null
+sunset_date: null
+replacement: null
+context_window: null
+context_window_state: unknown
+max_output_tokens: null
+max_output_tokens_state: not_applicable
+modalities:
+  input: [text]
+  output: [embedding]
+capabilities:
+  tools: false
+  vision: false
+  streaming: false
+  json_mode: false
+parameters:
+  supported: [input, model]
+  rejected: []
+  deprecated_for_this_model: []
+pricing: null
+pricing_state: unknown
+unpriced_reason: "Public USD token rate for solar-embedding-2-query not yet confirmed against Upstage console pricing."
+last_verified: 2026-12-17
+confidence: official
+endpoint_family: embeddings
+sources:
+  - url: https://console.upstage.ai/docs/models
+    last_verified: 2026-12-17

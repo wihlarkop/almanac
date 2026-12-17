@@ -1,0 +1,62 @@
+id: viduq4-preview
+provider: vidu
+display_name: Vidu Q4 Preview
+status: active
+release_date: null
+deprecation_date: null
+sunset_date: null
+replacement: null
+context_window: 2048
+max_output_tokens: 1
+modalities:
+  input: [text, image]
+  output: [video]
+capabilities:
+  tools: false
+  vision: true
+  streaming: false
+  json_mode: false
+parameters:
+  supported: [model, prompt, image, duration, aspect_ratio, resolution, seed]
+  rejected: []
+  deprecated_for_this_model: []
+pricing: null
+pricing_state: published
+pricing_offers:
+  - seller_id: vidu
+    seller_role: creator
+    components:
+      - meter: video_seconds
+        direction: operation
+        modality: video
+        state: published
+        rate: "0.045"
+        currency: USD
+        denominator: 1
+        unit: video_seconds
+        qualifiers:
+          tier_name: standard
+          notes: "Entry tier / lower resolution ($0.045-$0.32/s range)."
+        confidence: official
+        source_url: https://platform.vidu.com/docs
+        last_verified: 2026-12-17
+      - meter: video_seconds
+        direction: operation
+        modality: video
+        state: published
+        rate: "0.32"
+        currency: USD
+        denominator: 1
+        unit: video_seconds
+        qualifiers:
+          tier_name: pro
+          notes: "Top tier / highest resolution ($0.045-$0.32/s range)."
+        confidence: official
+        source_url: https://platform.vidu.com/docs
+        last_verified: 2026-12-17
+last_verified: 2026-12-17
+confidence: official
+endpoint_family: video_generation
+sources:
+  - url: https://platform.vidu.com/docs
+    last_verified: 2026-12-17

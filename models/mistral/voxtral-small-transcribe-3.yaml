@@ -1,0 +1,51 @@
+id: voxtral-small-transcribe-3
+provider: mistral
+display_name: Voxtral Small Transcribe 3
+status: active
+release_date: null
+deprecation_date: null
+sunset_date: null
+replacement: null
+context_window: null
+context_window_state: not_applicable
+max_output_tokens: null
+max_output_tokens_state: not_applicable
+modalities:
+  input: [audio, text]
+  output: [text]
+capabilities:
+  tools: false
+  vision: false
+  streaming: false
+  json_mode: false
+  multilingual_stt: true
+parameters:
+  supported: [audio, language, response_format]
+  rejected: []
+  deprecated_for_this_model: []
+pricing: null
+pricing_state: published
+pricing_offers:
+  - seller_id: mistral
+    seller_role: creator
+    billing_mode: sync
+    components:
+      - meter: audio_minutes
+        direction: operation
+        modality: audio
+        state: published
+        rate: "0.004"
+        currency: USD
+        denominator: 1
+        unit: audio_minutes
+        confidence: official
+        source_url: https://mistral.ai/pricing
+        last_verified: 2026-12-17
+last_verified: 2026-12-17
+confidence: official
+endpoint_family: transcription
+sources:
+  - url: https://mistral.ai/pricing
+    last_verified: 2026-12-17
+  - url: https://docs.mistral.ai/capabilities/speech/
+    last_verified: 2026-12-17

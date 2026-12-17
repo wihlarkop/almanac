@@ -3,6 +3,7 @@ use crate::adapters::legacy::LegacySpiderAdapter;
 use crate::adapters::structured_docs::{
     AnthropicDocsAdapter, GoogleGeminiDocsAdapter, MistralDocsAdapter,
 };
+use crate::adapters::structured_json::TypeSafePublicApiAdapter;
 use crate::engine::{CrawlLimits, RunReceipt, run_provider_adapter, run_spider_receipt};
 use crate::http_cache::ConditionalCache;
 use crate::observation::ModelObservationBundle;
@@ -11,14 +12,29 @@ use crate::sources::{
     SourceResponse,
 };
 use crate::spiders::{
-    alibaba::AlibabaSpider, anthropic::AnthropicSpider, bytedance::ByteDanceSpider,
-    cartesia::CartesiaSpider, cohere::CohereSpider, deepgram::DeepgramSpider,
-    deepseek::DeepSeekSpider, doc_page::DocPageSpider, elevenlabs::ElevenLabsSpider,
-    google::GoogleSpider, heygen::HeyGenSpider, ideogram::IdeogramSpider,
-    inception::InceptionSpider, leonardo::LeonardoSpider, luma::LumaSpider, meta::MetaSpider,
-    microsoft::MicrosoftSpider, mistral::MistralSpider, moonshot::MoonshotSpider,
-    openai::OpenAiSpider, perplexity::PerplexitySpider, voyageai::VoyageAiSpider, xai::XaiSpider,
-    xiaomi::XiaomiSpider, zai::ZaiSpider,
+    adobe::AdobeSpider, ai21::Ai21Spider, alibaba::AlibabaSpider, allenai::AllenAiSpider,
+    amazon::AmazonSpider, anthropic::AnthropicSpider, arcee::ArceeSpider,
+    assemblyai::AssemblyAiSpider, baai::BaaiSpider, baidu::BaiduSpider, bfl::BflSpider,
+    bytedance::ByteDanceSpider, cartesia::CartesiaSpider, cloudflare::CloudflareSpider,
+    cohere::CohereSpider, deepgram::DeepgramSpider, deepseek::DeepSeekSpider,
+    doc_page::DocPageSpider, elevenlabs::ElevenLabsSpider, essentialai::EssentialAiSpider,
+    fishaudio::FishAudioSpider, google::GoogleSpider, heygen::HeyGenSpider, hidream::HiDreamSpider,
+    huggingface::HuggingFaceSpider, ibm::IbmSpider, ideogram::IdeogramSpider,
+    inception::InceptionSpider, inclusionai::InclusionAiSpider, internlm::InternLmSpider,
+    inworld::InworldSpider, jina::JinaSpider, kakao::KakaoSpider, kyutai::KyutaiSpider,
+    leonardo::LeonardoSpider, lgai::LgAiSpider, lightricks::LightricksSpider, liquid::LiquidSpider,
+    luma::LumaSpider, meituan::MeituanSpider, meshy::MeshySpider, meta::MetaSpider,
+    microsoft::MicrosoftSpider, minimax::MiniMaxSpider, mistral::MistralSpider,
+    moonshot::MoonshotSpider, naver::NaverSpider, nomic::NomicSpider,
+    nousresearch::NousResearchSpider, nvidia::NvidiaSpider, openai::OpenAiSpider,
+    openbmb::OpenBmbSpider, perplexity::PerplexitySpider, pika::PikaSpider,
+    pixverse::PixVerseSpider, poolside::PoolsideSpider, primeintellect::PrimeIntellectSpider,
+    recraft::RecraftSpider, reka::RekaSpider, respan::RespanSpider, runway::RunwaySpider,
+    sakana::SakanaSpider, sarvam::SarvamSpider, stabilityai::StabilityAiSpider,
+    stepfun::StepFunSpider, tencent::TencentSpider, tii::TiiSpider, tripo::TripoSpider,
+    typesafe::TypeSafeSpider, upstage::UpstageSpider, vidu::ViduSpider, voyageai::VoyageAiSpider,
+    writer::WriterSpider, xai::XaiSpider, xiaomi::XiaomiSpider, zai::ZaiSpider,
+    zyphra::ZyphraSpider,
 };
 use anyhow::Result;
 
@@ -111,6 +127,7 @@ macro_rules! custom_spiders {
 }
 
 custom_spiders!(
+    // Baseline core / cloud / retrieval / visual / audio custom spiders
     "anthropic" => AnthropicSpider,
     "google" => GoogleSpider,
     "mistral" => MistralSpider,
@@ -135,105 +152,72 @@ custom_spiders!(
     "heygen" => HeyGenSpider,
     "ideogram" => IdeogramSpider,
     "deepgram" => DeepgramSpider,
+    // Promoted from generic to provider-specific custom spiders in Wave 3
+    "adobe" => AdobeSpider,
+    "ai21" => Ai21Spider,
+    "amazon" => AmazonSpider,
+    "assemblyai" => AssemblyAiSpider,
+    "baidu" => BaiduSpider,
+    "bfl" => BflSpider,
+    "ibm" => IbmSpider,
+    "inworld" => InworldSpider,
+    "jina" => JinaSpider,
+    "lightricks" => LightricksSpider,
+    "meshy" => MeshySpider,
+    "minimax" => MiniMaxSpider,
+    "naver" => NaverSpider,
+    "nomic" => NomicSpider,
+    "nvidia" => NvidiaSpider,
+    "pixverse" => PixVerseSpider,
+    "recraft" => RecraftSpider,
+    "reka" => RekaSpider,
+    "runway" => RunwaySpider,
+    "stabilityai" => StabilityAiSpider,
+    "stepfun" => StepFunSpider,
+    "tencent" => TencentSpider,
+    "tripo" => TripoSpider,
+    "upstage" => UpstageSpider,
+    "vidu" => ViduSpider,
+    "writer" => WriterSpider,
+    // Previously unregistered baseline providers promoted with custom spiders
+    "hidream" => HiDreamSpider,
+    "pika" => PikaSpider,
+    // Wave 3 Decision API creators
+    "typesafe" => TypeSafeSpider,
+    "cloudflare" => CloudflareSpider,
+    "liquid" => LiquidSpider,
+    "respan" => RespanSpider,
+    // Wave 3 verified first-party open-weight / multimodal creators (Hugging Face JSON API)
+    "allenai" => AllenAiSpider,
+    "arcee" => ArceeSpider,
+    "baai" => BaaiSpider,
+    "essentialai" => EssentialAiSpider,
+    "fishaudio" => FishAudioSpider,
+    "huggingface" => HuggingFaceSpider,
+    "inclusionai" => InclusionAiSpider,
+    "internlm" => InternLmSpider,
+    "kakao" => KakaoSpider,
+    "kyutai" => KyutaiSpider,
+    "lgai" => LgAiSpider,
+    "meituan" => MeituanSpider,
+    "nousresearch" => NousResearchSpider,
+    "openbmb" => OpenBmbSpider,
+    "poolside" => PoolsideSpider,
+    "primeintellect" => PrimeIntellectSpider,
+    "sakana" => SakanaSpider,
+    "sarvam" => SarvamSpider,
+    "tii" => TiiSpider,
+    "zyphra" => ZyphraSpider,
 );
 
 /// Simple providers: scraped with a single public docs URL, no custom logic.
 /// Model IDs are extracted from <code> elements via the generic heuristic.
 pub const SIMPLE_PROVIDERS: &[(&str, &str)] = &[
-    // Adobe Firefly — static HTML docs
-    (
-        "adobe",
-        "https://developer.adobe.com/firefly-api/docs/guides/models/",
-    ),
-    // AI21 Labs — Mintlify static docs
-    ("ai21", "https://docs.ai21.com/docs/overview"),
-    // Amazon Bedrock — AWS static docs page with full model table
-    (
-        "amazon",
-        "https://docs.aws.amazon.com/bedrock/latest/userguide/models-supported.html",
-    ),
-    // AssemblyAI — static docs
-    ("assemblyai", "https://www.assemblyai.com/docs/models"),
-    // Baidu ERNIE — Qianfan platform docs
-    (
-        "baidu",
-        "https://qianfan.cloud.baidu.com/doc/WENXINWORKSHOP/s/Nlks5zkzu",
-    ),
-    // Black Forest Labs — FLUX model docs
-    ("bfl", "https://docs.bfl.ml/"),
-    // IBM Granite — Watson X docs with model list
-    (
-        "ibm",
-        "https://www.ibm.com/docs/en/watsonx/saas?topic=solutions-supported-foundation-models",
-    ),
     // Inflection — developer portal (Mintlify)
     (
         "inflection",
         "https://developers.inflection.ai/docs/introduction",
     ),
-    // Inworld — static docs
-    ("inworld", "https://docs.inworld.ai/docs/tutorial-text/v2/"),
-    // Jina AI — models landing page
-    ("jina", "https://jina.ai/models/"),
-    // Lightricks LTX — static docs
-    ("lightricks", "https://docs.ltx.video/"),
-    // LMNT — static developer docs
-    ("lmnt", "https://docs.lmnt.com/"),
-    // Meshy — 3D model static docs
-    ("meshy", "https://docs.meshy.ai/"),
-    // MiniMax — platform docs
-    (
-        "minimax",
-        "https://platform.minimaxi.com/document/model-introduction",
-    ),
-    // Naver HyperCLOVA — CLOVA Studio docs
-    ("naver", "https://clovastudio.stream.naver.com/docs"),
-    // Nomic — static docs (embed models)
-    (
-        "nomic",
-        "https://docs.nomic.ai/reference/endpoints/nomic-embed-text",
-    ),
-    // NVIDIA NIM — supported models static page
-    (
-        "nvidia",
-        "https://docs.nvidia.com/nim/large-language-models/latest/supported-models.html",
-    ),
-    // PixVerse — API docs
-    ("pixverse", "https://docs.pixverse.ai/"),
-    // PlayHT — static API docs (Mintlify)
-    ("playht", "https://docs.play.ai/documentation/rest-api"),
-    // Recraft — static developer docs
-    ("recraft", "https://www.recraft.ai/docs"),
-    // Reka — static docs
-    ("reka", "https://docs.reka.ai/"),
-    // Runway — static developer docs
-    ("runway", "https://docs.runwayml.com/"),
-    // Stability AI — static API reference
-    (
-        "stabilityai",
-        "https://platform.stability.ai/docs/api-reference",
-    ),
-    // StepFun — platform docs
-    (
-        "stepfun",
-        "https://platform.stepfun.com/docs/overview/concept",
-    ),
-    // Tencent Hunyuan — cloud docs
-    (
-        "tencent",
-        "https://cloud.tencent.com/document/product/1729/104753",
-    ),
-    // Tripo 3D — static docs
-    ("tripo", "https://platform.tripo3d.ai/docs"),
-    // Upstage Solar — Mintlify static docs
-    (
-        "upstage",
-        "https://developers.upstage.ai/docs/apis/model-overview",
-    ),
-    // Vidu — video gen docs
-    ("vidu", "https://platform.vidu.studio/docs"),
-    // Writer Palmyra — static dev docs
-    ("writer", "https://dev.writer.com/api-guides/models"),
     // Yi / 01.AI — developer platform docs
     ("yi", "https://platform.lingyiwanwu.com/docs"),
 ];
@@ -282,7 +266,10 @@ pub async fn run_registered_spider(id: &str, limits: CrawlLimits) -> Option<Resu
 
 /// Reports whether a provider ID has legacy-only, proof+legacy, or no adapter coverage.
 pub fn adapter_availability(id: &str) -> AdapterAvailability {
-    if matches!(id, "anthropic" | "google" | "mistral" | "cartesia") {
+    if matches!(
+        id,
+        "anthropic" | "google" | "mistral" | "cartesia" | "typesafe"
+    ) {
         return AdapterAvailability::MultiSourceProofAndLegacy;
     }
     match registration_kind(id) {
@@ -297,6 +284,7 @@ fn proof_source_descriptors(id: &str) -> Vec<SourceDescriptor> {
         "google" => GoogleGeminiDocsAdapter.sources(),
         "mistral" => MistralDocsAdapter.sources(),
         "cartesia" => ChangelogFeedAdapter::cartesia().sources(),
+        "typesafe" => TypeSafePublicApiAdapter::new().sources(),
         _ => Vec::new(),
     }
 }
@@ -351,6 +339,10 @@ pub async fn run_registered_provider_v2(
         }
         "cartesia" => {
             let adapter = ChangelogFeedAdapter::cartesia();
+            return Some(run_provider_adapter(&adapter, limits, cache).await);
+        }
+        "typesafe" => {
+            let adapter = TypeSafePublicApiAdapter::new();
             return Some(run_provider_adapter(&adapter, limits, cache).await);
         }
         _ => {}

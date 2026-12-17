@@ -10,15 +10,16 @@ impl Spider for XiaomiSpider {
     }
 
     fn start_urls(&self) -> Vec<String> {
-        // Use the HuggingFace page instead of GitHub — GitHub's __NEXT_DATA__
-        // contains its own feature flag names which are mistaken for model IDs.
-        vec!["https://huggingface.co/MiMo-AI".into()]
+        vec![
+            "https://platform.xiaomimimo.com/docs".into(),
+            "https://huggingface.co/MiMo-AI".into(),
+        ]
     }
 
     async fn scrape(&self, res: &HtmlResponse<'_>) -> Result<SpiderOutput> {
         let mut models = extract_model_ids(res.body, "xiaomi", res.url);
         // Xiaomi MiMo model IDs: mimo-*
-        models.retain(|m| m.id.starts_with("mimo-"));
+        models.retain(|m| m.id.starts_with("mimo-") && !m.id.ends_with("-latest"));
         Ok(SpiderOutput::new().items(models))
     }
 }

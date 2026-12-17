@@ -1,0 +1,56 @@
+id: stepaudio-3-realtime
+provider: stepfun
+display_name: StepAudio-3 Realtime
+status: active
+release_date: null
+deprecation_date: null
+sunset_date: null
+replacement: null
+context_window: null
+context_window_state: unknown
+max_output_tokens: null
+max_output_tokens_state: not_applicable
+modalities:
+  input: [text, audio]
+  output: [text, audio]
+capabilities:
+  tools: true
+  vision: false
+  streaming: true
+  json_mode: false
+  realtime: true
+parameters:
+  supported: [messages, voice, stream, tools]
+  rejected: []
+  deprecated_for_this_model: []
+pricing:
+  currency: USD
+  input: 0.00
+  output: 0.00
+  per_minute: 0.125
+  pricing_notes: "$0.125/minute realtime audio."
+pricing_state: published
+pricing_offers:
+  - seller_id: stepfun
+    seller_role: creator
+    billing_mode: realtime
+    components:
+      - meter: audio_minutes
+        direction: operation
+        modality: audio
+        state: published
+        rate: "0.125"
+        currency: USD
+        denominator: 1
+        unit: audio_minutes
+        confidence: official
+        source_url: https://platform.stepfun.com/docs
+        last_verified: 2026-12-17
+last_verified: 2026-12-17
+confidence: official
+endpoint_family: realtime
+sources:
+  - url: https://platform.stepfun.com/docs
+    last_verified: 2026-12-17
+  - url: https://platform.stepfun.ai/docs
+    last_verified: 2026-12-17
