@@ -994,6 +994,8 @@ pub fn validate_catalog_tree_detailed(
     let mut model_ids: HashMap<String, String> = HashMap::new();
     let mut model_meta: HashMap<String, ModelMeta> = HashMap::new();
     let mut model_values: Vec<serde_json::Value> = Vec::new();
+    let mut active_providers: HashSet<String> = HashSet::new();
+    let mut retired_with_reason: HashSet<String> = HashSet::new();
     let mut alias_count = 0usize;
 
     for path in yaml_files_recursive(&root.join("models")) {
@@ -1077,6 +1079,16 @@ pub fn validate_catalog_tree_detailed(
                             }
 
                             collect_sources(&data, &rel, &mut source_index);
+                            let status_str = data["status"].as_str().unwrap_or_default();
+                            if matches!(status_str, "active" | "deprecating") {
+                                active_providers.insert(provider.to_string());
+                            }
+                            if status_str == "retired"
+                                && optional_string(&data, "replacement").is_none()
+                                && optional_string(&data, "unpriced_reason").is_some()
+                            {
+                                retired_with_reason.insert(actual.to_string());
+                            }
                             model_meta.insert(
                                 actual.to_string(),
                                 ModelMeta {
@@ -1111,13 +1123,31 @@ pub fn validate_catalog_tree_detailed(
         }
     }
 
-    let mut ordered_meta: Vec<_> = model_meta.values().collect();
-    ordered_meta.sort_by(|a, b| a.path.cmp(&b.path));
-    for meta in ordered_meta {
+    let mut ordered_meta: Vec<_> = model_meta.iter().collect();
+    ordered_meta.sort_by(|(_, a), (_, b)| a.path.cmp(&b.path));
+    for (id, meta) in ordered_meta {
         let rel = rel_path(root, &meta.path);
         let before_err_len = errors.len();
+        let provider_dir = meta
+            .path
+            .parent()
+            .and_then(|p| p.file_name())
+            .and_then(|s| s.to_str())
+            .unwrap_or_default();
+        let allow_discontinued_retired = meta.status == "retired"
+            && meta.replacement.is_none()
+            && retired_with_reason.contains(id.as_str())
+            && !active_providers.contains(provider_dir);
 
-        validate_lifecycle_replacement(&mut errors, &rel, meta, &model_ids);
+        if allow_discontinued_retired {
+            let msg = format!(
+                "{rel}: retired model has no replacement (provider '{provider_dir}' has no active models)"
+            );
+            warnings.push(msg.clone());
+            model_events.push(ValidationEvent::Warning(msg));
+        } else {
+            validate_lifecycle_replacement(&mut errors, &rel, meta, &model_ids);
+        }
         validate_date_order(
             &mut errors,
             &rel,
