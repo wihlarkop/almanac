@@ -87,6 +87,7 @@ fn extract_pricing_cards(html: &str, source_url: &str) -> Vec<ScrapedModel> {
     let footer_sel = Selector::parse(".card__footer").unwrap();
 
     let mut out = Vec::new();
+    let text_sel = Selector::parse(".card__text").unwrap();
     for card in doc.select(&card_sel) {
         let Some(title_el) = card.select(&title_sel).next() else {
             continue;
@@ -98,11 +99,24 @@ fn extract_pricing_cards(html: &str, source_url: &str) -> Vec<ScrapedModel> {
             "jamba large" => "jamba-large",
             _ => continue,
         };
+        let card_body = card
+            .select(&text_sel)
+            .next()
+            .map(|el| el.text().collect::<String>())
+            .unwrap_or_default()
+            .to_ascii_lowercase();
         let Some(footer_el) = card.select(&footer_sel).next() else {
             continue;
         };
         let footer = footer_el.text().collect::<String>();
-        let (input_price, output_price) = parse_ai21_card_prices(&footer);
+        let (input_price, output_price) = if card_body.contains("enterprise")
+            || card_body.contains("custom pricing")
+            || card_body.contains("contact sales")
+        {
+            (None, None)
+        } else {
+            parse_ai21_card_prices(&footer)
+        };
         if input_price.is_none() && output_price.is_none() {
             continue;
         }
@@ -113,7 +127,7 @@ fn extract_pricing_cards(html: &str, source_url: &str) -> Vec<ScrapedModel> {
             input_price,
             output_price,
             price_currency: Some("USD".into()),
-            price_unit: Some("per_1m_tokens".into()),
+            price_unit: Some("per_million_tokens".into()),
             source_url: source_url.into(),
             ..Default::default()
         });
@@ -126,21 +140,49 @@ fn parse_ai21_card_prices(text: &str) -> (Option<f64>, Option<f64>) {
     let mut output = None;
     for chunk in text.split("tokens") {
         let lower = chunk.to_ascii_lowercase();
+        if lower.contains("free")
+            || lower.contains("cached")
+            || lower.contains("batch")
+            || lower.contains("starting")
+            || lower.contains("credit")
+        {
+            continue;
+        }
+        if chunk.matches('$').count() != 1 {
+            continue;
+        }
         let Some(dollar_pos) = chunk.find('$') else {
             continue;
         };
-        if !lower.contains("1m") {
+        let has_1m_unit = lower.contains("/ 1m")
+            || lower.contains("/1m")
+            || lower.contains("per 1m")
+            || lower.contains("1m input")
+            || lower.contains("1m output");
+        if !has_1m_unit {
+            continue;
+        }
+        let has_input = lower.contains("input");
+        let has_output = lower.contains("output");
+        if has_input == has_output {
             continue;
         }
         let price = chunk[dollar_pos + 1..]
             .trim_start()
             .split(|c: char| !c.is_ascii_digit() && c != '.')
             .next()
-            .and_then(|s| s.parse::<f64>().ok());
+            .and_then(|s| s.parse::<f64>().ok())
+            .filter(|&p| p.is_finite() && p > 0.0);
         if let Some(p) = price {
-            if lower.contains("input") {
+            if has_input {
+                if input.is_some() {
+                    return (None, None);
+                }
                 input = Some(p);
-            } else if lower.contains("output") {
+            } else if has_output {
+                if output.is_some() {
+                    return (None, None);
+                }
                 output = Some(p);
             }
         }

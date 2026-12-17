@@ -2,7 +2,6 @@ use std::collections::HashSet;
 
 use crate::model::ScrapedModel;
 use crate::spider::{HtmlResponse, Spider, SpiderOutput};
-use crate::spiders::doc_page::extract_model_ids;
 use anyhow::Result;
 use scraper::{Html, Selector};
 
@@ -23,20 +22,39 @@ impl Spider for CloudflareSpider {
         let doc = Html::parse_document(res.body);
 
         // Structured model cards on Workers AI docs explicitly record `data-model-author="Cloudflare"`
-        // and `data-model-id="@cf/cloudflare/<slug>"`. Parse those first so third-party hosted
-        // models on Workers AI (`@cf/meta/*`, `@cf/deepseek-ai/*`, etc.) are never admitted.
+        // and `data-model-id="@cf/cloudflare/<slug>"`. Reject contradictory author metadata and
+        // never treat hosting platform (`Workers AI`) or bare tokens as ownership proof.
         let card_sel = Selector::parse("div[data-models-cell]").unwrap();
+        let mut has_structured_cells = false;
         for el in doc.select(&card_sel) {
+            has_structured_cells = true;
             let author = el.value().attr("data-model-author").unwrap_or("").trim();
-            let raw_id = el.value().attr("data-model-id").unwrap_or("").trim();
-            let is_cloudflare_author = author.eq_ignore_ascii_case("cloudflare")
-                || raw_id.to_ascii_lowercase().starts_with("@cf/cloudflare/");
-            if !is_cloudflare_author {
+            let facet_authors = el.value().attr("data-facet-authors").unwrap_or("").trim();
+            if has_contradictory_author(author) || has_contradictory_author(facet_authors) {
                 continue;
             }
-            if let Some(id) = normalize_clef_candidate(raw_id)
-                && seen.insert(id.clone())
-            {
+            let author_is_cloudflare = author.eq_ignore_ascii_case("cloudflare")
+                || facet_authors.eq_ignore_ascii_case("cloudflare");
+            if !author_is_cloudflare {
+                continue;
+            }
+
+            let raw_id = el
+                .value()
+                .attr("data-model-id")
+                .or_else(|| el.value().attr("data-name"))
+                .unwrap_or("")
+                .trim();
+            let Some(id) = parse_explicit_cloudflare_id(raw_id) else {
+                continue;
+            };
+            if seen.insert(id.clone()) {
+                let display_name = el
+                    .value()
+                    .attr("data-model-label")
+                    .map(str::trim)
+                    .filter(|s| !s.is_empty())
+                    .map(ToString::to_string);
                 let context_window = el
                     .value()
                     .attr("data-model-context")
@@ -45,7 +63,7 @@ impl Spider for CloudflareSpider {
                 models.push(ScrapedModel {
                     id,
                     provider: "cloudflare".into(),
-                    display_name: None,
+                    display_name,
                     context_window,
                     max_output_tokens: None,
                     input_price: None,
@@ -58,36 +76,56 @@ impl Spider for CloudflareSpider {
             }
         }
 
-        for mut model in extract_model_ids(res.body, "cloudflare", res.url) {
-            if let Some(canonical) = normalize_clef_candidate(&model.id)
-                && seen.insert(canonical.clone())
-            {
-                model.id = canonical;
-                models.push(model);
-            }
-        }
-
-        // Workers AI docs reference first-party decision models as `@cf/cloudflare/clef*`
-        // or bare `clef*`. Normalize all `clef*` references strictly to canonical
-        // `cf-cloudflare-clef*` IDs (matching `aliases.yaml` and `models/cloudflare/`)
-        // so conflicting bare `clef*` candidates are never emitted.
-        let code_sel = Selector::parse("code, pre").unwrap();
-        for el in doc.select(&code_sel) {
-            let text = el.text().collect::<String>();
-            collect_clef_tokens(&text, res.url, &mut seen, &mut models);
-        }
-
-        let link_sel = Selector::parse("a").unwrap();
-        for el in doc.select(&link_sel) {
-            let text = el.text().collect::<Vec<_>>().join(" ");
-            collect_clef_tokens(&text, res.url, &mut seen, &mut models);
-            if let Some(href) = el.value().attr("href") {
-                collect_clef_tokens(href, res.url, &mut seen, &mut models);
+        // Only when structured model cards are absent (for example a Markdown or code reference),
+        // admit explicit `@cf/cloudflare/<slug>` or canonical `cf-cloudflare-<slug>` declarations in
+        // `<code>`/`<pre>` elements. Never normalize bare tokens, prose, `<a>` text, or doc URLs.
+        if !has_structured_cells {
+            let code_sel = Selector::parse("code, pre").unwrap();
+            for el in doc.select(&code_sel) {
+                let text = el.text().collect::<String>();
+                if text_mentions_third_party_author(&text) {
+                    continue;
+                }
+                collect_explicit_cloudflare_tokens(&text, res.url, &mut seen, &mut models);
             }
         }
 
         Ok(SpiderOutput::new().items(models))
     }
+}
+
+fn has_contradictory_author(attr: &str) -> bool {
+    let trimmed = attr.trim();
+    !trimmed.is_empty() && !trimmed.eq_ignore_ascii_case("cloudflare")
+}
+
+fn text_mentions_third_party_author(text: &str) -> bool {
+    let lower = text.to_ascii_lowercase();
+    [
+        "openai",
+        "anthropic",
+        "meta-llama",
+        "deepseek-ai",
+        "mistral",
+        "google",
+        "qwen",
+        "bytedance",
+        "stabilityai",
+        "huggingface",
+        "baai",
+        "microsoft",
+        "@cf/meta/",
+        "@cf/openai/",
+        "@cf/deepseek-ai/",
+        "@cf/google/",
+        "@cf/mistral/",
+        "@cf/qwen/",
+        "@cf/baai/",
+        "@cf/bytedance/",
+        "@cf/stabilityai/",
+    ]
+    .iter()
+    .any(|marker| lower.contains(marker))
 }
 
 fn is_valid_catalog_id(id: &str) -> bool {
@@ -100,70 +138,98 @@ fn is_valid_catalog_id(id: &str) -> bool {
             .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || matches!(c, '.' | '_' | '-'))
 }
 
-fn is_clean_clef_slug(id: &str) -> bool {
-    id == "clef" || id.starts_with("clef-")
+fn is_valid_cloudflare_slug(slug: &str) -> bool {
+    if slug.is_empty()
+        || !slug.chars().any(|c| c.is_ascii_alphabetic())
+        || slug.contains('/')
+        || !is_valid_catalog_id(slug)
+    {
+        return false;
+    }
+    if matches!(
+        slug,
+        "models"
+            | "model"
+            | "workers-ai"
+            | "docs"
+            | "overview"
+            | "api"
+            | "sdk"
+            | "pricing"
+            | "changelog"
+            | "vision"
+            | "streaming"
+            | "json-mode"
+            | "tool-calling"
+            | "function-calling"
+            | "batch"
+            | "lora"
+            | "endpoints"
+            | "endpoint"
+            | "capabilities"
+            | "zero-data-retention"
+            | "text-generation"
+            | "embeddings"
+            | "automatic-speech-recognition"
+    ) {
+        return false;
+    }
+    ![
+        "-docs",
+        "-api",
+        "-guide",
+        "-overview",
+        "-pricing",
+        "-endpoint",
+        "-endpoints",
+        "-sdk",
+        "-tutorial",
+        "-capability",
+        "-capabilities",
+    ]
+    .iter()
+    .any(|suffix| slug.ends_with(suffix))
 }
 
-fn normalize_clef_candidate(token: &str) -> Option<String> {
-    let trimmed = token.trim_matches(|c: char| !c.is_ascii_alphanumeric() && c != '@' && c != '/');
+/// Accepts only explicit namespace-qualified Cloudflare model declarations
+/// (`@cf/cloudflare/<slug>` or canonical `cf-cloudflare-<slug>`).
+fn parse_explicit_cloudflare_id(raw: &str) -> Option<String> {
+    let trimmed = raw.trim().trim_matches(|c: char| {
+        !c.is_ascii_alphanumeric() && c != '@' && c != '/' && c != '-' && c != '.'
+    });
     let lower = trimmed.to_ascii_lowercase();
+
     if let Some(rest) = lower.strip_prefix("@cf/cloudflare/").or_else(|| {
         lower
-            .find("/@cf/cloudflare/")
-            .map(|idx| &lower[idx + "/@cf/cloudflare/".len()..])
+            .find("/ai/run/@cf/cloudflare/")
+            .map(|idx| &lower[idx + "/ai/run/@cf/cloudflare/".len()..])
     }) {
-        let slug = rest.split(['/', '?', '#']).next().unwrap_or("");
-        if !slug.is_empty() {
-            let canonical = format!("cf-cloudflare-{slug}");
-            if is_valid_catalog_id(&canonical) {
-                return Some(canonical);
-            }
+        let slug = rest.trim_end_matches('/');
+        if !is_valid_cloudflare_slug(slug) {
+            return None;
         }
-        return None;
+        let canonical = format!("cf-cloudflare-{slug}");
+        return is_valid_catalog_id(&canonical).then_some(canonical);
     }
 
-    if let Some(rest) = lower.strip_prefix("/workers-ai/models/").or_else(|| {
-        lower
-            .find("/workers-ai/models/")
-            .map(|idx| &lower[idx + "/workers-ai/models/".len()..])
-    }) {
-        let slug = rest.split(['/', '?', '#']).next().unwrap_or("");
-        if is_clean_clef_slug(slug) || slug == "clairic" || slug == "clairic-flash" {
-            let canonical = format!("cf-cloudflare-{slug}");
-            if is_valid_catalog_id(&canonical) {
-                return Some(canonical);
-            }
+    if let Some(slug) = lower.strip_prefix("cf-cloudflare-") {
+        if !is_valid_cloudflare_slug(slug) {
+            return None;
         }
-        return None;
-    }
-
-    if is_clean_clef_slug(&lower) {
-        let canonical = format!("cf-cloudflare-{lower}");
-        if is_valid_catalog_id(&canonical) {
-            return Some(canonical);
-        }
-        return None;
-    }
-
-    if lower
-        .strip_prefix("cf-cloudflare-")
-        .is_some_and(|slug| !slug.is_empty())
-        && is_valid_catalog_id(&lower)
-    {
-        return Some(lower);
+        return is_valid_catalog_id(&lower).then_some(lower);
     }
 
     None
 }
 
-fn collect_clef_tokens(
+fn collect_explicit_cloudflare_tokens(
     input: &str,
     source_url: &str,
     seen: &mut HashSet<String>,
     out: &mut Vec<ScrapedModel>,
 ) {
     for token in input.split_whitespace() {
-        if let Some(id) = normalize_clef_candidate(token)
+        if let Some(id) = parse_explicit_cloudflare_id(token)
             && seen.insert(id.clone())
         {
             out.push(ScrapedModel {

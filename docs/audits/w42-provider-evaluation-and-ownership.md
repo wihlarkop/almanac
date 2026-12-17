@@ -14,26 +14,28 @@
 | Lane E | Audio, Speech & Music | `inherit (Hydrogen)` | `UNAVAILABLE` | `RUNTIME_UNVERIFIED` | `.worktrees/w42-lane-e` (`codex/w42-lane-e`) | `20963a771c28` |
 | Lane F | Image, Video & 3D | `inherit (Hydrogen)` | `UNAVAILABLE` | `RUNTIME_UNVERIFIED` | `.worktrees/w42-lane-f` (`codex/w42-lane-f`) | `4174e5f1837b` |
 | Lane G | Shared Scraper Infra & Integration | Parent Hydrogen (Coordinator) | `UNAVAILABLE` | `RUNTIME_UNVERIFIED` | `.worktrees/w42-int` (`codex/wave4-2-integrated`) | Single-writer shared integration |
-| Lane H | Candidate Quality, Ownership & Aliases | `flash` | `UNAVAILABLE` | `RUNTIME_UNVERIFIED` | `.worktrees/w42-lane-h` (`codex/w42-lane-h`) | Audit receipts (`w42-candidate-classification.tsv`) |
+| Lane H | Candidate Quality, Ownership & Aliases | `flash` | `UNAVAILABLE` | `RUNTIME_UNVERIFIED` | `.worktrees/w42-lane-h` (`codex/w42-lane-h`) | Initial W4.2 classification pass (superseded by R01) |
+| Lane H (R01) | R01 Candidate Ownership Verifier | `inherit (Hydrogen)` | `UNAVAILABLE` | `RUNTIME_UNVERIFIED` | Main read-only session (`11a6aed9`) | Re-verified all `1,235` receipts (`w42-candidate-classification.tsv`) |
 
-## 2. Candidate Classification Summary (`1,235` Wave 4.1 `new_model` Candidates)
+## 2. Candidate Classification Summary (`1,235` Wave 4.1 `new_model` Candidates — R01 Re-Verified)
 
-Per-item triage receipts for all **1,235** `new_model` candidates are preserved in [w42-candidate-classification.tsv](w42-candidate-classification.tsv) (zero auto-published catalog YAMLs):
+Per-item triage receipts for all **1,235** `new_model` candidates are preserved in [w42-candidate-classification.tsv](w42-candidate-classification.tsv) (zero auto-published catalog YAMLs; **364** items reclassified under R01 after live Hugging Face API/`config.json`/`README.md` and official documentation verification; **0** entries in `verified_original_first_party_model` rely on `legacy_spider_unverified`):
 
 | Category | Count | Share | Policy Disposition |
 | --- | ---: | ---: | --- |
-| `verified_original_first_party_model` | `1043` | `84.5%` | Held for review / gated |
-| `packaging_or_runtime_variant` | `32` | `2.6%` | Held for review / gated |
-| `existing_model_or_alias` | `51` | `4.1%` | Held for review / gated |
-| `extraction_artifact` | `26` | `2.1%` | Held for review / gated |
-| `duplicate` | `9` | `0.7%` | Held for review / gated |
-| `derivative_or_third_party_model` | `41` | `3.3%` | Held for review / gated |
-| `insufficient_evidence` | `33` | `2.7%` | Held for review / gated |
-| **Total** | **`1235`** | **`100.0%`** | Zero auto-published YAMLs |
+| `verified_original_first_party_model` | `685` | `55.5%` | Held for review / gated (`544` live HF verified, `133` live doc verified, `5` official, `3` inferred) |
+| `packaging_or_runtime_variant` | `229` | `18.5%` | Excluded from standalone model creation (incl. Lightricks IC-LoRAs, adapters, tokenizers, `-base`/intermediate weights) |
+| `derivative_or_third_party_model` | `168` | `13.6%` | Excluded under creator-only policy (third-party `base_model` / fine-tunes / adapters) |
+| `existing_model_or_alias` | `62` | `5.0%` | Map or alias to existing catalog canonical IDs |
+| `insufficient_evidence` | `41` | `3.3%` | Held pending verifiable first-party evidence (incl. `32` zero-evidence entries, unverified `XHToken` Spark entries, gated/empty HF repos) |
+| `extraction_artifact` | `40` | `3.2%` | Reject extraction noise (incl. `alibaba/qwen-image-bench` Q-Judger benchmark, prose/doc/range slugs) |
+| `duplicate` | `10` | `0.8%` | Deduplicate against existing candidate entries |
+| **Total** | **`1235`** | **`100.0%`** | Zero auto-published YAMLs (`685` verified original vs `550` non-canonical/unverified/excluded) |
 
-## 3. Shared Repairs & Catalog Ownership Flags (Lane G + Lane H)
+## 3. Shared Repairs & Catalog Ownership Flags (Lane G + Lane H + R01–R03)
 
-- **Alias conflict fixes (`feeds.rs`, `cloudflare.rs`):** Rejected `-latest` routing aliases in `feeds::is_valid_candidate` (eliminating `cartesia/sonic-latest`) and normalized all Cloudflare `@cf/cloudflare/*` and bare `clef*` references to canonical `cf-cloudflare-<slug>` (eliminating the 4 `cloudflare/clef*` conflicts).
+- **Alias conflict & R03 Cloudflare creator-only fixes (`feeds.rs`, `cloudflare.rs`):** Rejected `-latest` routing aliases in `feeds::is_valid_candidate` (eliminating `cartesia/sonic-latest`). Under R03, tightened `cloudflare.rs` so canonical normalization never independently establishes identity or ownership: HTML catalog extraction requires explicit `Cloudflare` author metadata (`data-model-author`/`data-facet-authors`, rejecting contradictory third-party authors) paired with explicit `@cf/cloudflare/<slug>`, rejects doc/capability/endpoint slugs and prose/`<a>` links, and preserves canonical `cf-cloudflare-clef*` IDs/aliases without duplicates.
+- **R02 pricing extraction integrity (`voyageai.rs`, `inception.rs`, `sarvam.rs`, `deepgram.rs`, `ai21.rs`, `jina.rs`, `recraft.rs`, `registry.rs`):** Removed monetary-magnitude heuristics (`voyageai.rs`) and arbitrary `.last()`/`rates.remove(0)` selection (`inception.rs`, `deepgram.rs`), switching `voyageai.rs`, `sarvam.rs`, `ai21.rs`, and `recraft.rs` to header-driven / single-price validation, tightening `jina.rs` currency/zero-price/surcharge checks, and adding typed `ProviderSourceAdapter`s (`InceptionDocsAdapter`, `SarvamDocsAdapter`, `DeepgramPricingAdapter`) preserving commercial tiers (`standard` vs `promotional` vs `introductory`, `Pay as you go` vs `Growth`), temporal end dates where stated (`2026-12-31` for explicit Sarvam introductory notice), explicit `$0`/`₹0` vs unknown states, and native Decision API metadata.
 - **New registration (`kling`):** Registered `KlingSpider` (`https://kling.ai/llms.txt`) across `spiders/mod.rs`, `registry.rs`, `providers.json`, and `.github/workflows/scraper.yml` (`82` custom, `0` generic, `8` unregistered).
 - **Shared adapter & HF filter fixes:** Fixed `AnthropicDocsAdapter` `/models/overview` URL filtering (`structured_docs.rs`), removed `GoogleGeminiDocsAdapter` `observations.is_empty()` follow-link gate (`gemini-decision-2`), added Liquid official `.md` docs (`liquid.rs`), restored `cohere.com/pricing` & `docs.reka.ai/pricing.md` for honest static-pricing disposition, and added `-vllm`/`-dflash2`/`-sat`/`-mtps`/`-16bit`/`-8bit` to `hf.rs` (`0` catalog collisions; `-base` remains per-spider to preserve `kakao/kanana-1.5-15.7b-a3b-base`).
 - **Catalog follow-up flags (no uncontrolled mutation in Wave 4.2):** `7` existing catalog derivatives flagged for creator-policy review (`deepseek-r1-distill-llama-70b`, `nvidia/llama-3.3-nemotron-*`, `nousresearch/hermes-3-llama-3.1-70b`, `huggingface/idefics3-8b-llama3`, `huggingface/zephyr-7b-beta`, `cartesia/ink-whisper`), `4` `mistral` normalized-ID pairs (`codestral-25-08`/`2508`, `mistral-medium-3-5`/`3.5`, `mistral-moderation-24-11`/`2411`, `mistral-moderation-26-03`/`2603`), `13` deprecated models past `sunset_date <= 2026-12-17`, and `stabilityai` / `meshy` / `luma` / `writer` retirement checks.
@@ -55,7 +57,7 @@ Per-item triage receipts for all **1,235** `new_model` candidates are preserved 
 | `bfl` | F | `VERIFIED_CREATOR` | `complete` | https://docs.bfl.ml/llms.txt; https://docs.bfl.ml/quick_start/pricing.md — id_discrepancies: Official docs use flux-pro-1.1 (catalog: flux-1.1-pro) and flux-3.1-image / flux-3.1-video (new).; pricing: docs.bfl.ml/quick_start/pricing.md omits dynamic table numbers in static .md; b |
 | `bytedance` | B | `VERIFIED_CREATOR` | `partial` | https://docs.volcengine.com/docs/ark/model-list?lang=zh; https://docs.byteplus.com/en/docs/modelark/model-pricing — docs.volcengine.com/docs/ark/1382513?lang=zh had 0 embedded model IDs; official model list lives at docs.volcengine.com/docs/ark/model-list?lang=zh (target of volce |
 | `cartesia` | E | `SOURCE_VERIFIED` | `complete` | https://docs.cartesia.ai/llms.txt (200); https://docs.cartesia.ai/build-with-cartesia/tts-models/latest.md (200) — Diagnosed sonic-latest conflict to shared feeds.rs::is_valid_candidate lacking -latest rejection when model_id_prefixes is set.; CartesiaSpider previously omitted ST |
-| `cloudflare` | C | `VERIFIED_CREATOR` | `complete` | https://developers.cloudflare.com/workers-ai/models/ — Previous spider normalized @cf/cloudflare/clef* to cf-cloudflare-clef*, but is_first_party_clef_id and normalize_clef_candidate also accepted bare clef, clef-2, clef-flash, clef-omni tokens from <a> text and extract_model_ids |
+| `cloudflare` | C | `VERIFIED_CREATOR` | `complete` | https://developers.cloudflare.com/workers-ai/models/ — Restricted `CloudflareSpider` under R03 to Cloudflare-authored `div[data-models-cell]` cards and explicit `@cf/cloudflare/<slug>` / `cf-cloudflare-<slug>` declarations (rejecting contradictory authors, third-party hosting, doc/capability/endpoint slugs, and `<a>`/prose bare `clef*` normalization) while preserving canonical `cf-cloudflare-clef*` IDs/aliases. |
 | `cognition` | A | `VERIFIED_CREATOR` | `complete` | https://docs.devin.ai/cli/models.md; https://docs.devin.ai/llms.txt — wave_4_1_disposition: complete (1 observation: swe-1-6-fast); wave_4_1_gaps: Blog HTML announces additional swe-* models, but scraping raw blog HTML introduces image/slug false positives (e.g., swe-1-7-blog-cov |
 | `cohere` | A | `VERIFIED_CREATOR` | `partial` | https://docs.cohere.com/docs/models.md; https://cohere.com/pricing — wave_4_1_disposition: partial (92 observations: 52 from docs.cohere.com/docs/models.md, 0 from cohere.com/pricing -> source_stale, 40 from HF CohereLabs); wave_4_1_gaps: cohere.com/pricing emitted source_stale b |
 | `deepgram` | E | `SOURCE_VERIFIED` | `partial` | https://developers.deepgram.com/llms.txt (200); https://developers.deepgram.com/docs/models-languages-overview.md (200) — Live deepgram.com/pricing dropped old HTML anchor phrases ('multiple languages within a single conversation', 'highest performing model') and placed meta/FAQ  |

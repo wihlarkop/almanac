@@ -31,7 +31,7 @@ use crate::spiders::{
     cloudflare::CloudflareSpider,
     cognition::CognitionSpider,
     cohere::CohereSpider,
-    deepgram::DeepgramSpider,
+    deepgram::{DeepgramPricingAdapter, DeepgramSpider},
     deepseek::DeepSeekSpider,
     doc_page::DocPageSpider,
     elevenlabs::ElevenLabsSpider,
@@ -45,7 +45,7 @@ use crate::spiders::{
     ibm::IbmSpider,
     ideogram::IdeogramSpider,
     iflytek::IFlyTekSpider,
-    inception::InceptionSpider,
+    inception::{InceptionDocsAdapter, InceptionSpider},
     inclusionai::InclusionAiSpider,
     internlm::InternLmSpider,
     inworld::InworldSpider,
@@ -80,7 +80,7 @@ use crate::spiders::{
     respan::RespanSpider,
     runway::RunwaySpider,
     sakana::SakanaSpider,
-    sarvam::SarvamSpider,
+    sarvam::{SarvamDocsAdapter, SarvamSpider},
     sensetime::SenseTimeSpider,
     stabilityai::StabilityAiSpider,
     stepfun::StepFunSpider,
@@ -338,7 +338,15 @@ pub async fn run_registered_spider(id: &str, limits: CrawlLimits) -> Option<Resu
 pub fn adapter_availability(id: &str) -> AdapterAvailability {
     if matches!(
         id,
-        "anthropic" | "google" | "mistral" | "cartesia" | "typesafe" | "hume"
+        "anthropic"
+            | "google"
+            | "mistral"
+            | "cartesia"
+            | "typesafe"
+            | "hume"
+            | "inception"
+            | "sarvam"
+            | "deepgram"
     ) {
         return AdapterAvailability::MultiSourceProofAndLegacy;
     }
@@ -356,6 +364,9 @@ fn proof_source_descriptors(id: &str) -> Vec<SourceDescriptor> {
         "cartesia" => ChangelogFeedAdapter::cartesia().sources(),
         "typesafe" => TypeSafePublicApiAdapter::new().sources(),
         "hume" => HumeAudioDecisionsAdapter.sources(),
+        "inception" => InceptionDocsAdapter.sources(),
+        "sarvam" => SarvamDocsAdapter.sources(),
+        "deepgram" => DeepgramPricingAdapter.sources(),
         _ => Vec::new(),
     }
 }
@@ -458,6 +469,39 @@ pub async fn run_registered_provider_v2_with_origins(
             return Some(
                 run_provider_adapter_with_origins(
                     &HumeAudioDecisionsAdapter,
+                    limits,
+                    cache,
+                    shared_origins,
+                )
+                .await,
+            );
+        }
+        "inception" => {
+            return Some(
+                run_provider_adapter_with_origins(
+                    &InceptionDocsAdapter,
+                    limits,
+                    cache,
+                    shared_origins,
+                )
+                .await,
+            );
+        }
+        "sarvam" => {
+            return Some(
+                run_provider_adapter_with_origins(
+                    &SarvamDocsAdapter,
+                    limits,
+                    cache,
+                    shared_origins,
+                )
+                .await,
+            );
+        }
+        "deepgram" => {
+            return Some(
+                run_provider_adapter_with_origins(
+                    &DeepgramPricingAdapter,
                     limits,
                     cache,
                     shared_origins,

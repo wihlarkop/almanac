@@ -80,6 +80,17 @@ fn normalize_recraft_id(raw: &str) -> Option<String> {
     }
 }
 
+fn parse_recraft_usd_price(cell: &str) -> Option<f64> {
+    let parts: Vec<&str> = cell.split_whitespace().collect();
+    if parts.len() != 2 || parts[1] != "USD" {
+        return None;
+    }
+    parts[0]
+        .parse::<f64>()
+        .ok()
+        .filter(|&p| p.is_finite() && p > 0.0)
+}
+
 /// Parses rows of the `agents.md` Markdown models table:
 /// `| `recraftv4_1` (default) | Raster 1K | 0.035 USD | 10,000 |`
 fn extract_agents_table(
@@ -88,45 +99,78 @@ fn extract_agents_table(
     seen: &mut HashSet<String>,
 ) -> Vec<ScrapedModel> {
     let mut models = Vec::new();
+    let mut pending_header: Option<Vec<String>> = None;
+    let mut active_cols: Option<(usize, usize)> = None;
+
     for line in body.lines() {
         let trimmed = line.trim();
         if !trimmed.starts_with('|') {
+            pending_header = None;
+            active_cols = None;
             continue;
         }
-        let cols: Vec<&str> = trimmed.split('|').map(str::trim).collect();
-        if cols.len() < 4 {
+        let cols: Vec<&str> = trimmed
+            .trim_matches('|')
+            .split('|')
+            .map(str::trim)
+            .collect();
+        if !cols.is_empty()
+            && cols.iter().all(|c| {
+                !c.is_empty()
+                    && c.chars().all(|ch| ch == '-' || ch == ':' || ch == ' ')
+                    && c.contains('-')
+            })
+        {
+            if let Some(headers) = pending_header.take()
+                && headers.len() == cols.len()
+            {
+                let model_col = headers.iter().position(|h| h == "model" || h == "`model`");
+                let price_col = headers.iter().position(|h| h == "price");
+                active_cols = model_col.zip(price_col);
+            } else {
+                active_cols = None;
+            }
             continue;
         }
-        let first_col = cols[1];
-        let Some(start) = first_col.find('`') else {
-            continue;
-        };
-        let rest = &first_col[start + 1..];
-        let Some(end) = rest.find('`') else {
-            continue;
-        };
-        let raw_id = &rest[..end];
-        let Some(id) = normalize_recraft_id(raw_id) else {
-            continue;
-        };
-        if !seen.insert(id.clone()) {
-            continue;
-        }
-        let price = cols[3]
-            .split_whitespace()
-            .next()
-            .and_then(|num| num.parse::<f64>().ok())
-            .filter(|&p| p > 0.0 && cols[3].contains("USD"));
 
-        models.push(ScrapedModel {
-            id,
-            provider: "recraft".into(),
-            input_price: price,
-            price_currency: price.map(|_| "USD".into()),
-            price_unit: price.map(|_| "per_image".into()),
-            source_url: source_url.into(),
-            ..Default::default()
-        });
+        if let Some((model_col, price_col)) = active_cols {
+            let Some(first_col) = cols.get(model_col) else {
+                continue;
+            };
+            let Some(start) = first_col.find('`') else {
+                continue;
+            };
+            let rest = &first_col[start + 1..];
+            let Some(end) = rest.find('`') else {
+                continue;
+            };
+            let raw_id = &rest[..end];
+            let Some(id) = normalize_recraft_id(raw_id) else {
+                continue;
+            };
+            if !seen.insert(id.clone()) {
+                continue;
+            }
+            let price = cols
+                .get(price_col)
+                .and_then(|cell| parse_recraft_usd_price(cell));
+
+            models.push(ScrapedModel {
+                id,
+                provider: "recraft".into(),
+                input_price: price,
+                price_currency: price.map(|_| "USD".into()),
+                price_unit: price.map(|_| "per_image".into()),
+                source_url: source_url.into(),
+                ..Default::default()
+            });
+        } else {
+            pending_header = Some(
+                cols.into_iter()
+                    .map(|c| c.trim().to_ascii_lowercase())
+                    .collect(),
+            );
+        }
     }
     models
 }

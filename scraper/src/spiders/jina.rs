@@ -56,12 +56,33 @@ fn extract_jina_api_models(body: &str, source_url: &str) -> Result<Vec<ScrapedMo
         let context_window = entry["context_length"].as_u64().filter(|&v| v > 0);
         let max_output_tokens = entry["max_output_length"].as_u64().filter(|&v| v > 0);
 
-        let input_price = parse_per_token_to_per_million(&entry["pricing"]["prompt"]);
-        let output_price = parse_per_token_to_per_million(&entry["pricing"]["completion"]);
-        let (price_currency, price_unit) = if input_price.is_some() || output_price.is_some() {
-            (Some("USD".into()), Some("per_million_tokens".into()))
+        let pricing_obj = entry["pricing"].as_object();
+        let currency_ok = pricing_obj
+            .and_then(|p| p.get("currency"))
+            .and_then(|v| v.as_str())
+            .is_none_or(|c| c.eq_ignore_ascii_case("USD"));
+        let has_extra_surcharge = pricing_obj.is_some_and(|p| {
+            ["image", "request", "input_cache_read", "input_cache_write"]
+                .iter()
+                .any(|key| p.get(*key).is_some_and(has_nonzero_or_unparsed_charge))
+        });
+
+        let (input_price, output_price, price_currency, price_unit) = if currency_ok
+            && !has_extra_surcharge
+        {
+            let input_price = parse_per_token_to_per_million(&entry["pricing"]["prompt"]);
+            // OpenAI/OpenRouter-style Jina model JSON reports `"0"` for output on
+            // embeddings, rerankers, and some vision/reader models without stating an
+            // explicit free-output policy; preserve zero/non-positive values as unknown.
+            let output_price = parse_per_token_to_per_million(&entry["pricing"]["completion"]);
+            let (price_currency, price_unit) = if input_price.is_some() || output_price.is_some() {
+                (Some("USD".into()), Some("per_million_tokens".into()))
+            } else {
+                (None, None)
+            };
+            (input_price, output_price, price_currency, price_unit)
         } else {
-            (None, None)
+            (None, None, None, None)
         };
 
         models.push(ScrapedModel {
@@ -80,6 +101,21 @@ fn extract_jina_api_models(body: &str, source_url: &str) -> Result<Vec<ScrapedMo
     }
 
     Ok(models)
+}
+
+fn has_nonzero_or_unparsed_charge(val: &serde_json::Value) -> bool {
+    match val {
+        serde_json::Value::Null => false,
+        serde_json::Value::String(s) => match s.trim().parse::<f64>() {
+            Ok(v) => !(v.is_finite() && v == 0.0),
+            Err(_) => !s.trim().is_empty(),
+        },
+        serde_json::Value::Number(n) => match n.as_f64() {
+            Some(v) => !(v.is_finite() && v == 0.0),
+            None => true,
+        },
+        _ => true,
+    }
 }
 
 fn parse_per_token_to_per_million(val: &serde_json::Value) -> Option<f64> {
