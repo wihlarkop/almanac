@@ -123,6 +123,9 @@ fn extract_links(res: &HtmlResponse<'_>) -> Vec<String> {
                 continue;
             }
             let url = if href.starts_with("http") {
+                if !href.starts_with(&format!("{BASE}/")) {
+                    continue;
+                }
                 href.to_string()
             } else if href.starts_with('/') {
                 format!("{BASE}{href}")

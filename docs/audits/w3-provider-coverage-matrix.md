@@ -52,7 +52,7 @@
 | `google` | BE-05 | custom + v2 | `spiders/google.rs` + `GoogleGeminiDocsAdapter` | `https://ai.google.dev/gemini-api/docs/models` | `DISCOVERED` | Mixed creator/host (`BE-16`); proof adapter wired |
 | `haiper` | BE-09 | **none (missing)** | none | `https://haiper.ai/api` | `UNSUPPORTED` | Previously missing registration; no verified public unauthenticated model-list API or structured catalog page |
 | `heygen` | BE-09 | custom | `spiders/heygen.rs` | `https://docs.heygen.com/reference/list-voices-v2` | `DISCOVERED` | Voice list ref rather than model catalog; live fetch not run |
-| `hidream` | BE-09 | custom | `spiders/hidream.rs` | `https://huggingface.co/api/models?author=HiDream-ai&limit=100` | `DISCOVERED` | Promoted from unregistered baseline with HF JSON API spider; live fetch not run |
+| `hidream` | BE-09 | custom | `spiders/hidream.rs` | `https://huggingface.co/HiDream-ai` | `DISCOVERED` | Promoted from unregistered baseline with HTML spider (`huggingface.co/HiDream-ai`); live fetch not run |
 | `ibm` | BE-07 | custom | `spiders/ibm.rs` | `https://www.ibm.com/docs/en/watsonx/saas?topic=solutions-supported-foundation-models` | `DISCOVERED` | Promoted to custom spider; mixed creator/host (`BE-16`); retain Granite only |
 | `ideogram` | BE-09 | custom | `spiders/ideogram.rs` | `https://developer.ideogram.ai/api-reference/api-reference/generate` | `DISCOVERED` | Custom HTML spider; live fetch not run |
 | `inception` | BE-07 | custom | `spiders/inception.rs` | `https://docs.inceptionlabs.ai/` | `DISCOVERED` | Filters `mercury-*`; live fetch not run |
@@ -75,7 +75,7 @@
 | `nvidia` | BE-06 | custom | `spiders/nvidia.rs` | `https://docs.nvidia.com/nim/large-language-models/latest/supported-models.html` | `DISCOVERED` | Promoted to custom spider; mixed creator/host (`BE-16`); NIM catalog lists 3rd-party models |
 | `openai` | BE-05 | custom | `spiders/openai.rs` | `https://platform.openai.com/docs/models` | `DISCOVERED` | Platform docs often CF/JS gated; live fetch not run |
 | `perplexity` | BE-07 | custom | `spiders/perplexity.rs` | `https://docs.perplexity.ai/guides/model-cards` | `DISCOVERED` | BE-16 `AMBIGUOUS_REVIEW` on upstream lineage |
-| `pika` | BE-09 | custom | `spiders/pika.rs` | `https://pika.art/api` | `DISCOVERED` | Promoted from unregistered baseline with custom spider; portal JS/auth risk, live fetch not run |
+| `pika` | BE-09 | custom | `spiders/pika.rs` | `https://pika.art/llms.txt` | `DISCOVERED` | Promoted from unregistered baseline with `llms.txt` custom spider; live fetch not run |
 | `pixverse` | BE-09 | custom | `spiders/pixverse.rs` | `https://docs.pixverse.ai/` | `DISCOVERED` | Promoted to provider-specific spider; live fetch not run |
 | `playht` | BE-08 | none (retired) | none | `https://docs.play.ai/documentation/rest-api` | `DISCONTINUED` | Provider shut down public TTS API (`2025-12-31`); removed from `SIMPLE_PROVIDERS` and all models marked `retired` |
 | `recraft` | BE-09 | custom | `spiders/recraft.rs` | `https://www.recraft.ai/docs` | `DISCOVERED` | Promoted to provider-specific spider; live fetch not run |
@@ -135,7 +135,7 @@
 
 | Provider ID | Spider File (`scraper/src/spiders/`) | Registration State | Primary Source URL | Models Onboarded | Status | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
-| `typesafe` | `typesafe.rs` + `TypeSafePublicApiAdapter` | Wired (`custom` + v2 `multi_source_proof_and_legacy`) | `https://api.typesafe.ai/docs` | `jev-1.0`..`jev-1.14.0` (6 models) | `SOURCE_VERIFIED` | TypeSafe System One / Jev typed probabilistic decision API (`POST /v1/systemone`, `GET /v1/models`) |
+| `typesafe` | `typesafe.rs` + `TypeSafePublicApiAdapter` | Wired (`custom` + v2 `multi_source_proof_and_legacy`) | `https://api.typesafe.ai/docs` | `jev-1.13.0`, `jev-1.14.0` (2 models) | `SOURCE_VERIFIED` | TypeSafe System One / Jev typed probabilistic decision API (`POST /v1/systemone`, `GET /v1/models`) |
 | `cloudflare` | `cloudflare.rs` | Wired (`custom`) | `https://developers.cloudflare.com/workers-ai/models/` | `cf-cloudflare-clef*` (4 models) | `SOURCE_VERIFIED` | Strictly scoped to first-party `@cf/cloudflare/clef*` Decision models |
-| `liquid` | `liquid.rs` | Wired (`custom`) | `https://docs.liquid.ai` | `d1`, `d1.1`, `d1.2` (plus LFM2 family as discovered) | `SOURCE_VERIFIED` | Native Decision API models (`POST /v1/decisions`) separated from third-party hosts |
-| `respan` | `respan.rs` | Wired (`custom`) | `https://huggingface.co/api/models?author=respanai&limit=100` | `span-01`, `span-01-lite`, `span-02` | `SOURCE_VERIFIED` | Strictly scoped to Respan first-party open-weight Span Decision models; gateway routes excluded |
+| `liquid` | `liquid.rs` | Wired (`custom`) | `https://huggingface.co/LiquidAI` (+ `https://www.liquid.ai`) | `d1-2b`, `d1-omni-2b`, `d1-omni-600m`, `d1.2`, `d1.2-ultra` (5 models) | `SOURCE_VERIFIED` | Native Decision API & open-weight decision models (`POST https://api.liquid.ai/decisions`) separated from third-party hosts |
+| `respan` | `respan.rs` | Wired (`custom`) | `https://huggingface.co/respanai` | `span-01`, `span-01-lite`, `span-02` (3 models) | `SOURCE_VERIFIED` | Strictly scoped to Respan first-party open-weight Span Decision models; gateway routes excluded |

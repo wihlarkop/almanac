@@ -262,7 +262,10 @@ fn per_min_rates_after(html: &str, keyword: &str) -> Vec<f64> {
     let Some(offset) = html.find(keyword) else {
         return Vec::new();
     };
-    let end = (offset + 700).min(html.len());
+    let mut end = (offset + 700).min(html.len());
+    while !html.is_char_boundary(end) {
+        end -= 1;
+    }
     all_unit_prices(&html[offset..end], "/min", &PER_MIN_RANGE)
         .into_iter()
         .take(TIERS_PER_ROW)
@@ -275,7 +278,10 @@ fn per_million_chars_rates_after(html: &str, keywords: &[&str]) -> Vec<f64> {
     let Some(offset) = keywords.iter().filter_map(|kw| html.find(kw)).min() else {
         return Vec::new();
     };
-    let end = (offset + 700).min(html.len());
+    let mut end = (offset + 700).min(html.len());
+    while !html.is_char_boundary(end) {
+        end -= 1;
+    }
     let window = &html[offset..end];
     let mut rates = Vec::new();
     for unit in ["/1k chars", "/1k characters", "/1,000 chars"] {

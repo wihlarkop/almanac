@@ -24,11 +24,9 @@ impl Spider for AmazonSpider {
         let mut seen = HashSet::new();
         let mut models = Vec::new();
 
-        for mut m in extract_model_ids(res.body, "amazon", res.url) {
+        for m in extract_model_ids(res.body, "amazon", res.url) {
             if m.id.starts_with("amazon.") && seen.insert(m.id.clone()) {
                 models.push(m);
-            } else {
-                let _ = &mut m;
             }
         }
 

@@ -144,10 +144,14 @@ pub fn extract_follow_links(html: &str, base_url: &str, href_contains: &str) -> 
             if !href.contains(href_contains) || href.contains('#') {
                 continue;
             }
+            let origin = base_url.trim_end_matches('/');
             let url = if href.starts_with("http") {
+                if href != origin && !href.starts_with(&format!("{origin}/")) {
+                    continue;
+                }
                 href.to_string()
             } else if href.starts_with('/') {
-                format!("{}{}", base_url.trim_end_matches('/'), href)
+                format!("{origin}{href}")
             } else {
                 continue;
             };

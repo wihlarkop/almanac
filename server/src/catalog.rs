@@ -1097,7 +1097,7 @@ pub struct DecisionApi {
     pub sources: Option<Vec<Source>>,
 }
 
-#[derive(Clone, Debug, Deserialize, Serialize, utoipa::ToSchema)]
+#[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq, utoipa::ToSchema)]
 pub struct Source {
     pub url: String,
     #[serde(skip_serializing_if = "Option::is_none")]

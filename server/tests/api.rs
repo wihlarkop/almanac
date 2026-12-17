@@ -1219,8 +1219,8 @@ async fn pricing_filters_include_request_fees_when_distinguishing_free_models() 
 
     assert_success_envelope(&free);
     assert_success_envelope(&paid);
-    assert!(!model_ids(&free).iter().any(|id| id == "meshy-4"));
-    assert!(model_ids(&paid).iter().any(|id| id == "meshy-4"));
+    assert!(!model_ids(&free).iter().any(|id| id == "meshy-6"));
+    assert!(model_ids(&paid).iter().any(|id| id == "meshy-6"));
 }
 
 #[tokio::test]
