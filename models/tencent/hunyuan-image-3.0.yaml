@@ -31,9 +31,11 @@ parameters:
 pricing: null
 pricing_state: not_published
 unpriced_reason: Open-weight 80B MoE (13B active) image generation model; first-party API pricing not published.
-last_verified: '2026-12-17'
+last_verified: '2026-12-18'
 confidence: official
 endpoint_family: image_generation
 sources:
+- url: https://cloud.tencent.com/document/product/1823/135600
+  last_verified: '2026-12-18'
 - url: https://cloud.tencent.com/document/product/1823/130051
-  last_verified: '2026-12-17'
+  last_verified: '2026-12-18'

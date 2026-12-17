@@ -5,7 +5,7 @@ status: retired
 release_date: 2024-11-05
 deprecation_date: '2026-06-22'
 sunset_date: '2026-06-22'
-replacement: null
+replacement: hy3-preview
 context_window: 131072
 max_output_tokens: 4096
 modalities:
@@ -30,11 +30,13 @@ parameters:
 pricing: null
 pricing_state: not_applicable
 unpriced_reason: Retired model; first-party API pricing is no longer applicable.
-last_verified: '2026-12-17'
+last_verified: '2026-12-18'
 confidence: official
 endpoint_family: custom
 sources:
 - url: https://cloud.tencent.com/announce/detail/2301
-  last_verified: '2026-12-17'
+  last_verified: '2026-12-18'
+- url: https://cloud.tencent.com/document/product/1823/131925
+  last_verified: '2026-12-18'
 - url: https://cloud.tencent.com/document/product/1823/130051
-  last_verified: '2026-12-17'
+  last_verified: '2026-12-18'

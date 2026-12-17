@@ -5,7 +5,7 @@ status: retired
 release_date: 2024-05-29
 deprecation_date: 2024-12-02
 sunset_date: 2025-06-16
-replacement: null
+replacement: codestral-2508
 context_window: 32768
 max_output_tokens: 4096
 modalities:
@@ -25,11 +25,11 @@ pricing:
   currency: USD
   input: 1.00
   output: 3.00
-last_verified: 2026-12-17
+last_verified: 2026-12-18
 confidence: official
 endpoint_family: chat_completions
 sources:
   - url: https://docs.mistral.ai/models/model-cards/codestral-24-05
-    last_verified: 2026-12-17
+    last_verified: 2026-12-18
   - url: https://docs.mistral.ai/getting-started/models/
     last_verified: 2026-05-02

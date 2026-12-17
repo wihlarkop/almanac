@@ -28,7 +28,7 @@ pricing:
   currency: USD
   input: 0
   output: 0
-last_verified: 2026-12-17
+last_verified: 2026-12-18
 confidence: inferred
 endpoint_family: chat_completions
 sources:

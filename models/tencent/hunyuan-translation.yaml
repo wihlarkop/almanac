@@ -32,11 +32,13 @@ pricing:
   input: 0.1
   output: 0.3
   pricing_notes: Specialized translation model from Tencent Hunyuan.
-last_verified: '2026-12-17'
+last_verified: '2026-12-18'
 confidence: official
 endpoint_family: chat_completions
 sources:
+- url: https://cloud.tencent.com/document/product/1823/131925
+  last_verified: '2026-12-18'
 - url: https://cloud.tencent.com/announce/detail/2301
-  last_verified: '2026-12-17'
+  last_verified: '2026-12-18'
 - url: https://cloud.tencent.com/document/product/1823/130051
-  last_verified: '2026-12-17'
+  last_verified: '2026-12-18'

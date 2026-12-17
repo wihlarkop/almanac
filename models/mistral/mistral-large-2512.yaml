@@ -5,7 +5,7 @@ status: deprecated
 release_date: 2025-12-02
 deprecation_date: 2026-10-31
 sunset_date: 2027-04-30
-replacement: mistral-large-4
+replacement: mistral-large-2610
 context_window: 256000
 max_output_tokens: 8192
 modalities:
@@ -25,11 +25,11 @@ pricing:
   currency: USD
   input: 0.50
   output: 1.50
-last_verified: 2026-12-17
+last_verified: 2026-12-18
 confidence: official
 endpoint_family: chat_completions
 sources:
   - url: https://docs.mistral.ai/models/mistral-large-3-25-12
-    last_verified: 2026-12-17
+    last_verified: 2026-12-18
   - url: https://docs.mistral.ai/models
-    last_verified: 2026-12-17
+    last_verified: 2026-12-18

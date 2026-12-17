@@ -5,7 +5,7 @@ status: retired
 release_date: null
 deprecation_date: 2024-11-30
 sunset_date: 2025-03-30
-replacement: null
+replacement: ministral-8b-2512
 context_window: 32768
 max_output_tokens: 4096
 modalities:
@@ -25,11 +25,11 @@ parameters:
 pricing: null
 pricing_state: not_applicable
 unpriced_reason: "Open-weight (Apache 2.0) Mistral 7B v0.2; self-host only, no first-party API pricing."
-last_verified: 2026-12-17
+last_verified: 2026-12-18
 confidence: official
 endpoint_family: chat_completions
 sources:
   - url: https://docs.mistral.ai/models
-    last_verified: 2026-12-17
+    last_verified: 2026-12-18
   - url: https://docs.mistral.ai/getting-started/models/models_overview/
-    last_verified: 2026-12-17
+    last_verified: 2026-12-18

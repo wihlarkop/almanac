@@ -5,7 +5,7 @@ status: retired
 release_date: null
 deprecation_date: '2026-12-07'
 sunset_date: '2026-12-07'
-replacement: hy4
+replacement: null
 context_window: 1000000
 max_output_tokens: 64000
 modalities:
@@ -31,11 +31,13 @@ parameters:
 pricing: null
 pricing_state: unknown
 unpriced_reason: Tencent Hy4-preview (770B total / 49B active MoE); TokenHub API pricing not verified in this update.
-last_verified: '2026-12-17'
+last_verified: '2026-12-18'
 confidence: official
 endpoint_family: chat_completions
 sources:
+- url: https://cloud.tencent.com/announce/detail/2559
+  last_verified: '2026-12-18'
 - url: https://cloud.tencent.com/document/product/1823/130051
-  last_verified: '2026-12-17'
+  last_verified: '2026-12-18'
 - url: https://cloud.tencent.com/document/product/1823/130055
-  last_verified: '2026-12-17'
+  last_verified: '2026-12-18'
