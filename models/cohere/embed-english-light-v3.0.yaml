@@ -22,14 +22,27 @@ parameters:
   supported: [input_type, truncate, embedding_types]
   rejected: []
   deprecated_for_this_model: []
-pricing:
-  currency: USD
-  input: 0.10
-  output: 0.00
-  pricing_notes: "Smaller, faster variant of embed-english-v3.0."
-last_verified: 2026-06-05
+pricing: null
+pricing_state: published
+pricing_offers:
+  - seller_id: cohere
+    seller_role: creator
+    billing_mode: sync
+    components:
+      - meter: input_tokens
+        direction: input
+        modality: text
+        state: published
+        rate: "0.10"
+        currency: USD
+        denominator: 1000000
+        unit: tokens
+        confidence: official
+        source_url: https://docs.cohere.com/v2/docs/models
+        last_verified: 2026-12-17
+last_verified: 2026-12-17
 confidence: official
 endpoint_family: embeddings
 sources:
   - url: https://docs.cohere.com/v2/docs/models
-    last_verified: 2026-06-05
+    last_verified: 2026-12-17

@@ -1,0 +1,116 @@
+id: grok-4.7
+provider: xai
+display_name: Grok 4.7
+status: active
+release_date: 2026-09-21
+deprecation_date: null
+sunset_date: null
+replacement: null
+context_window: 500000
+max_output_tokens: null
+max_output_tokens_state: unknown
+modalities:
+  input: [text, image]
+  output: [text]
+capabilities:
+  tools: true
+  vision: true
+  streaming: true
+  json_mode: true
+  prompt_caching: true
+  thinking: true
+parameters:
+  supported: [temperature, top_p, max_tokens, stream, tools, response_format, seed, reasoning_effort]
+  rejected: []
+  deprecated_for_this_model: []
+pricing:
+  currency: USD
+  input: 2.00
+  output: 6.00
+  cached_input: 0.50
+  tiers:
+    - max_prompt_tokens: 200000
+      input: 2.00
+      output: 6.00
+      cached_input: 0.50
+    - max_prompt_tokens: null
+      input: 4.00
+      output: 12.00
+  pricing_notes: "<=200K tokens: $2.00/$0.50/$6.00 per 1M; >200K tokens: $4.00/$12.00 per 1M."
+pricing_state: published
+pricing_offers:
+  - seller_id: xai
+    seller_role: creator
+    billing_mode: sync
+    components:
+      - meter: input_tokens
+        direction: input
+        modality: text
+        state: published
+        rate: "2.00"
+        currency: USD
+        denominator: 1000000
+        unit: tokens
+        prompt_min_tokens: 0
+        prompt_max_tokens: 200000
+        confidence: official
+        source_url: https://docs.x.ai/docs/models
+        last_verified: 2026-12-17
+      - meter: cached_input_tokens
+        direction: cached_read
+        modality: text
+        state: published
+        rate: "0.50"
+        currency: USD
+        denominator: 1000000
+        unit: tokens
+        prompt_min_tokens: 0
+        prompt_max_tokens: 200000
+        confidence: official
+        source_url: https://docs.x.ai/docs/models
+        last_verified: 2026-12-17
+      - meter: output_tokens
+        direction: output
+        modality: text
+        state: published
+        rate: "6.00"
+        currency: USD
+        denominator: 1000000
+        unit: tokens
+        prompt_min_tokens: 0
+        prompt_max_tokens: 200000
+        confidence: official
+        source_url: https://docs.x.ai/docs/models
+        last_verified: 2026-12-17
+      - meter: input_tokens
+        direction: input
+        modality: text
+        state: published
+        rate: "4.00"
+        currency: USD
+        denominator: 1000000
+        unit: tokens
+        prompt_min_tokens: 200001
+        prompt_max_tokens: null
+        confidence: official
+        source_url: https://docs.x.ai/docs/models
+        last_verified: 2026-12-17
+      - meter: output_tokens
+        direction: output
+        modality: text
+        state: published
+        rate: "12.00"
+        currency: USD
+        denominator: 1000000
+        unit: tokens
+        prompt_min_tokens: 200001
+        prompt_max_tokens: null
+        confidence: official
+        source_url: https://docs.x.ai/docs/models
+        last_verified: 2026-12-17
+last_verified: 2026-12-17
+confidence: official
+endpoint_family: chat_completions
+sources:
+  - url: https://docs.x.ai/docs/models
+    last_verified: 2026-12-17

@@ -1,11 +1,11 @@
 id: deepseek-r1-distill-llama-70b
 provider: deepseek
 display_name: DeepSeek R1 Distill Llama 70B
-status: active
+status: retired
 release_date: 2025-01-20
 deprecation_date: null
 sunset_date: null
-replacement: null
+replacement: deepseek-flash
 context_window: 64000
 max_output_tokens: 8192
 modalities:
@@ -26,9 +26,9 @@ pricing:
   currency: USD
   input: 0.23
   output: 0.69
-last_verified: 2026-05-02
+last_verified: 2026-12-17
 confidence: official
 endpoint_family: chat_completions
 sources:
   - url: https://platform.deepseek.com/api-docs/
-    last_verified: 2026-05-02
+    last_verified: 2026-12-17

@@ -1,11 +1,11 @@
 id: grok-code-fast-1
 provider: xai
 display_name: Grok Code Fast 1
-status: deprecated
+status: retired
 release_date: null
 deprecation_date: 2026-05-06
 sunset_date: 2026-05-15
-replacement: grok-4.3
+replacement: grok-4.7
 context_window: 256000
 max_output_tokens: 128000
 modalities:
@@ -27,11 +27,11 @@ pricing:
   currency: USD
   input: 0.20
   output: 1.50
-last_verified: 2026-05-03
+last_verified: 2026-12-17
 confidence: official
 endpoint_family: chat_completions
 sources:
   - url: https://docs.x.ai/docs/models
-    last_verified: 2026-05-03
+    last_verified: 2026-12-17
   - url: https://docs.x.ai/developers/advanced-api-usage/use-with-code-editors
-    last_verified: 2026-05-03
+    last_verified: 2026-12-17

@@ -1,11 +1,11 @@
 id: deepseek-v4-flash
 provider: deepseek
 display_name: DeepSeek V4 Flash
-status: active
+status: retired
 release_date: 2026-04-24
-deprecation_date: null
-sunset_date: null
-replacement: null
+deprecation_date: 2026-09-10
+sunset_date: 2026-09-10
+replacement: deepseek-flash
 context_window: 1000000
 max_output_tokens: 384000
 modalities:
@@ -26,9 +26,9 @@ pricing:
   currency: USD
   input: 0.14
   output: 0.28
-last_verified: 2026-05-02
+last_verified: 2026-12-17
 confidence: official
 endpoint_family: chat_completions
 sources:
   - url: https://api-docs.deepseek.com/quick_start/pricing
-    last_verified: 2026-05-02
+    last_verified: 2026-12-17
