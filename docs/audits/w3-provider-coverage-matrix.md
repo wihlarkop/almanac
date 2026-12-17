@@ -15,7 +15,7 @@
 | Baseline — Promoted Generic -> Custom spiders | 26 | Provider-specific spiders written in Wave 3 and wired into `CUSTOM_PROVIDER_IDS` (removed from `SIMPLE_PROVIDERS`) |
 | Baseline — Remaining Generic spiders (`SIMPLE_PROVIDERS`) | 2 | `inflection`, `yi` registered via `DocPageSpider` |
 | Baseline — Promoted Previously Missing -> Custom spiders | 2 | `hidream`, `pika` wired in `CUSTOM_PROVIDER_IDS` (`HiDreamSpider`, `PikaSpider`) |
-| Baseline — Unregistered / Discontinued | 8 | `haiper`, `kling`, `reve`, `suno`, `synthesia`, `udio` (`UNSUPPORTED`/`BLOCKED` without public model-list endpoint); `lmnt`, `playht` (`DISCONTINUED` / all models `retired`) |
+| Baseline — Unregistered / Discontinued | 8 | `kling`, `suno`, `synthesia`, `udio` (`UNSUPPORTED`/`BLOCKED` without public model-list endpoint); `haiper` (consumer app closed Feb 2025; model assets sold to NetMind.AI; `status: unknown`); `lmnt`, `playht`, `reve` (first-party APIs/creative platforms shut down; `retired` with `replacement_absence`) |
 | W3-06 Decision Creators — Custom spiders wired | 4 | `typesafe` (also wired with Scraper v2 `TypeSafePublicApiAdapter`), `cloudflare`, `liquid`, `respan` |
 | W3-07 New Creators — HF JSON API spiders wired | 20 | `allenai`, `arcee`, `baai`, `essentialai`, `fishaudio`, `huggingface`, `inclusionai`, `internlm`, `kakao`, `kyutai`, `lgai`, `meituan`, `nousresearch`, `openbmb`, `poolside`, `primeintellect`, `sakana`, `sarvam`, `tii`, `zyphra` (sharing `spiders/hf.rs`) |
 | W3-07 New Creators — No clean unauthenticated list endpoint | 4 | `hume`, `sensetime`, `iflytek`, `cognition` — `UNSUPPORTED` or `BLOCKED` without auth/JS docs |
@@ -50,7 +50,7 @@
 | `deepseek` | BE-05 | custom | `spiders/deepseek.rs` | `https://api-docs.deepseek.com/quick_start/pricing` | `DISCOVERED` | Unfiltered shared `extract_model_ids`; needs verification |
 | `elevenlabs` | BE-08 | custom | `spiders/elevenlabs.rs` | `https://elevenlabs.io/docs/models` | `DISCOVERED` | Custom HTML spider; live fetch not run |
 | `google` | BE-05 | custom + v2 | `spiders/google.rs` + `GoogleGeminiDocsAdapter` | `https://ai.google.dev/gemini-api/docs/models` | `DISCOVERED` | Mixed creator/host (`BE-16`); proof adapter wired |
-| `haiper` | BE-09 | **none (missing)** | none | `https://haiper.ai/api` | `UNSUPPORTED` | Previously missing registration; no verified public unauthenticated model-list API or structured catalog page |
+| `haiper` | BE-09 | **none (missing)** | none | `https://haiper.ai` | `UNSUPPORTED` | Consumer platform shut down Feb 2025 (exact date unknown) and core video assets acquired by NetMind.AI; public API unavailable and model retirement unestablished (`haiper-video-2` `status: unknown`) |
 | `heygen` | BE-09 | custom | `spiders/heygen.rs` | `https://docs.heygen.com/reference/list-voices-v2` | `DISCOVERED` | Voice list ref rather than model catalog; live fetch not run |
 | `hidream` | BE-09 | custom | `spiders/hidream.rs` | `https://huggingface.co/HiDream-ai` | `DISCOVERED` | Promoted from unregistered baseline with HTML spider (`huggingface.co/HiDream-ai`); live fetch not run |
 | `ibm` | BE-07 | custom | `spiders/ibm.rs` | `https://www.ibm.com/docs/en/watsonx/saas?topic=solutions-supported-foundation-models` | `DISCOVERED` | Promoted to custom spider; mixed creator/host (`BE-16`); retain Granite only |
@@ -62,7 +62,7 @@
 | `kling` | BE-09 | **none (missing)** | none | `https://klingai.com/global/dev/docs` | `BLOCKED` | Previously missing registration; developer portal requires auth/regional session and lacks public JSON model list |
 | `leonardo` | BE-09 | custom | `spiders/leonardo.rs` | `https://docs.leonardo.ai/` | `DISCOVERED` | Custom HTML spider; live fetch not run |
 | `lightricks` | BE-09 | custom | `spiders/lightricks.rs` | `https://docs.ltx.video/` | `DISCOVERED` | Promoted to provider-specific spider; live fetch not run |
-| `lmnt` | BE-08 | none (retired) | none | `https://docs.lmnt.com/` | `DISCONTINUED` | Provider shut down public TTS API; removed from `SIMPLE_PROVIDERS` and all models marked `retired` |
+| `lmnt` | BE-08 | none (discontinued) | none | `https://lmnt.com` | `DISCONTINUED` | Official site displays shutdown notice around Sept 2026 (exact sunset date undocumented); removed from `SIMPLE_PROVIDERS`; closed TTS models marked `retired` with `replacement_absence` (`effective_date: null`) |
 | `luma` | BE-09 | custom | `spiders/luma.rs` | `https://docs.lumalabs.ai/` | `DISCOVERED` | Filters `ray-*`, `photon-*`, `dream-machine*` |
 | `meshy` | BE-09 | custom | `spiders/meshy.rs` | `https://docs.meshy.ai/` | `DISCOVERED` | Promoted to provider-specific spider; live fetch not run |
 | `meta` | BE-06 | custom | `spiders/meta.rs` | `https://www.llama.com/docs/model-cards-and-prompt-formats/llama3_1/` | `DISCOVERED` | Custom HTML spider; live fetch not run |
@@ -77,10 +77,10 @@
 | `perplexity` | BE-07 | custom | `spiders/perplexity.rs` | `https://docs.perplexity.ai/guides/model-cards` | `DISCOVERED` | BE-16 `AMBIGUOUS_REVIEW` on upstream lineage |
 | `pika` | BE-09 | custom | `spiders/pika.rs` | `https://pika.art/llms.txt` | `DISCOVERED` | Promoted from unregistered baseline with `llms.txt` custom spider; live fetch not run |
 | `pixverse` | BE-09 | custom | `spiders/pixverse.rs` | `https://docs.pixverse.ai/` | `DISCOVERED` | Promoted to provider-specific spider; live fetch not run |
-| `playht` | BE-08 | none (retired) | none | `https://docs.play.ai/documentation/rest-api` | `DISCONTINUED` | Provider shut down public TTS API (`2025-12-31`); removed from `SIMPLE_PROVIDERS` and all models marked `retired` |
+| `playht` | BE-08 | none (discontinued) | none | `https://inworld.ai/blog/migrate-from-playht-to-inworld-realtime-tts-after-shutdown` | `DISCONTINUED` | Meta acqui-hired PlayAI July 2025; APIs offline late July 2025; standalone PlayHT platform/API permanently closed `2025-12-31` with no successor commercial product; removed from `SIMPLE_PROVIDERS` and models marked `retired` with `replacement_absence` |
 | `recraft` | BE-09 | custom | `spiders/recraft.rs` | `https://www.recraft.ai/docs` | `DISCOVERED` | Promoted to provider-specific spider; live fetch not run |
 | `reka` | BE-07 | custom | `spiders/reka.rs` | `https://docs.reka.ai/` | `DISCOVERED` | Promoted to provider-specific spider; live fetch not run |
-| `reve` | BE-09 | **none (missing)** | none | `https://replicate.com/reve-image` | `UNSUPPORTED` | Previously missing registration; declared URL is Replicate host page, not first-party model API |
+| `reve` | BE-09 | **none (missing)** | none | `https://www.recraft.ai/blog/reve-vs-recraft-studio` | `DISCONTINUED` | First-party `api.reve.com` discontinued `2026-08-14` and `reve.com` generation terminated `2026-09-27` with no successor creative image model (`reve-image-1.0` `retired` with `replacement_absence: no_direct_successor`); Replicate host page is non-authoritative |
 | `runway` | BE-09 | custom | `spiders/runway.rs` | `https://docs.runwayml.com/` | `DISCOVERED` | Promoted to provider-specific spider; live fetch not run |
 | `stabilityai` | BE-09 | custom | `spiders/stabilityai.rs` | `https://platform.stability.ai/docs/api-reference` | `DISCOVERED` | Promoted to provider-specific spider; live fetch not run |
 | `stepfun` | BE-07 | custom | `spiders/stepfun.rs` | `https://platform.stepfun.com/docs/overview/concept` | `DISCOVERED` | Promoted to provider-specific spider; live fetch not run |

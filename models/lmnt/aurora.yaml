@@ -4,14 +4,16 @@ display_name: Aurora
 status: retired
 release_date: 2025-01-01
 deprecation_date: null
-sunset_date: 2026-09-01
+sunset_date: null
 replacement: null
 replacement_absence:
   reason_code: provider_discontinued
-  summary: "LMNT permanently discontinued its website, documentation, and speech synthesis API endpoints around September 2026 with no successor API model."
-  effective_date: 2026-09-01
+  summary: "LMNT permanently shut down its first-party website, documentation, and closed TTS API around September 2026 (exact calendar sunset date undocumented) with no successor model."
+  effective_date: null
   sources:
-    - url: https://docs.lmnt.com/api-reference/speech/synthesize-speech-bytes
+    - url: https://lmnt.com
+      last_verified: 2026-12-17
+    - url: https://bland.ai/blog/6-lmnt-alternatives-in-2026-now-that-lmnt-has-shut-down
       last_verified: 2026-12-17
 context_window: 4096
 max_output_tokens: 1
@@ -31,10 +33,12 @@ parameters:
   deprecated_for_this_model: []
 pricing: null
 pricing_state: not_applicable
-unpriced_reason: "LMNT permanently shut down and discontinued its public TTS API."
+unpriced_reason: "LMNT permanently shut down its first-party website, docs, and closed TTS API (exact calendar date undocumented)."
 last_verified: 2026-12-17
-confidence: inferred
+confidence: official
 endpoint_family: speech
 sources:
-  - url: https://docs.lmnt.com/api-reference/speech/synthesize-speech-bytes
+  - url: https://lmnt.com
+    last_verified: 2026-12-17
+  - url: https://bland.ai/blog/6-lmnt-alternatives-in-2026-now-that-lmnt-has-shut-down
     last_verified: 2026-12-17

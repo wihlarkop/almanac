@@ -4,14 +4,16 @@ display_name: Reve Image 1.0
 status: retired
 release_date: 2025-03-01
 deprecation_date: 2026-08-14
-sunset_date: 2026-08-14
+sunset_date: 2026-09-27
 replacement: null
 replacement_absence:
-  reason_code: provider_discontinued
-  summary: "Reve discontinued first-party api.reve.com API endpoints on 2026-08-14 and shut down reve.com creative generation in September 2026 with no successor Reve API model."
-  effective_date: 2026-08-14
+  reason_code: no_direct_successor
+  summary: "Reve discontinued first-party api.reve.com endpoints on 2026-08-14 and permanently terminated creative generation on reve.com on 2026-09-27 (export deadline 2026-10-31) while pivoting focus, leaving no successor Reve image model."
+  effective_date: 2026-09-27
   sources:
-    - url: https://reve.com
+    - url: https://www.recraft.ai/blog/reve-vs-recraft-studio
+      last_verified: 2026-12-17
+    - url: https://www.linearity.io/blog/reve-ai-is-shutting-down/
       last_verified: 2026-12-17
 context_window: 4096
 max_output_tokens: 1
@@ -29,10 +31,12 @@ parameters:
   deprecated_for_this_model: []
 pricing: null
 pricing_state: not_published
-unpriced_reason: "First-party api.reve.com discontinued 2026-08-14 and app.reve.com shut down Sept-Oct 2026."
+unpriced_reason: "First-party api.reve.com discontinued 2026-08-14; reve.com generation terminated 2026-09-27; account exports ended 2026-10-31."
 last_verified: 2026-12-17
-confidence: official
+confidence: inferred
 endpoint_family: image_generation
 sources:
-  - url: https://reve.com
+  - url: https://www.recraft.ai/blog/reve-vs-recraft-studio
+    last_verified: 2026-12-17
+  - url: https://www.linearity.io/blog/reve-ai-is-shutting-down/
     last_verified: 2026-12-17

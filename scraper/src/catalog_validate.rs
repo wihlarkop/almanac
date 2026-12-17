@@ -520,7 +520,6 @@ pub fn validate_decision_api(errors: &mut Vec<String>, rel: &str, data: &serde_j
 struct ReplacementAbsenceMeta {
     reason_code: String,
     summary: String,
-    has_discontinuation_date: bool,
 }
 
 fn validate_replacement_absence(
@@ -548,24 +547,10 @@ fn validate_replacement_absence(
         .map(str::trim)
         .unwrap_or_default()
         .to_string();
-    let effective_date = absence
-        .get("effective_date")
-        .and_then(|v| v.as_str())
-        .map(str::trim)
-        .filter(|s| !s.is_empty());
-    let sunset_date = optional_string(data, "sunset_date");
-    let has_discontinuation_date = effective_date.is_some() || sunset_date.is_some();
-
-    if reason_code == "provider_discontinued" && !has_discontinuation_date {
-        errors.push(format!(
-            "{rel}: replacement_absence.reason_code 'provider_discontinued' requires replacement_absence.effective_date or sunset_date"
-        ));
-    }
 
     Some(ReplacementAbsenceMeta {
         reason_code,
         summary,
-        has_discontinuation_date,
     })
 }
 
@@ -1226,9 +1211,7 @@ pub fn validate_catalog_tree_detailed(
                 );
                 errors.push(msg.clone());
                 model_events.push(ValidationEvent::Error(msg));
-            } else if absence.has_discontinuation_date
-                || absence.reason_code != "provider_discontinued"
-            {
+            } else {
                 let msg = format!(
                     "{rel}: retired model has no replacement ({}: {})",
                     absence.reason_code, absence.summary

@@ -8,10 +8,12 @@ sunset_date: 2025-12-31
 replacement: null
 replacement_absence:
   reason_code: provider_discontinued
-  summary: "PlayHT (Play.ai) permanently discontinued its TTS API and studio platform effective 2025-12-31 following the July 2025 Meta team acqui-hire, with no successor PlayHT API model."
+  summary: "Following Meta's July 2025 PlayAI team acqui-hire, PlayHT APIs went offline in late July 2025 and the commercial platform permanently shut down on 2025-12-31 with user data deletion and no successor API model."
   effective_date: 2025-12-31
   sources:
-    - url: https://docs.play.ai/documentation/rest-api
+    - url: https://inworld.ai/blog/migrate-from-playht-to-inworld-realtime-tts-after-shutdown
+      last_verified: 2026-12-17
+    - url: https://www.menabytes.com/meta-acquires-playai/
       last_verified: 2026-12-17
 context_window: 5000
 max_output_tokens: 1
@@ -34,5 +36,7 @@ last_verified: 2026-12-17
 confidence: inferred
 endpoint_family: speech
 sources:
-  - url: https://docs.play.ai/documentation/rest-api
+  - url: https://inworld.ai/blog/migrate-from-playht-to-inworld-realtime-tts-after-shutdown
+    last_verified: 2026-12-17
+  - url: https://www.menabytes.com/meta-acquires-playai/
     last_verified: 2026-12-17
