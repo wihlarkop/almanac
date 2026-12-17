@@ -1,0 +1,33 @@
+id: bulbul-v3
+provider: sarvam
+display_name: Bulbul v3
+status: active
+release_date: null
+deprecation_date: null
+sunset_date: null
+replacement: null
+context_window: null
+context_window_state: not_applicable
+max_output_tokens: null
+max_output_tokens_state: not_applicable
+modalities:
+  input: [text]
+  output: [audio]
+modalities_state: known
+capabilities:
+  streaming: true
+capabilities_state: known
+parameters:
+  supported: []
+  rejected: []
+  deprecated_for_this_model: []
+parameters_state: unknown
+pricing: null
+pricing_state: unknown
+unpriced_reason: "Plan-tiered INR per-1,000-character TTS pricing (excluding GST) on docs.sarvam.ai; exact unconditional USD/1M-character rate not normalized."
+last_verified: 2026-12-17
+confidence: official
+endpoint_family: speech
+sources:
+  - url: https://docs.sarvam.ai
+    last_verified: 2026-12-17

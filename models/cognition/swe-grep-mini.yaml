@@ -1,0 +1,35 @@
+id: swe-grep-mini
+provider: cognition
+display_name: SWE-grep Mini
+status: active
+release_date: 2025-10-16
+deprecation_date: null
+sunset_date: null
+replacement: null
+context_window: null
+context_window_state: unknown
+max_output_tokens: null
+max_output_tokens_state: unknown
+modalities:
+  input: [text]
+  output: [text]
+modalities_state: known
+capabilities:
+  tools: true
+capabilities_state: known
+parameters:
+  supported: []
+  rejected: []
+  deprecated_for_this_model: []
+parameters_state: unknown
+pricing: null
+pricing_state: not_published
+unpriced_reason: "Proprietary internal agentic code-retrieval model integrated into Devin and Windsurf Fast Context without a standalone public API tariff."
+last_verified: 2026-12-17
+confidence: official
+endpoint_family: agent
+sources:
+  - url: https://cognition.ai
+    last_verified: 2026-12-17
+  - url: https://docs.devin.ai
+    last_verified: 2026-12-17

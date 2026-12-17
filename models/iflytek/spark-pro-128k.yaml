@@ -1,0 +1,32 @@
+id: spark-pro-128k
+provider: iflytek
+display_name: Spark Pro 128K
+status: active
+release_date: null
+deprecation_date: null
+sunset_date: null
+replacement: null
+context_window: null
+context_window_state: unknown
+max_output_tokens: null
+max_output_tokens_state: unknown
+modalities:
+  input: [text]
+  output: [text]
+modalities_state: known
+capabilities: {}
+capabilities_state: unknown
+parameters:
+  supported: []
+  rejected: []
+  deprecated_for_this_model: []
+parameters_state: unknown
+pricing: null
+pricing_state: unknown
+unpriced_reason: "Hosted Spark console API billing is account/package-scoped in CNY and not yet verified as a public flat tariff."
+last_verified: 2026-12-17
+confidence: official
+endpoint_family: chat_completions
+sources:
+  - url: https://www.xfyun.cn/doc/spark/Web.html
+    last_verified: 2026-12-17

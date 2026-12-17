@@ -1,0 +1,35 @@
+id: stt-1b-en-fr
+provider: kyutai
+display_name: Kyutai STT 1B EN/FR
+status: active
+release_date: 2025-06-20
+deprecation_date: null
+sunset_date: null
+replacement: null
+context_window: null
+context_window_state: not_applicable
+max_output_tokens: null
+max_output_tokens_state: not_applicable
+modalities:
+  input: [audio]
+  output: [text]
+modalities_state: known
+capabilities:
+  streaming: true
+capabilities_state: known
+parameters:
+  supported: []
+  rejected: []
+  deprecated_for_this_model: []
+parameters_state: unknown
+pricing: null
+pricing_state: not_published
+unpriced_reason: "Open-weight streaming STT model released without a first-party hosted API tariff."
+last_verified: 2026-12-17
+confidence: official
+endpoint_family: transcription
+sources:
+  - url: https://kyutai.org/next/stt
+    last_verified: 2026-12-17
+  - url: https://huggingface.co/kyutai/stt-1b-en_fr
+    last_verified: 2026-12-17
