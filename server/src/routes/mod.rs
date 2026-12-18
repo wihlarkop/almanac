@@ -218,9 +218,8 @@ fn insert_response_header(
     description: &str,
 ) {
     response.headers.entry(name.to_string()).or_insert_with(|| {
-        RefOr::T(Header {
-            description: Some(description.to_string()),
-            ..Header::default()
-        })
+        let mut header = Header::default();
+        header.description = Some(description.to_string());
+        RefOr::T(header)
     });
 }

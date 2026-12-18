@@ -41,34 +41,20 @@ pub struct ApiErrorBody {
 pub enum SharedTransportErrorResponses {
     #[response(
         status = 405,
-        description = "Method not allowed; the Allow header lists supported methods",
-        body = ApiResponse<EmptyData>
+        description = "Method not allowed; the Allow header lists supported methods"
     )]
-    MethodNotAllowed,
-    #[response(
-        status = 408,
-        description = "Request exceeded the server-side timeout",
-        body = ApiResponse<EmptyData>
-    )]
-    RequestTimeout,
+    MethodNotAllowed(ApiResponse<EmptyData>),
+    #[response(status = 408, description = "Request exceeded the server-side timeout")]
+    RequestTimeout(ApiResponse<EmptyData>),
     #[response(
         status = 413,
-        description = "Request body exceeds the configured size limit",
-        body = ApiResponse<EmptyData>
+        description = "Request body exceeds the configured size limit"
     )]
-    PayloadTooLarge,
-    #[response(
-        status = 429,
-        description = "Optional per-IP rate limit exceeded",
-        body = ApiResponse<EmptyData>
-    )]
-    RateLimited,
-    #[response(
-        status = 500,
-        description = "Unexpected server error",
-        body = ApiResponse<EmptyData>
-    )]
-    InternalError,
+    PayloadTooLarge(ApiResponse<EmptyData>),
+    #[response(status = 429, description = "Optional per-IP rate limit exceeded")]
+    RateLimited(ApiResponse<EmptyData>),
+    #[response(status = 500, description = "Unexpected server error")]
+    InternalError(ApiResponse<EmptyData>),
 }
 
 impl<T> ApiResponse<T> {
