@@ -11,7 +11,9 @@ use serde::{Deserialize, Serialize};
 use std::{cmp::Ordering, sync::Arc};
 use tokio::sync::RwLock;
 
-use super::models::{ModelFilter, clamp_limit, model_matches_filter, sort_models};
+use super::models::{
+    ModelFilter, clamp_limit, model_matches_filter, sort_models, validate_model_filter,
+};
 
 const DEFAULT_LIMIT: usize = 20;
 
@@ -23,22 +25,22 @@ pub struct SearchQuery {
     /// Filter by provider id (comma-separated for multiple)
     #[param(example = "openai")]
     provider: Option<String>,
-    /// Filter by lifecycle status: active, deprecating, deprecated, retired
+    /// Filter by lifecycle status: active, deprecating, deprecated, retired, unknown
     #[param(example = "active")]
     status: Option<String>,
     /// Filter by capability key (comma-separated, e.g. vision,tools)
     #[param(example = "vision")]
     capability: Option<String>,
-    /// Maximum number of results to return
+    /// Maximum number of results to return; zero uses the default
     #[param(example = 5)]
     limit: Option<usize>,
     /// Number of results to skip for pagination
     #[param(example = 0)]
     offset: Option<usize>,
-    /// Sort field when q is absent: provider, id, status, context_window, max_output_tokens
+    /// Sort field when q is absent: provider, id, status, context_window, max_output_tokens, input_price, output_price; unknown fields fall back to provider/ID ordering
     #[param(example = "context_window")]
     sort: Option<String>,
-    /// Sort direction: asc or desc
+    /// Sort direction when q is absent; unrecognized values use ascending order
     #[param(example = "desc")]
     order: Option<String>,
     /// Filter by required input modality (e.g. image, audio)
@@ -196,6 +198,7 @@ pub async fn search(
         });
     }
     let filter = query.filter();
+    validate_model_filter(&filter).map_err(|message| ApiError::BadRequest { message })?;
     let state = state.read().await;
 
     let mut results = Vec::new();

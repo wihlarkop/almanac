@@ -62,7 +62,6 @@ pub struct ValidationIssue {
     request_body = ValidateRequest,
     responses(
         crate::response::SharedTransportErrorResponses,
-        crate::response::ValidationTransportErrorResponses,
         (
             status = 200,
             description = "Validation passed",
@@ -87,7 +86,7 @@ pub struct ValidationIssue {
         ),
         (
             status = 400,
-            description = "Invalid JSON body",
+            description = "Invalid JSON body or unsupported media type",
             body = ApiResponse<crate::response::EmptyData>,
             examples(
                 ("error" = (

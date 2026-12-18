@@ -1,7 +1,7 @@
-use crate::response::ApiResponse;
+use crate::{error::ApiError, response::ApiResponse, state::AppState};
 use axum::{
     body::{Body, HttpBody, to_bytes},
-    extract::{ConnectInfo, Request},
+    extract::{ConnectInfo, Request, State},
     http::{HeaderName, HeaderValue, StatusCode, header},
     middleware::Next,
     response::{IntoResponse, Json, Response},
@@ -17,6 +17,7 @@ use std::{
     time::{Duration, Instant, SystemTime, UNIX_EPOCH},
 };
 use time::{OffsetDateTime, format_description::well_known::Rfc3339};
+use tokio::sync::RwLock;
 
 pub const MAX_REQUEST_BODY_BYTES: u64 = 64 * 1024;
 const MAX_VALIDATOR_BODY_BYTES: usize = 10 * 1024 * 1024;
@@ -399,7 +400,11 @@ pub async fn handle_method_not_allowed(response: Response) -> Response {
 
 // --- Cache headers middleware ---
 
-pub async fn inject_cache_headers(request: Request, next: Next) -> Response {
+pub async fn inject_cache_headers(
+    State(state): State<Arc<RwLock<AppState>>>,
+    request: Request,
+    next: Next,
+) -> Response {
     let path = request.uri().path().to_string();
     let is_api_get = request.method() == axum::http::Method::GET && path.starts_with("/api/v1/");
     let query = request.uri().query().unwrap_or_default().to_string();
@@ -410,7 +415,7 @@ pub async fn inject_cache_headers(request: Request, next: Next) -> Response {
         .filter_map(|value| value.to_str().ok().map(ToOwned::to_owned))
         .collect();
     let context = request.extensions().get::<RequestContext>().cloned();
-    let mut response = next.run(request).await;
+    let response = next.run(request).await;
 
     if !is_api_get || response.status() != StatusCode::OK {
         return response;
@@ -422,6 +427,10 @@ pub async fn inject_cache_headers(request: Request, next: Next) -> Response {
         .and_then(|value| value.to_str().ok())
         == Some("HIT");
     let (mut parts, body) = response.into_parts();
+    let loaded_at = state.read().await.loaded_at;
+    if let Ok(value) = HeaderValue::from_str(&format_http_date(loaded_at)) {
+        parts.headers.insert(header::LAST_MODIFIED, value);
+    }
     if body
         .size_hint()
         .upper()
@@ -479,6 +488,42 @@ pub async fn inject_cache_headers(request: Request, next: Next) -> Response {
     }
 
     Response::from_parts(parts, Body::from(bytes))
+}
+
+fn format_http_date(dt: OffsetDateTime) -> String {
+    let weekday = match dt.weekday() {
+        time::Weekday::Monday => "Mon",
+        time::Weekday::Tuesday => "Tue",
+        time::Weekday::Wednesday => "Wed",
+        time::Weekday::Thursday => "Thu",
+        time::Weekday::Friday => "Fri",
+        time::Weekday::Saturday => "Sat",
+        time::Weekday::Sunday => "Sun",
+    };
+    let month = match dt.month() {
+        time::Month::January => "Jan",
+        time::Month::February => "Feb",
+        time::Month::March => "Mar",
+        time::Month::April => "Apr",
+        time::Month::May => "May",
+        time::Month::June => "Jun",
+        time::Month::July => "Jul",
+        time::Month::August => "Aug",
+        time::Month::September => "Sep",
+        time::Month::October => "Oct",
+        time::Month::November => "Nov",
+        time::Month::December => "Dec",
+    };
+    format!(
+        "{}, {:02} {} {} {:02}:{:02}:{:02} GMT",
+        weekday,
+        dt.day(),
+        month,
+        dt.year(),
+        dt.hour(),
+        dt.minute(),
+        dt.second(),
+    )
 }
 
 fn request_id_from_headers(headers: &axum::http::HeaderMap) -> String {

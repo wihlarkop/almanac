@@ -77,7 +77,7 @@ JSON success and error responses use this envelope. A conditional `304 Not Modif
 
 | HTTP status | Code | Description |
 |---|---|---|
-| 400 | `BAD_REQUEST` | Malformed query parameters or request body |
+| 400 | `BAD_REQUEST` | Malformed query parameters or request body; `/validate` also uses this for unsupported media types |
 | 405 | `METHOD_NOT_ALLOWED` | Method is not supported for the route; `Allow` identifies supported methods |
 | 404 | `NOT_FOUND` | Generic not-found |
 | 404 | `MODEL_NOT_FOUND` | No model matches the given provider + id |
@@ -85,7 +85,6 @@ JSON success and error responses use this envelope. A conditional `304 Not Modif
 | 404 | `ALIAS_NOT_FOUND` | No alias matches the given key |
 | 408 | `REQUEST_TIMEOUT` | Request exceeded the 10-second server-side timeout |
 | 413 | `PAYLOAD_TOO_LARGE` | Request body exceeds 64 KB |
-| 415 | `UNSUPPORTED_MEDIA_TYPE` | Request media type is unsupported |
 | 422 | `VALIDATION_FAILED` | Validation request was processed, but `data.valid` is false; this is a business validation result, not a transport error |
 | 429 | `RATE_LIMIT_EXCEEDED` | Per-IP request rate exceeded (when `RATE_LIMIT_RPS` is set) |
 | 500 | `INTERNAL_SERVER_ERROR` | Unexpected server error |
@@ -94,7 +93,7 @@ JSON success and error responses use this envelope. A conditional `304 Not Modif
 
 ## Pagination
 
-List endpoints support offset pagination. Models and search default to `limit=20` and cap it at 100; providers default to 50 and cap at 100; aliases default to 100 and cap at 200. Search suggestions are capped at 20. Offsets are zero-based; empty pages return an empty array and the total matching count.
+List endpoints support offset pagination. Models and search default to `limit=20` and cap it at 100; `limit=0` uses the same default. Providers default to 50 and cap at 100; aliases default to 100 and cap at 200. Search suggestions are capped at 20. Offsets are zero-based; empty pages return an empty array and the total matching count.
 
 | Parameter | Default | Description |
 |---|---|---|
@@ -114,9 +113,11 @@ next_offset = offset + limit
 
 API `GET` responses under `/api/v1/` use a representation-specific weak ETag and support `If-None-Match` (weak comparison, validator lists, and `*`). The validator includes the exact path, raw query, and canonical response data while excluding only volatile request metadata. A validator for one filter, sort, or page therefore cannot validate a different representation.
 
-- A match returns `304` with no body and retains `ETag`, `Cache-Control`, `Vary`, and `X-Cache` when present.
+- A match returns `304` with no body and retains `ETag`, `Last-Modified`, `Cache-Control`, `Vary`, and `X-Cache` when present. `Content-Type` and `Content-Length` are omitted because the response has no body.
 - Catalog data responses use `Cache-Control: public, max-age=300, stale-while-revalidate=60`; `/health` and `/catalog/health` use `no-store`.
-- `Vary: Accept-Encoding` is set. `Last-Modified` and `If-Modified-Since` are not part of the contract.
+- `Last-Modified` reports the loaded catalog time. Conditional requests use `If-None-Match`; `If-Modified-Since` is not evaluated.
+- On response-cache hits, `Content-Length` is omitted as response metadata is refreshed. Non-JSON transport errors normalized to the API envelope omit stale `Content-Length` and `Content-Encoding` headers.
+- `Vary: Accept-Encoding` is set.
 - This validator applies only to `GET` routes under `/api/v1/`; the landing route (`/`) and optional Prometheus route (`/metrics`) are outside it.
 
 ---
@@ -138,9 +139,11 @@ Pass a 1–128 character `X-Request-Id` using only ASCII letters, digits, `.`, `
 
 ## Filtering, identity, and commercial data
 
-`GET /models` and `/search` support provider, lifecycle status, capabilities, input/output modalities, minimum context, maximum input/output price, pricing state, endpoint family, and native Decision API filters. Model/search filter text is limited to 256 UTF-8 bytes per value and 32 comma-separated values; search and suggestion `q` values are limited to 256 characters. Search offsets above 100,000 and compare `models` values above 1,024 bytes return `400 BAD_REQUEST`. Comparison accepts two to five distinct provider-qualified model references. Numeric prices accept finite non-negative USD per-million-token values and only compare models with comparable token offers; unknown, non-applicable, and free remain distinct. Invalid enum, numeric, or query values return `400 BAD_REQUEST`. Sorting is deterministic; query relevance ranking takes precedence when `q` is supplied.
+`GET /models` and `/search` support provider, lifecycle status, capabilities, input/output modalities, minimum context, maximum input/output price, pricing state, endpoint family, and native Decision API filters. Each text filter is limited to 256 UTF-8 bytes. The comma-separated provider, status, capability, and modality filters accept at most 32 entries. Blank filters are ignored. Search and suggestion `q` values are limited to 256 characters; search offsets above 100,000 and compare `models` values above 1,024 bytes return `400 BAD_REQUEST`. Comparison accepts two to five distinct provider-qualified model references. Numeric prices accept finite non-negative USD per-million-token values and only compare models with comparable token offers; unknown, non-applicable, and free remain distinct. Invalid numeric prices and overlong or over-cardinality inputs return `400 BAD_REQUEST`. Unknown status or endpoint-family values produce no matches; an unrecognized pricing value is ignored for backward compatibility. Unknown sort fields use provider/ID ordering, and unrecognized sort directions use ascending order. Sorting is deterministic; query relevance ranking takes precedence when `q` is supplied.
 
-Canonical references use `provider/model-id`. Unqualified IDs are accepted only when unambiguous. Alias resolution returns a canonical provider-qualified identity; ambiguity is reported rather than selecting an arbitrary creator. Validation supports provider-qualified IDs and returns HTTP 422 with the normal JSON envelope and `data.valid=false` for a completed negative validation. Native Decision API metadata is distinct from generic structured output or tool calling.
+`POST /validate` maps malformed JSON, missing request fields, and unsupported media types to HTTP 400 `BAD_REQUEST` with the standard JSON error envelope. A request body over 64 KB returns HTTP 413 `PAYLOAD_TOO_LARGE`. A completed negative model validation remains HTTP 422 with `success=true`, structured issues, and `data.valid=false`.
+
+Canonical references use `provider/model-id`. Unqualified IDs are accepted only when unambiguous. Alias resolution returns a canonical provider-qualified identity; ambiguity is reported rather than selecting an arbitrary creator. Native Decision API metadata is distinct from generic structured output or tool calling.
 
 Pricing comparisons preserve offer billing mode, effective dates, currency, denomination, units, qualifiers, and conditional rates. `cheapest_input`/`cheapest_output` are absent when the included offers are not comparable; a null price is not a free price.
 

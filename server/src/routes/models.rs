@@ -21,22 +21,22 @@ pub struct ModelFilter {
     /// Filter by provider id (comma-separated for multiple)
     #[param(example = "openai")]
     pub(crate) provider: Option<String>,
-    /// Filter by lifecycle status: active, deprecating, deprecated, retired, unknown
+    /// Filter by lifecycle status: active, deprecating, deprecated, retired, unknown; blank values are ignored
     #[param(example = "active")]
     pub(crate) status: Option<String>,
     /// Filter by capability key (comma-separated, e.g. vision,tools)
     #[param(example = "vision")]
     pub(crate) capability: Option<String>,
-    /// Maximum number of results to return
+    /// Maximum number of results to return; zero uses the default
     #[param(example = 20)]
     pub(crate) limit: Option<usize>,
     /// Number of results to skip for pagination
     #[param(example = 0)]
     pub(crate) offset: Option<usize>,
-    /// Sort field: provider, id, status, context_window, max_output_tokens, input_price, output_price
+    /// Sort field: provider, id, status, context_window, max_output_tokens, input_price, output_price; unknown fields fall back to provider/ID ordering
     #[param(example = "context_window")]
     pub(crate) sort: Option<String>,
-    /// Sort direction: asc or desc
+    /// Sort direction; unrecognized values use ascending order
     #[param(example = "desc")]
     pub(crate) order: Option<String>,
     /// Filter by required input modality (e.g. image, audio)
@@ -338,7 +338,7 @@ fn price_is_within_usd(currency: &str, price: f64, maximum: f64) -> bool {
     currency == "USD" && price.is_finite() && maximum.is_finite() && price <= maximum
 }
 
-fn validate_model_filter(filter: &ModelFilter) -> Result<(), String> {
+pub(crate) fn validate_model_filter(filter: &ModelFilter) -> Result<(), String> {
     for (name, value) in [
         ("provider", filter.provider.as_deref()),
         ("status", filter.status.as_deref()),
@@ -351,88 +351,29 @@ fn validate_model_filter(filter: &ModelFilter) -> Result<(), String> {
         ("pricing", filter.pricing.as_deref()),
         ("query", filter.query.as_deref()),
     ] {
-        if let Some(value) = non_empty(value) {
+        if let Some(value) = value {
             if value.len() > MAX_FILTER_TEXT_LENGTH {
                 return Err(format!(
                     "{name} filter exceeds {MAX_FILTER_TEXT_LENGTH} bytes"
                 ));
             }
-            if value.split(',').count() > MAX_FILTER_VALUES {
-                return Err(format!(
-                    "{name} filter accepts at most {MAX_FILTER_VALUES} values"
-                ));
-            }
-            if value.split(',').any(|part| part.trim().is_empty()) {
-                return Err(format!("{name} filter contains an empty value"));
-            }
         }
     }
 
-    if let Some(statuses) = filter.status.as_deref() {
-        for status in statuses.split(',').map(str::trim) {
-            if !matches!(
-                status,
-                "active" | "deprecating" | "deprecated" | "retired" | "unknown"
-            ) {
-                return Err(format!("unsupported status filter '{status}'"));
-            }
+    for (name, value) in [
+        ("provider", filter.provider.as_deref()),
+        ("status", filter.status.as_deref()),
+        ("capability", filter.capability.as_deref()),
+        ("modality_input", filter.modality_input.as_deref()),
+        ("modality_output", filter.modality_output.as_deref()),
+    ] {
+        if let Some(value) = non_empty(value)
+            && value.split(',').count() > MAX_FILTER_VALUES
+        {
+            return Err(format!(
+                "{name} filter accepts at most {MAX_FILTER_VALUES} values"
+            ));
         }
-    }
-
-    if let Some(sort) = filter.sort()
-        && !matches!(
-            sort,
-            "provider"
-                | "id"
-                | "status"
-                | "context_window"
-                | "max_output_tokens"
-                | "input_price"
-                | "output_price"
-        )
-    {
-        return Err(format!("unsupported sort field '{sort}'"));
-    }
-    if let Some(order) = filter.order()
-        && !matches!(order, "asc" | "desc")
-    {
-        return Err(format!("unsupported sort order '{order}'"));
-    }
-    if let Some(pricing) = filter.pricing()
-        && !matches!(pricing, "available" | "unavailable" | "free" | "paid")
-    {
-        return Err(format!("unsupported pricing filter '{pricing}'"));
-    }
-    if let Some(endpoint_family) = filter.endpoint_family()
-        && !matches!(
-            endpoint_family,
-            "unknown"
-                | "chat_completions"
-                | "responses"
-                | "custom"
-                | "agent"
-                | "search"
-                | "embeddings"
-                | "reranking"
-                | "image_generation"
-                | "speech"
-                | "transcription"
-                | "video_generation"
-                | "realtime"
-                | "ocr"
-                | "music_generation"
-                | "mesh_generation"
-                | "decisions"
-        )
-    {
-        return Err(format!(
-            "unsupported endpoint_family filter '{endpoint_family}'"
-        ));
-    }
-    if let Some(query) = filter.query()
-        && query.len() > MAX_FILTER_TEXT_LENGTH
-    {
-        return Err(format!("query exceeds {MAX_FILTER_TEXT_LENGTH} bytes"));
     }
     for (name, value) in [
         ("max_input_price", filter.max_input_price),

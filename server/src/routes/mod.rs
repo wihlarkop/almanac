@@ -86,7 +86,10 @@ pub fn router(state: Arc<RwLock<AppState>>, cache: Arc<crate::cache::Cache>) -> 
             async move { crate::cache::cache_request(c, s, req, next).await }
         }
     }))
-    .layer(middleware::from_fn(inject_cache_headers))
+    .layer(middleware::from_fn_with_state(
+        Arc::clone(&state),
+        inject_cache_headers,
+    ))
     .layer(CompressionLayer::new())
     .layer(middleware::from_fn(reject_oversized_payload))
     .layer(RequestBodyLimitLayer::new(MAX_REQUEST_BODY_BYTES as usize))
@@ -189,6 +192,11 @@ fn document_operation_headers(operation: &mut utoipa::openapi::path::Operation, 
                 response,
                 "Cache-Control",
                 "Caching policy for this representation",
+            );
+            insert_response_header(
+                response,
+                "Last-Modified",
+                "Catalog load time represented by this response",
             );
             insert_response_header(
                 response,

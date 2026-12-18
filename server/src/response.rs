@@ -71,16 +71,6 @@ pub enum SharedTransportErrorResponses {
     InternalError,
 }
 
-#[derive(utoipa::IntoResponses)]
-pub enum ValidationTransportErrorResponses {
-    #[response(
-        status = 415,
-        description = "Request media type is unsupported",
-        body = ApiResponse<EmptyData>
-    )]
-    UnsupportedMediaType,
-}
-
 impl<T> ApiResponse<T> {
     pub fn ok(data: T) -> Self {
         Self {
