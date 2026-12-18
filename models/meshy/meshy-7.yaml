@@ -39,9 +39,7 @@ pricing_offers:
         denominator: 1
         unit: credits
         qualifiers:
-          api: "text_to_3d"
-          texture_model: "meshy-7"
-          texture_option: "mesh_only"
+          notes: "api=text_to_3d; texture_model=meshy-7; texture_option=mesh_only"
         confidence: official
         source_url: https://docs.meshy.ai/en/api/pricing
         last_verified: 2026-12-17
@@ -58,9 +56,7 @@ pricing_offers:
         denominator: 1
         unit: credits
         qualifiers:
-          api: "text_to_3d"
-          texture_model: "meshy-7"
-          texture_option: "2k"
+          notes: "api=text_to_3d; texture_model=meshy-7; texture_option=2k"
         confidence: official
         source_url: https://docs.meshy.ai/en/api/pricing
         last_verified: 2026-12-17
@@ -77,9 +73,7 @@ pricing_offers:
         denominator: 1
         unit: credits
         qualifiers:
-          api: "text_to_3d"
-          texture_model: "meshy-7"
-          texture_option: "4k"
+          notes: "api=text_to_3d; texture_model=meshy-7; texture_option=4k"
         confidence: official
         source_url: https://docs.meshy.ai/en/api/pricing
         last_verified: 2026-12-17
@@ -96,9 +90,7 @@ pricing_offers:
         denominator: 1
         unit: credits
         qualifiers:
-          api: "text_to_3d"
-          texture_model: "meshy-7"
-          texture_option: "8k"
+          notes: "api=text_to_3d; texture_model=meshy-7; texture_option=8k"
         confidence: official
         source_url: https://docs.meshy.ai/en/api/pricing
         last_verified: 2026-12-17
@@ -115,9 +107,7 @@ pricing_offers:
         denominator: 1
         unit: credits
         qualifiers:
-          api: "image_to_3d"
-          texture_model: "meshy-7"
-          texture_option: "mesh_only"
+          notes: "api=image_to_3d; texture_model=meshy-7; texture_option=mesh_only"
         confidence: official
         source_url: https://docs.meshy.ai/en/api/pricing
         last_verified: 2026-12-17
@@ -134,9 +124,7 @@ pricing_offers:
         denominator: 1
         unit: credits
         qualifiers:
-          api: "image_to_3d"
-          texture_model: "meshy-7"
-          texture_option: "2k"
+          notes: "api=image_to_3d; texture_model=meshy-7; texture_option=2k"
         confidence: official
         source_url: https://docs.meshy.ai/en/api/pricing
         last_verified: 2026-12-17
@@ -153,9 +141,7 @@ pricing_offers:
         denominator: 1
         unit: credits
         qualifiers:
-          api: "image_to_3d"
-          texture_model: "meshy-7"
-          texture_option: "4k"
+          notes: "api=image_to_3d; texture_model=meshy-7; texture_option=4k"
         confidence: official
         source_url: https://docs.meshy.ai/en/api/pricing
         last_verified: 2026-12-17
@@ -172,9 +158,7 @@ pricing_offers:
         denominator: 1
         unit: credits
         qualifiers:
-          api: "image_to_3d"
-          texture_model: "meshy-7"
-          texture_option: "8k"
+          notes: "api=image_to_3d; texture_model=meshy-7; texture_option=8k"
         confidence: official
         source_url: https://docs.meshy.ai/en/api/pricing
         last_verified: 2026-12-17
@@ -191,9 +175,7 @@ pricing_offers:
         denominator: 1
         unit: credits
         qualifiers:
-          api: "multi_image_to_3d"
-          texture_model: "meshy-7"
-          texture_option: "mesh_only"
+          notes: "api=multi_image_to_3d; texture_model=meshy-7; texture_option=mesh_only"
         confidence: official
         source_url: https://docs.meshy.ai/en/api/pricing
         last_verified: 2026-12-17
@@ -210,9 +192,7 @@ pricing_offers:
         denominator: 1
         unit: credits
         qualifiers:
-          api: "multi_image_to_3d"
-          texture_model: "meshy-7"
-          texture_option: "2k"
+          notes: "api=multi_image_to_3d; texture_model=meshy-7; texture_option=2k"
         confidence: official
         source_url: https://docs.meshy.ai/en/api/pricing
         last_verified: 2026-12-17
@@ -229,9 +209,7 @@ pricing_offers:
         denominator: 1
         unit: credits
         qualifiers:
-          api: "multi_image_to_3d"
-          texture_model: "meshy-7"
-          texture_option: "4k"
+          notes: "api=multi_image_to_3d; texture_model=meshy-7; texture_option=4k"
         confidence: official
         source_url: https://docs.meshy.ai/en/api/pricing
         last_verified: 2026-12-17
@@ -248,9 +226,7 @@ pricing_offers:
         denominator: 1
         unit: credits
         qualifiers:
-          api: "multi_image_to_3d"
-          texture_model: "meshy-7"
-          texture_option: "8k"
+          notes: "api=multi_image_to_3d; texture_model=meshy-7; texture_option=8k"
         confidence: official
         source_url: https://docs.meshy.ai/en/api/pricing
         last_verified: 2026-12-17

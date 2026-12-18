@@ -55,4 +55,3 @@ sources:
   last_verified: '2026-12-17'
 - url: https://www.volcengine.com/docs/82379/1544106
   last_verified: '2026-12-17'
-pricing_notes: 'Online 1M-token rates: no video input CNY 70/77/31 for 480/720p, 1080p, 4K; with video input CNY 42/46/19. Actual token consumption depends on duration/resolution/frame rate and API usage.completion_tokens.'

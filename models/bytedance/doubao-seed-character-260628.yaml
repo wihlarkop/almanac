@@ -118,4 +118,3 @@ pricing_offers:
     source_url: https://docs.volcengine.com/docs/ark/model-pricing?lang=en&redirect=1
     last_verified: '2026-12-17'
   billing_mode: sync
-pricing_notes: Prompt length [32,128]K has separate higher token rates; cache rate remains CNY 0.16/M. See official table.

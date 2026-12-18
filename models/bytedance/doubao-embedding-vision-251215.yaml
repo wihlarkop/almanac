@@ -2,12 +2,12 @@ id: doubao-embedding-vision-251215
 provider: bytedance
 display_name: Doubao Embedding Vision 251215
 status: active
-release_date: null
-deprecation_date: null
-sunset_date: null
-replacement: null
+release_date:
+deprecation_date:
+sunset_date:
+replacement:
 context_window: 128000
-max_output_tokens: null
+max_output_tokens:
 modalities:
   input:
   - text
@@ -25,9 +25,10 @@ parameters:
   supported: []
   rejected: []
   deprecated_for_this_model: []
-pricing: null
+pricing:
 pricing_state: published
-unpriced_reason: 'Input modalities have separate creator tariffs: CNY 0.7/M text tokens and CNY 1.8/M image tokens. Video tariff not present on the reviewed official source.'
+unpriced_reason: 'Input modalities have separate creator tariffs: CNY 0.7/M text tokens and CNY 1.8/M image tokens.
+  Video tariff not present on the reviewed official source.'
 last_verified: '2026-12-17'
 confidence: official
 endpoint_family: embeddings
@@ -71,3 +72,4 @@ pricing_offers:
     confidence: official
     source_url: https://docs.volcengine.com/docs/ark/model-pricing?lang=zh
     last_verified: '2026-12-17'
+max_output_tokens_state: not_applicable

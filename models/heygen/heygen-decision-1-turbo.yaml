@@ -2,12 +2,12 @@ id: heygen-decision-1-turbo
 provider: heygen
 display_name: HeyGen Decision 1 Turbo
 status: active
-release_date: null
-deprecation_date: null
-sunset_date: null
-replacement: null
+release_date:
+deprecation_date:
+sunset_date:
+replacement:
 context_window: 262144
-max_output_tokens: null
+max_output_tokens:
 max_output_tokens_state: not_applicable
 modalities:
   input:
@@ -31,7 +31,7 @@ parameters:
   - questions
   rejected: []
   deprecated_for_this_model: []
-pricing: null
+pricing:
 pricing_state: published
 pricing_offers:
 - seller_id: heygen
@@ -47,8 +47,7 @@ pricing_offers:
     denominator: 1000000
     unit: tokens
     qualifiers:
-      model: heygen-decision-1-turbo
-      billing: input_tokens_only
+      notes: "model=heygen-decision-1-turbo; billing=input_tokens_only"
     confidence: official
     source_url: https://help.heygen.com/en/articles/10060327-heygen-api-pricing-credits-explained
     last_verified: '2026-12-17'
@@ -61,16 +60,37 @@ pricing_offers:
     denominator: 1000000
     unit: tokens
     qualifiers:
-      model: heygen-decision-1-turbo
-      billing: output_tokens_free
+      notes: "model=heygen-decision-1-turbo; billing=output_tokens_free"
     confidence: official
     source_url: https://help.heygen.com/en/articles/10060327-heygen-api-pricing-credits-explained
     last_verified: '2026-12-17'
 last_verified: '2026-12-17'
 confidence: official
-endpoint_family: decision
+endpoint_family: decisions
 sources:
 - url: https://developers.heygen.com/docs/models/heygen-decision.md
   last_verified: '2026-12-17'
 - url: https://help.heygen.com/en/articles/10060327-heygen-api-pricing-credits-explained
   last_verified: '2026-12-17'
+decision_api:
+  native: true
+  native_name: HeyGen Decision 1 Turbo
+  endpoints:
+  - POST /v3/models/decisions
+  availability: hosted_api
+  primitives:
+  - noul
+  - choice
+  - score
+  supported_input_modalities:
+  - text
+  - image
+  - video
+  - audio
+  context_window: 262144
+  notes: Native calibrated decision endpoint; output is typed answers rather than generated output tokens.
+  sources:
+  - url: https://developers.heygen.com/docs/models/heygen-decision.md
+    last_verified: '2026-12-18'
+  - url: https://www.heygen.com/research/heygen-decision-1
+    last_verified: '2026-12-18'

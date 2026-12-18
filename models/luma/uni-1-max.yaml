@@ -2,12 +2,12 @@ id: uni-1-max
 provider: luma
 display_name: Luma Uni-1 Max
 status: active
-release_date: null
-deprecation_date: null
-sunset_date: null
-replacement: null
-context_window: null
-max_output_tokens: null
+release_date:
+deprecation_date:
+sunset_date:
+replacement:
+context_window:
+max_output_tokens:
 modalities:
   input:
   - text
@@ -32,8 +32,8 @@ parameters:
   - source
   rejected: []
   deprecated_for_this_model: []
-pricing: null
-pricing_state: published
+pricing:
+pricing_state: unknown
 pricing_offers:
 - seller_id: luma
   seller_role: creator
@@ -42,7 +42,7 @@ pricing_offers:
   - meter: credits
     direction: credit
     modality: image
-    state: published
+    state: unknown
     credit_issuer: luma
     denominator: 1
     unit: credits
@@ -54,7 +54,7 @@ pricing_offers:
   - meter: credits
     direction: credit
     modality: image
-    state: published
+    state: unknown
     credit_issuer: luma
     denominator: 1
     unit: credits
@@ -66,117 +66,108 @@ pricing_offers:
   - meter: credits
     direction: credit
     modality: image
-    state: published
+    state: unknown
     credit_issuer: luma
     denominator: 1
     unit: credits
     qualifiers:
-      notes: image_generation; Image reference request with 1 reference image(s);
-        2048px (2K) output.
+      notes: image_generation; Image reference request with 1 reference image(s); 2048px (2K) output.
     confidence: official
     source_url: https://docs.agents.lumalabs.ai/guides/pricing/
     last_verified: '2026-12-17'
   - meter: credits
     direction: credit
     modality: image
-    state: published
+    state: unknown
     credit_issuer: luma
     denominator: 1
     unit: credits
     qualifiers:
-      notes: image_generation; Image reference request with 2 reference image(s);
-        2048px (2K) output.
+      notes: image_generation; Image reference request with 2 reference image(s); 2048px (2K) output.
     confidence: official
     source_url: https://docs.agents.lumalabs.ai/guides/pricing/
     last_verified: '2026-12-17'
   - meter: credits
     direction: credit
     modality: image
-    state: published
+    state: unknown
     credit_issuer: luma
     denominator: 1
     unit: credits
     qualifiers:
-      notes: image_generation; Image reference request with 3 reference image(s);
-        2048px (2K) output.
+      notes: image_generation; Image reference request with 3 reference image(s); 2048px (2K) output.
     confidence: official
     source_url: https://docs.agents.lumalabs.ai/guides/pricing/
     last_verified: '2026-12-17'
   - meter: credits
     direction: credit
     modality: image
-    state: published
+    state: unknown
     credit_issuer: luma
     denominator: 1
     unit: credits
     qualifiers:
-      notes: image_generation; Image reference request with 4 reference image(s);
-        2048px (2K) output.
+      notes: image_generation; Image reference request with 4 reference image(s); 2048px (2K) output.
     confidence: official
     source_url: https://docs.agents.lumalabs.ai/guides/pricing/
     last_verified: '2026-12-17'
   - meter: credits
     direction: credit
     modality: image
-    state: published
+    state: unknown
     credit_issuer: luma
     denominator: 1
     unit: credits
     qualifiers:
-      notes: image_generation; Image reference request with 5 reference image(s);
-        2048px (2K) output.
+      notes: image_generation; Image reference request with 5 reference image(s); 2048px (2K) output.
     confidence: official
     source_url: https://docs.agents.lumalabs.ai/guides/pricing/
     last_verified: '2026-12-17'
   - meter: credits
     direction: credit
     modality: image
-    state: published
+    state: unknown
     credit_issuer: luma
     denominator: 1
     unit: credits
     qualifiers:
-      notes: image_generation; Image reference request with 6 reference image(s);
-        2048px (2K) output.
+      notes: image_generation; Image reference request with 6 reference image(s); 2048px (2K) output.
     confidence: official
     source_url: https://docs.agents.lumalabs.ai/guides/pricing/
     last_verified: '2026-12-17'
   - meter: credits
     direction: credit
     modality: image
-    state: published
+    state: unknown
     credit_issuer: luma
     denominator: 1
     unit: credits
     qualifiers:
-      notes: image_generation; Image reference request with 7 reference image(s);
-        2048px (2K) output.
+      notes: image_generation; Image reference request with 7 reference image(s); 2048px (2K) output.
     confidence: official
     source_url: https://docs.agents.lumalabs.ai/guides/pricing/
     last_verified: '2026-12-17'
   - meter: credits
     direction: credit
     modality: image
-    state: published
+    state: unknown
     credit_issuer: luma
     denominator: 1
     unit: credits
     qualifiers:
-      notes: image_generation; Image reference request with 8 reference image(s);
-        2048px (2K) output.
+      notes: image_generation; Image reference request with 8 reference image(s); 2048px (2K) output.
     confidence: official
     source_url: https://docs.agents.lumalabs.ai/guides/pricing/
     last_verified: '2026-12-17'
   - meter: credits
     direction: credit
     modality: image
-    state: published
+    state: unknown
     credit_issuer: luma
     denominator: 1
     unit: credits
     qualifiers:
-      notes: image_generation; Image reference request with 9 reference image(s);
-        2048px (2K) output.
+      notes: image_generation; Image reference request with 9 reference image(s); 2048px (2K) output.
     confidence: official
     source_url: https://docs.agents.lumalabs.ai/guides/pricing/
     last_verified: '2026-12-17'
@@ -196,3 +187,5 @@ sources:
   last_verified: '2026-12-17'
 context_window_state: unknown
 max_output_tokens_state: not_applicable
+unpriced_reason: Source-linked credit pricing rows are present, but the captured catalog records do not 
+  contain their numeric credit rates; exact offer amounts remain unknown.

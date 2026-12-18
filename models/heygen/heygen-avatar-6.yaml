@@ -56,9 +56,8 @@ pricing_offers:
     denominator: 1
     unit: video_minutes
     qualifiers:
-      model: heygen-avatar-6
+      notes: "model=heygen-avatar-6; service_tier=default"
       resolution: 1080p
-      service_tier: default
     confidence: official
     source_url: https://help.heygen.com/en/articles/10060327-heygen-api-pricing-credits-explained
     last_verified: '2026-12-17'
@@ -75,9 +74,8 @@ pricing_offers:
     denominator: 1
     unit: video_minutes
     qualifiers:
-      model: heygen-avatar-6
+      notes: "model=heygen-avatar-6; service_tier=fast"
       resolution: 1080p
-      service_tier: fast
     confidence: official
     source_url: https://help.heygen.com/en/articles/10060327-heygen-api-pricing-credits-explained
     last_verified: '2026-12-17'
@@ -94,9 +92,8 @@ pricing_offers:
     denominator: 1
     unit: video_minutes
     qualifiers:
-      model: heygen-avatar-6
+      notes: "model=heygen-avatar-6; service_tier=default"
       resolution: 2k
-      service_tier: default
     confidence: official
     source_url: https://help.heygen.com/en/articles/10060327-heygen-api-pricing-credits-explained
     last_verified: '2026-12-17'
@@ -113,9 +110,8 @@ pricing_offers:
     denominator: 1
     unit: video_minutes
     qualifiers:
-      model: heygen-avatar-6
+      notes: "model=heygen-avatar-6; service_tier=fast"
       resolution: 2k
-      service_tier: fast
     confidence: official
     source_url: https://help.heygen.com/en/articles/10060327-heygen-api-pricing-credits-explained
     last_verified: '2026-12-17'

@@ -2,14 +2,14 @@ id: dola-seed-2-1-turbo
 provider: bytedance
 display_name: Dola Seed 2.1 Turbo
 status: active
-release_date: null
-deprecation_date: null
-sunset_date: null
-replacement: null
+release_date:
+deprecation_date:
+sunset_date:
+replacement:
 context_window: 256000
-context_window_state: unknown
+context_window_state: known
 max_output_tokens: 256000
-max_output_tokens_state: unknown
+max_output_tokens_state: known
 modalities:
   input:
   - text
@@ -37,7 +37,8 @@ pricing:
   currency: USD
   input: 0.5
   output: 2.5
-  pricing_notes: Online standard, per 1M tokens, prompt tier [0,256]K; cache hit $0.10/M, cache storage $0.0083/M tokens/hour. Batch input/output $0.25/$1.25 per 1M tokens.
+  pricing_notes: Online standard, per 1M tokens, prompt tier [0,256]K; cache hit $0.10/M, cache storage 
+    $0.0083/M tokens/hour. Batch input/output $0.25/$1.25 per 1M tokens.
 pricing_state: published
 unpriced_reason: BytePlus ModelArk / Volcengine Seed 2.1 Turbo token rates not verified in this update.
 last_verified: '2026-12-17'

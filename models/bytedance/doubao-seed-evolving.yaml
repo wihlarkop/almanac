@@ -148,4 +148,3 @@ pricing_offers:
     source_url: https://docs.volcengine.com/docs/ark/model-pricing?lang=en&redirect=1
     last_verified: '2026-12-17'
   billing_mode: sync
-pricing_notes: Regional/product billing is shown in the source. Do not compare audio and non-audio input meters.

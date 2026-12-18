@@ -38,8 +38,7 @@ pricing_offers:
         denominator: 1
         unit: video_seconds
         qualifiers:
-          mode: "quality"
-          workflow: "text_image_to_video"
+          notes: "mode=quality; workflow=text_image_to_video"
           resolution: "HD"
         confidence: official
         source_url: https://bfl.ai/pricing
@@ -57,8 +56,7 @@ pricing_offers:
         denominator: 1
         unit: video_seconds
         qualifiers:
-          mode: "quality"
-          workflow: "text_image_to_video"
+          notes: "mode=quality; workflow=text_image_to_video"
           resolution: "FHD"
         confidence: official
         source_url: https://bfl.ai/pricing
@@ -76,8 +74,7 @@ pricing_offers:
         denominator: 1
         unit: video_seconds
         qualifiers:
-          mode: "quality"
-          workflow: "text_image_to_video"
+          notes: "mode=quality; workflow=text_image_to_video"
           resolution: "QHD"
         confidence: official
         source_url: https://bfl.ai/pricing
@@ -95,8 +92,7 @@ pricing_offers:
         denominator: 1
         unit: video_seconds
         qualifiers:
-          mode: "quality"
-          workflow: "text_image_to_video"
+          notes: "mode=quality; workflow=text_image_to_video"
           resolution: "UHD"
         confidence: official
         source_url: https://bfl.ai/pricing
@@ -114,8 +110,7 @@ pricing_offers:
         denominator: 1
         unit: video_seconds
         qualifiers:
-          mode: "quality"
-          workflow: "video_to_video"
+          notes: "mode=quality; workflow=video_to_video"
           resolution: "HD"
         confidence: official
         source_url: https://bfl.ai/pricing
@@ -133,8 +128,7 @@ pricing_offers:
         denominator: 1
         unit: video_seconds
         qualifiers:
-          mode: "quality"
-          workflow: "video_to_video"
+          notes: "mode=quality; workflow=video_to_video"
           resolution: "FHD"
         confidence: official
         source_url: https://bfl.ai/pricing
@@ -152,8 +146,7 @@ pricing_offers:
         denominator: 1
         unit: video_seconds
         qualifiers:
-          mode: "quality"
-          workflow: "video_to_video"
+          notes: "mode=quality; workflow=video_to_video"
           resolution: "QHD"
         confidence: official
         source_url: https://bfl.ai/pricing
@@ -171,8 +164,7 @@ pricing_offers:
         denominator: 1
         unit: video_seconds
         qualifiers:
-          mode: "quality"
-          workflow: "video_to_video"
+          notes: "mode=quality; workflow=video_to_video"
           resolution: "UHD"
         confidence: official
         source_url: https://bfl.ai/pricing
@@ -190,8 +182,7 @@ pricing_offers:
         denominator: 1
         unit: video_seconds
         qualifiers:
-          mode: "draft"
-          workflow: "text_image_to_video"
+          notes: "mode=draft; workflow=text_image_to_video"
           resolution: "HD"
         confidence: official
         source_url: https://bfl.ai/pricing

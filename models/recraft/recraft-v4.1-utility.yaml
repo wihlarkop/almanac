@@ -3,9 +3,9 @@ provider: recraft
 display_name: Recraft V4.1 Utility
 status: active
 release_date: 2026-02-01
-deprecation_date: null
-sunset_date: null
-replacement: null
+deprecation_date:
+sunset_date:
+replacement:
 context_window: 512
 max_output_tokens: 1
 modalities:
@@ -21,12 +21,9 @@ parameters:
   rejected: []
   deprecated_for_this_model: []
 pricing:
-  currency: USD
-  per_image: 0.035
-  pricing_notes: "Controlled-output/commercial tier of V4.1."
 last_verified: 2026-12-17
 confidence: official
 endpoint_family: image_generation
 sources:
-  - url: https://www.recraft.ai/pricing?tab=api
-    last_verified: 2026-12-17
+- url: https://www.recraft.ai/pricing?tab=api
+  last_verified: 2026-12-17

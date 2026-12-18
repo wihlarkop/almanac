@@ -75,4 +75,3 @@ pricing_offers:
     confidence: official
     source_url: https://docs.z.ai/guides/overview/pricing.md
     last_verified: '2026-12-17'
-pricing_notes: Rates are USD per million tokens; cached storage is a separate limited-time free component.

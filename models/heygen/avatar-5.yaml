@@ -41,8 +41,7 @@ pricing_offers:
         denominator: 1
         unit: video_minutes
         qualifiers:
-          engine: "avatar-v"
-          avatar_type: "digital_twin"
+          notes: "engine=avatar-v; avatar_type=digital_twin"
         confidence: official
         source_url: https://help.heygen.com/en/articles/10060327-heygen-api-pricing-credits-explained
         last_verified: 2026-12-17

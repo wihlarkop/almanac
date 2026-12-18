@@ -2,13 +2,13 @@ id: heygen-video-1
 provider: heygen
 display_name: HeyGen Video 1
 status: active
-release_date: null
-deprecation_date: null
-sunset_date: null
-replacement: null
-context_window: null
+release_date:
+deprecation_date:
+sunset_date:
+replacement:
+context_window:
 context_window_state: unknown
-max_output_tokens: null
+max_output_tokens:
 max_output_tokens_state: not_applicable
 modalities:
   input:
@@ -41,7 +41,7 @@ parameters:
   - seed
   rejected: []
   deprecated_for_this_model: []
-pricing: null
+pricing:
 pricing_state: published
 pricing_offers:
 - seller_id: heygen
@@ -57,9 +57,8 @@ pricing_offers:
     denominator: 1
     unit: video_seconds
     qualifiers:
-      workflow: text_to_video
+      notes: "workflow=text_to_video; billing=output_seconds"
       resolution: 480p
-      billing: output_seconds
     confidence: official
     source_url: https://help.heygen.com/en/articles/10060327-heygen-api-pricing-credits-explained
     last_verified: '2026-12-17'
@@ -72,9 +71,8 @@ pricing_offers:
     denominator: 1
     unit: video_seconds
     qualifiers:
-      workflow: text_to_video
+      notes: "workflow=text_to_video; billing=output_seconds"
       resolution: 768p
-      billing: output_seconds
     confidence: official
     source_url: https://help.heygen.com/en/articles/10060327-heygen-api-pricing-credits-explained
     last_verified: '2026-12-17'
@@ -87,9 +85,8 @@ pricing_offers:
     denominator: 1
     unit: video_seconds
     qualifiers:
-      workflow: text_to_video
+      notes: "workflow=text_to_video; billing=output_seconds"
       resolution: 1080p
-      billing: output_seconds
     confidence: official
     source_url: https://help.heygen.com/en/articles/10060327-heygen-api-pricing-credits-explained
     last_verified: '2026-12-17'
@@ -102,9 +99,8 @@ pricing_offers:
     denominator: 1
     unit: video_seconds
     qualifiers:
-      workflow: text_to_video
+      notes: "workflow=text_to_video; billing=output_seconds"
       resolution: 2k
-      billing: output_seconds
     confidence: official
     source_url: https://help.heygen.com/en/articles/10060327-heygen-api-pricing-credits-explained
     last_verified: '2026-12-17'
@@ -117,9 +113,8 @@ pricing_offers:
     denominator: 1
     unit: video_seconds
     qualifiers:
-      workflow: image_to_video
+      notes: "workflow=image_to_video; billing=output_seconds"
       resolution: 480p
-      billing: output_seconds
     confidence: official
     source_url: https://help.heygen.com/en/articles/10060327-heygen-api-pricing-credits-explained
     last_verified: '2026-12-17'
@@ -132,9 +127,8 @@ pricing_offers:
     denominator: 1
     unit: video_seconds
     qualifiers:
-      workflow: image_to_video
+      notes: "workflow=image_to_video; billing=output_seconds"
       resolution: 768p
-      billing: output_seconds
     confidence: official
     source_url: https://help.heygen.com/en/articles/10060327-heygen-api-pricing-credits-explained
     last_verified: '2026-12-17'
@@ -147,9 +141,8 @@ pricing_offers:
     denominator: 1
     unit: video_seconds
     qualifiers:
-      workflow: image_to_video
+      notes: "workflow=image_to_video; billing=output_seconds"
       resolution: 1080p
-      billing: output_seconds
     confidence: official
     source_url: https://help.heygen.com/en/articles/10060327-heygen-api-pricing-credits-explained
     last_verified: '2026-12-17'
@@ -162,9 +155,8 @@ pricing_offers:
     denominator: 1
     unit: video_seconds
     qualifiers:
-      workflow: image_to_video
+      notes: "workflow=image_to_video; billing=output_seconds"
       resolution: 2k
-      billing: output_seconds
     confidence: official
     source_url: https://help.heygen.com/en/articles/10060327-heygen-api-pricing-credits-explained
     last_verified: '2026-12-17'
@@ -177,9 +169,8 @@ pricing_offers:
     denominator: 1
     unit: video_seconds
     qualifiers:
-      workflow: reference_to_video
+      notes: "workflow=reference_to_video; billing=output_seconds"
       resolution: 480p
-      billing: output_seconds
     confidence: official
     source_url: https://help.heygen.com/en/articles/10060327-heygen-api-pricing-credits-explained
     last_verified: '2026-12-17'
@@ -192,9 +183,8 @@ pricing_offers:
     denominator: 1
     unit: video_seconds
     qualifiers:
-      workflow: reference_to_video
+      notes: "workflow=reference_to_video; billing=output_seconds"
       resolution: 768p
-      billing: output_seconds
     confidence: official
     source_url: https://help.heygen.com/en/articles/10060327-heygen-api-pricing-credits-explained
     last_verified: '2026-12-17'
@@ -207,9 +197,8 @@ pricing_offers:
     denominator: 1
     unit: video_seconds
     qualifiers:
-      workflow: reference_to_video
+      notes: "workflow=reference_to_video; billing=output_seconds"
       resolution: 1080p
-      billing: output_seconds
     confidence: official
     source_url: https://help.heygen.com/en/articles/10060327-heygen-api-pricing-credits-explained
     last_verified: '2026-12-17'
@@ -222,9 +211,8 @@ pricing_offers:
     denominator: 1
     unit: video_seconds
     qualifiers:
-      workflow: reference_to_video
+      notes: "workflow=reference_to_video; billing=output_seconds"
       resolution: 2k
-      billing: output_seconds
     confidence: official
     source_url: https://help.heygen.com/en/articles/10060327-heygen-api-pricing-credits-explained
     last_verified: '2026-12-17'
@@ -237,8 +225,7 @@ pricing_offers:
     denominator: 1
     unit: images
     qualifiers:
-      workflow: reference_to_video
-      applies_to: each_reference_image_after_first_two
+      notes: "workflow=reference_to_video; applies_to=each_reference_image_after_first_two"
     confidence: official
     source_url: https://help.heygen.com/en/articles/10060327-heygen-api-pricing-credits-explained
     last_verified: '2026-12-17'
@@ -251,9 +238,8 @@ pricing_offers:
     denominator: 1
     unit: video_seconds
     qualifiers:
-      workflow: reference_to_video
+      notes: "workflow=reference_to_video; billing=reference_video_seconds"
       resolution: 480p
-      billing: reference_video_seconds
     confidence: official
     source_url: https://help.heygen.com/en/articles/10060327-heygen-api-pricing-credits-explained
     last_verified: '2026-12-17'
@@ -266,9 +252,8 @@ pricing_offers:
     denominator: 1
     unit: video_seconds
     qualifiers:
-      workflow: reference_to_video
+      notes: "workflow=reference_to_video; billing=reference_video_seconds"
       resolution: 768p
-      billing: reference_video_seconds
     confidence: official
     source_url: https://help.heygen.com/en/articles/10060327-heygen-api-pricing-credits-explained
     last_verified: '2026-12-17'
@@ -281,9 +266,8 @@ pricing_offers:
     denominator: 1
     unit: video_seconds
     qualifiers:
-      workflow: reference_to_video
+      notes: "workflow=reference_to_video; billing=reference_video_seconds"
       resolution: 1080p
-      billing: reference_video_seconds
     confidence: official
     source_url: https://help.heygen.com/en/articles/10060327-heygen-api-pricing-credits-explained
     last_verified: '2026-12-17'
@@ -296,15 +280,14 @@ pricing_offers:
     denominator: 1
     unit: video_seconds
     qualifiers:
-      workflow: reference_to_video
+      notes: "workflow=reference_to_video; billing=reference_video_seconds"
       resolution: 2k
-      billing: reference_video_seconds
     confidence: official
     source_url: https://help.heygen.com/en/articles/10060327-heygen-api-pricing-credits-explained
     last_verified: '2026-12-17'
 last_verified: '2026-12-17'
 confidence: official
-endpoint_family: audio_generation
+endpoint_family: speech
 sources:
 - url: https://developers.heygen.com/docs/models/heygen-video.md
   last_verified: '2026-12-17'

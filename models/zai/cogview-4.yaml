@@ -2,12 +2,12 @@ id: cogview-4
 provider: zai
 display_name: CogView-4
 status: active
-release_date: null
-deprecation_date: null
-sunset_date: null
-replacement: null
-context_window: null
-max_output_tokens: null
+release_date:
+deprecation_date:
+sunset_date:
+replacement:
+context_window:
+max_output_tokens:
 modalities:
   input:
   - text
@@ -23,10 +23,8 @@ parameters:
   rejected: []
   deprecated_for_this_model: []
 pricing:
-  currency: USD
-  per_image: 0.01
 pricing_state: published
-unpriced_reason: null
+unpriced_reason:
 last_verified: '2026-12-17'
 confidence: official
 endpoint_family: image_generation
@@ -35,3 +33,20 @@ sources:
   last_verified: '2026-12-17'
 - url: https://docs.z.ai/guides/overview/pricing.md
   last_verified: '2026-12-17'
+context_window_state: not_applicable
+max_output_tokens_state: not_applicable
+pricing_offers:
+- seller_id: zai
+  seller_role: creator
+  components:
+  - meter: images
+    direction: operation
+    modality: image
+    state: published
+    rate: '0.01'
+    currency: USD
+    denominator: 1
+    unit: images
+    confidence: official
+    source_url: https://docs.z.ai/guides/overview/pricing.md
+    last_verified: '2026-12-18'

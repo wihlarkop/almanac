@@ -38,7 +38,7 @@ pricing_offers:
         denominator: 1
         unit: video_seconds
         qualifiers:
-          workflow: "text_to_video"
+          notes: "workflow=text_to_video"
           resolution: "480p"
         confidence: official
         source_url: https://dev.pika.art/pricing
@@ -56,9 +56,8 @@ pricing_offers:
         denominator: 1
         unit: video_seconds
         qualifiers:
-          workflow: "text_to_video"
+          notes: "workflow=text_to_video; duration=5s"
           resolution: "480p"
-          duration: "5s"
         confidence: official
         source_url: https://dev.pika.art/pricing
         last_verified: 2026-12-17
@@ -75,7 +74,7 @@ pricing_offers:
         denominator: 1
         unit: video_seconds
         qualifiers:
-          workflow: "text_to_video"
+          notes: "workflow=text_to_video"
           resolution: "720p"
         confidence: official
         source_url: https://dev.pika.art/pricing
@@ -93,9 +92,8 @@ pricing_offers:
         denominator: 1
         unit: video_seconds
         qualifiers:
-          workflow: "text_to_video"
+          notes: "workflow=text_to_video; duration=5s"
           resolution: "720p"
-          duration: "5s"
         confidence: official
         source_url: https://dev.pika.art/pricing
         last_verified: 2026-12-17
@@ -112,7 +110,7 @@ pricing_offers:
         denominator: 1
         unit: video_seconds
         qualifiers:
-          workflow: "text_to_video"
+          notes: "workflow=text_to_video"
           resolution: "1080p"
         confidence: official
         source_url: https://dev.pika.art/pricing
@@ -130,9 +128,8 @@ pricing_offers:
         denominator: 1
         unit: video_seconds
         qualifiers:
-          workflow: "text_to_video"
+          notes: "workflow=text_to_video; duration=5s"
           resolution: "1080p"
-          duration: "5s"
         confidence: official
         source_url: https://dev.pika.art/pricing
         last_verified: 2026-12-17
@@ -149,7 +146,7 @@ pricing_offers:
         denominator: 1
         unit: video_seconds
         qualifiers:
-          workflow: "image_to_video"
+          notes: "workflow=image_to_video"
           resolution: "480p"
         confidence: official
         source_url: https://dev.pika.art/pricing
@@ -167,9 +164,8 @@ pricing_offers:
         denominator: 1
         unit: video_seconds
         qualifiers:
-          workflow: "image_to_video"
+          notes: "workflow=image_to_video; duration=5s"
           resolution: "480p"
-          duration: "5s"
         confidence: official
         source_url: https://dev.pika.art/pricing
         last_verified: 2026-12-17
@@ -186,7 +182,7 @@ pricing_offers:
         denominator: 1
         unit: video_seconds
         qualifiers:
-          workflow: "image_to_video"
+          notes: "workflow=image_to_video"
           resolution: "720p"
         confidence: official
         source_url: https://dev.pika.art/pricing
@@ -204,9 +200,8 @@ pricing_offers:
         denominator: 1
         unit: video_seconds
         qualifiers:
-          workflow: "image_to_video"
+          notes: "workflow=image_to_video; duration=5s"
           resolution: "720p"
-          duration: "5s"
         confidence: official
         source_url: https://dev.pika.art/pricing
         last_verified: 2026-12-17
@@ -223,7 +218,7 @@ pricing_offers:
         denominator: 1
         unit: video_seconds
         qualifiers:
-          workflow: "image_to_video"
+          notes: "workflow=image_to_video"
           resolution: "1080p"
         confidence: official
         source_url: https://dev.pika.art/pricing
@@ -241,9 +236,8 @@ pricing_offers:
         denominator: 1
         unit: video_seconds
         qualifiers:
-          workflow: "image_to_video"
+          notes: "workflow=image_to_video; duration=5s"
           resolution: "1080p"
-          duration: "5s"
         confidence: official
         source_url: https://dev.pika.art/pricing
         last_verified: 2026-12-17

@@ -38,8 +38,7 @@ pricing_offers:
         denominator: 1
         unit: requests
         qualifiers:
-          api_operation: "video_to_video"
-          billing: "per_request"
+          notes: "api_operation=video_to_video; billing=per_request"
         confidence: official
         source_url: https://dev.pika.art/pricing
         last_verified: 2026-12-17

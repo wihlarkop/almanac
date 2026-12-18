@@ -48,8 +48,7 @@ pricing_offers:
     denominator: 1
     unit: images
     qualifiers:
-      billing: per_generated_image
-      outputs_per_request: 1-5
+      notes: "billing=per_generated_image; outputs_per_request=1-5"
     confidence: official
     source_url: https://help.heygen.com/en/articles/10060327-heygen-api-pricing-credits-explained
     last_verified: '2026-12-17'

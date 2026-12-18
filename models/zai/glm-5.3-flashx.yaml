@@ -105,4 +105,3 @@ pricing_offers:
     confidence: official
     source_url: https://docs.z.ai/guides/overview/pricing.md
     last_verified: '2026-12-17'
-pricing_notes: Official model guide documents 1M context/128K output; rates USD/1M tokens.
