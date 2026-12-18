@@ -17,7 +17,11 @@ pub struct AppState {
     pub aliases: HashMap<String, String>,
     pub providers_by_id: HashMap<String, usize>,
     pub models_by_id: HashMap<String, usize>,
+    /// Every catalog entry sharing an unqualified model id. Callers that accept
+    /// unqualified identities must reject ids with more than one candidate.
+    pub model_indices_by_id: HashMap<String, Vec<usize>>,
     pub models_by_provider_id: HashMap<(String, String), usize>,
+    pub model_indices_by_provider_id: HashMap<(String, String), Vec<usize>>,
     pub etag: String,
     pub loaded_at: OffsetDateTime,
     pub stats: CatalogStats,
@@ -110,24 +114,60 @@ fn build_state(
     models: Vec<Model>,
     aliases: HashMap<String, String>,
 ) -> Result<AppState> {
+    // The revision represents the full loaded snapshot, including aliases.
+    // Canonicalize record ordering and JSON object keys so HashMap iteration
+    // and filesystem enumeration cannot change the revision between loads.
+    let mut canonical_providers = providers.iter().collect::<Vec<_>>();
+    canonical_providers.sort_by(|left, right| left.id.cmp(&right.id));
+    let mut canonical_models = models.iter().collect::<Vec<_>>();
+    canonical_models.sort_by(|left, right| {
+        left.provider
+            .cmp(&right.provider)
+            .then_with(|| left.id.cmp(&right.id))
+    });
+    let canonical_aliases = aliases.iter().collect::<std::collections::BTreeMap<_, _>>();
+    let canonical_snapshot = serde_json::json!({
+        "providers": canonical_providers,
+        "models": canonical_models,
+        "aliases": canonical_aliases,
+    });
     let mut hasher = Sha256::new();
-    hasher.update(serde_json::to_string(&providers)?.as_bytes());
-    hasher.update(serde_json::to_string(&models)?.as_bytes());
+    hasher.update(serde_json::to_vec(&canonical_snapshot)?);
     let etag = format!("\"{}\"", hex::encode(hasher.finalize()));
     let providers_by_id = providers
         .iter()
         .enumerate()
         .map(|(index, provider)| (provider.id.clone(), index))
         .collect();
-    let models_by_id = models
+    let mut models_by_id = HashMap::new();
+    let mut model_indices_by_id: HashMap<String, Vec<usize>> = HashMap::new();
+    for (index, model) in models.iter().enumerate() {
+        model_indices_by_id
+            .entry(model.id.clone())
+            .or_default()
+            .push(index);
+    }
+    for (id, indices) in &model_indices_by_id {
+        if let [index] = indices.as_slice() {
+            models_by_id.insert(id.clone(), *index);
+        }
+    }
+    let mut model_indices_by_provider_id: HashMap<(String, String), Vec<usize>> = HashMap::new();
+    for (index, model) in models.iter().enumerate() {
+        model_indices_by_provider_id
+            .entry((model.provider.clone(), model.id.clone()))
+            .or_default()
+            .push(index);
+    }
+    let models_by_provider_id = model_indices_by_provider_id
         .iter()
-        .enumerate()
-        .map(|(index, model)| (model.id.clone(), index))
-        .collect();
-    let models_by_provider_id = models
-        .iter()
-        .enumerate()
-        .map(|(index, model)| ((model.provider.clone(), model.id.clone()), index))
+        .filter_map(|(identity, indices)| {
+            if let [index] = indices.as_slice() {
+                Some((identity.clone(), *index))
+            } else {
+                None
+            }
+        })
         .collect();
     let loaded_at = OffsetDateTime::now_utc();
     let stats = compute_stats(&models, &providers, loaded_at);
@@ -138,7 +178,9 @@ fn build_state(
         aliases,
         providers_by_id,
         models_by_id,
+        model_indices_by_id,
         models_by_provider_id,
+        model_indices_by_provider_id,
         etag,
         loaded_at,
         stats,
