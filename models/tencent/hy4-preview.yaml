@@ -5,7 +5,7 @@ status: retired
 release_date: null
 deprecation_date: '2026-12-07'
 sunset_date: '2026-12-07'
-replacement: null
+replacement: hy4
 context_window: 1000000
 max_output_tokens: 64000
 modalities:
