@@ -1,10 +1,10 @@
 use crate::state::AppState;
 use axum::{
-    body::Body,
+    body::{Body, HttpBody},
     extract::Request,
     http::{HeaderName, HeaderValue, Method, StatusCode},
     middleware::Next,
-    response::Response,
+    response::{IntoResponse, Response},
 };
 use hex;
 use redis::aio::ConnectionManager;
@@ -149,12 +149,21 @@ impl Cache {
 
 // --- Cache key ---
 
-/// Builds a deterministic cache key. Query params are sorted so param order doesn't affect the key.
-/// The ETag is embedded so cache entries auto-invalidate when the catalog is reloaded via SIGHUP.
+/// Builds a deterministic cache key. Distinct query keys are sorted; repeated-key order is kept
+/// because some query decoders assign meaning to repeated values. The catalog revision scopes the
+/// entry to the exact loaded snapshot.
 pub fn build_cache_key(etag: &str, path: &str, query: &str) -> String {
     let mut pairs: Vec<&str> = query.split('&').filter(|s| !s.is_empty()).collect();
-    pairs.sort_unstable();
-    let normalized = pairs.join("&");
+    let mut keys = std::collections::HashSet::new();
+    let unique_keys = pairs
+        .iter()
+        .all(|pair| keys.insert(pair.split_once('=').map_or(*pair, |(key, _)| key)));
+    let normalized = if unique_keys {
+        pairs.sort_unstable();
+        pairs.join("&")
+    } else {
+        query.to_string()
+    };
 
     let mut hasher = Sha256::new();
     hasher.update(normalized.as_bytes());
@@ -176,10 +185,13 @@ pub async fn cache_request(
 ) -> Response {
     let is_get = request.method() == Method::GET;
     let path = request.uri().path().to_string();
-    // Cache all /api/v1/ GET routes except the health liveness endpoint.
-    let is_cacheable = is_get && path.starts_with("/api/v1/") && path != "/api/v1/health";
+    // Health and catalog-health include liveness/freshness signals and must not be cached.
+    let is_cacheable = is_get
+        && path.starts_with("/api/v1/")
+        && path != "/api/v1/health"
+        && path != "/api/v1/catalog/health";
 
-    if !is_cacheable {
+    if !is_cacheable || cache.ttl().is_zero() {
         return next.run(request).await;
     }
 
@@ -208,6 +220,13 @@ pub async fn cache_request(
 
     if response.status() == StatusCode::OK {
         let (parts, body) = response.into_parts();
+        if body
+            .size_hint()
+            .upper()
+            .is_none_or(|size| size > 10 * 1024 * 1024)
+        {
+            return Response::from_parts(parts, body);
+        }
         match axum::body::to_bytes(body, 10 * 1024 * 1024).await {
             Ok(bytes) => {
                 let body_str = String::from_utf8_lossy(&bytes).into_owned();
@@ -234,7 +253,11 @@ pub async fn cache_request(
                 );
                 rebuilt
             }
-            Err(_) => Response::from_parts(parts, Body::empty()),
+            Err(error) => {
+                tracing::error!(%error, path = %path, "unable to read response for cache");
+                crate::error::ApiError::Internal(anyhow::anyhow!("response cache read failed"))
+                    .into_response()
+            }
         }
     } else {
         response

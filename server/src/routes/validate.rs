@@ -61,6 +61,7 @@ pub struct ValidationIssue {
     description = "Validates a model id, provider, parameters, and modalities.",
     request_body = ValidateRequest,
     responses(
+        crate::response::SharedTransportErrorResponses,
         (
             status = 200,
             description = "Validation passed",
@@ -85,7 +86,7 @@ pub struct ValidationIssue {
         ),
         (
             status = 400,
-            description = "Invalid JSON body",
+            description = "Invalid JSON body or unsupported media type",
             body = ApiResponse<crate::response::EmptyData>,
             examples(
                 ("error" = (
@@ -140,31 +141,27 @@ pub async fn validate(
     })?;
     let state = state.read().await;
 
-    let model = state
-        .models_by_id
-        .get(&req.model)
-        .and_then(|index| state.models.get(*index))
-        .or_else(|| {
-            state.aliases.get(&req.model).and_then(|canonical| {
-                state
-                    .models_by_id
-                    .get(canonical)
-                    .and_then(|index| state.models.get(*index))
-            })
-        });
-
     let mut errors: Vec<ValidationIssue> = Vec::new();
     let mut warnings: Vec<ValidationIssue> = Vec::new();
 
+    let (model, lookup_issue) = resolve_model(&state, &req.model, req.provider.as_deref());
+
     let canonical_id = match model {
         None => {
-            let suggestions = fuzzy::top_matches(&state, &req.model, 5, 0.7)
-                .into_iter()
-                .map(|(id, _)| id)
-                .collect();
+            let (code, message, suggestions) = lookup_issue.unwrap_or_else(|| {
+                let suggestions = fuzzy::top_matches(&state, &req.model, 5, 0.7)
+                    .into_iter()
+                    .map(|(id, _)| id)
+                    .collect();
+                (
+                    "MODEL_NOT_FOUND".to_string(),
+                    format!("'{}' is not a known model id or alias", req.model),
+                    suggestions,
+                )
+            });
             errors.push(ValidationIssue {
-                code: "MODEL_NOT_FOUND".to_string(),
-                message: format!("'{}' is not a known model id or alias", req.model),
+                code,
+                message,
                 suggestions,
                 parameter: None,
                 modality: None,
@@ -264,6 +261,215 @@ pub async fn validate(
         StatusCode::UNPROCESSABLE_ENTITY
     };
     Ok((status, Json(body)))
+}
+
+fn resolve_model<'a>(
+    state: &'a AppState,
+    identity: &str,
+    requested_provider: Option<&str>,
+) -> (Option<&'a Model>, Option<(String, String, Vec<String>)>) {
+    // Accept a provider-qualified identity without changing the existing
+    // optional `provider` request field. If both are supplied, they must agree.
+    let (qualified_provider, model_id) = identity
+        .split_once('/')
+        .filter(|(provider, _)| state.providers_by_id.contains_key(*provider))
+        .map_or((None, identity), |(provider, id)| (Some(provider), id));
+    if let (Some(qualified), Some(requested)) = (qualified_provider, requested_provider)
+        && qualified != requested
+    {
+        return (
+            None,
+            Some((
+                "PROVIDER_MISMATCH".to_string(),
+                format!(
+                    "qualified model provider '{}' does not match requested provider '{}'",
+                    qualified, requested
+                ),
+                vec![],
+            )),
+        );
+    }
+    let provider = qualified_provider.or(requested_provider);
+
+    if let Some(indices) = state.model_indices_by_id.get(model_id) {
+        let candidates: Vec<&Model> = indices
+            .iter()
+            .filter_map(|index| state.models.get(*index))
+            .collect();
+        if let Some(provider) = provider {
+            let matching: Vec<&Model> = candidates
+                .iter()
+                .copied()
+                .filter(|model| model.provider == provider)
+                .collect();
+            if let [model] = matching.as_slice() {
+                return (Some(*model), None);
+            }
+            if matching.len() > 1 {
+                return (
+                    None,
+                    Some((
+                        "AMBIGUOUS_MODEL_ID".to_string(),
+                        format!(
+                            "'{}/{}' identifies duplicate catalog records",
+                            provider, model_id
+                        ),
+                        vec![format!("{}/{}", provider, model_id)],
+                    )),
+                );
+            }
+            if candidates.len() > 1 {
+                return (
+                    None,
+                    Some((
+                        "PROVIDER_MISMATCH".to_string(),
+                        format!(
+                            "'{}' has no catalog model owned by provider '{}'",
+                            model_id, provider
+                        ),
+                        candidates
+                            .iter()
+                            .map(|model| format!("{}/{}", model.provider, model.id))
+                            .collect(),
+                    )),
+                );
+            }
+            if candidates.len() == 1 {
+                let model = candidates[0];
+                return (
+                    None,
+                    Some((
+                        "PROVIDER_MISMATCH".to_string(),
+                        format!(
+                            "'{}' belongs to provider '{}', not '{}'",
+                            model.id, model.provider, provider
+                        ),
+                        vec![],
+                    )),
+                );
+            }
+        } else if candidates.len() == 1 {
+            return (Some(candidates[0]), None);
+        }
+        if candidates.len() > 1 {
+            let suggestions = candidates
+                .iter()
+                .map(|model| format!("{}/{}", model.provider, model.id))
+                .collect();
+            return (
+                None,
+                Some((
+                    "AMBIGUOUS_MODEL_ID".to_string(),
+                    format!("'{}' identifies more than one provider model", model_id),
+                    suggestions,
+                )),
+            );
+        }
+    }
+
+    let alias = state
+        .aliases
+        .get(identity)
+        .or_else(|| state.aliases.get(model_id));
+    let Some(canonical) = alias else {
+        return (None, None);
+    };
+    let (target_provider, target_id) = canonical
+        .split_once('/')
+        .filter(|(target_provider, _)| state.providers_by_id.contains_key(*target_provider))
+        .map_or((None, canonical.as_str()), |(provider, id)| {
+            (Some(provider), id)
+        });
+    if let (Some(target), Some(requested)) = (target_provider, provider)
+        && target != requested
+    {
+        return (
+            None,
+            Some((
+                "PROVIDER_MISMATCH".to_string(),
+                format!(
+                    "alias '{}' resolves to provider '{}', not requested provider '{}'",
+                    identity, target, requested
+                ),
+                vec![canonical.clone()],
+            )),
+        );
+    }
+    let provider = target_provider.or(provider);
+    let Some(indices) = state.model_indices_by_id.get(target_id) else {
+        return (None, None);
+    };
+    let candidates: Vec<&Model> = indices
+        .iter()
+        .filter_map(|index| state.models.get(*index))
+        .collect();
+    if let Some(provider) = provider {
+        let matching: Vec<&Model> = candidates
+            .iter()
+            .copied()
+            .filter(|model| model.provider == provider)
+            .collect();
+        if let [model] = matching.as_slice() {
+            return (Some(*model), None);
+        }
+        if matching.len() > 1 {
+            return (
+                None,
+                Some((
+                    "AMBIGUOUS_MODEL_ID".to_string(),
+                    format!("alias '{}' resolves to duplicate catalog records", identity),
+                    vec![format!("{}/{}", provider, target_id)],
+                )),
+            );
+        }
+        if !candidates.is_empty() {
+            return (
+                None,
+                Some((
+                    "PROVIDER_MISMATCH".to_string(),
+                    format!(
+                        "alias '{}' has no target model owned by provider '{}'",
+                        identity, provider
+                    ),
+                    candidates
+                        .iter()
+                        .map(|model| format!("{}/{}", model.provider, model.id))
+                        .collect(),
+                )),
+            );
+        }
+    } else if candidates.len() == 1 {
+        return (Some(candidates[0]), None);
+    }
+    if candidates.len() > 1 {
+        return (
+            None,
+            Some((
+                "AMBIGUOUS_MODEL_ID".to_string(),
+                format!("alias '{}' resolves to multiple provider models", identity),
+                candidates
+                    .iter()
+                    .map(|model| format!("{}/{}", model.provider, model.id))
+                    .collect(),
+            )),
+        );
+    }
+    if let Some(provider) = provider
+        && let Some(model) = candidates.first()
+    {
+        return (
+            None,
+            Some((
+                "PROVIDER_MISMATCH".to_string(),
+                format!(
+                    "alias '{}' resolves to provider '{}', not '{}'",
+                    identity, model.provider, provider
+                ),
+                vec![],
+            )),
+        );
+    }
+    (None, None)
 }
 
 fn validate_parameters(

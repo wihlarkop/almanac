@@ -41,6 +41,7 @@ pub struct SuggestResult {
     description = "Returns ranked fuzzy suggestions for a query string.",
     params(SuggestQuery),
     responses(
+        crate::response::SharedTransportErrorResponses,
         (
             status = 200,
             description = "Ranked suggestions",
@@ -66,7 +67,8 @@ pub struct SuggestResult {
                 ))
             )
         ),
-        (status = 400, description = "Invalid query parameters", body = ApiResponse<crate::response::EmptyData>)
+        (status = 400, description = "Invalid query parameters", body = ApiResponse<crate::response::EmptyData>),
+        (status = 304, description = "This suggestion representation matches the supplied ETag")
     )
 )]
 pub async fn suggest(
@@ -77,6 +79,20 @@ pub async fn suggest(
     let Query(params) = query.map_err(|error| ApiError::BadRequest {
         message: error.body_text(),
     })?;
+    if params.q.chars().count() > 256 {
+        return Err(ApiError::BadRequest {
+            message: "query exceeds 256 characters".to_string(),
+        });
+    }
+    if params
+        .provider
+        .as_ref()
+        .is_some_and(|provider| provider.len() > 256)
+    {
+        return Err(ApiError::BadRequest {
+            message: "provider filter exceeds 256 bytes".to_string(),
+        });
+    }
     let state = state.read().await;
 
     let provider = params
@@ -92,8 +108,8 @@ pub async fn suggest(
             .into_iter()
             .filter_map(|candidate| {
                 let model = state
-                    .models_by_id
-                    .get(&candidate.canonical_id)
+                    .models_by_provider_id
+                    .get(&(candidate.provider.clone(), candidate.canonical_id.clone()))
                     .and_then(|index| state.models.get(*index))?;
                 Some(SuggestResult {
                     id: candidate.canonical_id,

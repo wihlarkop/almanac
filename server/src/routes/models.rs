@@ -5,7 +5,6 @@ use crate::{
 use axum::{
     Extension,
     extract::{Path, Query, State, rejection::QueryRejection},
-    http::{HeaderMap, StatusCode},
     response::{IntoResponse, Json},
 };
 use serde::Deserialize;
@@ -14,28 +13,30 @@ use tokio::sync::RwLock;
 
 const DEFAULT_LIMIT: usize = 20;
 pub(crate) const MAX_LIMIT: usize = 100;
+const MAX_FILTER_TEXT_LENGTH: usize = 256;
+const MAX_FILTER_VALUES: usize = 32;
 
 #[derive(Deserialize, utoipa::IntoParams)]
 pub struct ModelFilter {
     /// Filter by provider id (comma-separated for multiple)
     #[param(example = "openai")]
     pub(crate) provider: Option<String>,
-    /// Filter by lifecycle status: active, deprecating, deprecated, retired, unknown
+    /// Filter by lifecycle status: active, deprecating, deprecated, retired, unknown; blank values are ignored
     #[param(example = "active")]
     pub(crate) status: Option<String>,
     /// Filter by capability key (comma-separated, e.g. vision,tools)
     #[param(example = "vision")]
     pub(crate) capability: Option<String>,
-    /// Maximum number of results to return
+    /// Maximum number of results to return; zero uses the default
     #[param(example = 20)]
     pub(crate) limit: Option<usize>,
     /// Number of results to skip for pagination
     #[param(example = 0)]
     pub(crate) offset: Option<usize>,
-    /// Sort field: provider, id, status, context_window, max_output_tokens, input_price, output_price
+    /// Sort field: provider, id, status, context_window, max_output_tokens, input_price, output_price; unknown fields fall back to provider/ID ordering
     #[param(example = "context_window")]
     pub(crate) sort: Option<String>,
-    /// Sort direction: asc or desc
+    /// Sort direction; unrecognized values use ascending order
     #[param(example = "desc")]
     pub(crate) order: Option<String>,
     /// Filter by required input modality (e.g. image, audio)
@@ -141,9 +142,10 @@ pub(crate) fn clamp_limit(limit: usize) -> usize {
     tag = "Catalog",
     operation_id = "list_models",
     summary = "List models",
-    description = "Paginated, filterable model list with ETag support.",
+    description = "Paginated, filterable model list. Conditional requests validate this exact filtered and paginated representation.",
     params(ModelFilter),
     responses(
+        crate::response::SharedTransportErrorResponses,
         (
             status = 200,
             description = "Paginated model list",
@@ -200,14 +202,13 @@ pub(crate) fn clamp_limit(limit: usize) -> usize {
                 ))
             )
         ),
-        (status = 304, description = "Catalog not modified")
+        (status = 304, description = "This filtered and paginated representation matches the supplied ETag")
     )
 )]
 pub async fn list_models(
     State(state): State<Arc<RwLock<AppState>>>,
     Extension(context): Extension<RequestContext>,
     query: Result<Query<ModelFilter>, QueryRejection>,
-    headers: HeaderMap,
 ) -> impl IntoResponse {
     let Query(filter) = match query {
         Ok(query) => query,
@@ -218,13 +219,10 @@ pub async fn list_models(
             .into_response();
         }
     };
-    let state = state.read().await;
-
-    if let Some(inm) = headers.get("if-none-match")
-        && inm.as_bytes() == state.etag.as_bytes()
-    {
-        return StatusCode::NOT_MODIFIED.into_response();
+    if let Err(message) = validate_model_filter(&filter) {
+        return ApiError::BadRequest { message }.into_response();
     }
+    let state = state.read().await;
 
     let mut models: Vec<Model> = state
         .models
@@ -258,6 +256,7 @@ pub async fn list_models(
         ("id" = String, Path, description = "Model id", example = "gpt-4o")
     ),
     responses(
+        crate::response::SharedTransportErrorResponses,
         (
             status = 200,
             description = "Model metadata",
@@ -290,7 +289,7 @@ pub async fn list_models(
                 ))
             )
         ),
-        (status = 304, description = "Catalog not modified"),
+        (status = 304, description = "This model representation matches the supplied ETag"),
         (
             status = 404,
             description = "Model not found",
@@ -314,7 +313,6 @@ pub async fn get_model(
     State(state): State<Arc<RwLock<AppState>>>,
     Extension(context): Extension<RequestContext>,
     Path((provider, id)): Path<(String, String)>,
-    headers: HeaderMap,
 ) -> impl IntoResponse {
     let state = state.read().await;
 
@@ -325,14 +323,7 @@ pub async fn get_model(
 
     match model {
         None => ApiError::ModelNotFound { provider, id }.into_response(),
-        Some(m) => {
-            if let Some(inm) = headers.get("if-none-match")
-                && inm.as_bytes() == state.etag.as_bytes()
-            {
-                return StatusCode::NOT_MODIFIED.into_response();
-            }
-            Json(ApiResponse::ok_with_context(m.clone(), &context)).into_response()
-        }
+        Some(m) => Json(ApiResponse::ok_with_context(m.clone(), &context)).into_response(),
     }
 }
 
@@ -344,7 +335,56 @@ fn non_empty(value: Option<&str>) -> Option<&str> {
 }
 
 fn price_is_within_usd(currency: &str, price: f64, maximum: f64) -> bool {
-    currency == "USD" && price <= maximum
+    currency == "USD" && price.is_finite() && maximum.is_finite() && price <= maximum
+}
+
+pub(crate) fn validate_model_filter(filter: &ModelFilter) -> Result<(), String> {
+    for (name, value) in [
+        ("provider", filter.provider.as_deref()),
+        ("status", filter.status.as_deref()),
+        ("capability", filter.capability.as_deref()),
+        ("modality_input", filter.modality_input.as_deref()),
+        ("modality_output", filter.modality_output.as_deref()),
+        ("endpoint_family", filter.endpoint_family.as_deref()),
+        ("sort", filter.sort.as_deref()),
+        ("order", filter.order.as_deref()),
+        ("pricing", filter.pricing.as_deref()),
+        ("query", filter.query.as_deref()),
+    ] {
+        if let Some(value) = value {
+            if value.len() > MAX_FILTER_TEXT_LENGTH {
+                return Err(format!(
+                    "{name} filter exceeds {MAX_FILTER_TEXT_LENGTH} bytes"
+                ));
+            }
+        }
+    }
+
+    for (name, value) in [
+        ("provider", filter.provider.as_deref()),
+        ("status", filter.status.as_deref()),
+        ("capability", filter.capability.as_deref()),
+        ("modality_input", filter.modality_input.as_deref()),
+        ("modality_output", filter.modality_output.as_deref()),
+    ] {
+        if let Some(value) = non_empty(value)
+            && value.split(',').count() > MAX_FILTER_VALUES
+        {
+            return Err(format!(
+                "{name} filter accepts at most {MAX_FILTER_VALUES} values"
+            ));
+        }
+    }
+    for (name, value) in [
+        ("max_input_price", filter.max_input_price),
+        ("max_output_price", filter.max_output_price),
+    ] {
+        if value.is_some_and(|price| !price.is_finite() || price < 0.0) {
+            return Err(format!("{name} must be finite and non-negative"));
+        }
+    }
+
+    Ok(())
 }
 
 pub(crate) fn model_matches_filter(model: &Model, filter: &ModelFilter) -> bool {
@@ -368,24 +408,28 @@ pub(crate) fn model_matches_filter(model: &Model, filter: &ModelFilter) -> bool 
     }
     if let Some(modalities) = filter.modality_input() {
         for modality in modalities.split(',') {
-            if !model.modalities.as_ref().is_some_and(|known| {
-                known
-                    .input
-                    .iter()
-                    .any(|supported| supported == modality.trim())
-            }) {
+            if model.modalities_state != Some(crate::catalog::MetadataState::Known)
+                || !model.modalities.as_ref().is_some_and(|known| {
+                    known
+                        .input
+                        .iter()
+                        .any(|supported| supported == modality.trim())
+                })
+            {
                 return false;
             }
         }
     }
     if let Some(modalities) = filter.modality_output() {
         for modality in modalities.split(',') {
-            if !model.modalities.as_ref().is_some_and(|known| {
-                known
-                    .output
-                    .iter()
-                    .any(|supported| supported == modality.trim())
-            }) {
+            if model.modalities_state != Some(crate::catalog::MetadataState::Known)
+                || !model.modalities.as_ref().is_some_and(|known| {
+                    known
+                        .output
+                        .iter()
+                        .any(|supported| supported == modality.trim())
+                })
+            {
                 return false;
             }
         }
@@ -470,7 +514,7 @@ pub(crate) fn sort_models(models: &mut [Model], sort: Option<&str>, order: Optio
         if matches!(sort, "input_price" | "output_price") {
             let a_price = token_price_for_sort(a, sort);
             let b_price = token_price_for_sort(b, sort);
-            return match (a_price, b_price) {
+            let price_ordering = match (a_price, b_price) {
                 (Some((a_currency, a_value)), Some((b_currency, b_value))) => {
                     match a_currency.cmp(b_currency) {
                         Ordering::Equal if descending => {
@@ -484,6 +528,11 @@ pub(crate) fn sort_models(models: &mut [Model], sort: Option<&str>, order: Optio
                 (None, Some(_)) => Ordering::Greater,
                 (None, None) => a.provider.cmp(&b.provider).then(a.id.cmp(&b.id)),
             };
+            return if price_ordering == Ordering::Equal {
+                a.provider.cmp(&b.provider).then(a.id.cmp(&b.id))
+            } else {
+                price_ordering
+            };
         }
 
         let ordering = match sort {
@@ -492,13 +541,18 @@ pub(crate) fn sort_models(models: &mut [Model], sort: Option<&str>, order: Optio
             "status" => a.status.as_str().cmp(b.status.as_str()),
             "id" => a.id.cmp(&b.id),
             "provider" => a.provider.cmp(&b.provider),
-            _ => a.provider.cmp(&b.provider).then(a.id.cmp(&b.id)),
+            _ => Ordering::Equal,
         };
 
-        if descending {
+        let primary_ordering = if descending {
             ordering.reverse()
         } else {
             ordering
+        };
+        if primary_ordering == Ordering::Equal {
+            a.provider.cmp(&b.provider).then(a.id.cmp(&b.id))
+        } else {
+            primary_ordering
         }
     });
 }

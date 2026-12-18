@@ -2,7 +2,6 @@ use crate::{error::ApiError, request::RequestContext, response::ApiResponse, sta
 use axum::{
     Extension,
     extract::{Path, Query, State, rejection::QueryRejection},
-    http::{HeaderMap, StatusCode},
     response::{IntoResponse, Json},
 };
 use serde::{Deserialize, Serialize};
@@ -38,6 +37,7 @@ pub struct AliasMapping {
     description = "Paginated list of model alias mappings with ETag support.",
     params(AliasFilter),
     responses(
+        crate::response::SharedTransportErrorResponses,
         (
             status = 200,
             description = "Alias mappings",
@@ -61,14 +61,13 @@ pub struct AliasMapping {
                 ))
             )
         ),
-        (status = 304, description = "Catalog not modified")
+        (status = 304, description = "This alias-list representation matches the supplied ETag")
     )
 )]
 pub async fn list_aliases(
     State(state): State<Arc<RwLock<AppState>>>,
     Extension(context): Extension<RequestContext>,
     query: Result<Query<AliasFilter>, QueryRejection>,
-    headers: HeaderMap,
 ) -> impl IntoResponse {
     let Query(filter) = match query {
         Ok(q) => q,
@@ -80,12 +79,6 @@ pub async fn list_aliases(
         }
     };
     let state = state.read().await;
-    if let Some(inm) = headers.get("if-none-match")
-        && inm.as_bytes() == state.etag.as_bytes()
-    {
-        return StatusCode::NOT_MODIFIED.into_response();
-    }
-
     let mut all_aliases = state
         .aliases
         .iter()
@@ -117,6 +110,7 @@ pub async fn list_aliases(
     description = "Resolves a single alias to its canonical model id.",
     params(("alias" = String, Path, description = "Alias string", example = "claude-opus-4")),
     responses(
+        crate::response::SharedTransportErrorResponses,
         (
             status = 200,
             description = "Alias mapping",
@@ -138,7 +132,7 @@ pub async fn list_aliases(
                 ))
             )
         ),
-        (status = 304, description = "Catalog not modified"),
+        (status = 304, description = "This alias representation matches the supplied ETag"),
         (
             status = 404,
             description = "Alias not found",
@@ -162,18 +156,11 @@ pub async fn get_alias(
     State(state): State<Arc<RwLock<AppState>>>,
     Extension(context): Extension<RequestContext>,
     Path(alias): Path<String>,
-    headers: HeaderMap,
 ) -> impl IntoResponse {
     let state = state.read().await;
     let Some(canonical_id) = state.aliases.get(&alias) else {
         return ApiError::AliasNotFound { alias }.into_response();
     };
-
-    if let Some(inm) = headers.get("if-none-match")
-        && inm.as_bytes() == state.etag.as_bytes()
-    {
-        return StatusCode::NOT_MODIFIED.into_response();
-    }
 
     Json(ApiResponse::ok_with_context(
         alias_mapping(&state, &alias, canonical_id),
@@ -183,11 +170,16 @@ pub async fn get_alias(
 }
 
 fn alias_mapping(state: &AppState, alias: &str, canonical_id: &str) -> AliasMapping {
-    let provider = state
-        .models_by_id
-        .get(canonical_id)
-        .and_then(|index| state.models.get(*index))
-        .map(|model| model.provider.clone());
+    let model = canonical_id
+        .split_once('/')
+        .and_then(|(provider, id)| {
+            state
+                .models_by_provider_id
+                .get(&(provider.to_string(), id.to_string()))
+        })
+        .or_else(|| state.models_by_id.get(canonical_id))
+        .and_then(|index| state.models.get(*index));
+    let provider = model.map(|model| model.provider.clone());
 
     AliasMapping {
         alias: alias.to_string(),

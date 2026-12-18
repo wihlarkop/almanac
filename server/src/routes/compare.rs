@@ -12,7 +12,6 @@ use crate::{
 use axum::{
     Extension,
     extract::{Query, State, rejection::QueryRejection},
-    http::{HeaderMap, StatusCode},
     response::{IntoResponse, Json},
 };
 use serde::{Deserialize, Serialize};
@@ -99,6 +98,7 @@ pub struct PricingBreakdownEntry {
     description = "Side-by-side comparison of 2–5 models with pricing breakdown.",
     params(CompareQuery),
     responses(
+        crate::response::SharedTransportErrorResponses,
         (
             status = 200,
             description = "Model comparison",
@@ -195,18 +195,24 @@ pub struct PricingBreakdownEntry {
                     })
                 ))
             )
-        )
+        ),
+        (status = 304, description = "This comparison representation matches the supplied ETag")
     )
 )]
 pub async fn compare(
     State(state): State<Arc<RwLock<AppState>>>,
     Extension(context): Extension<RequestContext>,
     query: Result<Query<CompareQuery>, QueryRejection>,
-    headers: HeaderMap,
 ) -> Result<impl IntoResponse, ApiError> {
     let Query(query) = query.map_err(|error| ApiError::BadRequest {
         message: error.body_text(),
     })?;
+
+    if query.models.len() > 1024 {
+        return Err(ApiError::BadRequest {
+            message: "models query exceeds the maximum length of 1024 characters".to_string(),
+        });
+    }
 
     let refs = parse_model_refs(&query.models)?;
     if refs.len() < 2 {
@@ -221,12 +227,6 @@ pub async fn compare(
     }
 
     let state = state.read().await;
-
-    if let Some(inm) = headers.get("if-none-match")
-        && inm.as_bytes() == state.etag.as_bytes()
-    {
-        return Ok(StatusCode::NOT_MODIFIED.into_response());
-    }
 
     let mut models = Vec::with_capacity(refs.len());
     for (provider, id) in refs {
