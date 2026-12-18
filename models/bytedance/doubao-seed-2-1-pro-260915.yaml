@@ -33,8 +33,6 @@ pricing:
   pricing_notes: Online per 1M tokens; cache hit CNY 1.20/M; cache storage CNY 0.017/M tokens/hour. Batch/tiers not
     assumed.
 pricing_state: published
-unpriced_reason: See official current Ark per-model tariff; no single scalar rate represents this modality-specific
-  schedule.
 last_verified: '2026-12-17'
 confidence: official
 endpoint_family: chat_completions
@@ -48,6 +46,7 @@ sources:
 pricing_offers:
 - seller_id: bytedance
   seller_role: creator
+  billing_mode: sync
   components:
   - meter: input_tokens
     direction: input
@@ -58,7 +57,7 @@ pricing_offers:
     denominator: 1000000
     unit: tokens
     qualifiers:
-      notes: 'Online text/visual input; per 1M tokens. Billing mode: sync.'
+      notes: Online text/visual input; per 1M tokens.
     confidence: official
     source_url: https://docs.volcengine.com/docs/ark/model-pricing?lang=en&redirect=1
     last_verified: '2026-12-17'
@@ -71,7 +70,7 @@ pricing_offers:
     denominator: 1000000
     unit: tokens
     qualifiers:
-      notes: 'Cache hit; per 1M tokens. Billing mode: sync.'
+      notes: Cache hit; per 1M tokens.
     confidence: official
     source_url: https://docs.volcengine.com/docs/ark/model-pricing?lang=en&redirect=1
     last_verified: '2026-12-17'
@@ -84,20 +83,20 @@ pricing_offers:
     denominator: 1000000
     unit: tokens
     qualifiers:
-      notes: 'Online output; per 1M tokens. Billing mode: sync.'
+      notes: Online output; per 1M tokens.
     confidence: official
     source_url: https://docs.volcengine.com/docs/ark/model-pricing?lang=en&redirect=1
     last_verified: '2026-12-17'
-  - meter: cache_storage
+  - meter: cache_storage_token_hours
     direction: storage
     modality: text
     state: published
     rate: '0.017'
     currency: CNY
     denominator: 1000000
-    unit: tokens/hour
+    unit: token_hours
     qualifiers:
-      notes: 'Per 1M tokens per hour. Billing mode: sync.'
+      notes: Per 1M tokens per hour.
     confidence: official
     source_url: https://docs.volcengine.com/docs/ark/model-pricing?lang=en&redirect=1
     last_verified: '2026-12-17'

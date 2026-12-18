@@ -6,6 +6,16 @@ release_date: 2025-04-02
 deprecation_date: '2026-06-22'
 sunset_date: '2026-06-22'
 replacement: null
+replacement_absence:
+  reason_code: no_documented_successor
+  summary: "Tencent lists this ID among discontinued TokenHub models but does not map it to a canonical successor; its general HY3-Preview recommendation is not model-specific."
+  sources:
+  - url: https://cloud.tencent.com/document/product/1823/131382
+    last_verified: '2026-12-18'
+  - url: https://cloud.tencent.com/announce/detail/2301
+    last_verified: '2026-12-18'
+  - url: https://cloud.tencent.com/document/product/1823/130051
+    last_verified: '2026-12-18'
 context_window: 256000
 max_output_tokens: 6144
 modalities:

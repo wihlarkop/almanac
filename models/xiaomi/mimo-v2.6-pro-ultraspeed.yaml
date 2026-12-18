@@ -50,6 +50,7 @@ sources:
 pricing_offers:
 - seller_id: xiaomi
   seller_role: creator
+  billing_mode: sync
   components:
   - meter: cached_input_tokens
     direction: cached_read
@@ -60,7 +61,8 @@ pricing_offers:
     denominator: 1000000
     unit: tokens
     qualifiers:
-      notes: 'Pay-as-you-go real-time API; price per 1M tokens; separate China CNY and overseas USD rates. Billing mode: sync.'
+      notes: Pay-as-you-go real-time API.
+      region: China
     confidence: official
     source_url: https://mimo.mi.com/docs/pricing
     last_verified: '2026-12-17'
@@ -73,7 +75,8 @@ pricing_offers:
     denominator: 1000000
     unit: tokens
     qualifiers:
-      notes: 'Pay-as-you-go real-time API; price per 1M tokens; separate China CNY and overseas USD rates. Billing mode: sync.'
+      notes: Pay-as-you-go real-time API.
+      region: China
     confidence: official
     source_url: https://mimo.mi.com/docs/pricing
     last_verified: '2026-12-17'
@@ -86,7 +89,8 @@ pricing_offers:
     denominator: 1000000
     unit: tokens
     qualifiers:
-      notes: 'Pay-as-you-go real-time API; price per 1M tokens; separate China CNY and overseas USD rates. Billing mode: sync.'
+      notes: Pay-as-you-go real-time API.
+      region: China
     confidence: official
     source_url: https://mimo.mi.com/docs/pricing
     last_verified: '2026-12-17'
@@ -99,7 +103,8 @@ pricing_offers:
     denominator: 1000000
     unit: tokens
     qualifiers:
-      notes: 'Pay-as-you-go sync API; overseas price per 1M tokens. Billing mode: sync.'
+      notes: Pay-as-you-go sync API.
+      region: overseas
     confidence: official
     source_url: https://mimo.mi.com/docs/pricing
     last_verified: '2026-12-17'
@@ -112,7 +117,8 @@ pricing_offers:
     denominator: 1000000
     unit: tokens
     qualifiers:
-      notes: 'Pay-as-you-go sync API; overseas price per 1M tokens. Billing mode: sync.'
+      notes: Pay-as-you-go sync API.
+      region: overseas
     confidence: official
     source_url: https://mimo.mi.com/docs/pricing
     last_verified: '2026-12-17'
@@ -125,7 +131,8 @@ pricing_offers:
     denominator: 1000000
     unit: tokens
     qualifiers:
-      notes: 'Pay-as-you-go sync API; overseas price per 1M tokens. Billing mode: sync.'
+      notes: Pay-as-you-go sync API.
+      region: overseas
     confidence: official
     source_url: https://mimo.mi.com/docs/pricing
     last_verified: '2026-12-17'

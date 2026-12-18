@@ -27,7 +27,6 @@ pricing:
   input: 0.1
   output: 0.1
 pricing_state: published
-unpriced_reason: Exact current limits/pricing are not published on the reviewed official Z.AI pages.
 last_verified: '2026-12-17'
 confidence: official
 endpoint_family: chat_completions

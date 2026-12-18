@@ -6,6 +6,12 @@ release_date: null
 deprecation_date: null
 sunset_date: null
 replacement: null
+replacement_absence:
+  reason_code: no_documented_successor
+  summary: "The official model list marks this ID as deprecating and gives no canonical successor; its continued availability for existing users does not identify one."
+  sources:
+  - url: https://platform.kimi.ai/docs/models
+    last_verified: '2026-12-18'
 context_window: 262144
 max_output_tokens: 32768
 modalities:

@@ -6,6 +6,14 @@ release_date: null
 deprecation_date: '2026-02-28'
 sunset_date: null
 replacement: null
+replacement_absence:
+  reason_code: no_documented_successor
+  summary: "Fish Audio marks speech-1.5 deprecated and generally recommends s3-pro for new projects, but does not directly map this model ID to that successor."
+  sources:
+  - url: https://docs.fish.audio/developer-guide/models-pricing/deprecations
+    last_verified: '2026-12-18'
+  - url: https://docs.fish.audio/developer-guide/models-pricing/models-overview
+    last_verified: '2026-12-18'
 context_window: null
 context_window_state: not_applicable
 max_output_tokens: null

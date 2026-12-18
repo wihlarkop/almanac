@@ -26,44 +26,45 @@ parameters:
   deprecated_for_this_model: []
 pricing:
 pricing_state: published
-unpriced_reason: ASR is billed by input-audio duration; preserve separate hourly tariffs in offers.
+unpriced_reason: null
 pricing_offers:
 - seller_id: xiaomi
   seller_role: creator
   components:
-  - meter: audio_duration
-    direction: input
+  - meter: audio_seconds
+    direction: operation
     modality: audio
     state: published
     rate: '0.5'
     currency: CNY
-    denominator: 1
-    unit: hours
+    denominator: 3600
+    unit: audio_seconds
     qualifiers:
-      notes: China pricing; input audio duration is measured to the second then converted to hours.
+      notes: Input-audio duration is measured to the second; rate is published per hour.
+      region: China
     confidence: official
     source_url: https://mimo.mi.com/docs/pricing
-    last_verified: '2026-12-17'
-  - meter: audio_duration
-    direction: input
+  - meter: audio_seconds
+    direction: operation
     modality: audio
     state: published
     rate: '0.074'
     currency: USD
-    denominator: 1
-    unit: hours
+    denominator: 3600
+    unit: audio_seconds
     qualifiers:
-      notes: Overseas pricing; input audio duration is measured to the second then converted to hours.
+      notes: Input-audio duration is measured to the second; rate is published per hour.
+      region: overseas
     confidence: official
     source_url: https://mimo.mi.com/docs/pricing
-    last_verified: '2026-12-17'
-last_verified: '2026-12-17'
+    last_verified: '2026-12-18'
+last_verified: '2026-12-18'
 confidence: official
 endpoint_family: transcription
 sources:
 - url: https://mimo.mi.com/docs/en-US/quick-start/model
-  last_verified: '2026-12-17'
+  last_verified: '2026-12-18'
 - url: https://mimo.mi.com/docs/pricing
-  last_verified: '2026-12-17'
+  last_verified: '2026-12-18'
 - url: https://mimo.mi.com/platform/docs/en-US/updates/model
-  last_verified: '2026-12-17'
+  last_verified: '2026-12-18'

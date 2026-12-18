@@ -178,6 +178,10 @@ Set legacy token `pricing` to `null` for `recraft-v4-vector` and `recraft-v4.1`:
 
 Aligned Lane F offers with `BillingMeter::is_unit_compatible()`: Luma Uni-1 and Uni-1 Max measure generated/edit images with the `images` meter and retain Luma credits as denomination; Runway GWM-1 Characters uses sessions, video-seconds and input characters as resource meters with Runway credits as denomination; Pika request-priced operations use canonical `direction: request`. Rates, denominators, provider credit issuers and existing source-backed workflow qualifiers were preserved.
 
+## Final residual contract repair (2026-12-18)
+
+R07 corrected six Lane F billing errors: HeyGen (5) and Stability AI (1). R08 reconciled all 16 BFL official-root findings with first-party `bfl.ai` sources and provider metadata. R09 reconciled three Luma lifecycle findings; the Ray 2 to Ray 3.2 migration remains scoped to Luma Agents API where documented, and Photon records no invented successor. Exact hosted messages and evidence are in the [R07–R09 residual receipt](w43-residual-contract-repair.tsv).
+
 ## Pricing direction follow-up (2026-12-18)
 
 - HeyGen Video reference-to-video pricing bills generated output seconds and the seconds of the supplied reference video; the four reference-video components remain separately marked input. HeyGen Voice character meters are supplied text input, not generated audio output. Source: [HeyGen API pricing](https://help.heygen.com/en/articles/10060327-heygen-api-pricing-credits-explained).

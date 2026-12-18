@@ -20,12 +20,7 @@ parameters:
   rejected: []
   deprecated_for_this_model: []
 parameters_state: unknown
-pricing:
-  currency: USD
-  input: 0.1
-  output: 0
-  cached_input: 0.1
-  pricing_notes: "Beta pricing: $0.10 per 1M input tokens, cached input tokens shown at $0.10 per 1M, and output tokens free. Organization owner agreement to beta terms is required."
+pricing: null
 pricing_state: published
 pricing_offers:
   - seller_id: upstage

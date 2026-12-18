@@ -32,14 +32,14 @@ pricing_offers:
     operation: transcription
     billing_mode: batch
     components:
-      - meter: audio_duration
+      - meter: audio_seconds
         direction: operation
         modality: audio
         state: published
         rate: '0.36'
         currency: USD
-        denominator: 1
-        unit: audio_hours
+        denominator: 3600
+        unit: audio_seconds
         confidence: official
         source_url: https://microsoft.ai/pdf/MAI-Transcribe-1.5-Model-Card.PDF
         last_verified: '2026-12-18'

@@ -70,11 +70,11 @@ pricing_offers:
     currency: USD
     denominator: 1000000
     unit: tokens
-    qualifiers:
-      notes: prompt length [0,128]K
     confidence: official
     source_url: https://docs.volcengine.com/docs/ark/model-pricing?lang=en&redirect=1
     last_verified: '2026-12-17'
+    prompt_min_tokens: 0
+    prompt_max_tokens: 128000
   - meter: cached_input_tokens
     direction: cached_read
     modality: text
@@ -83,11 +83,11 @@ pricing_offers:
     currency: USD
     denominator: 1000000
     unit: tokens
-    qualifiers:
-      notes: prompt length [0,128]K
     confidence: official
     source_url: https://docs.volcengine.com/docs/ark/model-pricing?lang=en&redirect=1
     last_verified: '2026-12-17'
+    prompt_min_tokens: 0
+    prompt_max_tokens: 128000
   - meter: output_tokens
     direction: output
     modality: text
@@ -96,24 +96,24 @@ pricing_offers:
     currency: USD
     denominator: 1000000
     unit: tokens
-    qualifiers:
-      notes: prompt length [0,128]K
     confidence: official
     source_url: https://docs.volcengine.com/docs/ark/model-pricing?lang=en&redirect=1
     last_verified: '2026-12-17'
-  - meter: cache_storage
+    prompt_min_tokens: 0
+    prompt_max_tokens: 128000
+  - meter: cache_storage_token_hours
     direction: storage
     modality: text
     state: published
     rate: '0.0083'
     currency: USD
     denominator: 1000000
-    unit: tokens/hour
-    qualifiers:
-      notes: prompt length [0,128]K
+    unit: token_hours
     confidence: official
     source_url: https://docs.volcengine.com/docs/ark/model-pricing?lang=en&redirect=1
     last_verified: '2026-12-17'
+    prompt_min_tokens: 0
+    prompt_max_tokens: 128000
   - meter: input_tokens
     direction: input
     modality: text
@@ -122,11 +122,11 @@ pricing_offers:
     currency: USD
     denominator: 1000000
     unit: tokens
-    qualifiers:
-      notes: prompt length (128,256]K
     confidence: official
     source_url: https://docs.volcengine.com/docs/ark/model-pricing?lang=en&redirect=1
     last_verified: '2026-12-17'
+    prompt_min_tokens: 128001
+    prompt_max_tokens: 256000
   - meter: cached_input_tokens
     direction: cached_read
     modality: text
@@ -135,11 +135,11 @@ pricing_offers:
     currency: USD
     denominator: 1000000
     unit: tokens
-    qualifiers:
-      notes: prompt length (128,256]K
     confidence: official
     source_url: https://docs.volcengine.com/docs/ark/model-pricing?lang=en&redirect=1
     last_verified: '2026-12-17'
+    prompt_min_tokens: 128001
+    prompt_max_tokens: 256000
   - meter: output_tokens
     direction: output
     modality: text
@@ -148,22 +148,22 @@ pricing_offers:
     currency: USD
     denominator: 1000000
     unit: tokens
-    qualifiers:
-      notes: prompt length (128,256]K
     confidence: official
     source_url: https://docs.volcengine.com/docs/ark/model-pricing?lang=en&redirect=1
     last_verified: '2026-12-17'
-  - meter: cache_storage
+    prompt_min_tokens: 128001
+    prompt_max_tokens: 256000
+  - meter: cache_storage_token_hours
     direction: storage
     modality: text
     state: published
     rate: '0.0083'
     currency: USD
     denominator: 1000000
-    unit: tokens/hour
-    qualifiers:
-      notes: prompt length (128,256]K
+    unit: token_hours
     confidence: official
     source_url: https://docs.volcengine.com/docs/ark/model-pricing?lang=en&redirect=1
     last_verified: '2026-12-17'
+    prompt_min_tokens: 128001
+    prompt_max_tokens: 256000
 pricing_state: published

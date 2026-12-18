@@ -50,46 +50,8 @@ sources:
 pricing_offers:
 - seller_id: xiaomi
   seller_role: creator
+  billing_mode: batch
   components:
-  - meter: cached_input_tokens
-    direction: cached_read
-    modality: text
-    state: published
-    rate: '0.02'
-    currency: CNY
-    denominator: 1000000
-    unit: tokens
-    qualifiers:
-      notes: 'Pay-as-you-go real-time API; price per 1M tokens; separate China CNY and overseas USD rates. Billing mode: sync.'
-    confidence: official
-    source_url: https://mimo.mi.com/docs/pricing
-    last_verified: '2026-12-17'
-  - meter: input_tokens
-    direction: input
-    modality: text
-    state: published
-    rate: '1'
-    currency: CNY
-    denominator: 1000000
-    unit: tokens
-    qualifiers:
-      notes: 'Pay-as-you-go real-time API; price per 1M tokens; separate China CNY and overseas USD rates. Billing mode: sync.'
-    confidence: official
-    source_url: https://mimo.mi.com/docs/pricing
-    last_verified: '2026-12-17'
-  - meter: output_tokens
-    direction: output
-    modality: text
-    state: published
-    rate: '2'
-    currency: CNY
-    denominator: 1000000
-    unit: tokens
-    qualifiers:
-      notes: 'Pay-as-you-go real-time API; price per 1M tokens; separate China CNY and overseas USD rates. Billing mode: sync.'
-    confidence: official
-    source_url: https://mimo.mi.com/docs/pricing
-    last_verified: '2026-12-17'
   - meter: cached_input_tokens
     direction: cached_read
     modality: text
@@ -99,7 +61,8 @@ pricing_offers:
     denominator: 1000000
     unit: tokens
     qualifiers:
-      notes: 'Pay-as-you-go batch API; price per 1M tokens; separate China CNY and overseas USD rates. Billing mode: batch.'
+      notes: Pay-as-you-go batch API.
+      region: China
     confidence: official
     source_url: https://mimo.mi.com/docs/pricing
     last_verified: '2026-12-17'
@@ -112,7 +75,8 @@ pricing_offers:
     denominator: 1000000
     unit: tokens
     qualifiers:
-      notes: 'Pay-as-you-go batch API; price per 1M tokens; separate China CNY and overseas USD rates. Billing mode: batch.'
+      notes: Pay-as-you-go batch API.
+      region: China
     confidence: official
     source_url: https://mimo.mi.com/docs/pricing
     last_verified: '2026-12-17'
@@ -125,46 +89,8 @@ pricing_offers:
     denominator: 1000000
     unit: tokens
     qualifiers:
-      notes: 'Pay-as-you-go batch API; price per 1M tokens; separate China CNY and overseas USD rates. Billing mode: batch.'
-    confidence: official
-    source_url: https://mimo.mi.com/docs/pricing
-    last_verified: '2026-12-17'
-  - meter: cached_input_tokens
-    direction: cached_read
-    modality: text
-    state: published
-    rate: '0.0028'
-    currency: USD
-    denominator: 1000000
-    unit: tokens
-    qualifiers:
-      notes: 'Pay-as-you-go sync API; overseas price per 1M tokens. Billing mode: sync.'
-    confidence: official
-    source_url: https://mimo.mi.com/docs/pricing
-    last_verified: '2026-12-17'
-  - meter: input_tokens
-    direction: input
-    modality: text
-    state: published
-    rate: '0.14'
-    currency: USD
-    denominator: 1000000
-    unit: tokens
-    qualifiers:
-      notes: 'Pay-as-you-go sync API; overseas price per 1M tokens. Billing mode: sync.'
-    confidence: official
-    source_url: https://mimo.mi.com/docs/pricing
-    last_verified: '2026-12-17'
-  - meter: output_tokens
-    direction: output
-    modality: text
-    state: published
-    rate: '0.28'
-    currency: USD
-    denominator: 1000000
-    unit: tokens
-    qualifiers:
-      notes: 'Pay-as-you-go sync API; overseas price per 1M tokens. Billing mode: sync.'
+      notes: Pay-as-you-go batch API.
+      region: China
     confidence: official
     source_url: https://mimo.mi.com/docs/pricing
     last_verified: '2026-12-17'
@@ -177,7 +103,8 @@ pricing_offers:
     denominator: 1000000
     unit: tokens
     qualifiers:
-      notes: 'Pay-as-you-go batch API; overseas price per 1M tokens. Billing mode: batch.'
+      notes: Pay-as-you-go batch API.
+      region: overseas
     confidence: official
     source_url: https://mimo.mi.com/docs/pricing
     last_verified: '2026-12-17'
@@ -190,7 +117,8 @@ pricing_offers:
     denominator: 1000000
     unit: tokens
     qualifiers:
-      notes: 'Pay-as-you-go batch API; overseas price per 1M tokens. Billing mode: batch.'
+      notes: Pay-as-you-go batch API.
+      region: overseas
     confidence: official
     source_url: https://mimo.mi.com/docs/pricing
     last_verified: '2026-12-17'
@@ -203,7 +131,96 @@ pricing_offers:
     denominator: 1000000
     unit: tokens
     qualifiers:
-      notes: 'Pay-as-you-go batch API; overseas price per 1M tokens. Billing mode: batch.'
+      notes: Pay-as-you-go batch API.
+      region: overseas
+    confidence: official
+    source_url: https://mimo.mi.com/docs/pricing
+    last_verified: '2026-12-17'
+- seller_id: xiaomi
+  seller_role: creator
+  billing_mode: sync
+  components:
+  - meter: cached_input_tokens
+    direction: cached_read
+    modality: text
+    state: published
+    rate: '0.02'
+    currency: CNY
+    denominator: 1000000
+    unit: tokens
+    qualifiers:
+      notes: Pay-as-you-go real-time API.
+      region: China
+    confidence: official
+    source_url: https://mimo.mi.com/docs/pricing
+    last_verified: '2026-12-17'
+  - meter: input_tokens
+    direction: input
+    modality: text
+    state: published
+    rate: '1'
+    currency: CNY
+    denominator: 1000000
+    unit: tokens
+    qualifiers:
+      notes: Pay-as-you-go real-time API.
+      region: China
+    confidence: official
+    source_url: https://mimo.mi.com/docs/pricing
+    last_verified: '2026-12-17'
+  - meter: output_tokens
+    direction: output
+    modality: text
+    state: published
+    rate: '2'
+    currency: CNY
+    denominator: 1000000
+    unit: tokens
+    qualifiers:
+      notes: Pay-as-you-go real-time API.
+      region: China
+    confidence: official
+    source_url: https://mimo.mi.com/docs/pricing
+    last_verified: '2026-12-17'
+  - meter: cached_input_tokens
+    direction: cached_read
+    modality: text
+    state: published
+    rate: '0.0028'
+    currency: USD
+    denominator: 1000000
+    unit: tokens
+    qualifiers:
+      notes: Pay-as-you-go sync API.
+      region: overseas
+    confidence: official
+    source_url: https://mimo.mi.com/docs/pricing
+    last_verified: '2026-12-17'
+  - meter: input_tokens
+    direction: input
+    modality: text
+    state: published
+    rate: '0.14'
+    currency: USD
+    denominator: 1000000
+    unit: tokens
+    qualifiers:
+      notes: Pay-as-you-go sync API.
+      region: overseas
+    confidence: official
+    source_url: https://mimo.mi.com/docs/pricing
+    last_verified: '2026-12-17'
+  - meter: output_tokens
+    direction: output
+    modality: text
+    state: published
+    rate: '0.28'
+    currency: USD
+    denominator: 1000000
+    unit: tokens
+    qualifiers:
+      notes: Pay-as-you-go sync API.
+      region: overseas
     confidence: official
     source_url: https://mimo.mi.com/docs/pricing
     last_verified: '2026-12-17'

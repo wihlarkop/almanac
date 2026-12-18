@@ -37,7 +37,7 @@ decision_api:
   availability: open_weight
   supported_input_modalities: *id001
   sources:
-  - url: https://huggingface.co/LiquidAI/d1-omni-600M
+  - url: https://www.liquid.ai/blog/d1-open
     last_verified: '2026-12-18'
   context_window: 16384
   primitives:
@@ -49,5 +49,7 @@ decision_api:
   notes: Open-weight System One model. Image inputs truncate state and question text to 896 tokens; audio clips are
     limited to 30 seconds. No hosted Liquid route or tariff verified.
 sources:
+- url: https://www.liquid.ai/blog/d1-open
+  last_verified: '2026-12-18'
 - url: https://huggingface.co/LiquidAI/d1-omni-600M
   last_verified: '2026-12-18'

@@ -6,6 +6,16 @@ release_date: null
 deprecation_date: '2026-06-22'
 sunset_date: '2026-06-22'
 replacement: null
+replacement_absence:
+  reason_code: no_documented_successor
+  summary: "Tencent lists this translation model among discontinued TokenHub models but does not map it to a canonical translation successor; the general migration notice is not model-specific."
+  sources:
+  - url: https://cloud.tencent.com/document/product/1823/131925
+    last_verified: '2026-12-18'
+  - url: https://cloud.tencent.com/announce/detail/2301
+    last_verified: '2026-12-18'
+  - url: https://cloud.tencent.com/document/product/1823/130051
+    last_verified: '2026-12-18'
 context_window: 32768
 max_output_tokens: 4096
 modalities:

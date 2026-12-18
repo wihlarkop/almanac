@@ -57,6 +57,10 @@ The candidate receipt deduplicates provider/model IDs across the three sets. Exi
 - No YAML schema validator, build, tests, or application execution was run. `git diff --check` is the permitted whitespace check.
 - Manual API/catalog acceptance: NOT RUN.
 
+## Final residual contract repair (2026-12-18)
+
+R09 reconciled two Fish Audio lifecycle errors. The Speech 1.5/1.6 source review names no canonical successor; lifecycle status is preserved, replacement stays null, and source-backed `no_documented_successor` evidence is recorded without inventing dates. Exact hosted messages and source references are in the [R07–R09 residual receipt](w43-residual-contract-repair.tsv).
+
 ## Pricing direction follow-up (2026-12-18)
 
 - AssemblyAI TTS character billing is on supplied input text. The current official tariff publishes $15 per 1M characters for TTS-1.1; the current source does not publish a model-specific rate for TTS-1, which remains pricing-unknown rather than inheriting TTS-1.1's rate. The per-minute figure is an estimate and is not represented as a second independent tariff. Source: [AssemblyAI pricing](https://www.assemblyai.com/pricing).

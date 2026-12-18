@@ -6,6 +6,16 @@ release_date: null
 deprecation_date: null
 sunset_date: null
 replacement: null
+replacement_absence:
+  reason_code: no_documented_successor
+  summary: "Luma marks Ray 2 deprecated. Its Ray 3.2 migration instruction is limited to the Agents API and does not establish a canonical successor for this catalog model surface."
+  sources:
+  - url: https://lumalabs.ai/llm-info
+    last_verified: '2026-12-18'
+  - url: https://lumalabs.ai/ray
+    last_verified: '2026-12-18'
+  - url: https://docs.agents.lumalabs.ai/guides/videos/migration/
+    last_verified: '2026-12-18'
 context_window: null
 max_output_tokens: null
 modalities:

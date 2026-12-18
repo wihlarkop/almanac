@@ -84,7 +84,7 @@
     {
       "id": "bfl",
       "display_name": "Black Forest Labs",
-      "api_docs": "https://docs.bfl.ml",
+      "api_docs": "https://docs.bfl.ai",
       "registration": "custom",
       "extraction_status": "unverified",
       "disposition": "registered_unverified"
@@ -684,7 +684,7 @@
     {
       "id": "xai",
       "display_name": "xAI",
-      "api_docs": "https://docs.x.ai/developers/models",
+      "api_docs": "https://docs.grok.com/developers/models",
       "registration": "custom",
       "extraction_status": "unverified",
       "disposition": "registered_unverified"
@@ -692,7 +692,7 @@
     {
       "id": "xiaomi",
       "display_name": "Xiaomi",
-      "api_docs": "https://platform.xiaomimimo.com/docs",
+      "api_docs": "https://mimo.mi.com/docs/en-US",
       "registration": "custom",
       "extraction_status": "unverified",
       "disposition": "registered_unverified"

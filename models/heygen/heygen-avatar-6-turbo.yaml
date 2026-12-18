@@ -47,7 +47,7 @@ pricing_offers:
   seller_role: creator
   operation: generate_avatar_video
   components:
-  - meter: video_minutes
+  - meter: video_seconds
     direction: operation
     modality: video
     state: published
@@ -61,7 +61,7 @@ pricing_offers:
     confidence: official
     source_url: https://help.heygen.com/en/articles/10060327-heygen-api-pricing-credits-explained
     last_verified: 2026-12-17
-  - meter: video_minutes
+  - meter: video_seconds
     direction: operation
     modality: video
     state: published
@@ -75,7 +75,7 @@ pricing_offers:
     confidence: official
     source_url: https://help.heygen.com/en/articles/10060327-heygen-api-pricing-credits-explained
     last_verified: 2026-12-17
-  - meter: video_minutes
+  - meter: video_seconds
     direction: operation
     modality: video
     state: published
@@ -89,7 +89,7 @@ pricing_offers:
     confidence: official
     source_url: https://help.heygen.com/en/articles/10060327-heygen-api-pricing-credits-explained
     last_verified: 2026-12-17
-  - meter: video_minutes
+  - meter: video_seconds
     direction: operation
     modality: video
     state: published

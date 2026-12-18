@@ -22,99 +22,99 @@ parameters:
   rejected: []
   deprecated_for_this_model: []
 parameters_state: known
-pricing:
-  currency: USD
-  input: 0.10
-  cached_input: 0.01
-  output: 0.40
-  pricing_notes: "List price per 1M tokens excluding 10% VAT. Current listed offer from 2026-10-11 is $0.05 input, $0.005
-    cached input, and $0.20 output per 1M tokens. Service ends 2026-12-30 KST."
+pricing: null
 pricing_state: published
 pricing_offers:
 - seller_id: upstage
   seller_role: creator
+  tier_name: list
   components:
   - meter: input_tokens
     direction: input
     modality: text
     state: published
-    rate: "0.10"
+    rate: '0.10'
     currency: USD
     denominator: 1000000
     unit: tokens
+    qualifiers:
+      notes: Prices exclude 10% VAT.
     confidence: official
     source_url: https://www.upstage.ai/pricing/api
-    last_verified: 2026-12-18
-    qualifiers:
-      tier_name: list
+    last_verified: '2026-12-18'
   - meter: cached_input_tokens
     direction: cached_read
     modality: text
     state: published
-    rate: "0.01"
+    rate: '0.01'
     currency: USD
     denominator: 1000000
     unit: tokens
+    qualifiers:
+      notes: Prices exclude 10% VAT.
     confidence: official
     source_url: https://www.upstage.ai/pricing/api
-    last_verified: 2026-12-18
-    qualifiers:
-      tier_name: list
+    last_verified: '2026-12-18'
   - meter: output_tokens
     direction: output
     modality: text
     state: published
-    rate: "0.40"
+    rate: '0.40'
     currency: USD
     denominator: 1000000
     unit: tokens
+    qualifiers:
+      notes: Prices exclude 10% VAT.
     confidence: official
     source_url: https://www.upstage.ai/pricing/api
-    last_verified: 2026-12-18
-    qualifiers:
-      tier_name: list
+    last_verified: '2026-12-18'
+- seller_id: upstage
+  seller_role: creator
+  tier_name: current_listed_offer
+  effective_from: '2026-10-11'
+  components:
   - meter: input_tokens
     direction: input
     modality: text
     state: published
-    rate: "0.05"
+    rate: '0.05'
     currency: USD
     denominator: 1000000
     unit: tokens
     qualifiers:
-      tier_name: current_listed_offer
-      notes: 'Offer effective date range: 2026-10-11 through unspecified.'
+      notes: Provider history records this offer from 2026-10-11T00:00:00Z; no end is published. Prices exclude
+        10% VAT.
     confidence: official
     source_url: https://www.upstage.ai/pricing/api
-    last_verified: 2026-12-18
+    last_verified: '2026-12-18'
   - meter: cached_input_tokens
     direction: cached_read
     modality: text
     state: published
-    rate: "0.005"
+    rate: '0.005'
     currency: USD
     denominator: 1000000
     unit: tokens
     qualifiers:
-      tier_name: current_listed_offer
-      notes: 'Offer effective date range: 2026-10-11 through unspecified.'
+      notes: Provider history records this offer from 2026-10-11T00:00:00Z; no end is published. Prices exclude
+        10% VAT.
     confidence: official
     source_url: https://www.upstage.ai/pricing/api
-    last_verified: 2026-12-18
+    last_verified: '2026-12-18'
   - meter: output_tokens
     direction: output
     modality: text
     state: published
-    rate: "0.20"
+    rate: '0.20'
     currency: USD
     denominator: 1000000
     unit: tokens
     qualifiers:
-      tier_name: current_listed_offer
-      notes: 'Offer effective date range: 2026-10-11 through unspecified.'
+      notes: Provider history records this offer from 2026-10-11T00:00:00Z; no end is published. Prices exclude
+        10% VAT.
     confidence: official
     source_url: https://www.upstage.ai/pricing/api
-    last_verified: 2026-12-18
+    last_verified: '2026-12-18'
 last_verified: 2026-12-18
 confidence: official
 endpoint_family: chat_completions

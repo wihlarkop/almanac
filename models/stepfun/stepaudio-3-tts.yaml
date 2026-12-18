@@ -42,7 +42,7 @@ pricing_offers:
         confidence: official
         source_url: https://platform.stepfun.ai/docs/en/guides/pricing/details.md
         last_verified: 2026-12-17
-      - meter: custom:voice_creation
+      - meter: custom:voices
         direction: operation
         modality: audio
         state: published

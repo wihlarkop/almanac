@@ -167,3 +167,7 @@ Runway GWM-1 pricing repair (2026-12-18): the official pricing table distinguish
 ## Lane C OfferKey pricing repair (2026-12-18)
 
 Mistral OCR 4.1 now distinguishes synchronous `POST /v1/ocr` ($4 per 1,000 pages) from Batch `POST /v1/batch/jobs` with embedded `/v1/ocr` ($2 per 1,000 pages). These are distinct first-party routes and therefore distinct Rust OfferKeys; page meter, operation direction, denominator, and unit are preserved. Sources checked 2026-12-18: https://docs.mistral.ai/studio/document-processing/process-documents/ ; https://docs.mistral.ai/inference/batch-processing/ ; https://docs.mistral.ai/inference/pricing/ .
+
+## Final residual contract repair (2026-12-18)
+
+R07 resolved Microsoft MAI Transcribe's audio-hour billing meter/direction finding using the canonical audio-duration meter and documented hour scale. R09 resolved the two Amazon lifecycle findings as hosted Bedrock endpoint EOL, with no unsupported creator-model retirement or successor claim. Exact hosted messages and evidence are itemized in the [R07–R09 residual receipt](w43-residual-contract-repair.tsv).

@@ -41,7 +41,7 @@ pricing_offers:
 - seller_id: zai
   seller_role: creator
   components:
-  - meter: input_audio_tokens
+  - meter: input_tokens
     direction: input
     modality: audio
     state: published

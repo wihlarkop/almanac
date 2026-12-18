@@ -2,10 +2,10 @@ id: glm-5.4
 provider: zai
 display_name: GLM-5.4
 status: active
-release_date:
-deprecation_date:
-sunset_date:
-replacement:
+release_date: null
+deprecation_date: null
+sunset_date: null
+replacement: null
 context_window: 1000000
 context_window_state: known
 max_output_tokens: 128000
@@ -39,17 +39,17 @@ parameters:
 pricing:
   currency: USD
   input: 1.4
+  cached_input: 0.26
   output: 4.4
 pricing_state: published
-unpriced_reason: Public USD token rates for glm-5.4 not yet published on docs.z.ai pricing.
-last_verified: '2026-12-17'
+last_verified: '2026-12-18'
 confidence: official
 endpoint_family: chat_completions
 sources:
 - url: https://docs.z.ai/guides/llm/glm-5.4.md
   last_verified: '2026-12-17'
 - url: https://docs.z.ai/guides/overview/pricing.md
-  last_verified: '2026-12-17'
+  last_verified: '2026-12-18'
 - url: https://docs.z.ai/api-reference/llm/chat-completion.md
   last_verified: '2026-12-17'
 - url: https://docs.z.ai/guides/overview/migrate-to-glm-new.md
@@ -72,7 +72,7 @@ pricing_offers:
       notes: Per 1M input tokens.
     confidence: official
     source_url: https://docs.z.ai/guides/overview/pricing.md
-    last_verified: '2026-12-17'
+    last_verified: '2026-12-18'
   - meter: output_tokens
     direction: output
     modality: text
@@ -85,7 +85,7 @@ pricing_offers:
       notes: Per 1M output tokens.
     confidence: official
     source_url: https://docs.z.ai/guides/overview/pricing.md
-    last_verified: '2026-12-17'
+    last_verified: '2026-12-18'
   - meter: cached_input_tokens
     direction: cached_read
     modality: text
@@ -98,16 +98,17 @@ pricing_offers:
       notes: Per 1M cached input tokens.
     confidence: official
     source_url: https://docs.z.ai/guides/overview/pricing.md
-    last_verified: '2026-12-17'
-  - meter: cached_input_storage
+    last_verified: '2026-12-18'
+  - meter: cache_storage_token_hours
     direction: storage
     modality: text
     state: free
     currency: USD
     denominator: 1000000
-    unit: tokens/hour
+    unit: token_hours
     qualifiers:
       notes: Limited-time free; provider gives no end date.
+      tier_name: limited_time_free
     confidence: official
     source_url: https://docs.z.ai/guides/overview/pricing.md
-    last_verified: '2026-12-17'
+    last_verified: '2026-12-18'

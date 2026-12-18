@@ -36,7 +36,7 @@ pricing_offers:
         rate: "0.08"
         currency: USD
         denominator: 1
-        unit: generations
+        unit: generation
         qualifiers:
           notes: "Flat per successful generation; 8 API credits; duration 1-380 seconds."
         confidence: official

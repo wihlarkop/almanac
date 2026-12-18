@@ -45,49 +45,7 @@ pricing_offers:
   seller_role: creator
   billing_mode: sync
   components:
-  - meter: completion_tokens
-    direction: output
-    modality: video
-    state: published
-    rate: '70'
-    currency: CNY
-    denominator: 1000000
-    unit: tokens
-    qualifiers:
-      resolution: 480p or 720p
-      notes: Online inference without video input. Billed by actual completion-token use; supported output duration is 4–30 seconds.
-    confidence: official
-    source_url: https://docs.volcengine.com/docs/ark/model-pricing?lang=zh&redirect=1
-    last_verified: '2026-12-18'
-  - meter: completion_tokens
-    direction: output
-    modality: video
-    state: published
-    rate: '77'
-    currency: CNY
-    denominator: 1000000
-    unit: tokens
-    qualifiers:
-      resolution: 1080p
-      notes: Online inference without video input. Billed by actual completion-token use; supported output duration is 4–30 seconds.
-    confidence: official
-    source_url: https://docs.volcengine.com/docs/ark/model-pricing?lang=zh&redirect=1
-    last_verified: '2026-12-18'
-  - meter: completion_tokens
-    direction: output
-    modality: video
-    state: published
-    rate: '31'
-    currency: CNY
-    denominator: 1000000
-    unit: tokens
-    qualifiers:
-      resolution: 4K
-      notes: Online inference without video input. Billed by actual completion-token use; supported output duration is 4–30 seconds.
-    confidence: official
-    source_url: https://docs.volcengine.com/docs/ark/model-pricing?lang=zh&redirect=1
-    last_verified: '2026-12-18'
-  - meter: completion_tokens
+  - meter: output_tokens
     direction: output
     modality: video
     state: published
@@ -97,11 +55,13 @@ pricing_offers:
     unit: tokens
     qualifiers:
       resolution: 480p or 720p
-      notes: Online inference with video input. Billed by actual completion-token use; token usage also depends on video duration and aspect ratio.
+      notes: Online inference Billed by actual completion-token use; token usage also depends on video duration
+        and aspect ratio.
+      tier_name: with_video_input
     confidence: official
     source_url: https://docs.volcengine.com/docs/ark/model-pricing?lang=zh&redirect=1
     last_verified: '2026-12-18'
-  - meter: completion_tokens
+  - meter: output_tokens
     direction: output
     modality: video
     state: published
@@ -111,11 +71,13 @@ pricing_offers:
     unit: tokens
     qualifiers:
       resolution: 1080p
-      notes: Online inference with video input. Billed by actual completion-token use; token usage also depends on video duration and aspect ratio.
+      notes: Online inference Billed by actual completion-token use; token usage also depends on video duration
+        and aspect ratio.
+      tier_name: with_video_input
     confidence: official
     source_url: https://docs.volcengine.com/docs/ark/model-pricing?lang=zh&redirect=1
     last_verified: '2026-12-18'
-  - meter: completion_tokens
+  - meter: output_tokens
     direction: output
     modality: video
     state: published
@@ -125,7 +87,54 @@ pricing_offers:
     unit: tokens
     qualifiers:
       resolution: 4K
-      notes: Online inference with video input. Billed by actual completion-token use; token usage also depends on video duration and aspect ratio.
+      notes: Online inference Billed by actual completion-token use; token usage also depends on video duration
+        and aspect ratio.
+      tier_name: with_video_input
+    confidence: official
+    source_url: https://docs.volcengine.com/docs/ark/model-pricing?lang=zh&redirect=1
+    last_verified: '2026-12-18'
+  - meter: output_tokens
+    direction: output
+    modality: video
+    state: published
+    rate: '70'
+    currency: CNY
+    denominator: 1000000
+    unit: tokens
+    qualifiers:
+      resolution: 480p or 720p
+      notes: Online inference Billed by actual completion-token use; supported output duration is 4–30 seconds.
+      tier_name: without_video_input
+    confidence: official
+    source_url: https://docs.volcengine.com/docs/ark/model-pricing?lang=zh&redirect=1
+    last_verified: '2026-12-18'
+  - meter: output_tokens
+    direction: output
+    modality: video
+    state: published
+    rate: '77'
+    currency: CNY
+    denominator: 1000000
+    unit: tokens
+    qualifiers:
+      resolution: 1080p
+      notes: Online inference Billed by actual completion-token use; supported output duration is 4–30 seconds.
+      tier_name: without_video_input
+    confidence: official
+    source_url: https://docs.volcengine.com/docs/ark/model-pricing?lang=zh&redirect=1
+    last_verified: '2026-12-18'
+  - meter: output_tokens
+    direction: output
+    modality: video
+    state: published
+    rate: '31'
+    currency: CNY
+    denominator: 1000000
+    unit: tokens
+    qualifiers:
+      resolution: 4K
+      notes: Online inference Billed by actual completion-token use; supported output duration is 4–30 seconds.
+      tier_name: without_video_input
     confidence: official
     source_url: https://docs.volcengine.com/docs/ark/model-pricing?lang=zh&redirect=1
     last_verified: '2026-12-18'

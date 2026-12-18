@@ -29,21 +29,7 @@ parameters:
   deprecated_for_this_model: []
 pricing: null
 pricing_state: unknown
-pricing_offers:
-- seller_id: xiaomi
-  seller_role: creator
-  components:
-  - meter: tts_synthesis
-    direction: operation
-    modality: audio
-    state: free
-    denominator: 1
-    unit: operations
-    qualifiers:
-      notes: Limited-time free; provider publishes no end date. Exact commercial meter not specified in the reviewed source.
-    confidence: official
-    source_url: https://mimo.mi.com/docs/pricing
-    last_verified: '2026-12-17'
+pricing_offers: null
 last_verified: '2026-12-17'
 confidence: official
 endpoint_family: speech
@@ -54,4 +40,4 @@ sources:
   last_verified: '2026-12-17'
 - url: https://mimo.mi.com/docs/updates/deprecate
   last_verified: '2026-12-17'
-unpriced_reason: Official Xiaomi pricing lists TTS as free for a limited time; no expiry date is given.
+unpriced_reason: The official pricing page offers MiMo V2.5 TTS for a limited time at no charge but publishes neither the paid tariff, billing meter, nor an end date.

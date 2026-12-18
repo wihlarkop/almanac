@@ -32,33 +32,35 @@ pricing_offers:
     direction: operation
     modality: document
     state: published
-    rate: "0.04"
+    rate: '0.06'
     currency: USD
     denominator: 1
     unit: pages
+    qualifiers:
+      notes: Prices exclude 10% VAT.
+      tier_name: enhanced
     confidence: official
     source_url: https://www.upstage.ai/pricing/api
-    last_verified: 2026-12-17
-    qualifiers:
-      tier_name: standard
+    last_verified: '2026-12-18'
   - meter: pages
     direction: operation
     modality: document
     state: published
-    rate: "0.06"
+    rate: '0.04'
     currency: USD
     denominator: 1
     unit: pages
+    qualifiers:
+      notes: Prices exclude 10% VAT.
+      tier_name: standard
     confidence: official
     source_url: https://www.upstage.ai/pricing/api
-    last_verified: 2026-12-17
-    qualifiers:
-      tier_name: enhanced
-last_verified: 2026-12-17
+    last_verified: '2026-12-18'
+last_verified: 2026-12-18
 confidence: official
 endpoint_family: ocr
 sources:
 - url: https://www.upstage.ai/pricing/api
-  last_verified: 2026-12-17
+  last_verified: 2026-12-18
 - url: https://console.upstage.ai/docs/models/history
-  last_verified: 2026-12-17
+  last_verified: 2026-12-18

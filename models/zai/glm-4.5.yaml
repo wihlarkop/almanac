@@ -87,15 +87,16 @@ pricing_offers:
     confidence: official
     source_url: https://docs.z.ai/guides/overview/pricing.md
     last_verified: '2026-12-17'
-  - meter: cached_input_storage
+  - meter: cache_storage_token_hours
     direction: storage
     modality: text
     state: free
     currency: USD
     denominator: 1000000
-    unit: tokens/hour
+    unit: token_hours
     qualifiers:
       notes: Limited-time free; provider gives no end date.
+      tier_name: limited_time_free
     confidence: official
     source_url: https://docs.z.ai/guides/overview/pricing.md
     last_verified: '2026-12-17'

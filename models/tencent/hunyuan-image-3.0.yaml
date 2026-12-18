@@ -6,6 +6,14 @@ release_date: null
 deprecation_date: '2026-11-12'
 sunset_date: '2026-11-12'
 replacement: null
+replacement_absence:
+  reason_code: no_documented_successor
+  summary: "Tencent confirms this model retirement in the reviewed first-party model notice and names no canonical image-model successor there."
+  sources:
+  - url: https://cloud.tencent.com/document/product/1823/135600
+    last_verified: '2026-12-18'
+  - url: https://cloud.tencent.com/document/product/1823/130051
+    last_verified: '2026-12-18'
 context_window: null
 context_window_state: unknown
 max_output_tokens: null

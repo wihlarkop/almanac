@@ -54,5 +54,7 @@ decision_api:
   notes: Open-weight multimodal System One model. Supports typed decisions over text, images, and audio; longer spoken
     passages may reduce accuracy. No hosted Liquid route or tariff verified.
 sources:
+- url: https://www.liquid.ai/blog/lfm3
+  last_verified: '2026-12-18'
 - url: https://huggingface.co/LiquidAI/d1-Omni-2B
   last_verified: '2026-12-18'

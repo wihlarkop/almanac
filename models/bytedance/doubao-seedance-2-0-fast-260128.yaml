@@ -45,20 +45,7 @@ pricing_offers:
 - seller_id: bytedance
   seller_role: creator
   components:
-  - meter: video_generation_tokens
-    direction: output
-    modality: video
-    state: published
-    rate: '37'
-    currency: CNY
-    denominator: 1000000
-    unit: tokens
-    qualifiers:
-      notes: Online inference, 480p/720p, input contains no video; charge actual completion-token consumption.
-    confidence: official
-    source_url: https://docs.volcengine.com/docs/ark/model-pricing?lang=en&redirect=1
-    last_verified: '2026-12-17'
-  - meter: video_generation_tokens
+  - meter: output_tokens
     direction: output
     modality: video
     state: published
@@ -67,7 +54,24 @@ pricing_offers:
     denominator: 1000000
     unit: tokens
     qualifiers:
-      notes: Online inference, 480p/720p, input contains video; charge actual completion-token consumption.
+      notes: Online inference, , charge actual completion-token consumption.
+      resolution: 480p or 720p
+      tier_name: with_video_input
+    confidence: official
+    source_url: https://docs.volcengine.com/docs/ark/model-pricing?lang=en&redirect=1
+    last_verified: '2026-12-17'
+  - meter: output_tokens
+    direction: output
+    modality: video
+    state: published
+    rate: '37'
+    currency: CNY
+    denominator: 1000000
+    unit: tokens
+    qualifiers:
+      notes: Online inference, , charge actual completion-token consumption.
+      resolution: 480p or 720p
+      tier_name: without_video_input
     confidence: official
     source_url: https://docs.volcengine.com/docs/ark/model-pricing?lang=en&redirect=1
     last_verified: '2026-12-17'

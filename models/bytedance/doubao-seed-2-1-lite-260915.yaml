@@ -33,8 +33,6 @@ pricing:
   pricing_notes: Online per 1M tokens, input length up to 1024K; audio input CNY 12/M; cached non-audio CNY 0.16/M,
     audio CNY 2.40/M; cache storage CNY 0.017/M tokens/hour.
 pricing_state: published
-unpriced_reason: See official current Ark per-model tariff; no single scalar rate represents this modality-specific
-  schedule.
 last_verified: '2026-12-17'
 confidence: official
 endpoint_family: chat_completions
@@ -48,6 +46,7 @@ sources:
 pricing_offers:
 - seller_id: bytedance
   seller_role: creator
+  billing_mode: sync
   components:
   - meter: input_tokens
     direction: input
@@ -58,20 +57,20 @@ pricing_offers:
     denominator: 1000000
     unit: tokens
     qualifiers:
-      notes: 'Non-audio input; per 1M tokens. Billing mode: sync.'
+      notes: Non-audio input; per 1M tokens.
     confidence: official
     source_url: https://docs.volcengine.com/docs/ark/model-pricing?lang=en&redirect=1
     last_verified: '2026-12-17'
-  - meter: audio_input_tokens
+  - meter: multimodal_input_tokens_audio
     direction: input
-    modality: text
+    modality: audio
     state: published
     rate: '12'
     currency: CNY
     denominator: 1000000
     unit: tokens
     qualifiers:
-      notes: 'Audio input; per 1M tokens. Billing mode: sync.'
+      notes: Audio input; per 1M tokens.
     confidence: official
     source_url: https://docs.volcengine.com/docs/ark/model-pricing?lang=en&redirect=1
     last_verified: '2026-12-17'
@@ -84,20 +83,20 @@ pricing_offers:
     denominator: 1000000
     unit: tokens
     qualifiers:
-      notes: 'Non-audio cached input; per 1M tokens. Billing mode: sync.'
+      notes: Non-audio cached input; per 1M tokens.
     confidence: official
     source_url: https://docs.volcengine.com/docs/ark/model-pricing?lang=en&redirect=1
     last_verified: '2026-12-17'
-  - meter: cached_audio_input_tokens
+  - meter: cached_input_tokens
     direction: cached_read
-    modality: text
+    modality: audio
     state: published
     rate: '2.4'
     currency: CNY
     denominator: 1000000
     unit: tokens
     qualifiers:
-      notes: 'Audio cached input; per 1M tokens. Billing mode: sync.'
+      notes: Audio cached input; per 1M tokens.
     confidence: official
     source_url: https://docs.volcengine.com/docs/ark/model-pricing?lang=en&redirect=1
     last_verified: '2026-12-17'
@@ -110,20 +109,20 @@ pricing_offers:
     denominator: 1000000
     unit: tokens
     qualifiers:
-      notes: 'Output; per 1M tokens. Billing mode: sync.'
+      notes: Output; per 1M tokens.
     confidence: official
     source_url: https://docs.volcengine.com/docs/ark/model-pricing?lang=en&redirect=1
     last_verified: '2026-12-17'
-  - meter: cache_storage
+  - meter: cache_storage_token_hours
     direction: storage
     modality: text
     state: published
     rate: '0.017'
     currency: CNY
     denominator: 1000000
-    unit: tokens/hour
+    unit: token_hours
     qualifiers:
-      notes: 'Per 1M tokens per hour. Billing mode: sync.'
+      notes: Per 1M tokens per hour.
     confidence: official
     source_url: https://docs.volcengine.com/docs/ark/model-pricing?lang=en&redirect=1
     last_verified: '2026-12-17'

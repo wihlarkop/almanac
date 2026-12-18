@@ -6,6 +6,14 @@ release_date: 2024-12-03
 deprecation_date: 2026-03-30
 sunset_date: 2026-09-30
 replacement: null
+replacement_absence:
+  reason_code: no_documented_successor
+  summary: "AWS Bedrock records the Nova Canvas endpoint EOL and names no Bedrock migration target for this ID; this scopes lifecycle to the hosted Bedrock endpoint and does not assert that Amazon retired the creator model everywhere."
+  sources:
+  - url: https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-amazon-nova-canvas.html
+    last_verified: '2026-12-18'
+  - url: https://docs.aws.amazon.com/bedrock/latest/userguide/model-lifecycle-legacy.html
+    last_verified: '2026-12-18'
 context_window: null
 context_window_state: not_applicable
 max_output_tokens: null

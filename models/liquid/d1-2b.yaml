@@ -54,5 +54,7 @@ decision_api:
   notes: Open-weight System One model. Typed outputs include noul, choice, score, extraction, spans, and image boxes; no
     hosted Liquid route or tariff verified. Accuracy declines beyond about 64K state tokens.
 sources:
+- url: https://www.liquid.ai/blog/lfm3
+  last_verified: '2026-12-18'
 - url: https://huggingface.co/LiquidAI/d1-2B
   last_verified: '2026-12-18'
