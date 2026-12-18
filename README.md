@@ -7,15 +7,15 @@ Discover first-party AI models, look up canonical model identifiers, check capab
 [![CI](https://github.com/wihlarkop/almanac/actions/workflows/validate.yml/badge.svg)](https://github.com/wihlarkop/almanac/actions/workflows/validate.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-[Quick start](#quick-start) · [API reference](#api-reference) · [Catalog](#catalog) · [Scraper](#scraper) · [Deployment](docs/deployment.md) · [Web frontend](https://github.com/wihlarkop/almanac-web)
+[Quick start](#quick-start) · [API reference](#api-reference) · [Catalog](#catalog) · [Scraper](#scraper) · [Deployment](docs/deployment.md)
 
 ## Catalog at a glance
 
 | Models | Model creators | Aliases | Native Decision API models |
 | ---: | ---: | ---: | ---: |
-| 1,107 | 90 | 353 | 21 |
+| 1,232 | 90 | 331 | 32 |
 
-*Repository snapshot after [Wave 3](https://github.com/wihlarkop/almanac/pull/102), December 17, 2026. Counts describe catalog records, not live API availability or independently verified current pricing. The Decision API count spans nine creators. Use `GET /api/v1/stats` for statistics from your running instance.*
+*Wave 4.3 Draft PR #107 catalog candidate, December 18, 2026. Counts describe this branch's catalog records, not live API availability or independently verified current pricing. The native Decision API count spans 15 creators. Use `GET /api/v1/stats` for statistics from your running instance.*
 
 ## What Almanac provides
 
@@ -265,7 +265,6 @@ cargo build --workspace --locked
 
 ## Project links
 
-- [Almanac Web](https://github.com/wihlarkop/almanac-web) — frontend consuming the catalog API.
 - [Roadmap](https://github.com/wihlarkop/almanac/issues/52) — development priorities and status.
 - [Issues](https://github.com/wihlarkop/almanac/issues) — report incorrect metadata, missing model creators, or scraper bugs.
 

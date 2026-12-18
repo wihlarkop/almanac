@@ -14,7 +14,7 @@
 | Global aliases | 350 | 331 | -19 |
 | Native Decision API models | 23 across 10 providers | 32 across 15 providers | +9 across 5 providers |
 
-Static inventory confirms every one of the 1,104 baseline model paths appears in a lane receipt. The 128 new YAMLs are accounted for by exact candidate identities or source-backed API-ID/family crosswalks. A Runway spelling variant `gwm1-avatars` maps to canonical `gwm1_avatars`; global aliases were unchanged. All 350 existing alias targets resolve.
+Static inventory confirms every one of the 1,104 baseline model paths appears in a lane receipt. The 128 new YAMLs are accounted for by exact candidate identities or source-backed API-ID/family crosswalks. A Runway spelling variant `gwm1-avatars` maps to canonical `gwm1_avatars`. Global aliases now total 331: 19 unsupported or ineligible targets were removed and three were retargeted to documented canonical successors; all 22 dispositions are in the alias receipt.
 
 ## Candidate inputs and disposition
 
@@ -42,6 +42,15 @@ Static inventory confirms every one of the 1,104 baseline model paths appears in
 
 ## Static checks and acceptance state
 
+| Repair | Disposition |
+| --- | --- |
+| R01 schema | Full Draft-07 validation, including conditional rules, passes for all provider and model YAMLs; invalid states, enum values, modalities, capabilities, null-state companions, and numeric constraints were repaired without relaxing schemas. |
+| R02 pricing | All 97 drift/conflict rows are reconciled; billing meters, directions, units, offers, and free/unknown semantics are checked. Deepgram Flux TTS offer-key collision is resolved. |
+| R03 lifecycle | Lifecycle and replacement semantics are source-reviewed; dates and replacements remain unknown where evidence is absent. 25 evidence gaps are retained. |
+| R04 aliases | Global inventory is reconciled: 19 removals, three evidence-backed retargets; no unsupported successor was invented. |
+| R05 providers/ownership | Provider metadata and source registry parity pass; candidate ownership dispositions and exclusions are recorded in lane receipts. |
+| R06 Decision API | Seven new native Decision API models and five Liquid plus two Respan existing records were cross-checked for native primitives, routes, modalities, limits, billing, and attribution. Unknown routes remain unasserted. |
+
 - **PASS:** Full Draft-07 validation, including conditional rules, duplicate-key detection, provider/model directory identity, and provider/model schema checks across 90 provider YAMLs and 1,232 model YAMLs.
 - **PASS:** Candidate inventory and reconciliation receipt completeness; all 1,104 baseline model paths are accounted for, lane ownership is disjoint across 90 providers, all 97 pricing/conflict queue IDs reconcile, and all 22 alias dispositions are recorded.
 - **PASS:** Pricing state, OfferKey uniqueness, meter/unit compatibility, and source-backed direction-specific exceptions; registry/workflow parity; lifecycle/replacement rules; global alias eligibility; Decision API cross-field checks; Deepgram Flux TTS key uniqueness.
@@ -51,7 +60,7 @@ Static inventory confirms every one of the 1,104 baseline model paths appears in
 - **WARN / retained gaps:** 25 source-backed lifecycle records still lack verified successor/absence evidence; Respan Span-01 Lite has no published model-specific endpoint route. These facts remain unknown/unasserted. The static checker reports 27 total warnings including these 26 evidence gaps and one grouped Git line-ending notice.
 - **NOT RUN — SOURCE REVIEW PENDING:** validator execution, application build/run, Clippy, tests, Docker build/smoke, and release checks. No new automated tests were added.
 - **NOT RUN:** owner manual API/catalog acceptance (QA #54 remains open). Publication, scheduling, deployment, and main merge were not performed.
-- **Hosted CI:** prior reviewed head 7501aad75ff192de3a058af3bb4c6d083c3e21ed had Validate run #50106398726 fail with 467 errors; Docker workflow #50106398880 built the image and failed its smoke test. The repaired head will receive one status check after push; no waiting or polling.
+- **Hosted CI:** prior reviewed head 7501aad75ff192de3a058af3bb4c6d083c3e21ed had Validate run #50106398726 fail with 467 errors; Docker workflow #50106398880 built the image and failed its smoke test. At last observation, Validate #50240030763 and Docker #50240030731 were `in_progress` for code commit `f1d594404ed9261acae574b05b67fbbb90ec7f4b`. A documentation-only follow-up may start fresh runs; their status is not inferred from these results.
 
 ## Review entry points
 
