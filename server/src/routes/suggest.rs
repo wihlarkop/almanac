@@ -77,6 +77,11 @@ pub async fn suggest(
     let Query(params) = query.map_err(|error| ApiError::BadRequest {
         message: error.body_text(),
     })?;
+    if params.q.chars().count() > 256 {
+        return Err(ApiError::BadRequest {
+            message: "query exceeds 256 characters".to_string(),
+        });
+    }
     let state = state.read().await;
 
     let provider = params
@@ -92,8 +97,8 @@ pub async fn suggest(
             .into_iter()
             .filter_map(|candidate| {
                 let model = state
-                    .models_by_id
-                    .get(&candidate.canonical_id)
+                    .models_by_provider_id
+                    .get(&(candidate.provider.clone(), candidate.canonical_id.clone()))
                     .and_then(|index| state.models.get(*index))?;
                 Some(SuggestResult {
                     id: candidate.canonical_id,
