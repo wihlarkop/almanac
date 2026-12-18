@@ -1496,6 +1496,12 @@ impl PricingOffer {
             seller_role: self.seller_role,
             route: self.route.clone(),
             operation: self.operation.clone(),
+            billing_mode: self
+                .components
+                .first()
+                .and_then(|component| component.qualifiers.billing_mode),
+            effective_from: self.effective_from.clone(),
+            effective_until: self.effective_until.clone(),
         }
     }
 
@@ -1742,6 +1748,14 @@ pub struct OfferKey {
     pub route: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub operation: Option<String>,
+    /// Distinguishes separately billed execution modes for the same seller operation.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub billing_mode: Option<BillingMode>,
+    /// Temporal rates are separate offers even when their seller and operation match.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub effective_from: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub effective_until: Option<String>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]

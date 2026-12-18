@@ -2485,6 +2485,9 @@ where
                         seller_role,
                         route: dim.route.clone(),
                         operation: dim.operation.clone(),
+                        billing_mode: dim.qualifiers.billing_mode,
+                        effective_from: non_empty_str(dim.effective_from.as_deref()),
+                        effective_until: non_empty_str(dim.effective_until.as_deref()),
                     };
                     let bucket_key = BucketKey {
                         offer: offer_key,
