@@ -1,0 +1,233 @@
+id: ideogram-4-transparent
+provider: ideogram
+display_name: Ideogram 4.0 Transparent
+status: active
+release_date: null
+deprecation_date: null
+sunset_date: null
+replacement: null
+context_window: null
+context_window_state: unknown
+max_output_tokens: null
+max_output_tokens_state: not_applicable
+modalities:
+  input:
+  - text
+  output:
+  - image
+capabilities:
+  tools: false
+  vision: false
+  streaming: false
+  json_mode: false
+parameters:
+  supported:
+  - prompt
+  - magic_prompt
+  - seed
+  - num_images
+  - aspect_ratio
+  - output_resolution
+  - rendering_speed
+  - enable_copyright_detection
+  - async
+  - webhook_url
+  rejected: []
+  deprecated_for_this_model: []
+pricing: null
+pricing_state: published
+pricing_offers:
+- seller_id: ideogram
+  seller_role: creator
+  operation: image_generation
+  components:
+  - meter: images
+    direction: operation
+    modality: image
+    state: published
+    rate: '0.03'
+    currency: USD
+    denominator: 1
+    unit: images
+    qualifiers:
+      quality: turbo
+      notes: Transparent-background Ideogram 4.0 generation at 1K.
+      resolution: 1K
+    confidence: official
+    source_url: https://ideogram.ai/pricing/api/?pricing_tab=api
+    last_verified: '2026-12-17'
+  - meter: images
+    direction: operation
+    modality: image
+    state: published
+    rate: '0.03'
+    currency: USD
+    denominator: 1
+    unit: images
+    qualifiers:
+      quality: turbo
+      notes: Transparent-background Ideogram 4.0 generation at 2K.
+      resolution: 2K
+    confidence: official
+    source_url: https://ideogram.ai/pricing/api/?pricing_tab=api
+    last_verified: '2026-12-17'
+  - meter: images
+    direction: operation
+    modality: image
+    state: published
+    rate: '0.19'
+    currency: USD
+    denominator: 1
+    unit: images
+    qualifiers:
+      quality: turbo
+      notes: Transparent-background Ideogram 4.0 generation at 4K.
+      resolution: 4K
+    confidence: official
+    source_url: https://ideogram.ai/pricing/api/?pricing_tab=api
+    last_verified: '2026-12-17'
+  - meter: images
+    direction: operation
+    modality: image
+    state: published
+    rate: '0.35'
+    currency: USD
+    denominator: 1
+    unit: images
+    qualifiers:
+      quality: turbo
+      notes: Transparent-background Ideogram 4.0 generation at 8K.
+      resolution: 8K
+    confidence: official
+    source_url: https://ideogram.ai/pricing/api/?pricing_tab=api
+    last_verified: '2026-12-17'
+  - meter: images
+    direction: operation
+    modality: image
+    state: published
+    rate: '0.06'
+    currency: USD
+    denominator: 1
+    unit: images
+    qualifiers:
+      quality: default
+      notes: Transparent-background Ideogram 4.0 generation at 1K.
+      resolution: 1K
+    confidence: official
+    source_url: https://ideogram.ai/pricing/api/?pricing_tab=api
+    last_verified: '2026-12-17'
+  - meter: images
+    direction: operation
+    modality: image
+    state: published
+    rate: '0.06'
+    currency: USD
+    denominator: 1
+    unit: images
+    qualifiers:
+      quality: default
+      notes: Transparent-background Ideogram 4.0 generation at 2K.
+      resolution: 2K
+    confidence: official
+    source_url: https://ideogram.ai/pricing/api/?pricing_tab=api
+    last_verified: '2026-12-17'
+  - meter: images
+    direction: operation
+    modality: image
+    state: published
+    rate: '0.22'
+    currency: USD
+    denominator: 1
+    unit: images
+    qualifiers:
+      quality: default
+      notes: Transparent-background Ideogram 4.0 generation at 4K.
+      resolution: 4K
+    confidence: official
+    source_url: https://ideogram.ai/pricing/api/?pricing_tab=api
+    last_verified: '2026-12-17'
+  - meter: images
+    direction: operation
+    modality: image
+    state: published
+    rate: '0.38'
+    currency: USD
+    denominator: 1
+    unit: images
+    qualifiers:
+      quality: default
+      notes: Transparent-background Ideogram 4.0 generation at 8K.
+      resolution: 8K
+    confidence: official
+    source_url: https://ideogram.ai/pricing/api/?pricing_tab=api
+    last_verified: '2026-12-17'
+  - meter: images
+    direction: operation
+    modality: image
+    state: published
+    rate: '0.1'
+    currency: USD
+    denominator: 1
+    unit: images
+    qualifiers:
+      quality: quality
+      notes: Transparent-background Ideogram 4.0 generation at 1K.
+      resolution: 1K
+    confidence: official
+    source_url: https://ideogram.ai/pricing/api/?pricing_tab=api
+    last_verified: '2026-12-17'
+  - meter: images
+    direction: operation
+    modality: image
+    state: published
+    rate: '0.1'
+    currency: USD
+    denominator: 1
+    unit: images
+    qualifiers:
+      quality: quality
+      notes: Transparent-background Ideogram 4.0 generation at 2K.
+      resolution: 2K
+    confidence: official
+    source_url: https://ideogram.ai/pricing/api/?pricing_tab=api
+    last_verified: '2026-12-17'
+  - meter: images
+    direction: operation
+    modality: image
+    state: published
+    rate: '0.26'
+    currency: USD
+    denominator: 1
+    unit: images
+    qualifiers:
+      quality: quality
+      notes: Transparent-background Ideogram 4.0 generation at 4K.
+      resolution: 4K
+    confidence: official
+    source_url: https://ideogram.ai/pricing/api/?pricing_tab=api
+    last_verified: '2026-12-17'
+  - meter: images
+    direction: operation
+    modality: image
+    state: published
+    rate: '0.42'
+    currency: USD
+    denominator: 1
+    unit: images
+    qualifiers:
+      quality: quality
+      notes: Transparent-background Ideogram 4.0 generation at 8K.
+      resolution: 8K
+    confidence: official
+    source_url: https://ideogram.ai/pricing/api/?pricing_tab=api
+    last_verified: '2026-12-17'
+last_verified: '2026-12-17'
+confidence: official
+endpoint_family: image_generation
+sources:
+- url: https://developer.ideogram.ai/ideogram-api/models
+  last_verified: '2026-12-17'
+- url: https://developer.ideogram.ai/api-reference/images/generate/ideogram-4-transparent
+  last_verified: '2026-12-17'
+- url: https://ideogram.ai/pricing/api/?pricing_tab=api
+  last_verified: '2026-12-17'

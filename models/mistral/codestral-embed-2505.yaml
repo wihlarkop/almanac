@@ -1,6 +1,6 @@
 id: codestral-embed-2505
 provider: mistral
-display_name: Codestral Embed 2505
+display_name: Codestral Embed
 status: active
 release_date: 2025-05-01
 deprecation_date: null
@@ -25,10 +25,12 @@ pricing:
   input: 0.15
   output: 0.00
   pricing_notes: "Code-specialized embedding; outperforms text-embedding-3-large and Cohere embed-v3 on SWE-Bench Lite and CodeSearchNet; 256-dim int8 variant beats full-precision competitors; 50% Batch API discount"
-last_verified: 2026-05-15
+last_verified: 2026-12-17
 confidence: official
 endpoint_family: embeddings
 sources:
+  - url: https://docs.mistral.ai/models
+    last_verified: 2026-12-17
   - url: https://mistral.ai/news/codestral-embed
     last_verified: 2026-05-15
   - url: https://docs.mistral.ai/getting-started/models/

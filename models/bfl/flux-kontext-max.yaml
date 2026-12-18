@@ -6,8 +6,10 @@ release_date: null
 deprecation_date: null
 sunset_date: null
 replacement: null
-context_window: 4096
-max_output_tokens: 1
+context_window: null
+context_window_state: unknown
+max_output_tokens: null
+max_output_tokens_state: not_applicable
 modalities:
   input: [text, image]
   output: [image]
@@ -26,9 +28,9 @@ pricing:
   output: 0.00
   per_image: 0.08
   pricing_notes: "Higher quality variant of Kontext with stronger image editing fidelity."
-last_verified: 2026-05-23
+last_verified: 2026-12-17
 confidence: official
 endpoint_family: image_generation
 sources:
-  - url: https://docs.bfl.ml
-    last_verified: 2026-05-23
+  - url: https://docs.bfl.ai/kontext/kontext_overview
+    last_verified: 2026-12-17

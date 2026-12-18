@@ -2,12 +2,14 @@ id: aleph2
 provider: runway
 display_name: Aleph2
 status: active
-release_date: null
+release_date: 2026-06-02
 deprecation_date: null
 sunset_date: null
 replacement: null
-context_window: 4096
-max_output_tokens: 1
+context_window: null
+context_window_state: unknown
+max_output_tokens: null
+max_output_tokens_state: not_applicable
 modalities:
   input: [text, image, video]
   output: [video]
@@ -20,12 +22,7 @@ parameters:
   supported: [prompt, prompt_image, prompt_video, duration, ratio, seed]
   rejected: []
   deprecated_for_this_model: []
-pricing:
-  currency: USD
-  input: 0.00
-  output: 0.00
-  per_second: 0.28
-  pricing_notes: "$0.28/second of video output with a $0.56 minimum charge (2 seconds minimum)."
+pricing: null
 pricing_state: published
 pricing_offers:
   - seller_id: runway

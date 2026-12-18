@@ -1,0 +1,97 @@
+id: glm-4.7-flashx
+provider: zai
+display_name: GLM-4.7 FlashX
+status: active
+release_date:
+deprecation_date:
+sunset_date:
+replacement:
+context_window:
+max_output_tokens:
+modalities:
+  input:
+  - text
+  output:
+  - text
+capabilities:
+  tools: false
+  vision: false
+  streaming: false
+  json_mode: false
+parameters:
+  supported: []
+  rejected: []
+  deprecated_for_this_model: []
+pricing:
+  currency: USD
+  input: 0.07
+  output: 0.4
+pricing_state: published
+last_verified: '2026-12-17'
+confidence: official
+endpoint_family: chat_completions
+sources:
+- url: https://docs.z.ai/guides/overview/pricing.md
+  last_verified: '2026-12-17'
+- url: https://docs.z.ai/api-reference/llm/chat-completion.md
+  last_verified: '2026-12-17'
+- url: https://docs.z.ai/guides/overview/overview.md
+  last_verified: '2026-12-17'
+pricing_offers:
+- seller_id: zai
+  seller_role: creator
+  components:
+  - meter: input_tokens
+    direction: input
+    modality: text
+    state: published
+    rate: '0.07'
+    currency: USD
+    denominator: 1000000
+    unit: tokens
+    qualifiers:
+      notes: Price per 1M input tokens.
+    confidence: official
+    source_url: https://docs.z.ai/guides/overview/pricing.md
+    last_verified: '2026-12-17'
+  - meter: cached_input_tokens
+    direction: cached_read
+    modality: text
+    state: published
+    rate: '0.01'
+    currency: USD
+    denominator: 1000000
+    unit: tokens
+    qualifiers:
+      notes: Price per 1M cached input tokens.
+    confidence: official
+    source_url: https://docs.z.ai/guides/overview/pricing.md
+    last_verified: '2026-12-17'
+  - meter: output_tokens
+    direction: output
+    modality: text
+    state: published
+    rate: '0.4'
+    currency: USD
+    denominator: 1000000
+    unit: tokens
+    qualifiers:
+      notes: Price per 1M output tokens.
+    confidence: official
+    source_url: https://docs.z.ai/guides/overview/pricing.md
+    last_verified: '2026-12-17'
+  - meter: cache_storage_token_hours
+    direction: storage
+    modality: text
+    state: free
+    currency: USD
+    denominator: 1000000
+    unit: token_hours
+    qualifiers:
+      notes: Limited-time free; no expiry date listed.
+      tier_name: limited_time_free
+    confidence: official
+    source_url: https://docs.z.ai/guides/overview/pricing.md
+    last_verified: '2026-12-17'
+context_window_state: unknown
+max_output_tokens_state: unknown

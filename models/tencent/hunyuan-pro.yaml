@@ -3,31 +3,40 @@ provider: tencent
 display_name: Hunyuan Pro
 status: retired
 release_date: 2024-11-05
-deprecation_date: 2026-06-22
-sunset_date: 2026-06-22
-replacement: hy3
+deprecation_date: '2026-06-22'
+sunset_date: '2026-06-22'
+replacement: hy3-preview
 context_window: 131072
 max_output_tokens: 4096
 modalities:
-  input: [text]
-  output: [text]
+  input:
+  - text
+  output:
+  - text
 capabilities:
   tools: true
   vision: false
   streaming: true
   json_mode: true
 parameters:
-  supported: [temperature, top_p, max_tokens, stream, stop]
+  supported:
+  - temperature
+  - top_p
+  - max_tokens
+  - stream
+  - stop
   rejected: []
   deprecated_for_this_model: []
 pricing: null
 pricing_state: not_applicable
-unpriced_reason: "Retired model; first-party API pricing is no longer applicable."
-last_verified: 2026-12-17
+unpriced_reason: Retired model; first-party API pricing is no longer applicable.
+last_verified: '2026-12-18'
 confidence: official
 endpoint_family: custom
 sources:
-  - url: https://cloud.tencent.com/document/product/1729
-    last_verified: 2026-05-09
-  - url: https://cloud.tencent.com/document/product/1729/131925
-    last_verified: 2026-12-17
+- url: https://cloud.tencent.com/announce/detail/2301
+  last_verified: '2026-12-18'
+- url: https://cloud.tencent.com/document/product/1823/131925
+  last_verified: '2026-12-18'
+- url: https://cloud.tencent.com/document/product/1823/130051
+  last_verified: '2026-12-18'

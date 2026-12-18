@@ -6,8 +6,10 @@ release_date: null
 deprecation_date: null
 sunset_date: null
 replacement: null
-context_window: 2048
-max_output_tokens: 1
+context_window: null
+context_window_state: unknown
+max_output_tokens: null
+max_output_tokens_state: unknown
 modalities:
   input: [text, image]
   output: [video]
@@ -22,25 +24,12 @@ parameters:
   deprecated_for_this_model: []
 pricing: null
 pricing_state: unknown
-unpriced_reason: "Unit/credit-based resolution and audio pricing; exact Kling unit rates pending verification."
-pricing_offers:
-  - seller_id: kling
-    seller_role: creator
-    components:
-      - meter: credits
-        direction: credit
-        modality: video
-        state: unknown
-        credit_issuer: kling
-        denominator: 1
-        unit: credits
-        reason: "Exact Unit tariff per resolution and audio option pending verification against Kling developer pricing."
-        confidence: unknown
-        source_url: https://klingai.com/global/dev/pricing
-        last_verified: 2026-12-17
+unpriced_reason: "Kuaishou reported limited user rollout; no public API tariff is documented in the checked official sources."
 last_verified: 2026-12-17
 confidence: official
 endpoint_family: video_generation
 sources:
   - url: https://klingai.com/global/dev/docs
+    last_verified: 2026-12-18
+  - url: https://kling.ai/document-api/api/usage-guide/kling-4-0
     last_verified: 2026-12-17

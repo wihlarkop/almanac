@@ -6,8 +6,10 @@ release_date: 2025-02-01
 deprecation_date: null
 sunset_date: null
 replacement: null
-context_window: 2048
-max_output_tokens: 1
+context_window: null
+context_window_state: unknown
+max_output_tokens: null
+max_output_tokens_state: not_applicable
 modalities:
   input: [text, image]
   output: [3d]

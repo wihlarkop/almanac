@@ -6,7 +6,7 @@ release_date: 2025-10-03
 deprecation_date: null
 sunset_date: null
 replacement: null
-context_window: 131072
+context_window: 134144
 max_output_tokens: 1
 modalities:
   input: [text]
@@ -32,3 +32,5 @@ endpoint_family: reranking
 sources:
   - url: https://jina.ai/models/jina-reranker-v3/
     last_verified: 2026-05-15
+  - url: https://api.jina.ai/v1/models
+    last_verified: '2026-12-17'

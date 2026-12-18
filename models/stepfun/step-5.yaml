@@ -23,9 +23,53 @@ parameters:
   supported: [temperature, top_p, max_tokens, stream, stop, tools, response_format]
   rejected: []
   deprecated_for_this_model: []
-pricing: null
-pricing_state: unknown
-unpriced_reason: "Public USD token rates for step-5 not yet confirmed on platform.stepfun.com."
+pricing:
+  currency: USD
+  input: 1.00
+  output: 2.70
+  pricing_notes: "Per 1M tokens: cache-miss input $1.00, cache-hit input $0.10, output $2.70. Cache-miss includes cache writes; output includes reasoning and final answer tokens."
+pricing_state: published
+pricing_offers:
+  - seller_id: stepfun
+    seller_role: creator
+    components:
+      - meter: input_tokens
+        direction: input
+        modality: text
+        state: published
+        rate: "1.00"
+        currency: USD
+        denominator: 1000000
+        unit: tokens
+        qualifiers:
+          notes: "Cache-miss input; includes writing new content to cache."
+        confidence: official
+        source_url: https://platform.stepfun.ai/docs/en/guides/pricing/details.md
+        last_verified: 2026-12-17
+      - meter: cached_input_tokens
+        direction: cached_read
+        modality: text
+        state: published
+        rate: "0.10"
+        currency: USD
+        denominator: 1000000
+        unit: tokens
+        confidence: official
+        source_url: https://platform.stepfun.ai/docs/en/guides/pricing/details.md
+        last_verified: 2026-12-17
+      - meter: output_tokens
+        direction: output
+        modality: text
+        state: published
+        rate: "2.70"
+        currency: USD
+        denominator: 1000000
+        unit: tokens
+        qualifiers:
+          notes: "Includes reasoning and final answer tokens."
+        confidence: official
+        source_url: https://platform.stepfun.ai/docs/en/guides/pricing/details.md
+        last_verified: 2026-12-17
 last_verified: 2026-12-17
 confidence: official
 endpoint_family: chat_completions
@@ -33,4 +77,6 @@ sources:
   - url: https://platform.stepfun.com/docs
     last_verified: 2026-12-17
   - url: https://platform.stepfun.ai/docs
+    last_verified: 2026-12-17
+  - url: https://platform.stepfun.ai/docs/en/guides/pricing/details.md
     last_verified: 2026-12-17

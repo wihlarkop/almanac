@@ -30,7 +30,7 @@ last_verified: 2026-12-17
 confidence: official
 endpoint_family: custom
 sources:
-  - url: https://aws.amazon.com/blogs/aws/introducing-amazon-nova-2-sonic-next-generation-speech-to-speech-model-for-conversational-ai/
-    last_verified: 2026-05-12
   - url: https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-amazon-nova-2-sonic.html
-    last_verified: 2026-05-12
+    last_verified: 2026-12-17
+  - url: https://aws.amazon.com/bedrock/pricing/
+    last_verified: 2026-12-17

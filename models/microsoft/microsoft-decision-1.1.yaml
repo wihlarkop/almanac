@@ -2,16 +2,19 @@ id: microsoft-decision-1.1
 provider: microsoft
 display_name: Microsoft Decision 1.1 (System One)
 status: active
-release_date: 2026-11-17
+release_date: '2026-11-17'
 deprecation_date: null
 sunset_date: null
 replacement: null
-context_window: 32768
+context_window: 32767
 max_output_tokens: null
 max_output_tokens_state: not_applicable
 modalities:
-  input: [text, image]
-  output: [decision]
+  input:
+  - text
+  - image
+  output:
+  - decision
 capabilities:
   decisions: true
   tools: false
@@ -23,59 +26,46 @@ parameters:
   rejected: []
   deprecated_for_this_model: []
 parameters_state: unknown
-pricing:
-  currency: USD
-  input: 0.042
-  output: 0.00
-  pricing_notes: "$0.042/1M input tokens; output tokens are free (System One multimodal typed probabilistic decision primitives)."
-pricing_state: published
-pricing_offers:
-  - seller_id: microsoft
-    seller_role: first_party_host
-    route: systemone
-    billing_mode: sync
-    components:
-      - meter: input_tokens
-        direction: input
-        modality: decision
-        state: published
-        rate: "0.042"
-        currency: USD
-        denominator: 1000000
-        unit: tokens
-        confidence: official
-        source_url: https://azure.microsoft.com/en-us/pricing/details/ai-foundry-models/microsoft/
-        last_verified: 2026-12-17
-      - meter: output_tokens
-        direction: output
-        modality: decision
-        state: free
-        rate: null
-        currency: USD
-        denominator: 1000000
-        unit: tokens
-        confidence: official
-        source_url: https://azure.microsoft.com/en-us/pricing/details/ai-foundry-models/microsoft/
-        last_verified: 2026-12-17
+pricing: null
+pricing_state: not_published
+unpriced_reason: Microsoft Foundry pricing page does not publish a numeric Microsoft-Decision-1.1
+  tariff; unknown is not free.
 endpoint_family: decisions
 decision_api:
   native: true
-  native_name: "System One"
+  native_name: System One
   endpoints:
-    - "POST /providers/microsoft/v1/systemone"
+  - POST /providers/microsoft/v1/systemone
   availability: hosted_api
-  primitives: [noul, choice, score]
-  supported_input_modalities: [text, json, image]
-  context_window: 32768
+  primitives:
+  - noul
+  - choice
+  - score
+  supported_input_modalities:
+  - text
+  - image
+  max_questions_per_request: null
+  context_window: 32767
   probabilities_supported: true
-  base_model_lineage: "Google Gemma 4 26B-A4B (Microsoft post-trained)"
+  base_model_lineage: Google Gemma 4 26B-A4B open-weight base, post-trained by Microsoft
+  notes: GA native decision scorer; accepts text/JSON and up to 8 images per request,
+    returns typed probabilities without prose rationale. Not for open-ended generation;
+    not designed as the sole decision-maker in consequential decisions.
   sources:
-    - url: https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/models-sold-directly-by-azure-region-availability
-      last_verified: 2026-12-17
-last_verified: 2026-12-17
+  - url: https://ai.azure.com/catalog/models/Microsoft-Decision-1.1
+    last_verified: '2026-12-17'
+  - url: https://learn.microsoft.com/en-us/azure/foundry/foundry-models/how-to/use-foundry-models-microsoft-decision
+    last_verified: '2026-12-17'
+  - url: https://learn.microsoft.com/en-us/azure/foundry/how-to/develop/langchain-models
+    last_verified: '2026-12-17'
+last_verified: '2026-12-17'
 confidence: official
 sources:
-  - url: https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/models-sold-directly-by-azure-region-availability
-    last_verified: 2026-12-17
-  - url: https://azure.microsoft.com/en-us/pricing/details/ai-foundry-models/microsoft/
-    last_verified: 2026-12-17
+- url: https://ai.azure.com/catalog/models/Microsoft-Decision-1.1
+  last_verified: '2026-12-17'
+- url: https://learn.microsoft.com/en-us/azure/foundry/foundry-models/how-to/use-foundry-models-microsoft-decision
+  last_verified: '2026-12-17'
+- url: https://learn.microsoft.com/en-us/azure/foundry/how-to/develop/langchain-models
+  last_verified: '2026-12-17'
+- url: https://azure.microsoft.com/en-us/pricing/details/ai-foundry-models/microsoft/
+  last_verified: '2026-12-17'

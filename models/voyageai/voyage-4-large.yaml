@@ -22,8 +22,10 @@ parameters:
   deprecated_for_this_model: []
 pricing:
   currency: USD
-  input: 0.18
-  output: 0.00
+  input: 0.12
+  output: 0.0
+  pricing_notes: $0.12 per 1M input tokens; first 200M tokens free per account.
+pricing_state: published
 last_verified: 2026-05-11
 confidence: official
 endpoint_family: embeddings

@@ -63,7 +63,7 @@ decision_api:
   context_window: 65536
   probabilities_supported: true
   confidence_semantics: "Combined answer/certainty probability in [0, 1] for noul; option probability distribution + confidence for choice/score; normalized bbox + confidence for experimental box."
-  notes: "Supports up to 255 options in choice and 10 levels in score; 64K default context (32K per question), extended to 262144 with TypeSafe-Danger-Zone-Long-Context: true header."
+  notes: "Supports up to 255 options in choice and 10 levels in score; 64K tokens per request and 32K per question by default, extended to 262144 with TypeSafe-Danger-Zone-Long-Context: true header. `jev-latest` currently points to this version."
   sources:
     - url: https://typesafe.ai/blog/jev-1-14
       last_verified: 2026-12-17

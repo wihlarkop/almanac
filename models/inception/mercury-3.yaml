@@ -6,10 +6,10 @@ release_date: null
 deprecation_date: null
 sunset_date: null
 replacement: null
-context_window: null
-context_window_state: unknown
-max_output_tokens: null
-max_output_tokens_state: unknown
+context_window: 1000000
+context_window_state: known
+max_output_tokens: 131072
+max_output_tokens_state: known
 modalities:
   input: [text]
   output: [text]
@@ -23,11 +23,95 @@ parameters:
   rejected: []
   deprecated_for_this_model: []
 pricing: null
-pricing_state: unknown
-unpriced_reason: "Public USD token rates for mercury-3 not yet confirmed on docs.inceptionlabs.ai."
-last_verified: 2026-12-17
+pricing_state: published
+pricing_offers:
+  - seller_id: inception
+    seller_role: creator
+    components:
+      - meter: input_tokens
+        direction: input
+        modality: text
+        state: published
+        rate: "0.10"
+        currency: USD
+        denominator: 1000000
+        unit: tokens
+        qualifiers:
+          tier_name: launch_promotion
+          notes: "50% launch promotion; no expiry stated by the source."
+        confidence: official
+        source_url: https://docs.inceptionlabs.ai/get-started/models.md
+        last_verified: 2026-12-18
+      - meter: cached_input_tokens
+        direction: cached_read
+        modality: text
+        state: published
+        rate: "0.01"
+        currency: USD
+        denominator: 1000000
+        unit: tokens
+        qualifiers:
+          tier_name: launch_promotion
+          notes: "50% launch promotion; no expiry stated by the source."
+        confidence: official
+        source_url: https://docs.inceptionlabs.ai/get-started/models.md
+        last_verified: 2026-12-18
+      - meter: output_tokens
+        direction: output
+        modality: text
+        state: published
+        rate: "0.35"
+        currency: USD
+        denominator: 1000000
+        unit: tokens
+        qualifiers:
+          tier_name: launch_promotion
+          notes: "50% launch promotion; no expiry stated by the source."
+        confidence: official
+        source_url: https://docs.inceptionlabs.ai/get-started/models.md
+        last_verified: 2026-12-18
+      - meter: input_tokens
+        direction: input
+        modality: text
+        state: published
+        rate: "0.20"
+        currency: USD
+        denominator: 1000000
+        unit: tokens
+        qualifiers:
+          tier_name: regular_list_price
+        confidence: official
+        source_url: https://docs.inceptionlabs.ai/get-started/models.md
+        last_verified: 2026-12-18
+      - meter: cached_input_tokens
+        direction: cached_read
+        modality: text
+        state: published
+        rate: "0.02"
+        currency: USD
+        denominator: 1000000
+        unit: tokens
+        qualifiers:
+          tier_name: regular_list_price
+        confidence: official
+        source_url: https://docs.inceptionlabs.ai/get-started/models.md
+        last_verified: 2026-12-18
+      - meter: output_tokens
+        direction: output
+        modality: text
+        state: published
+        rate: "0.70"
+        currency: USD
+        denominator: 1000000
+        unit: tokens
+        qualifiers:
+          tier_name: regular_list_price
+        confidence: official
+        source_url: https://docs.inceptionlabs.ai/get-started/models.md
+        last_verified: 2026-12-18
+last_verified: 2026-12-18
 confidence: official
 endpoint_family: chat_completions
 sources:
-  - url: https://docs.inceptionlabs.ai
-    last_verified: 2026-12-17
+  - url: https://docs.inceptionlabs.ai/get-started/models.md
+    last_verified: 2026-12-18

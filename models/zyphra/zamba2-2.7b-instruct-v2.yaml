@@ -1,0 +1,35 @@
+id: zamba2-2.7b-instruct-v2
+provider: zyphra
+display_name: Zamba2 2.7B Instruct v2
+status: active
+release_date: null
+deprecation_date: null
+sunset_date: null
+replacement: null
+context_window: null
+context_window_state: not_applicable
+max_output_tokens: null
+max_output_tokens_state: not_applicable
+modalities:
+  input:
+  - text
+  output:
+  - text
+modalities_state: known
+capabilities:
+  streaming: true
+capabilities_state: known
+parameters:
+  supported: []
+  rejected: []
+  deprecated_for_this_model: []
+parameters_state: unknown
+pricing: null
+pricing_state: not_published
+unpriced_reason: Open-weight hybrid SSM-Transformer model released without a first-party hosted API tariff.
+last_verified: '2026-12-17'
+confidence: official
+endpoint_family: chat_completions
+sources:
+- url: https://huggingface.co/Zyphra/Zamba2-2.7B-Instruct-v2
+  last_verified: '2026-12-17'

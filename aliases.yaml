@@ -37,7 +37,6 @@ aliases:
   claude-3-5-haiku-latest: claude-haiku-4-5-20251001
 
   # Google shorthand aliases
-  gemini-pro: gemini-1.5-flash  # targets deprecating gemini-1.5-flash
   gemini-2.5-pro-latest: gemini-4-carbon
   gemini-2.5-flash-latest: gemini-3.8-flash
   gemini-3.1-pro-latest: gemini-3.1-pro-preview
@@ -53,9 +52,6 @@ aliases:
   mistral-large-latest: mistral-large-2610
   mistral-small-latest: mistral-small-2603
   ministral-latest: ministral-14b-2512
-  pixtral-large-latest: pixtral-large-2411
-  mistral-nemo-latest: open-mistral-nemo-2407
-  codestral-latest: codestral-2501
   codestral-embed-latest: codestral-embed-2505
 
   # Meta shorthand aliases
@@ -96,16 +92,12 @@ aliases:
 
   # Moonshot AI shorthand aliases
   kimi-latest: kimi-k3.1-pro
-  kimi-k2-latest: kimi-k2.6
   kimi-k2.5-latest: kimi-k3
-  kimi-k2.6-latest: kimi-k2.6
-  moonshot-latest: moonshot-v1-128k
 
   # Xiaomi MiMo shorthand aliases
-  mimo-latest: mimo-v2.5
+  mimo-latest: mimo-v2.6-flash
   mimo-pro-latest: mimo-v2.6-pro
   mimo-flash-latest: mimo-v2.6-flash
-  mimo-omni-latest: mimo-v2-omni
 
   # MiniMax shorthand aliases
   minimax-latest: minimax-m4
@@ -128,7 +120,7 @@ aliases:
 
   # AI21 Labs shorthand aliases
   jamba-latest: jamba-large-1.7
-  jamba-mini-latest: jamba-mini-1.7
+  jamba-mini-latest: jamba-mini-2
 
   # NVIDIA Nemotron shorthand aliases
   nemotron-latest: nemotron-3.5-super-vl-120b-a12b
@@ -164,10 +156,9 @@ aliases:
   ernie-x1-latest: ernie-5.1
 
   # Tencent Hunyuan shorthand aliases
-  hunyuan-latest: hunyuan-a13b-instruct
   hunyuan-turbo-latest: hy3
   hunyuan-pro-latest: hy3
-  hunyuan-lite-latest: hunyuan-a13b-instruct
+  hunyuan-lite-latest: hy3-preview
 
   # Microsoft Phi shorthand aliases
   phi-latest: phi-4
@@ -285,7 +276,6 @@ aliases:
   # Mistral audio/OCR aliases
   mistral-ocr-latest: mistral-ocr-3
   voxtral-tts-latest: voxtral-tts
-  voxtral-stt-latest: voxtral-mini-2507
 
   # Cohere transcribe aliases
   cohere-transcribe-latest: cohere-transcribe-2.0
@@ -330,14 +320,8 @@ aliases:
   wan-2.1-latest: wan-2.1
 
   # Suno aliases
-  suno-latest: suno-v5-5
-  suno-v4-latest: suno-v4
-  suno-v4-5-latest: suno-v4-5
-  suno-v5-latest: suno-v5
-  suno-v5-5-latest: suno-v5-5
 
   # Udio aliases
-  udio-latest: udio-v2
 
   # Haiper aliases
 
@@ -424,8 +408,6 @@ aliases:
   stable-audio-2-latest: stable-audio-2-5
 
   # Microsoft MAI aliases
-  mai-image-latest: mai-image-2
-  mai-transcribe-latest: mai-transcribe-1
   mai-voice-latest: mai-voice-1
 
   # Microsoft Phi-4 reasoning aliases
@@ -491,7 +473,6 @@ aliases:
   mistral-large-4-latest: mistral-large-2610
   deepseek-flash-latest: deepseek-flash
   z-image-latest: z-image-turbo
-  nova-2-pro-latest: nova-2-pro-preview
   nova-sonic-latest: nova-2.5-sonic
   mai-thinking-latest: mai-thinking-1
   mai-code-latest: mai-code-2

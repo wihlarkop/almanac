@@ -2,7 +2,7 @@ id: nova-2-lite-v1
 provider: amazon
 display_name: Amazon Nova 2 Lite
 status: active
-release_date: 2025-12-03
+release_date: 2025-12-02
 deprecation_date: null
 sunset_date: null
 replacement: null
@@ -134,6 +134,8 @@ sources:
   - url: https://aws.amazon.com/blogs/aws/introducing-amazon-nova-2-lite-a-fast-cost-effective-reasoning-model/
     last_verified: 2026-05-12
   - url: https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-amazon-nova-2-lite.html
-    last_verified: 2026-05-12
+    last_verified: 2026-12-17
   - url: https://aws.amazon.com/bedrock/pricing/
+    last_verified: 2026-12-17
+  - url: https://aws.amazon.com/blogs/big-data/build-rag-ready-indexes-from-amazon-s3-with-amazon-opensearch-intelligent-ingestion/
     last_verified: 2026-12-17

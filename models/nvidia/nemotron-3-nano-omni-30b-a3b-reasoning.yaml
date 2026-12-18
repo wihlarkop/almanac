@@ -2,12 +2,13 @@ id: nemotron-3-nano-omni-30b-a3b-reasoning
 provider: nvidia
 display_name: Nemotron 3 Nano Omni 30B Reasoning
 status: active
-release_date: 2026-04-01
+release_date: 2026-04-28
 deprecation_date: null
 sunset_date: null
 replacement: null
-context_window: 131072
-max_output_tokens: 4096
+context_window: 262144
+max_output_tokens: null
+max_output_tokens_state: unknown
 modalities:
   input: [text, image, audio, video]
   output: [text]
@@ -23,10 +24,10 @@ parameters:
   deprecated_for_this_model: []
 pricing: null
 pricing_state: not_published
-unpriced_reason: "Open-weight multimodal reasoning model with free developer preview on build.nvidia.com (rate-limited NIM prototype); production self-hosted NIM requires NVIDIA AI Enterprise ($4,500/GPU/yr); first-party per-token API pricing is not published."
+unpriced_reason: "The first-party model card describes access under NVIDIA API Trial Terms and lists self-hosted weights, but publishes no per-token rate for this model."
 last_verified: 2026-12-17
-confidence: inferred
+confidence: official
 endpoint_family: chat_completions
 sources:
-  - url: https://openrouter.ai/nvidia/nemotron-3-nano-omni-30b-a3b-reasoning
-    last_verified: 2026-05-24
+  - url: https://build.nvidia.com/nvidia/nemotron-3-nano-omni-30b-a3b-reasoning/modelcard
+    last_verified: 2026-12-17

@@ -1,22 +1,15 @@
 id: play-3.0-ultra
 provider: playht
 display_name: Play 3.0 Ultra
-status: retired
-release_date: 2025-01-01
+status: unknown
+release_date: null
 deprecation_date: null
-sunset_date: 2025-12-31
+sunset_date: null
 replacement: null
-replacement_absence:
-  reason_code: provider_discontinued
-  summary: "Following Meta's July 2025 PlayAI team acqui-hire, PlayHT APIs went offline in late July 2025 and the commercial platform permanently shut down on 2025-12-31 with user data deletion and no successor API model."
-  effective_date: 2025-12-31
-  sources:
-    - url: https://inworld.ai/blog/migrate-from-playht-to-inworld-realtime-tts-after-shutdown
-      last_verified: 2026-12-17
-    - url: https://www.menabytes.com/meta-acquires-playai/
-      last_verified: 2026-12-17
-context_window: 4096
-max_output_tokens: 1
+context_window: null
+context_window_state: unknown
+max_output_tokens: null
+max_output_tokens_state: unknown
 modalities:
   input: [text]
   output: [audio]
@@ -32,13 +25,15 @@ parameters:
   rejected: []
   deprecated_for_this_model: []
 pricing: null
-pricing_state: not_applicable
-unpriced_reason: "PlayHT permanently shut down and discontinued its public TTS API effective 2025-12-31."
+pricing_state: unknown
+unpriced_reason: "No current model-specific API or numeric tariff was found for this model identity in PlayHT documentation; lifecycle and offer mapping remain unknown."
 last_verified: 2026-12-17
-confidence: inferred
+confidence: unknown
 endpoint_family: speech
 sources:
-  - url: https://inworld.ai/blog/migrate-from-playht-to-inworld-realtime-tts-after-shutdown
+  - url: https://docs.play.ht/reference/models
     last_verified: 2026-12-17
-  - url: https://www.menabytes.com/meta-acquires-playai/
+  - url: https://docs.play.ht/reference/python-sdk
+    last_verified: 2026-12-17
+  - url: https://docs.play.ht/reference/playht-tts-websocket-api
     last_verified: 2026-12-17

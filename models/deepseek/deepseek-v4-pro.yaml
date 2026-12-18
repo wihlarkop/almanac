@@ -22,27 +22,24 @@ parameters:
   supported: [temperature, top_p, max_tokens, stream, stop, tools, response_format]
   rejected: []
   deprecated_for_this_model: []
-pricing:
-  currency: USD
-  input: 1.74
-  output: 3.48
+pricing: null
 pricing_state: published
 pricing_offers:
   - seller_id: deepseek
     seller_role: creator
-    tier_name: Peak
     billing_mode: sync
     components:
       - meter: input_tokens
         direction: input
         modality: text
         state: published
-        rate: "1.74"
+        rate: "1.32"
         currency: USD
         denominator: 1000000
         unit: tokens
         qualifiers:
-          notes: "Peak window standard input rate ($1.74/1M)"
+          tier_name: peak
+          notes: "Peak rates apply 01:00–04:00 and 06:00–10:00 UTC Monday through Friday, excluding Chinese public holidays; cache-miss input USD 1.32/1M."
         confidence: official
         source_url: https://api-docs.deepseek.com/quick_start/pricing
         last_verified: 2026-12-17
@@ -50,66 +47,70 @@ pricing_offers:
         direction: output
         modality: text
         state: published
-        rate: "3.48"
+        rate: "3.96"
         currency: USD
         denominator: 1000000
         unit: tokens
         qualifiers:
-          notes: "Peak window standard output rate ($3.48/1M)"
+          tier_name: peak
+          notes: "Peak rates apply 01:00–04:00 and 06:00–10:00 UTC Monday through Friday, excluding Chinese public holidays; output USD 3.96/1M."
         confidence: official
         source_url: https://api-docs.deepseek.com/quick_start/pricing
         last_verified: 2026-12-17
       - meter: cached_input_tokens
         direction: cached_read
         modality: text
-        state: unknown
+        state: published
+        rate: "0.044"
+        currency: USD
         denominator: 1000000
         unit: tokens
         qualifiers:
-          notes: "Peak window cached input rate pending verification"
-        reason: "Cached input rate for deepseek-v4-pro not yet verified from DeepSeek pricing page."
-        confidence: unknown
+          tier_name: peak
+          notes: "Peak rates apply 01:00–04:00 and 06:00–10:00 UTC Monday through Friday, excluding Chinese public holidays; cached input USD 0.044/1M."
+        confidence: official
         source_url: https://api-docs.deepseek.com/quick_start/pricing
         last_verified: 2026-12-17
-  - seller_id: deepseek
-    seller_role: creator
-    tier_name: Off-Peak
-    billing_mode: sync
-    components:
       - meter: input_tokens
         direction: input
         modality: text
-        state: unknown
+        state: published
+        rate: "0.66"
+        currency: USD
         denominator: 1000000
         unit: tokens
         qualifiers:
-          notes: "Off-Peak window input rate pending verification"
-        reason: "Off-Peak input rate for deepseek-v4-pro not yet verified from DeepSeek pricing page."
-        confidence: unknown
+          tier_name: off_peak
+          notes: "Off-peak applies all other hours, including weekends and Chinese public holidays; cache-miss input USD 0.66/1M."
+        confidence: official
         source_url: https://api-docs.deepseek.com/quick_start/pricing
         last_verified: 2026-12-17
       - meter: cached_input_tokens
         direction: cached_read
         modality: text
-        state: unknown
+        state: published
+        rate: "0.022"
+        currency: USD
         denominator: 1000000
         unit: tokens
         qualifiers:
-          notes: "Off-Peak window cached input rate pending verification"
-        reason: "Off-Peak cached input rate for deepseek-v4-pro not yet verified from DeepSeek pricing page."
-        confidence: unknown
+          tier_name: off_peak
+          notes: "Off-peak applies all other hours, including weekends and Chinese public holidays; cached input USD 0.022/1M."
+        confidence: official
         source_url: https://api-docs.deepseek.com/quick_start/pricing
         last_verified: 2026-12-17
       - meter: output_tokens
         direction: output
         modality: text
-        state: unknown
+        state: published
+        rate: "1.98"
+        currency: USD
         denominator: 1000000
         unit: tokens
         qualifiers:
-          notes: "Off-Peak window output rate pending verification"
-        reason: "Off-Peak output rate for deepseek-v4-pro not yet verified from DeepSeek pricing page."
-        confidence: unknown
+          tier_name: off_peak
+          notes: "Off-peak applies all other hours, including weekends and Chinese public holidays; output USD 1.98/1M."
+        confidence: official
         source_url: https://api-docs.deepseek.com/quick_start/pricing
         last_verified: 2026-12-17
 last_verified: 2026-12-17

@@ -1,34 +1,46 @@
 id: ray-flash-2
 provider: luma
 display_name: Ray Flash 2
-status: active
+status: unknown
 release_date: null
 deprecation_date: null
 sunset_date: null
 replacement: null
-context_window: 4096
-max_output_tokens: 1
+context_window: null
+max_output_tokens: null
 modalities:
-  input: [text, image]
-  output: [video]
+  input:
+  - text
+  - image
+  output:
+  - video
 capabilities:
   tools: false
   vision: true
   streaming: false
   json_mode: false
 parameters:
-  supported: [prompt, aspect_ratio, duration, keyframes, loop, callback_url]
+  supported:
+  - prompt
+  - aspect_ratio
+  - duration
+  - keyframes
+  - loop
+  - callback_url
   rejected: []
   deprecated_for_this_model: []
-pricing:
-  currency: USD
-  input: 0.00
-  output: 0.00
-  per_second: 0.05
-  pricing_notes: "Faster, cheaper variant of Ray 2."
-last_verified: 2026-05-23
+pricing: null
+last_verified: '2026-12-17'
 confidence: official
 endpoint_family: video_generation
 sources:
-  - url: https://docs.lumalabs.ai/docs/video-generation
-    last_verified: 2026-05-23
+- url: https://lumalabs.ai/llm-info
+  last_verified: '2026-12-17'
+- url: https://docs.agents.lumalabs.ai/guides/model/
+  last_verified: '2026-12-17'
+context_window_state: unknown
+max_output_tokens_state: not_applicable
+pricing_state: unknown
+unpriced_reason: Current official source identifies this Luma model/family but the
+  checked API pricing guide does not publish a model-specific tariff or confirm this
+  exact API route.

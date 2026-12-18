@@ -2,35 +2,154 @@ id: dola-seed-2-1-turbo
 provider: bytedance
 display_name: Dola Seed 2.1 Turbo
 status: active
-release_date: null
-deprecation_date: null
-sunset_date: null
-replacement: null
-context_window: null
-context_window_state: unknown
-max_output_tokens: null
-max_output_tokens_state: unknown
+release_date:
+deprecation_date:
+sunset_date:
+replacement:
+context_window: 256000
+context_window_state: known
+max_output_tokens: 256000
+max_output_tokens_state: known
 modalities:
-  input: [text, image]
-  output: [text]
+  input:
+  - text
+  - image
+  output:
+  - text
 capabilities:
   tools: true
   vision: true
   streaming: true
   json_mode: true
   thinking: true
+  prompt_caching: true
 parameters:
-  supported: [temperature, top_p, max_tokens, stream, stop, tools]
+  supported:
+  - temperature
+  - top_p
+  - max_tokens
+  - stream
+  - stop
+  - tools
   rejected: []
   deprecated_for_this_model: []
-pricing: null
-pricing_state: unknown
-unpriced_reason: "BytePlus ModelArk / Volcengine Seed 2.1 Turbo token rates not verified in this update."
-last_verified: 2026-12-17
+pricing:
+  currency: USD
+  input: 0.5
+  output: 2.5
+  pricing_notes: Online standard, per 1M tokens, prompt tier [0,256]K; cache hit $0.10/M, cache storage $0.0083/M
+    tokens/hour. Batch input/output $0.25/$1.25 per 1M tokens.
+pricing_state: published
+last_verified: '2026-12-17'
 confidence: official
 endpoint_family: chat_completions
 sources:
-  - url: https://docs.byteplus.com/en/docs/ModelArk/1544106
-    last_verified: 2026-12-17
-  - url: https://www.volcengine.com/docs/82379/1174490
-    last_verified: 2026-12-17
+- url: https://docs.volcengine.com/docs/ark/model-list?lang=en
+  last_verified: '2026-12-17'
+- url: https://docs.volcengine.com/docs/ark/model-pricing?lang=en&redirect=1
+  last_verified: '2026-12-17'
+- url: https://docs.volcengine.com/docs/ark/model-deprecation-notice?lang=en
+  last_verified: '2026-12-17'
+- url: https://docs.volcengine.com/docs/ark/model-release-announcement?lang=zh
+  last_verified: '2026-12-17'
+- url: https://docs.byteplus.com/en/docs/ModelArk/1544106
+  last_verified: '2026-12-17'
+- url: https://www.volcengine.com/docs/82379/1174490
+  last_verified: '2026-12-17'
+pricing_offers:
+- seller_id: bytedance
+  seller_role: creator
+  billing_mode: batch
+  components:
+  - meter: input_tokens
+    direction: input
+    modality: text
+    state: published
+    rate: '0.25'
+    currency: USD
+    denominator: 1000000
+    unit: tokens
+    qualifiers:
+      notes: Batch inference.
+    confidence: official
+    source_url: https://docs.volcengine.com/docs/ark/model-pricing?lang=en&redirect=1
+    last_verified: '2026-12-17'
+    prompt_min_tokens: 0
+    prompt_max_tokens: 256000
+  - meter: output_tokens
+    direction: output
+    modality: text
+    state: published
+    rate: '1.25'
+    currency: USD
+    denominator: 1000000
+    unit: tokens
+    qualifiers:
+      notes: Batch inference.
+    confidence: official
+    source_url: https://docs.volcengine.com/docs/ark/model-pricing?lang=en&redirect=1
+    last_verified: '2026-12-17'
+    prompt_min_tokens: 0
+    prompt_max_tokens: 256000
+- seller_id: bytedance
+  seller_role: creator
+  billing_mode: sync
+  components:
+  - meter: input_tokens
+    direction: input
+    modality: text
+    state: published
+    rate: '0.50'
+    currency: USD
+    denominator: 1000000
+    unit: tokens
+    qualifiers:
+      notes: Online standard.
+    confidence: official
+    source_url: https://docs.volcengine.com/docs/ark/model-pricing?lang=en&redirect=1
+    last_verified: '2026-12-17'
+    prompt_min_tokens: 0
+    prompt_max_tokens: 256000
+  - meter: cached_input_tokens
+    direction: cached_read
+    modality: text
+    state: published
+    rate: '0.10'
+    currency: USD
+    denominator: 1000000
+    unit: tokens
+    qualifiers:
+      notes: Online standard.
+    confidence: official
+    source_url: https://docs.volcengine.com/docs/ark/model-pricing?lang=en&redirect=1
+    last_verified: '2026-12-17'
+    prompt_min_tokens: 0
+    prompt_max_tokens: 256000
+  - meter: cache_storage_token_hours
+    direction: storage
+    modality: text
+    state: published
+    rate: '0.0083'
+    currency: USD
+    denominator: 1000000
+    unit: token_hours
+    qualifiers:
+      notes: Per million cached tokens per hour.
+    confidence: official
+    source_url: https://docs.volcengine.com/docs/ark/model-pricing?lang=en&redirect=1
+    last_verified: '2026-12-17'
+  - meter: output_tokens
+    direction: output
+    modality: text
+    state: published
+    rate: '2.50'
+    currency: USD
+    denominator: 1000000
+    unit: tokens
+    qualifiers:
+      notes: Online standard.
+    confidence: official
+    source_url: https://docs.volcengine.com/docs/ark/model-pricing?lang=en&redirect=1
+    last_verified: '2026-12-17'
+    prompt_min_tokens: 0
+    prompt_max_tokens: 256000

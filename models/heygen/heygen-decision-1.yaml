@@ -1,0 +1,96 @@
+id: heygen-decision-1
+provider: heygen
+display_name: HeyGen Decision 1
+status: active
+release_date:
+deprecation_date:
+sunset_date:
+replacement:
+context_window: 262144
+max_output_tokens:
+max_output_tokens_state: not_applicable
+modalities:
+  input:
+  - text
+  - image
+  - video
+  - audio
+  output:
+  - decision
+capabilities:
+  tools: false
+  vision: true
+  streaming: false
+  json_mode: false
+  decisions: true
+parameters:
+  supported:
+  - model
+  - state
+  - assets
+  - questions
+  rejected: []
+  deprecated_for_this_model: []
+pricing:
+pricing_state: published
+pricing_offers:
+- seller_id: heygen
+  seller_role: creator
+  operation: classify_decide_score
+  components:
+  - meter: input_tokens
+    direction: input
+    modality: multimodal
+    state: published
+    rate: '0.07'
+    currency: USD
+    denominator: 1000000
+    unit: tokens
+    qualifiers:
+      notes: "model=heygen-decision-1; billing=input_tokens_only"
+    confidence: official
+    source_url: https://help.heygen.com/en/articles/10060327-heygen-api-pricing-credits-explained
+    last_verified: '2026-12-17'
+  - meter: output_tokens
+    direction: output
+    modality: decision
+    state: free
+    rate: '0'
+    currency: USD
+    denominator: 1000000
+    unit: tokens
+    qualifiers:
+      notes: "model=heygen-decision-1; billing=output_tokens_free"
+    confidence: official
+    source_url: https://help.heygen.com/en/articles/10060327-heygen-api-pricing-credits-explained
+    last_verified: '2026-12-17'
+last_verified: '2026-12-17'
+confidence: official
+endpoint_family: decisions
+sources:
+- url: https://developers.heygen.com/docs/models/heygen-decision.md
+  last_verified: '2026-12-17'
+- url: https://help.heygen.com/en/articles/10060327-heygen-api-pricing-credits-explained
+  last_verified: '2026-12-17'
+decision_api:
+  native: true
+  native_name: HeyGen Decision 1
+  endpoints:
+  - POST /v3/models/decisions
+  availability: hosted_api
+  primitives:
+  - noul
+  - choice
+  - score
+  supported_input_modalities:
+  - text
+  - image
+  - video
+  - audio
+  context_window: 262144
+  notes: Native calibrated decision endpoint; output is typed answers rather than generated output tokens.
+  sources:
+  - url: https://developers.heygen.com/docs/models/heygen-decision.md
+    last_verified: '2026-12-18'
+  - url: https://www.heygen.com/research/heygen-decision-1
+    last_verified: '2026-12-18'

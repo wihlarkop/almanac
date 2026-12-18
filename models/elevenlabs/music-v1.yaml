@@ -1,0 +1,60 @@
+id: music-v1
+provider: elevenlabs
+display_name: ElevenLabs Music v1
+status: deprecated
+release_date: null
+deprecation_date: '2026-12-17'
+sunset_date: '2027-01-31'
+replacement: music-v2-5
+context_window: 1024
+max_output_tokens: 1
+modalities:
+  input:
+  - text
+  output:
+  - music
+modalities_state: known
+capabilities:
+  tools: false
+  vision: false
+  streaming: false
+  json_mode: false
+  music_generation: true
+capabilities_state: known
+parameters:
+  supported:
+  - prompt
+  - duration
+  - genre
+  - mood
+  - seed
+  rejected: []
+  deprecated_for_this_model: []
+parameters_state: known
+pricing: null
+pricing_state: published
+pricing_offers:
+- seller_id: elevenlabs
+  seller_role: creator
+  operation: music_generation
+  tier_name: api_list
+  components:
+  - meter: audio_minutes
+    direction: operation
+    modality: audio
+    state: published
+    rate: '0.15'
+    currency: USD
+    denominator: 1
+    unit: audio_minutes
+    confidence: official
+    source_url: https://elevenlabs.io/pricing/api
+    last_verified: '2026-12-17'
+last_verified: '2026-12-17'
+confidence: official
+endpoint_family: music_generation
+sources:
+- url: https://elevenlabs.io/docs/overview/models
+  last_verified: '2026-12-17'
+- url: https://elevenlabs.io/pricing/api
+  last_verified: '2026-12-17'

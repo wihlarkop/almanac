@@ -9,26 +9,68 @@ replacement: null
 context_window: 1
 max_output_tokens: 1
 modalities:
-  input: [audio]
-  output: [text]
+  input:
+  - audio
+  output:
+  - text
 capabilities:
   tools: false
   vision: false
   streaming: true
   json_mode: false
 parameters:
-  supported: [language, model, punctuate, diarize, smart_format]
+  supported:
+  - language
+  - model
+  - punctuate
+  - diarize
+  - smart_format
   rejected: []
   deprecated_for_this_model: []
-pricing:
-  currency: USD
-  input: 0.00
-  output: 0.00
-  per_minute: 0.0065
-  pricing_notes: "English-only Flux model. See deepgram.com/pricing."
-last_verified: 2026-06-05
+pricing: null
+pricing_state: published
+pricing_offers:
+- seller_id: deepgram
+  seller_role: creator
+  operation: speech_to_text_flux_stt_english_streaming_pay_as_you_go
+  tier_name: Pay as you go
+  components:
+  - meter: audio_minutes
+    direction: operation
+    modality: audio
+    state: published
+    rate: '0.0065'
+    currency: USD
+    denominator: 1
+    unit: audio_minutes
+    qualifiers:
+      notes: 'Speech-to-text: Flux STT English (Streaming) — Pay as you go'
+    confidence: official
+    source_url: https://deepgram.com/pricing
+    last_verified: '2026-12-17'
+- seller_id: deepgram
+  seller_role: creator
+  operation: speech_to_text_flux_stt_english_streaming_growth
+  tier_name: Growth
+  components:
+  - meter: audio_minutes
+    direction: operation
+    modality: audio
+    state: published
+    rate: '0.0057'
+    currency: USD
+    denominator: 1
+    unit: audio_minutes
+    qualifiers:
+      notes: 'Speech-to-text: Flux STT English (Streaming) — Growth'
+    confidence: official
+    source_url: https://deepgram.com/pricing
+    last_verified: '2026-12-17'
+last_verified: '2026-12-17'
 confidence: official
 endpoint_family: transcription
 sources:
-  - url: https://developers.deepgram.com/docs/models-languages-overview
-    last_verified: 2026-06-05
+- url: https://developers.deepgram.com/docs/models-languages-overview
+  last_verified: '2026-12-17'
+- url: https://deepgram.com/pricing
+  last_verified: '2026-12-17'

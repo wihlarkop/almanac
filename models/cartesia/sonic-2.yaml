@@ -1,16 +1,18 @@
 id: sonic-2
 provider: cartesia
 display_name: Sonic 2
-status: deprecated
+status: retired
 release_date: null
-deprecation_date: 2026-12-17
-sunset_date: null
+deprecation_date: '2026-06-01'
+sunset_date: '2026-10-20'
 replacement: sonic-3.6
 context_window: 8192
 max_output_tokens: 1
 modalities:
-  input: [text]
-  output: [audio]
+  input:
+  - text
+  output:
+  - audio
 capabilities:
   tools: false
   vision: false
@@ -19,20 +21,22 @@ capabilities:
   prompt_caching: false
   thinking: false
 parameters:
-  supported: [voice, language, output_format, speed, emotion]
+  supported:
+  - voice
+  - language
+  - output_format
+  - speed
+  - emotion
   rejected: []
   deprecated_for_this_model: []
-pricing:
-  currency: USD
-  input: 0.00
-  output: 0.00
-  per_million_chars: 30.00
-  pricing_notes: "Billed ~1 credit/character (uniform TTS rate). Rolling alias; language support reduced 2026-06-01. Migrate to sonic-3.5 for full 42-language support."
-last_verified: 2026-06-14
+pricing: null
+last_verified: '2026-12-17'
 confidence: official
 endpoint_family: speech
 sources:
-  - url: https://docs.cartesia.ai/build-with-cartesia/tts-models/api-changes
-    last_verified: 2026-06-14
-  - url: https://docs.cartesia.ai/pricing
-    last_verified: 2026-06-14
+- url: https://docs.cartesia.ai/build-with-cartesia/tts-models/api-changes
+  last_verified: '2026-12-17'
+- url: https://docs.cartesia.ai/build-with-cartesia/tts-models/older-models
+  last_verified: '2026-12-17'
+pricing_state: not_applicable
+unpriced_reason: Sunsetted on 2026-10-20; migrate to sonic-3.6.

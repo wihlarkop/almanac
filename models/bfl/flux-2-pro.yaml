@@ -6,8 +6,10 @@ release_date: 2025-11-01
 deprecation_date: null
 sunset_date: null
 replacement: null
-context_window: 4096
-max_output_tokens: 1
+context_window: null
+context_window_state: unknown
+max_output_tokens: null
+max_output_tokens_state: not_applicable
 modalities:
   input: [text, image]
   output: [image]
@@ -27,41 +29,41 @@ pricing_offers:
     seller_role: creator
     operation: generate
     components:
-      - meter: images
+      - meter: megapixels
         direction: operation
         modality: image
         state: published
         rate: "0.03"
         currency: USD
         denominator: 1
-        unit: images
+        unit: megapixels
         qualifiers:
           notes: "Text-to-image generation ($0.03 base/MP)."
         confidence: official
-        source_url: https://docs.bfl.ml
+        source_url: https://docs.bfl.ai/flux_2/flux2_overview
         last_verified: 2026-12-17
   - seller_id: bfl
     seller_role: creator
     operation: edit
     components:
-      - meter: images
+      - meter: megapixels
         direction: operation
         modality: image
         state: published
-        rate: "0.045"
+        rate: "0.015"
         currency: USD
         denominator: 1
-        unit: images
+        unit: megapixels
         qualifiers:
-          notes: "Image editing with reference input ($0.045 base)."
+          notes: "Reference-image input $0.015 per MP; generation is $0.03 first MP + $0.015/additional MP."
         confidence: official
-        source_url: https://docs.bfl.ml
+        source_url: https://docs.bfl.ai/flux_2/flux2_overview
         last_verified: 2026-12-17
 last_verified: 2026-12-17
 confidence: official
 endpoint_family: image_generation
 sources:
-  - url: https://docs.bfl.ml
+  - url: https://docs.bfl.ai/flux_2/flux2_overview
     last_verified: 2026-12-17
-  - url: https://bfl.ai/pricing
+  - url: https://bfl.ai/pricing?category=flux.2
     last_verified: 2026-12-17

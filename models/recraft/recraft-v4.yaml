@@ -20,17 +20,14 @@ parameters:
   supported: [prompt, style, width, height, seed]
   rejected: []
   deprecated_for_this_model: []
-pricing:
-  currency: USD
-  input: 0.00
-  output: 0.00
-  per_image: 0.04
-  pricing_notes: "Ground-up rebuild; 1MP output; 27 styles; brand consistency; real SVG vector generation"
-last_verified: 2026-05-15
+pricing: null
+pricing_state: unknown
+unpriced_reason: "Current official API pricing page does not list a rate for this exact V4 model; do not infer from V4 Styles or V4.1."
+last_verified: 2026-12-17
 confidence: official
 endpoint_family: image_generation
 sources:
   - url: https://www.recraft.ai/blog/introducing-recraft-v4-design-taste-meets-image-generation
-    last_verified: 2026-05-15
-  - url: https://www.recraft.ai/docs
-    last_verified: 2026-05-15
+    last_verified: 2026-12-17
+  - url: https://www.recraft.ai/pricing?tab=api
+    last_verified: 2026-12-17

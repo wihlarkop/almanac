@@ -1,0 +1,139 @@
+id: ergo-1.0
+provider: amazon
+display_name: Amazon Ergo-1.0
+status: active
+release_date: 2026-12-01
+deprecation_date: null
+sunset_date: null
+replacement: null
+context_window: 1000000
+max_output_tokens: 131072
+modalities:
+  input: [text]
+  output: [text]
+capabilities:
+  tools: true
+  vision: false
+  streaming: true
+  json_mode: true
+  thinking: true
+parameters:
+  supported: [max_tokens, reasoning_effort, tools]
+  rejected: [reasoning_effort=none]
+  deprecated_for_this_model: []
+pricing:
+  currency: USD
+  input: 1.00
+  output: 3.00
+  cached_input: 0.03
+  pricing_notes: "Amazon Bedrock Global CRIS Standard tier: $1.00/M input and $3.00/M output. Use pricing_offers for cache-write and US CRIS rates. Flex and Batch are stated at Standard rates."
+pricing_state: published
+pricing_offers:
+  - seller_id: amazon
+    seller_role: first_party_host
+    route: global-cris
+    region: global
+    billing_mode: sync
+    components:
+      - meter: input_tokens
+        direction: input
+        modality: text
+        state: published
+        rate: "1.00"
+        currency: USD
+        denominator: 1000000
+        unit: tokens
+        confidence: official
+        source_url: https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-amazon-ergo-1-0.html
+        last_verified: 2026-12-17
+      - meter: output_tokens
+        direction: output
+        modality: text
+        state: published
+        rate: "3.00"
+        currency: USD
+        denominator: 1000000
+        unit: tokens
+        confidence: official
+        source_url: https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-amazon-ergo-1-0.html
+        last_verified: 2026-12-17
+      - meter: cached_input_tokens
+        direction: cached_read
+        modality: text
+        state: published
+        rate: "0.03"
+        currency: USD
+        denominator: 1000000
+        unit: tokens
+        confidence: official
+        source_url: https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-amazon-ergo-1-0.html
+        last_verified: 2026-12-17
+      - meter: cache_write_tokens
+        direction: cached_write
+        modality: text
+        state: published
+        rate: "1.25"
+        currency: USD
+        denominator: 1000000
+        unit: tokens
+        confidence: official
+        source_url: https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-amazon-ergo-1-0.html
+        last_verified: 2026-12-17
+  - seller_id: amazon
+    seller_role: first_party_host
+    route: us-cris
+    region: us
+    billing_mode: sync
+    components:
+      - meter: input_tokens
+        direction: input
+        modality: text
+        state: published
+        rate: "1.10"
+        currency: USD
+        denominator: 1000000
+        unit: tokens
+        confidence: official
+        source_url: https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-amazon-ergo-1-0.html
+        last_verified: 2026-12-17
+      - meter: output_tokens
+        direction: output
+        modality: text
+        state: published
+        rate: "3.30"
+        currency: USD
+        denominator: 1000000
+        unit: tokens
+        confidence: official
+        source_url: https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-amazon-ergo-1-0.html
+        last_verified: 2026-12-17
+      - meter: cached_input_tokens
+        direction: cached_read
+        modality: text
+        state: published
+        rate: "0.033"
+        currency: USD
+        denominator: 1000000
+        unit: tokens
+        confidence: official
+        source_url: https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-amazon-ergo-1-0.html
+        last_verified: 2026-12-17
+      - meter: cache_write_tokens
+        direction: cached_write
+        modality: text
+        state: published
+        rate: "1.375"
+        currency: USD
+        denominator: 1000000
+        unit: tokens
+        confidence: official
+        source_url: https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-amazon-ergo-1-0.html
+        last_verified: 2026-12-17
+last_verified: 2026-12-17
+confidence: official
+endpoint_family: custom
+sources:
+  - url: https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-amazon-ergo-1-0.html
+    last_verified: 2026-12-17
+  - url: https://www.aboutamazon.com/news/innovation-at-work/amazon-ergo-ai-model
+    last_verified: 2026-12-17

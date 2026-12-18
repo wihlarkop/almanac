@@ -2,13 +2,13 @@ id: document-parse
 provider: upstage
 display_name: Upstage Document Parse
 status: active
-release_date: null
-deprecation_date: null
-sunset_date: null
-replacement: null
-context_window: null
+release_date:
+deprecation_date:
+sunset_date:
+replacement:
+context_window:
 context_window_state: not_applicable
-max_output_tokens: null
+max_output_tokens:
 max_output_tokens_state: not_applicable
 modalities:
   input: [image, file]
@@ -23,46 +23,64 @@ parameters:
   rejected: []
   deprecated_for_this_model: []
 pricing:
-  currency: USD
-  input: 0.00
-  output: 0.00
-  per_page: 0.01
-  pricing_notes: "Standard mode: $0.01/page; Enhanced mode: $0.03/page."
 pricing_state: published
 pricing_offers:
-  - seller_id: upstage
-    seller_role: creator
-    tier_name: standard
-    components:
-      - meter: pages
-        direction: operation
-        modality: document
-        state: published
-        rate: "0.01"
-        currency: USD
-        denominator: 1
-        unit: pages
-        confidence: official
-        source_url: https://console.upstage.ai/docs/models
-        last_verified: 2026-12-17
-  - seller_id: upstage
-    seller_role: creator
-    tier_name: enhanced
-    components:
-      - meter: pages
-        direction: operation
-        modality: document
-        state: published
-        rate: "0.03"
-        currency: USD
-        denominator: 1
-        unit: pages
-        confidence: official
-        source_url: https://console.upstage.ai/docs/models
-        last_verified: 2026-12-17
-last_verified: 2026-12-17
+- seller_id: upstage
+  seller_role: creator
+  components:
+  - meter: pages
+    direction: operation
+    modality: document
+    state: published
+    rate: '0.03'
+    currency: USD
+    denominator: 1
+    unit: pages
+    qualifiers:
+      notes: Prices exclude 10% VAT.
+      tier_name: enhanced
+    confidence: official
+    source_url: https://www.upstage.ai/pricing/api
+    last_verified: '2026-12-18'
+  - meter: pages
+    direction: operation
+    modality: document
+    state: published
+    rate: '0.01'
+    currency: USD
+    denominator: 1
+    unit: pages
+    qualifiers:
+      notes: Prices exclude 10% VAT.
+      tier_name: standard
+    confidence: official
+    source_url: https://www.upstage.ai/pricing/api
+    last_verified: '2026-12-18'
+- seller_id: upstage
+  seller_role: creator
+  effective_from: '2026-11-16'
+  effective_until: '2027-02-16'
+  components:
+  - meter: pages
+    direction: operation
+    modality: document
+    state: published
+    rate: '0.005'
+    currency: USD
+    denominator: 1
+    unit: pages
+    qualifiers:
+      notes: Temporary standard-mode promotion; provider page shows effective timestamps 2026-11-16T00:00Z through
+        2027-02-16T00:00Z. Auto mode selects standard or enhanced per page. Prices exclude 10% VAT.
+      tier_name: standard_promotion
+    confidence: official
+    source_url: https://www.upstage.ai/pricing/api
+    last_verified: '2026-12-18'
+last_verified: 2026-12-18
 confidence: official
 endpoint_family: ocr
 sources:
-  - url: https://console.upstage.ai/docs/models
-    last_verified: 2026-12-17
+- url: https://www.upstage.ai/pricing/api
+  last_verified: 2026-12-18
+- url: https://console.upstage.ai/docs/models/history
+  last_verified: 2026-12-18

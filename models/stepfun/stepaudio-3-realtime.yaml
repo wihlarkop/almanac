@@ -23,13 +23,9 @@ parameters:
   supported: [messages, voice, stream, tools]
   rejected: []
   deprecated_for_this_model: []
-pricing:
-  currency: USD
-  input: 0.00
-  output: 0.00
-  per_minute: 0.125
-  pricing_notes: "$0.125/minute realtime audio."
+pricing: null
 pricing_state: published
+unpriced_reason: "Token input/output pricing does not apply; the session-duration offer is recorded below."
 pricing_offers:
   - seller_id: stepfun
     seller_role: creator
@@ -43,9 +39,12 @@ pricing_offers:
         currency: USD
         denominator: 1
         unit: audio_minutes
+        qualifiers:
+          rounding_rule: "Minimum 1 second; any partial second rounds up. Includes user and agent speaking time."
         confidence: official
-        source_url: https://platform.stepfun.com/docs
+        source_url: https://platform.stepfun.ai/docs/en/guides/pricing/details.md
         last_verified: 2026-12-17
+    effective_from: 2026-11-23
 last_verified: 2026-12-17
 confidence: official
 endpoint_family: realtime
@@ -53,4 +52,8 @@ sources:
   - url: https://platform.stepfun.com/docs
     last_verified: 2026-12-17
   - url: https://platform.stepfun.ai/docs
+    last_verified: 2026-12-17
+  - url: https://platform.stepfun.ai/docs/en/guides/pricing/details.md
+    last_verified: 2026-12-17
+  - url: https://platform.stepfun.com/docs/zh/guides/models/audio.md
     last_verified: 2026-12-17

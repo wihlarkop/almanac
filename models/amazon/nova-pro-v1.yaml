@@ -7,7 +7,7 @@ deprecation_date: null
 sunset_date: null
 replacement: null
 context_window: 300000
-max_output_tokens: 5120
+max_output_tokens: 10000
 modalities:
   input: [text, image, video]
   output: [text]
@@ -25,11 +25,11 @@ pricing:
   input: 0.80
   output: 3.20
   pricing_notes: "Bedrock model ID: amazon.nova-pro-v1:0"
-last_verified: 2026-05-09
+last_verified: 2026-12-17
 confidence: official
 endpoint_family: custom
 sources:
-  - url: https://aws.amazon.com/nova/
-    last_verified: 2026-05-09
+  - url: https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-amazon-nova-pro.html
+    last_verified: 2026-12-17
   - url: https://aws.amazon.com/nova/pricing/
     last_verified: 2026-05-09

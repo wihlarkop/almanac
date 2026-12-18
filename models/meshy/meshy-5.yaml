@@ -1,13 +1,15 @@
 id: meshy-5
 provider: meshy
 display_name: Meshy-5
-status: active
+status: retired
 release_date: null
-deprecation_date: null
-sunset_date: null
-replacement: null
-context_window: 512
-max_output_tokens: 1
+deprecation_date: 2026-09-11
+sunset_date: 2026-10-10
+replacement: meshy-6-lite
+context_window: null
+context_window_state: unknown
+max_output_tokens: null
+max_output_tokens_state: not_applicable
 modalities:
   input: [text, image]
   output: [3d]
@@ -21,11 +23,13 @@ parameters:
   rejected: []
   deprecated_for_this_model: []
 pricing: null
-pricing_state: unknown
-unpriced_reason: "Credit-based 3D generation; exact Meshy credit tariff pending verification against docs.meshy.ai."
-last_verified: 2026-12-17
+pricing_state: not_published
+unpriced_reason: "Model is retired; current public API pricing does not list its obsolete model ID."
+last_verified: 2026-12-18
 confidence: official
 endpoint_family: mesh_generation
 sources:
   - url: https://docs.meshy.ai
-    last_verified: 2026-12-17
+    last_verified: 2026-12-18
+  - url: https://docs.meshy.ai/en/api/deprecations
+    last_verified: 2026-12-18

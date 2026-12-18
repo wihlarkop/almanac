@@ -6,8 +6,10 @@ release_date: null
 deprecation_date: null
 sunset_date: null
 replacement: null
-context_window: 4096
-max_output_tokens: 1
+context_window: null
+context_window_state: unknown
+max_output_tokens: null
+max_output_tokens_state: not_applicable
 modalities:
   input: [text, image]
   output: [image]
@@ -21,11 +23,80 @@ parameters:
   rejected: []
   deprecated_for_this_model: []
 pricing: null
-pricing_state: unknown
-unpriced_reason: "Exact per-image/megapixel USD tariff pending verification against official BFL pricing."
+pricing_state: published
+pricing_offers:
+  - seller_id: bfl
+    seller_role: creator
+    operation: generate
+    components:
+      - meter: images
+        direction: operation
+        modality: image
+        state: published
+        rate: "0.008"
+        currency: USD
+        denominator: 1
+        unit: images
+        qualifiers:
+          resolution: "768x768"
+        confidence: official
+        source_url: https://bfl.ai/pricing
+        last_verified: 2026-12-17
+      - meter: images
+        direction: operation
+        modality: image
+        state: published
+        rate: "0.009"
+        currency: USD
+        denominator: 1
+        unit: images
+        qualifiers:
+          resolution: "1K"
+        confidence: official
+        source_url: https://bfl.ai/pricing
+        last_verified: 2026-12-17
+      - meter: images
+        direction: operation
+        modality: image
+        state: published
+        rate: "0.011"
+        currency: USD
+        denominator: 1
+        unit: images
+        qualifiers:
+          resolution: "1.5K"
+        confidence: official
+        source_url: https://bfl.ai/pricing
+        last_verified: 2026-12-17
+      - meter: images
+        direction: operation
+        modality: image
+        state: published
+        rate: "0.014"
+        currency: USD
+        denominator: 1
+        unit: images
+        qualifiers:
+          resolution: "2K"
+        confidence: official
+        source_url: https://bfl.ai/pricing
+        last_verified: 2026-12-17
+      - meter: images
+        direction: operation
+        modality: image
+        state: published
+        rate: "0.036"
+        currency: USD
+        denominator: 1
+        unit: images
+        qualifiers:
+          resolution: "4K"
+        confidence: official
+        source_url: https://bfl.ai/pricing
+        last_verified: 2026-12-17
 last_verified: 2026-12-17
 confidence: official
 endpoint_family: image_generation
 sources:
-  - url: https://docs.bfl.ml
+  - url: https://docs.bfl.ai/flux_3/flux3_image_overview
     last_verified: 2026-12-17

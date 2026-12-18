@@ -4,7 +4,7 @@ display_name: MAI-Thinking-1
 status: active
 release_date: 2026-06-02
 deprecation_date: null
-sunset_date: null
+sunset_date: 2027-03-02
 replacement: null
 context_window: 256000
 max_output_tokens: 65536
@@ -32,6 +32,8 @@ last_verified: 2026-12-17
 confidence: official
 endpoint_family: chat_completions
 sources:
+  - url: https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/model-retirement-schedule
+    last_verified: 2026-12-17
   - url: https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/models-sold-directly-by-azure-region-availability
     last_verified: 2026-12-17
   - url: https://azure.microsoft.com/en-us/pricing/details/ai-foundry-models/microsoft/

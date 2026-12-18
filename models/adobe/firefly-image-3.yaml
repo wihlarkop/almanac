@@ -1,0 +1,35 @@
+id: firefly-image-3
+provider: adobe
+display_name: Firefly Image 3
+status: active
+release_date: null
+deprecation_date: null
+sunset_date: null
+replacement: null
+context_window: null
+context_window_state: unknown
+max_output_tokens: null
+max_output_tokens_state: not_applicable
+modalities:
+  input: [text, image]
+  output: [image]
+capabilities:
+  tools: false
+  vision: true
+  streaming: false
+  json_mode: false
+parameters:
+  supported: [x-model-version, prompt, negativePrompt, contentClass, numVariations, promptBiasingLocaleCode, seeds, size, style, structure]
+  rejected: []
+  deprecated_for_this_model: []
+pricing: null
+pricing_state: not_published
+unpriced_reason: "Adobe API OpenAPI has no model-specific rate; Adobe terms reference an operation rate card that was inaccessible in this pass."
+last_verified: 2026-12-17
+confidence: official
+endpoint_family: image_generation
+sources:
+  - url: https://raw.githubusercontent.com/AdobeDocs/ffs-firefly-api/main/static/firefly-api.json
+    last_verified: 2026-12-17
+  - url: https://developer.adobe.com/firefly-services/docs/firefly-api/getting-started/changelog/
+    last_verified: 2026-12-17

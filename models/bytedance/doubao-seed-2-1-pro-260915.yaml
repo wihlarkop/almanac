@@ -1,0 +1,102 @@
+id: doubao-seed-2-1-pro-260915
+provider: bytedance
+display_name: Doubao Seed 2.1 Pro 260915
+status: active
+release_date:
+deprecation_date:
+sunset_date:
+replacement:
+context_window: 1024000
+max_output_tokens: 256000
+modalities:
+  input:
+  - text
+  - image
+  - audio
+  output:
+  - text
+capabilities:
+  tools: true
+  vision: true
+  streaming: true
+  json_mode: true
+  thinking: true
+  prompt_caching: true
+parameters:
+  supported: []
+  rejected: []
+  deprecated_for_this_model: []
+pricing:
+  currency: CNY
+  input: 6
+  output: 30
+  pricing_notes: Online per 1M tokens; cache hit CNY 1.20/M; cache storage CNY 0.017/M tokens/hour. Batch/tiers not
+    assumed.
+pricing_state: published
+last_verified: '2026-12-17'
+confidence: official
+endpoint_family: chat_completions
+sources:
+- url: https://docs.volcengine.com/docs/ark/model-list?lang=en
+  last_verified: '2026-12-17'
+- url: https://docs.volcengine.com/docs/ark/model-pricing?lang=en&redirect=1
+  last_verified: '2026-12-17'
+- url: https://docs.volcengine.com/docs/ark/model-release-announcement?lang=zh
+  last_verified: '2026-12-17'
+pricing_offers:
+- seller_id: bytedance
+  seller_role: creator
+  billing_mode: sync
+  components:
+  - meter: input_tokens
+    direction: input
+    modality: text
+    state: published
+    rate: '6'
+    currency: CNY
+    denominator: 1000000
+    unit: tokens
+    qualifiers:
+      notes: Online text/visual input; per 1M tokens.
+    confidence: official
+    source_url: https://docs.volcengine.com/docs/ark/model-pricing?lang=en&redirect=1
+    last_verified: '2026-12-17'
+  - meter: cached_input_tokens
+    direction: cached_read
+    modality: text
+    state: published
+    rate: '1.2'
+    currency: CNY
+    denominator: 1000000
+    unit: tokens
+    qualifiers:
+      notes: Cache hit; per 1M tokens.
+    confidence: official
+    source_url: https://docs.volcengine.com/docs/ark/model-pricing?lang=en&redirect=1
+    last_verified: '2026-12-17'
+  - meter: output_tokens
+    direction: output
+    modality: text
+    state: published
+    rate: '30'
+    currency: CNY
+    denominator: 1000000
+    unit: tokens
+    qualifiers:
+      notes: Online output; per 1M tokens.
+    confidence: official
+    source_url: https://docs.volcengine.com/docs/ark/model-pricing?lang=en&redirect=1
+    last_verified: '2026-12-17'
+  - meter: cache_storage_token_hours
+    direction: storage
+    modality: text
+    state: published
+    rate: '0.017'
+    currency: CNY
+    denominator: 1000000
+    unit: token_hours
+    qualifiers:
+      notes: Per 1M tokens per hour.
+    confidence: official
+    source_url: https://docs.volcengine.com/docs/ark/model-pricing?lang=en&redirect=1
+    last_verified: '2026-12-17'

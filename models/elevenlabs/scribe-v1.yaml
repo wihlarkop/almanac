@@ -1,0 +1,62 @@
+id: scribe-v1
+provider: elevenlabs
+display_name: Scribe v1
+status: deprecated
+release_date: null
+deprecation_date: '2026-12-17'
+sunset_date: null
+replacement: scribe-v3
+context_window: null
+context_window_state: unknown
+max_output_tokens: null
+max_output_tokens_state: unknown
+modalities:
+  input:
+  - audio
+  output:
+  - text
+modalities_state: known
+capabilities:
+  tools: false
+  vision: false
+  streaming: false
+  json_mode: false
+capabilities_state: known
+parameters:
+  supported:
+  - file
+  - model_id
+  - language_code
+  - diarize
+  rejected: []
+  deprecated_for_this_model: []
+parameters_state: known
+pricing: null
+pricing_state: published
+pricing_offers:
+- seller_id: elevenlabs
+  seller_role: creator
+  operation: speech_to_text_batch
+  tier_name: api_list
+  components:
+  - meter: audio_minutes
+    direction: operation
+    modality: audio
+    state: published
+    rate: '0.20'
+    currency: USD
+    denominator: 60
+    unit: audio_minutes
+    qualifiers:
+      notes: $0.20 per audio hour; divided into 60 audio-minute units.
+    confidence: official
+    source_url: https://elevenlabs.io/pricing/api
+    last_verified: '2026-12-17'
+last_verified: '2026-12-17'
+confidence: official
+endpoint_family: transcription
+sources:
+- url: https://elevenlabs.io/docs/overview/models
+  last_verified: '2026-12-17'
+- url: https://elevenlabs.io/pricing/api
+  last_verified: '2026-12-17'

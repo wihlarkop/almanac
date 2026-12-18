@@ -38,6 +38,7 @@ pub enum PricingContractError {
     IncompatibleDimensions(String),
     InvalidOfferSeller,
     EmptyOfferComponents,
+    ConflictingOfferBillingModes,
     InvalidEffectiveDate,
     InvalidEffectiveRange,
 }
@@ -93,6 +94,10 @@ impl fmt::Display for PricingContractError {
             Self::EmptyOfferComponents => {
                 write!(f, "pricing offer must contain at least one component")
             }
+            Self::ConflictingOfferBillingModes => write!(
+                f,
+                "pricing offer billing_mode must be declared once at offer level and component modes must not conflict"
+            ),
             Self::InvalidEffectiveDate => {
                 write!(f, "effective date must be formatted as YYYY-MM-DD")
             }
@@ -945,7 +950,7 @@ impl fmt::Display for BillingScale {
     }
 }
 
-/// Execution / billing mode for an offer component.
+/// Execution / billing mode shared by every component in a pricing offer.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum BillingMode {
@@ -981,6 +986,7 @@ pub struct BillingQualifiers {
     pub quality: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub voice_tier: Option<String>,
+    /// Observation-time grouping hint; canonical pricing offers store this at offer level.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub billing_mode: Option<BillingMode>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -1386,7 +1392,7 @@ pub enum OfferConfidence {
     Unknown,
 }
 
-/// Seller- and route-scoped pricing offer containing one or more metered components.
+/// Seller- and route-scoped pricing offer with one billing mode and one or more metered components.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(try_from = "RawPricingOffer")]
 pub struct PricingOffer {
@@ -1396,6 +1402,9 @@ pub struct PricingOffer {
     pub route: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub operation: Option<String>,
+    /// Shared by every component; distinct modes require distinct offers.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub billing_mode: Option<BillingMode>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub effective_from: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -1422,6 +1431,8 @@ struct RawPricingOffer {
     #[serde(default)]
     operation: Option<String>,
     #[serde(default)]
+    billing_mode: Option<BillingMode>,
+    #[serde(default)]
     effective_from: Option<String>,
     #[serde(default)]
     effective_until: Option<String>,
@@ -1442,14 +1453,36 @@ impl TryFrom<RawPricingOffer> for PricingOffer {
     type Error = PricingContractError;
 
     fn try_from(raw: RawPricingOffer) -> Result<Self, Self::Error> {
+        let component_modes: std::collections::BTreeSet<BillingMode> = raw
+            .components
+            .iter()
+            .filter_map(|component| component.qualifiers.billing_mode)
+            .collect();
+        if component_modes.len() > 1
+            || raw.billing_mode.is_some_and(|mode| {
+                component_modes
+                    .iter()
+                    .any(|component_mode| *component_mode != mode)
+            })
+        {
+            return Err(PricingContractError::ConflictingOfferBillingModes);
+        }
+        let billing_mode = raw
+            .billing_mode
+            .or_else(|| component_modes.iter().next().copied());
+        let mut components = raw.components;
+        for component in &mut components {
+            component.qualifiers.billing_mode = None;
+        }
         let offer = Self {
             seller_id: raw.seller_id,
             seller_role: raw.seller_role,
             route: raw.route,
             operation: raw.operation,
+            billing_mode,
             effective_from: raw.effective_from,
             effective_until: raw.effective_until,
-            components: raw.components,
+            components,
             source_url: raw.source_url,
             source_location: raw.source_location,
             observed_at: raw.observed_at,
@@ -1485,17 +1518,24 @@ impl PricingOffer {
             return Err(PricingContractError::InvalidEffectiveRange);
         }
         for component in &self.components {
+            if component.qualifiers.billing_mode.is_some() {
+                return Err(PricingContractError::ConflictingOfferBillingModes);
+            }
             component.validate()?;
         }
         Ok(())
     }
 
+    /// Uses the canonical offer-level mode, independent of component order.
     pub fn key(&self) -> OfferKey {
         OfferKey {
             seller_id: self.seller_id.clone(),
             seller_role: self.seller_role,
             route: self.route.clone(),
             operation: self.operation.clone(),
+            billing_mode: self.billing_mode,
+            effective_from: self.effective_from.clone(),
+            effective_until: self.effective_until.clone(),
         }
     }
 
@@ -1742,6 +1782,14 @@ pub struct OfferKey {
     pub route: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub operation: Option<String>,
+    /// Distinguishes separately billed execution modes for the same seller operation.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub billing_mode: Option<BillingMode>,
+    /// Temporal rates are separate offers even when their seller and operation match.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub effective_from: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub effective_until: Option<String>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -1775,28 +1823,64 @@ pub struct OfferComparison {
     pub offer_outcome: Option<PricingComparisonOutcome>,
 }
 
-/// Compares observed offers against catalog offers grouped by `(seller_id, seller_role, route, operation)`.
+/// Compares offers grouped by seller, role, route, operation, billing mode, and effective date window.
 pub fn compare_offer_lists(
     observed: &[PricingOffer],
     catalog: &[PricingOffer],
 ) -> Vec<OfferComparison> {
     let mut obs_by_key: BTreeMap<OfferKey, Vec<&PricingOffer>> = BTreeMap::new();
     let mut cat_by_key: BTreeMap<OfferKey, Vec<&PricingOffer>> = BTreeMap::new();
+    let mut invalid_obs: BTreeMap<OfferKey, Vec<String>> = BTreeMap::new();
+    let mut invalid_cat: BTreeMap<OfferKey, Vec<String>> = BTreeMap::new();
     let mut all_keys: BTreeMap<OfferKey, ()> = BTreeMap::new();
 
     for offer in observed {
         let key = offer.key();
         all_keys.insert(key.clone(), ());
-        obs_by_key.entry(key).or_default().push(offer);
+        match offer.validate() {
+            Ok(()) => obs_by_key.entry(key).or_default().push(offer),
+            Err(err) => invalid_obs.entry(key).or_default().push(err.to_string()),
+        }
     }
     for offer in catalog {
         let key = offer.key();
         all_keys.insert(key.clone(), ());
-        cat_by_key.entry(key).or_default().push(offer);
+        match offer.validate() {
+            Ok(()) => cat_by_key.entry(key).or_default().push(offer),
+            Err(err) => invalid_cat.entry(key).or_default().push(err.to_string()),
+        }
     }
 
     let mut results = Vec::with_capacity(all_keys.len());
     for key in all_keys.into_keys() {
+        let invalid_observed = invalid_obs.get(&key).map(Vec::as_slice).unwrap_or(&[]);
+        let invalid_catalog = invalid_cat.get(&key).map(Vec::as_slice).unwrap_or(&[]);
+        if !invalid_observed.is_empty() || !invalid_catalog.is_empty() {
+            let mut reasons = Vec::new();
+            if !invalid_observed.is_empty() {
+                reasons.push(format!(
+                    "invalid observed offer: {}",
+                    invalid_observed.join("; ")
+                ));
+            }
+            if !invalid_catalog.is_empty() {
+                reasons.push(format!(
+                    "invalid catalog offer: {}",
+                    invalid_catalog.join("; ")
+                ));
+            }
+            results.push(OfferComparison {
+                key,
+                status: OfferMatchStatus::ConflictingOffer,
+                observed_confidence: None,
+                catalog_confidence: None,
+                components: Vec::new(),
+                offer_outcome: Some(PricingComparisonOutcome::ConflictingSource {
+                    reason: reasons.join("; "),
+                }),
+            });
+            continue;
+        }
         let obs_list = obs_by_key.get(&key).map(Vec::as_slice).unwrap_or(&[]);
         let cat_list = cat_by_key.get(&key).map(Vec::as_slice).unwrap_or(&[]);
 
@@ -1907,7 +1991,9 @@ fn collapse_identical_offers<'a>(
             || other.effective_until != first.effective_until
             || other.confidence != first.confidence
         {
-            return Err("multiple conflicting offers share the same seller/route/operation key");
+            return Err(
+                "multiple conflicting offers share the same seller/route/operation/mode/date key",
+            );
         }
     }
     Ok(Some(*first))

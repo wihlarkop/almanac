@@ -1,0 +1,40 @@
+id: universal-3-5-pro
+provider: assemblyai
+display_name: Universal-3.5 Pro
+status: deprecated
+release_date: null
+deprecation_date: '2026-11-17'
+sunset_date: null
+replacement: assemblyai-stt-3-7
+context_window: 1
+max_output_tokens: 1
+modalities:
+  input:
+  - audio
+  output:
+  - text
+modalities_state: known
+capabilities:
+  tools: false
+  vision: false
+  streaming: true
+  json_mode: false
+capabilities_state: known
+parameters:
+  supported:
+  - speech_model
+  - keyterms_prompt
+  - prompt
+  rejected: []
+  deprecated_for_this_model: []
+parameters_state: known
+pricing: null
+pricing_state: unknown
+last_verified: '2026-12-18'
+confidence: official
+endpoint_family: transcription
+sources:
+- url: https://www.assemblyai.com/docs/getting-started/model-versions-and-deprecations
+  last_verified: '2026-12-18'
+- url: https://www.assemblyai.com/blog/which-assemblyai-stt-3-7-model
+  last_verified: '2026-12-18'

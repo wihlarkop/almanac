@@ -6,10 +6,12 @@ release_date: null
 deprecation_date: null
 sunset_date: null
 replacement: null
-context_window: 4096
-max_output_tokens: 1
+context_window: null
+context_window_state: unknown
+max_output_tokens: null
+max_output_tokens_state: not_applicable
 modalities:
-  input: [text, image]
+  input: [text, image, audio]
   output: [video]
 capabilities:
   tools: false
@@ -23,31 +25,57 @@ parameters:
   supported: [script, avatar_id, voice_id, background, ratio, speed]
   rejected: []
   deprecated_for_this_model: []
-pricing:
-  currency: USD
-  input: 0.00
-  output: 0.00
-  per_second: 0.0667
-  pricing_notes: "$0.0667/second of avatar video output."
+pricing: null
 pricing_state: published
 pricing_offers:
   - seller_id: heygen
     seller_role: creator
+    operation: generate_avatar_video
     components:
       - meter: video_seconds
         direction: operation
         modality: video
         state: published
-        rate: "0.0667"
+        rate: "0.60"
         currency: USD
         denominator: 1
-        unit: video_seconds
+        unit: video_minutes
+        qualifiers:
+          notes: "engine=avatar-iii; avatar_type=digital_twin"
         confidence: official
-        source_url: https://docs.heygen.com/reference/generate-video
+        source_url: https://help.heygen.com/en/articles/10060327-heygen-api-pricing-credits-explained
+        last_verified: 2026-12-17
+      - meter: video_seconds
+        direction: operation
+        modality: video
+        state: published
+        rate: "0.99"
+        currency: USD
+        denominator: 1
+        unit: video_minutes
+        qualifiers:
+          notes: "engine=avatar-iii; avatar_type=studio_avatar"
+        confidence: official
+        source_url: https://help.heygen.com/en/articles/10060327-heygen-api-pricing-credits-explained
+        last_verified: 2026-12-17
+      - meter: video_seconds
+        direction: operation
+        modality: video
+        state: published
+        rate: "0.99"
+        currency: USD
+        denominator: 1
+        unit: video_minutes
+        qualifiers:
+          notes: "engine=avatar-iii; avatar_type=photo_avatar"
+        confidence: official
+        source_url: https://help.heygen.com/en/articles/10060327-heygen-api-pricing-credits-explained
         last_verified: 2026-12-17
 last_verified: 2026-12-17
 confidence: official
 endpoint_family: video_generation
 sources:
-  - url: https://docs.heygen.com/reference/generate-video
+  - url: https://developers.heygen.com/docs/avatar-iii.md
+    last_verified: 2026-12-17
+  - url: https://help.heygen.com/en/articles/10060327-heygen-api-pricing-credits-explained
     last_verified: 2026-12-17

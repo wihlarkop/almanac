@@ -11,8 +11,11 @@ context_window_state: unknown
 max_output_tokens: null
 max_output_tokens_state: unknown
 modalities:
-  input: [text, image]
-  output: [text]
+  input:
+  - text
+  - image
+  output:
+  - text
 modalities_state: known
 capabilities:
   vision: true
@@ -24,12 +27,20 @@ parameters:
 parameters_state: unknown
 pricing: null
 pricing_state: unknown
-unpriced_reason: "First-party platform billing is published on SenseTime/SenseCore docs in CNY and not yet verified for direct normalization."
-last_verified: 2026-12-17
+unpriced_reason: First-party platform billing is published on SenseTime/SenseCore docs in CNY and not yet verified for direct normalization.
+last_verified: '2026-12-17'
 confidence: official
 endpoint_family: chat_completions
 sources:
-  - url: https://platform.sensenova.cn/docs
-    last_verified: 2026-12-17
-  - url: https://www.sensetime.com
-    last_verified: 2026-12-17
+- url: https://token.sensetime.com/docs
+  last_verified: '2026-12-17'
+- url: https://token.sensetime.com/docs/guides/account/model-list
+  last_verified: '2026-12-17'
+- url: https://www.sensetime.com/en/faq
+  last_verified: '2026-12-17'
+- url: https://platform.sensenova.hk/product/APIService/pricing/
+  last_verified: '2026-12-17'
+- url: https://platform.sensenova.cn/docs
+  last_verified: '2026-12-17'
+- url: https://www.sensetime.com
+  last_verified: '2026-12-17'

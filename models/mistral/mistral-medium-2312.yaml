@@ -1,10 +1,10 @@
 id: mistral-medium-2312
 provider: mistral
 display_name: Mistral Medium (Dec 2023)
-status: deprecated
+status: retired
 release_date: 2023-12-11
-deprecation_date: 2024-09-01
-sunset_date: null
+deprecation_date: 2024-11-30
+sunset_date: 2025-06-16
 replacement: mistral-large-2402
 context_window: 32768
 max_output_tokens: 4096
@@ -25,9 +25,11 @@ pricing:
   currency: USD
   input: 2.75
   output: 8.10
-last_verified: 2026-05-02
+last_verified: 2026-12-17
 confidence: official
 endpoint_family: chat_completions
 sources:
+  - url: https://docs.mistral.ai/models
+    last_verified: 2026-12-17
   - url: https://docs.mistral.ai/getting-started/models/models_overview/
     last_verified: 2026-05-02

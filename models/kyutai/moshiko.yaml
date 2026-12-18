@@ -1,0 +1,36 @@
+id: moshiko
+provider: kyutai
+display_name: Moshiko (7B)
+status: active
+release_date: null
+deprecation_date: null
+sunset_date: null
+replacement: null
+context_window: null
+context_window_state: not_applicable
+max_output_tokens: null
+max_output_tokens_state: not_applicable
+modalities:
+  input:
+  - audio
+  output:
+  - audio
+  - text
+modalities_state: known
+capabilities:
+  streaming: true
+capabilities_state: known
+parameters:
+  supported: []
+  rejected: []
+  deprecated_for_this_model: []
+parameters_state: unknown
+pricing: null
+pricing_state: not_published
+unpriced_reason: Open-weight audio model released without a first-party hosted API tariff.
+last_verified: '2026-12-17'
+confidence: official
+endpoint_family: speech
+sources:
+- url: https://huggingface.co/kyutai/moshiko-pytorch-bf16
+  last_verified: '2026-12-17'

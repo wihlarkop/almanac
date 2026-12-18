@@ -9,8 +9,12 @@ replacement: null
 context_window: 131072
 max_output_tokens: 16384
 modalities:
-  input: [text, image, video]
-  output: [text]
+  input:
+  - text
+  - image
+  - video
+  output:
+  - text
 capabilities:
   tools: true
   vision: true
@@ -20,19 +24,28 @@ capabilities:
   thinking: true
   korean_optimized: true
 parameters:
-  supported: [messages, temperature, topP, topK, maxTokens, stop, stream]
+  supported:
+  - messages
+  - temperature
+  - topP
+  - topK
+  - maxTokens
+  - stop
+  - stream
   rejected: []
   deprecated_for_this_model: []
-pricing:
-  currency: USD
-  input: 1.00
-  output: 3.00
-  pricing_notes: "32B parameter VLM reasoning model; strongest South Korean open-weights; OpenAI-compatible API via OmniServe; open weights on Hugging Face"
-last_verified: 2026-05-15
-confidence: inferred
+pricing: null
+last_verified: '2026-12-17'
+confidence: official
 endpoint_family: chat_completions
 sources:
-  - url: https://huggingface.co/naver-hyperclovax/HyperCLOVAX-SEED-Think-32B
-    last_verified: 2026-05-15
-  - url: https://clovastudio.stream.naver.com/
-    last_verified: 2026-05-15
+- url: https://clova.ai/en/hyperclova
+  last_verified: '2026-12-17'
+- url: https://clova.ai/en/tech-blog/hyperclova-x-omni-koreas-flagship-ai-on-the-road-to-omnimodality
+  last_verified: '2026-12-17'
+- url: https://huggingface.co/naver-hyperclovax/HyperCLOVAX-SEED-Think-32B
+  last_verified: '2026-12-17'
+- url: https://clovastudio.stream.naver.com/
+  last_verified: '2026-12-17'
+pricing_state: not_published
+unpriced_reason: Open-weight SEED checkpoint; no exact NAVER Cloud hosted API tariff for this model was found in the public sources reviewed.

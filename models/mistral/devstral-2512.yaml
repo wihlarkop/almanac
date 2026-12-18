@@ -1,13 +1,15 @@
 id: devstral-2512
 provider: mistral
 display_name: Devstral 2
-status: deprecated
+status: retired
 release_date: null
-deprecation_date: null
-sunset_date: null
+deprecation_date: 2026-05-22
+sunset_date: 2026-07-31
 replacement: mistral-medium-3-5
-context_window: 4096
-max_output_tokens: 4096
+context_window: 262144
+context_window_state: known
+max_output_tokens: null
+max_output_tokens_state: unknown
 modalities:
   input: [text]
   output: [text]
@@ -26,9 +28,13 @@ pricing:
   currency: USD
   input: 0
   output: 0
-last_verified: 2026-06-13
+last_verified: 2026-12-17
 confidence: inferred
 endpoint_family: chat_completions
 sources:
+  - url: https://docs.mistral.ai/models
+    last_verified: 2026-12-17
+  - url: https://docs.mistral.ai/inference/model-lifecycle
+    last_verified: 2026-12-17
   - url: https://docs.mistral.ai/models/model-cards/devstral-2-25-12
-    last_verified: 2026-06-13
+    last_verified: 2026-12-17

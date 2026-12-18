@@ -6,8 +6,10 @@ release_date: null
 deprecation_date: null
 sunset_date: null
 replacement: null
-context_window: 2048
-max_output_tokens: 1
+context_window: null
+context_window_state: unknown
+max_output_tokens: null
+max_output_tokens_state: not_applicable
 modalities:
   input: [text, image]
   output: [3d]
@@ -25,7 +27,7 @@ parameters:
   deprecated_for_this_model: []
 pricing: null
 pricing_state: unknown
-unpriced_reason: "Credit-based 3D generation; exact Tripo credit tariff pending verification against platform.tripo3d.ai/docs."
+unpriced_reason: "The official pricing table lists H3.1 and H3.5, but does not publish a tariff by H3.0 version; do not infer the current H3.1 rate."
 pricing_offers:
   - seller_id: tripo
     seller_role: creator
@@ -37,13 +39,17 @@ pricing_offers:
         credit_issuer: tripo
         denominator: 1
         unit: credits
-        reason: "Credit-based 3D generation; exact credit tariff pending verification against platform.tripo3d.ai/docs."
+        reason: "The current public pricing table does not list H3.0 by model version; keep its exact current API tariff unknown."
         confidence: unknown
-        source_url: https://platform.tripo3d.ai/docs
+        source_url: https://developers.tripo3d.ai/en/pricing
         last_verified: 2026-12-17
 last_verified: 2026-12-17
 confidence: official
 endpoint_family: mesh_generation
 sources:
-  - url: https://platform.tripo3d.ai/docs
+  - url: https://developers.tripo3d.ai/en/docs/models-and-versions
+    last_verified: 2026-12-17
+  - url: https://developers.tripo3d.ai/en/docs/generation-text-to-model/standard
+    last_verified: 2026-12-17
+  - url: https://developers.tripo3d.ai/en/pricing
     last_verified: 2026-12-17

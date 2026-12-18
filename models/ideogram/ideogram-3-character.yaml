@@ -1,0 +1,90 @@
+id: ideogram-3-character
+provider: ideogram
+display_name: Ideogram 3.0 Character
+status: active
+release_date: null
+deprecation_date: null
+sunset_date: null
+replacement: null
+context_window: null
+context_window_state: unknown
+max_output_tokens: null
+max_output_tokens_state: not_applicable
+modalities:
+  input:
+  - text
+  - image
+  output:
+  - image
+capabilities:
+  tools: false
+  vision: true
+  streaming: false
+  json_mode: false
+parameters:
+  supported:
+  - prompt
+  - character_reference_images
+  - mask
+  - num_images
+  - seed
+  - magic_prompt
+  rejected: []
+  deprecated_for_this_model: []
+pricing: null
+pricing_state: published
+pricing_offers:
+- seller_id: ideogram
+  seller_role: creator
+  operation: image_generation
+  components:
+  - meter: images
+    direction: operation
+    modality: image
+    state: published
+    rate: '0.1'
+    currency: USD
+    denominator: 1
+    unit: images
+    qualifiers:
+      quality: turbo
+      notes: Ideogram 3.0 Character API route with character reference.
+    confidence: official
+    source_url: https://ideogram.ai/pricing/api/?pricing_tab=api
+    last_verified: '2026-12-17'
+  - meter: images
+    direction: operation
+    modality: image
+    state: published
+    rate: '0.15'
+    currency: USD
+    denominator: 1
+    unit: images
+    qualifiers:
+      quality: default
+      notes: Ideogram 3.0 Character API route with character reference.
+    confidence: official
+    source_url: https://ideogram.ai/pricing/api/?pricing_tab=api
+    last_verified: '2026-12-17'
+  - meter: images
+    direction: operation
+    modality: image
+    state: published
+    rate: '0.2'
+    currency: USD
+    denominator: 1
+    unit: images
+    qualifiers:
+      quality: quality
+      notes: Ideogram 3.0 Character API route with character reference.
+    confidence: official
+    source_url: https://ideogram.ai/pricing/api/?pricing_tab=api
+    last_verified: '2026-12-17'
+last_verified: '2026-12-17'
+confidence: official
+endpoint_family: image_generation
+sources:
+- url: https://developer.ideogram.ai/ideogram-api/models
+  last_verified: '2026-12-17'
+- url: https://ideogram.ai/pricing/api/?pricing_tab=api
+  last_verified: '2026-12-17'

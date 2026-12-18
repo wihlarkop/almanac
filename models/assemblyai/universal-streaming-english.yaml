@@ -1,0 +1,40 @@
+id: universal-streaming-english
+provider: assemblyai
+display_name: Universal Streaming (English)
+status: active
+release_date: null
+deprecation_date: null
+sunset_date: null
+replacement: null
+context_window: 1
+max_output_tokens: 1
+modalities:
+  input:
+  - audio
+  output:
+  - text
+modalities_state: known
+capabilities:
+  tools: false
+  vision: false
+  streaming: true
+  json_mode: false
+capabilities_state: known
+parameters:
+  supported:
+  - speech_model
+  - word_boost
+  - encoding
+  - sample_rate
+  rejected: []
+  deprecated_for_this_model: []
+parameters_state: known
+pricing: null
+pricing_state: unknown
+unpriced_reason: English-only streaming STT model identifier on wss://streaming.assemblyai.com/v3/ws; standalone tariff not verified in W4.2 scrape.
+last_verified: '2026-12-17'
+confidence: official
+endpoint_family: transcription
+sources:
+- url: https://www.assemblyai.com/docs/getting-started/models
+  last_verified: '2026-12-17'

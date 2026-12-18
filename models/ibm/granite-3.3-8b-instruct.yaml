@@ -7,7 +7,8 @@ deprecation_date: null
 sunset_date: null
 replacement: null
 context_window: 128000
-max_output_tokens: 16384
+max_output_tokens: null
+max_output_tokens_state: unknown
 modalities:
   input: [text]
   output: [text]
@@ -22,16 +23,14 @@ parameters:
   supported: [messages, temperature, top_p, max_tokens, stream, tools]
   rejected: []
   deprecated_for_this_model: []
-pricing:
-  currency: USD
-  input: 0.35
-  output: 0.85
-  pricing_notes: "$0.35/M input, $0.85/M output via IBM watsonx.ai. Apache 2.0 open weights."
-last_verified: 2026-05-11
-confidence: inferred
+pricing: null
+pricing_state: not_published
+unpriced_reason: "IBM's current watsonx.ai model pricing page lists Granite 3.3 8B Instruct as Not available for per-token inference pricing."
+last_verified: 2026-12-17
+confidence: official
 endpoint_family: chat_completions
 sources:
-  - url: https://www.ibm.com/granite
-    last_verified: 2026-05-11
-  - url: https://cloud.ibm.com/apidocs/watsonx-ai
-    last_verified: 2026-05-11
+  - url: https://huggingface.co/ibm-granite/granite-3.3-8b-instruct
+    last_verified: 2026-12-17
+  - url: https://www.ibm.com/products/watsonx-ai/pricing
+    last_verified: 2026-12-17

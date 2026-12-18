@@ -1,33 +1,54 @@
 id: hunyuan-translation
 provider: tencent
 display_name: Hunyuan Translation
-status: active
+status: retired
 release_date: null
-deprecation_date: null
-sunset_date: null
+deprecation_date: '2026-06-22'
+sunset_date: '2026-06-22'
 replacement: null
+replacement_absence:
+  reason_code: no_documented_successor
+  summary: "Tencent lists this translation model among discontinued TokenHub models but does not map it to a canonical translation successor; the general migration notice is not model-specific."
+  sources:
+  - url: https://cloud.tencent.com/document/product/1823/131925
+    last_verified: '2026-12-18'
+  - url: https://cloud.tencent.com/announce/detail/2301
+    last_verified: '2026-12-18'
+  - url: https://cloud.tencent.com/document/product/1823/130051
+    last_verified: '2026-12-18'
 context_window: 32768
 max_output_tokens: 4096
 modalities:
-  input: [text]
-  output: [text]
+  input:
+  - text
+  output:
+  - text
 capabilities:
   tools: false
   vision: false
   streaming: true
   json_mode: false
 parameters:
-  supported: [temperature, top_p, max_tokens, stream, stop]
+  supported:
+  - temperature
+  - top_p
+  - max_tokens
+  - stream
+  - stop
   rejected: []
   deprecated_for_this_model: []
 pricing:
   currency: USD
-  input: 0.10
-  output: 0.30
-  pricing_notes: "Specialized translation model from Tencent Hunyuan."
-last_verified: 2026-05-24
-confidence: inferred
+  input: 0.1
+  output: 0.3
+  pricing_notes: Specialized translation model from Tencent Hunyuan.
+last_verified: '2026-12-18'
+confidence: official
 endpoint_family: chat_completions
 sources:
-  - url: https://cloud.tencent.com/product/hunyuan
-    last_verified: 2026-05-24
+- url: https://cloud.tencent.com/document/product/1823/131925
+  last_verified: '2026-12-18'
+- url: https://cloud.tencent.com/announce/detail/2301
+  last_verified: '2026-12-18'
+- url: https://cloud.tencent.com/document/product/1823/130051
+  last_verified: '2026-12-18'

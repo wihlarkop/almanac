@@ -6,26 +6,285 @@ release_date: null
 deprecation_date: null
 sunset_date: null
 replacement: null
-context_window: 2048
-max_output_tokens: 1
+context_window: null
+max_output_tokens: null
 modalities:
-  input: [text, image]
-  output: [image]
+  input:
+  - text
+  - image
+  output:
+  - image
 capabilities:
   tools: false
   vision: false
   streaming: false
   json_mode: false
 parameters:
-  supported: [prompt, negative_prompt, aspect_ratio, seed, style_type, resolution, rendering_speed]
+  supported:
+  - prompt
+  - json_prompt
+  - source_images
+  - mask
+  - background
+  - quality
+  - aspect_ratio
+  - seed
+  - magic_prompt
+  - num_images
   rejected: []
   deprecated_for_this_model: []
 pricing: null
-pricing_state: unknown
-unpriced_reason: "Exact per-image USD rates pending verification against official Ideogram API pricing."
-last_verified: 2026-12-17
+pricing_state: published
+last_verified: '2026-12-17'
 confidence: official
 endpoint_family: image_generation
 sources:
-  - url: https://developer.ideogram.ai
-    last_verified: 2026-12-17
+- url: https://developer.ideogram.ai/ideogram-api/models
+  last_verified: '2026-12-17'
+- url: https://ideogram.ai/pricing/api/?pricing_tab=api
+  last_verified: '2026-12-17'
+pricing_offers:
+- seller_id: ideogram
+  seller_role: creator
+  operation: image_generation
+  components:
+  - meter: images
+    direction: operation
+    modality: image
+    state: published
+    rate: '0.03'
+    currency: USD
+    denominator: 1
+    unit: images
+    qualifiers:
+      quality: low
+      notes: 'generate_no_source: 1K/2K output'
+    confidence: official
+    source_url: https://ideogram.ai/pricing/api/?pricing_tab=api
+    last_verified: '2026-12-17'
+  - meter: images
+    direction: operation
+    modality: image
+    state: published
+    rate: '0.06'
+    currency: USD
+    denominator: 1
+    unit: images
+    qualifiers:
+      quality: medium
+      notes: 'generate_no_source: 1K/2K output'
+    confidence: official
+    source_url: https://ideogram.ai/pricing/api/?pricing_tab=api
+    last_verified: '2026-12-17'
+  - meter: images
+    direction: operation
+    modality: image
+    state: published
+    rate: '0.1'
+    currency: USD
+    denominator: 1
+    unit: images
+    qualifiers:
+      quality: high
+      notes: 'generate_no_source: 1K/2K output'
+    confidence: official
+    source_url: https://ideogram.ai/pricing/api/?pricing_tab=api
+    last_verified: '2026-12-17'
+  - meter: images
+    direction: operation
+    modality: image
+    state: published
+    rate: '0.008'
+    currency: USD
+    denominator: 1
+    unit: images
+    qualifiers:
+      quality: very_low
+      notes: 'generate_with_source_images: 1K/2K output'
+    confidence: official
+    source_url: https://ideogram.ai/pricing/api/?pricing_tab=api
+    last_verified: '2026-12-17'
+  - meter: images
+    direction: operation
+    modality: image
+    state: published
+    rate: '0.03'
+    currency: USD
+    denominator: 1
+    unit: images
+    qualifiers:
+      quality: low
+      notes: 'generate_with_source_images: 1K/2K output'
+    confidence: official
+    source_url: https://ideogram.ai/pricing/api/?pricing_tab=api
+    last_verified: '2026-12-17'
+  - meter: images
+    direction: operation
+    modality: image
+    state: published
+    rate: '0.06'
+    currency: USD
+    denominator: 1
+    unit: images
+    qualifiers:
+      quality: medium
+      notes: 'generate_with_source_images: 1K/2K output'
+    confidence: official
+    source_url: https://ideogram.ai/pricing/api/?pricing_tab=api
+    last_verified: '2026-12-17'
+  - meter: images
+    direction: operation
+    modality: image
+    state: published
+    rate: '0.22'
+    currency: USD
+    denominator: 1
+    unit: images
+    qualifiers:
+      quality: high
+      notes: 'generate_with_source_images: 1K/2K output'
+    confidence: official
+    source_url: https://ideogram.ai/pricing/api/?pricing_tab=api
+    last_verified: '2026-12-17'
+  - meter: images
+    direction: operation
+    modality: image
+    state: published
+    rate: '0.008'
+    currency: USD
+    denominator: 1
+    unit: images
+    qualifiers:
+      quality: very_low
+      notes: 'precise_edit: source image dimensions'
+    confidence: official
+    source_url: https://ideogram.ai/pricing/api/?pricing_tab=api
+    last_verified: '2026-12-17'
+  - meter: images
+    direction: operation
+    modality: image
+    state: published
+    rate: '0.03'
+    currency: USD
+    denominator: 1
+    unit: images
+    qualifiers:
+      quality: low
+      notes: 'precise_edit: source image dimensions'
+    confidence: official
+    source_url: https://ideogram.ai/pricing/api/?pricing_tab=api
+    last_verified: '2026-12-17'
+  - meter: images
+    direction: operation
+    modality: image
+    state: published
+    rate: '0.06'
+    currency: USD
+    denominator: 1
+    unit: images
+    qualifiers:
+      quality: medium
+      notes: 'precise_edit: source image dimensions'
+    confidence: official
+    source_url: https://ideogram.ai/pricing/api/?pricing_tab=api
+    last_verified: '2026-12-17'
+  - meter: images
+    direction: operation
+    modality: image
+    state: published
+    rate: '0.22'
+    currency: USD
+    denominator: 1
+    unit: images
+    qualifiers:
+      quality: high
+      notes: 'precise_edit: source image dimensions'
+    confidence: official
+    source_url: https://ideogram.ai/pricing/api/?pricing_tab=api
+    last_verified: '2026-12-17'
+  - meter: images
+    direction: operation
+    modality: image
+    state: published
+    rate: '0.03'
+    currency: USD
+    denominator: 1
+    unit: images
+    qualifiers:
+      quality: low
+      notes: 'remix_without_reference_images: 1K/2K output'
+    confidence: official
+    source_url: https://ideogram.ai/pricing/api/?pricing_tab=api
+    last_verified: '2026-12-17'
+  - meter: images
+    direction: operation
+    modality: image
+    state: published
+    rate: '0.06'
+    currency: USD
+    denominator: 1
+    unit: images
+    qualifiers:
+      quality: medium
+      notes: 'remix_without_reference_images: 1K/2K output'
+    confidence: official
+    source_url: https://ideogram.ai/pricing/api/?pricing_tab=api
+    last_verified: '2026-12-17'
+  - meter: images
+    direction: operation
+    modality: image
+    state: published
+    rate: '0.1'
+    currency: USD
+    denominator: 1
+    unit: images
+    qualifiers:
+      quality: high
+      notes: 'remix_without_reference_images: 1K/2K output'
+    confidence: official
+    source_url: https://ideogram.ai/pricing/api/?pricing_tab=api
+    last_verified: '2026-12-17'
+  - meter: images
+    direction: operation
+    modality: image
+    state: published
+    rate: '0.03'
+    currency: USD
+    denominator: 1
+    unit: images
+    qualifiers:
+      quality: low
+      notes: 'remix_with_reference_images: 1K/2K output'
+    confidence: official
+    source_url: https://ideogram.ai/pricing/api/?pricing_tab=api
+    last_verified: '2026-12-17'
+  - meter: images
+    direction: operation
+    modality: image
+    state: published
+    rate: '0.06'
+    currency: USD
+    denominator: 1
+    unit: images
+    qualifiers:
+      quality: medium
+      notes: 'remix_with_reference_images: 1K/2K output'
+    confidence: official
+    source_url: https://ideogram.ai/pricing/api/?pricing_tab=api
+    last_verified: '2026-12-17'
+  - meter: images
+    direction: operation
+    modality: image
+    state: published
+    rate: '0.22'
+    currency: USD
+    denominator: 1
+    unit: images
+    qualifiers:
+      quality: high
+      notes: 'remix_with_reference_images: 1K/2K output'
+    confidence: official
+    source_url: https://ideogram.ai/pricing/api/?pricing_tab=api
+    last_verified: '2026-12-17'
+context_window_state: unknown
+max_output_tokens_state: not_applicable

@@ -1,16 +1,24 @@
 id: kimi-k2-turbo-preview
 provider: moonshot
 display_name: kimi-k2-turbo-preview
-status: active
+status: deprecated
 release_date: null
 deprecation_date: null
 sunset_date: null
 replacement: null
+replacement_absence:
+  reason_code: no_documented_successor
+  summary: "The official deprecated-model list names this ID but does not assign a canonical successor."
+  sources:
+  - url: https://platform.kimi.ai/docs/models
+    last_verified: '2026-12-18'
 context_window: 4096
 max_output_tokens: 4096
 modalities:
-  input: [text]
-  output: [text]
+  input:
+  - text
+  output:
+  - text
 capabilities:
   tools: false
   vision: false
@@ -26,9 +34,11 @@ pricing:
   currency: USD
   input: 0
   output: 0
-last_verified: 2026-06-13
-confidence: inferred
+last_verified: '2026-12-17'
+confidence: official
 endpoint_family: chat_completions
 sources:
-  - url: https://platform.kimi.ai/docs/models
-    last_verified: 2026-06-13
+- url: https://platform.kimi.ai/docs/models
+  last_verified: '2026-12-17'
+- url: https://platform.kimi.ai/docs/pricing/chat
+  last_verified: '2026-12-17'

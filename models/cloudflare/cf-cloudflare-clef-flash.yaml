@@ -1,6 +1,6 @@
 id: cf-cloudflare-clef-flash
 provider: cloudflare
-display_name: Cloudflare Clef Flash (9B)
+display_name: Cloudflare Clef Flash
 status: active
 release_date: 2026-10-01
 deprecation_date: null
@@ -38,7 +38,7 @@ pricing_offers:
         denominator: 1000000
         unit: tokens
         confidence: official
-        source_url: https://developers.cloudflare.com/workers-ai/models/
+        source_url: https://developers.cloudflare.com/workers-ai/models/clef-flash/
         last_verified: 2026-12-17
       - meter: output_tokens
         direction: output
@@ -48,7 +48,7 @@ pricing_offers:
         denominator: 1
         unit: tokens
         confidence: official
-        source_url: https://developers.cloudflare.com/workers-ai/models/
+        source_url: https://developers.cloudflare.com/workers-ai/models/clef-flash/
         last_verified: 2026-12-17
 last_verified: 2026-12-17
 confidence: official
@@ -60,13 +60,19 @@ decision_api:
     - "@cf/cloudflare/clef-flash"
     - "POST /ai/run/@cf/cloudflare/clef-flash"
   availability: hosted_and_open_weight
+  primitives: [noul, choice, score]
   supported_input_modalities: [text, image, video]
   context_window: 24576
-  base_model_lineage: "Qwen3.5-9B"
-  notes: "9B parameter low-latency native decision model on Cloudflare Workers AI (@cf/cloudflare/clef-flash) and open-weight release."
+  notes: "Clef Flash accepts text and JSON state with image and video inputs, 24,576 hosted context (self-hosted weights support a separate larger context); no audio. Each request supports typed `noul`, `choice`, `score`; input-only billing and free output tokens."
   sources:
-    - url: https://developers.cloudflare.com/workers-ai/models/
+    - url: https://developers.cloudflare.com/workers-ai/models/clef-flash/
+      last_verified: 2026-12-17
+    - url: https://developers.cloudflare.com/workers-ai/concepts/decision-models/
       last_verified: 2026-12-17
 sources:
-  - url: https://developers.cloudflare.com/workers-ai/models/
+  - url: https://developers.cloudflare.com/changelog/product/workers-ai/
+    last_verified: 2026-12-17
+  - url: https://developers.cloudflare.com/workers-ai/platform/pricing/
+    last_verified: 2026-12-17
+  - url: https://developers.cloudflare.com/workers-ai/models/clef-flash/
     last_verified: 2026-12-17

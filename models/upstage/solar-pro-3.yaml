@@ -1,11 +1,11 @@
 id: solar-pro-3
 provider: upstage
 display_name: Solar Pro 3
-status: active
-release_date: 2026-01-27
-deprecation_date: null
+status: deprecated
+release_date: 2026-01-26
+deprecation_date: "2026-10-30"
 sunset_date: null
-replacement: null
+replacement: solar-pro-4
 context_window: 131072
 max_output_tokens: 4096
 modalities:
@@ -25,9 +25,9 @@ pricing:
   input: 0.30
   output: 0.90
   pricing_notes: "31B parameters. 52% improvement in instruction-following, 30% in complex reasoning vs Solar Pro 2."
-last_verified: 2026-06-04
-confidence: inferred
+last_verified: 2026-12-17
+confidence: official
 endpoint_family: chat_completions
 sources:
   - url: https://upstage.ai
-    last_verified: 2026-06-04
+    last_verified: 2026-12-17

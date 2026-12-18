@@ -4,7 +4,7 @@
     {
       "id": "adobe",
       "display_name": "Adobe Firefly",
-      "api_docs": "https://developer.adobe.com/firefly-api/",
+      "api_docs": "https://developer.adobe.com/firefly-services/docs/firefly-api/",
       "registration": "custom",
       "extraction_status": "unverified",
       "disposition": "registered_unverified"
@@ -84,7 +84,7 @@
     {
       "id": "bfl",
       "display_name": "Black Forest Labs",
-      "api_docs": "https://docs.bfl.ml",
+      "api_docs": "https://docs.bfl.ai",
       "registration": "custom",
       "extraction_status": "unverified",
       "disposition": "registered_unverified"
@@ -300,7 +300,7 @@
     {
       "id": "kling",
       "display_name": "Kling AI",
-      "api_docs": "https://klingai.com/global/dev/docs",
+      "api_docs": "https://kling.ai/document-api/apiReference/model",
       "registration": "custom",
       "extraction_status": "unverified",
       "disposition": "registered_unverified"
@@ -380,7 +380,7 @@
     {
       "id": "meta",
       "display_name": "Meta",
-      "api_docs": "https://llama.meta.com/docs",
+      "api_docs": "https://dev.meta.ai/docs/models",
       "registration": "custom",
       "extraction_status": "unverified",
       "disposition": "registered_unverified"
@@ -588,7 +588,7 @@
     {
       "id": "stepfun",
       "display_name": "StepFun",
-      "api_docs": "https://platform.stepfun.com/docs",
+      "api_docs": "https://platform.stepfun.ai/docs",
       "registration": "custom",
       "extraction_status": "unverified",
       "disposition": "registered_unverified"
@@ -684,7 +684,7 @@
     {
       "id": "xai",
       "display_name": "xAI",
-      "api_docs": "https://docs.x.ai",
+      "api_docs": "https://docs.grok.com/developers/models",
       "registration": "custom",
       "extraction_status": "unverified",
       "disposition": "registered_unverified"
@@ -692,7 +692,7 @@
     {
       "id": "xiaomi",
       "display_name": "Xiaomi",
-      "api_docs": "https://platform.xiaomimimo.com/docs",
+      "api_docs": "https://mimo.mi.com/docs/en-US",
       "registration": "custom",
       "extraction_status": "unverified",
       "disposition": "registered_unverified"

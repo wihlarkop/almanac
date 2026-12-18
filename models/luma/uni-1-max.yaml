@@ -2,45 +2,200 @@ id: uni-1-max
 provider: luma
 display_name: Luma Uni-1 Max
 status: active
-release_date: null
-deprecation_date: null
-sunset_date: null
-replacement: null
-context_window: 4096
-max_output_tokens: 1
+release_date:
+deprecation_date:
+sunset_date:
+replacement:
+context_window:
+max_output_tokens:
 modalities:
-  input: [text, image]
-  output: [image]
+  input:
+  - text
+  - image
+  output:
+  - image
 capabilities:
   tools: false
   vision: true
   streaming: false
   json_mode: false
 parameters:
-  supported: [prompt, aspect_ratio, image_ref, style_ref, character_ref, seed, callback_url]
+  supported:
+  - prompt
+  - model
+  - type
+  - aspect_ratio
+  - style
+  - output_format
+  - web_search
+  - image_ref
+  - source
   rejected: []
   deprecated_for_this_model: []
-pricing: null
-pricing_state: unknown
-unpriced_reason: "Credit-based pricing; exact Luma credit tariff pending verification against Luma API docs."
+pricing:
+pricing_state: published
 pricing_offers:
-  - seller_id: luma
-    seller_role: creator
-    components:
-      - meter: credits
-        direction: credit
-        modality: image
-        state: unknown
-        credit_issuer: luma
-        denominator: 1
-        unit: credits
-        reason: "Credit-based pricing; exact credit tariff pending verification against Luma API docs."
-        confidence: unknown
-        source_url: https://docs.lumalabs.ai/
-        last_verified: 2026-12-17
-last_verified: 2026-12-17
+- seller_id: luma
+  seller_role: creator
+  operation: image_generation
+  components:
+  - meter: images
+    direction: operation
+    modality: image
+    state: published
+    rate: "34"
+    credit_issuer: lumalabs
+    denominator: 1
+    unit: images
+    qualifiers:
+      notes: image_generation; Text-to-image; 2048px (2K) output.
+    confidence: official
+    source_url: https://docs.agents.lumalabs.ai/guides/pricing/
+    last_verified: '2026-12-17'
+  - meter: images
+    direction: operation
+    modality: image
+    state: published
+    rate: "35"
+    credit_issuer: lumalabs
+    denominator: 1
+    unit: images
+    qualifiers:
+      notes: image_generation; Image edit/image-to-image; 2048px (2K) output.
+    confidence: official
+    source_url: https://docs.agents.lumalabs.ai/guides/pricing/
+    last_verified: '2026-12-17'
+  - meter: images
+    direction: operation
+    modality: image
+    state: published
+    rate: "35"
+    credit_issuer: lumalabs
+    denominator: 1
+    unit: images
+    qualifiers:
+      notes: image_generation; Image reference request with 1 reference image(s); 2048px (2K) output.
+    confidence: official
+    source_url: https://docs.agents.lumalabs.ai/guides/pricing/
+    last_verified: '2026-12-17'
+  - meter: images
+    direction: operation
+    modality: image
+    state: published
+    rate: "36"
+    credit_issuer: lumalabs
+    denominator: 1
+    unit: images
+    qualifiers:
+      notes: image_generation; Image reference request with 2 reference image(s); 2048px (2K) output.
+    confidence: official
+    source_url: https://docs.agents.lumalabs.ai/guides/pricing/
+    last_verified: '2026-12-17'
+  - meter: images
+    direction: operation
+    modality: image
+    state: published
+    rate: "37"
+    credit_issuer: lumalabs
+    denominator: 1
+    unit: images
+    qualifiers:
+      notes: image_generation; Image reference request with 3 reference image(s); 2048px (2K) output.
+    confidence: official
+    source_url: https://docs.agents.lumalabs.ai/guides/pricing/
+    last_verified: '2026-12-17'
+  - meter: images
+    direction: operation
+    modality: image
+    state: published
+    rate: "38"
+    credit_issuer: lumalabs
+    denominator: 1
+    unit: images
+    qualifiers:
+      notes: image_generation; Image reference request with 4 reference image(s); 2048px (2K) output.
+    confidence: official
+    source_url: https://docs.agents.lumalabs.ai/guides/pricing/
+    last_verified: '2026-12-17'
+  - meter: images
+    direction: operation
+    modality: image
+    state: published
+    rate: "39"
+    credit_issuer: lumalabs
+    denominator: 1
+    unit: images
+    qualifiers:
+      notes: image_generation; Image reference request with 5 reference image(s); 2048px (2K) output.
+    confidence: official
+    source_url: https://docs.agents.lumalabs.ai/guides/pricing/
+    last_verified: '2026-12-17'
+  - meter: images
+    direction: operation
+    modality: image
+    state: published
+    rate: "40"
+    credit_issuer: lumalabs
+    denominator: 1
+    unit: images
+    qualifiers:
+      notes: image_generation; Image reference request with 6 reference image(s); 2048px (2K) output.
+    confidence: official
+    source_url: https://docs.agents.lumalabs.ai/guides/pricing/
+    last_verified: '2026-12-17'
+  - meter: images
+    direction: operation
+    modality: image
+    state: published
+    rate: "41"
+    credit_issuer: lumalabs
+    denominator: 1
+    unit: images
+    qualifiers:
+      notes: image_generation; Image reference request with 7 reference image(s); 2048px (2K) output.
+    confidence: official
+    source_url: https://docs.agents.lumalabs.ai/guides/pricing/
+    last_verified: '2026-12-17'
+  - meter: images
+    direction: operation
+    modality: image
+    state: published
+    rate: "42"
+    credit_issuer: lumalabs
+    denominator: 1
+    unit: images
+    qualifiers:
+      notes: image_generation; Image reference request with 8 reference image(s); 2048px (2K) output.
+    confidence: official
+    source_url: https://docs.agents.lumalabs.ai/guides/pricing/
+    last_verified: '2026-12-17'
+  - meter: images
+    direction: operation
+    modality: image
+    state: published
+    rate: "43"
+    credit_issuer: lumalabs
+    denominator: 1
+    unit: images
+    qualifiers:
+      notes: image_generation; Image reference request with 9 reference image(s); 2048px (2K) output.
+    confidence: official
+    source_url: https://docs.agents.lumalabs.ai/guides/pricing/
+    last_verified: '2026-12-17'
+last_verified: '2026-12-17'
 confidence: official
 endpoint_family: image_generation
 sources:
-  - url: https://docs.lumalabs.ai/
-    last_verified: 2026-12-17
+- url: https://docs.agents.lumalabs.ai/guides/model/
+  last_verified: '2026-12-17'
+- url: https://docs.agents.lumalabs.ai/guides/images/generation/
+  last_verified: '2026-12-17'
+- url: https://docs.agents.lumalabs.ai/guides/pricing/
+  last_verified: '2026-12-17'
+- url: https://lumalabs.ai/llm-info
+  last_verified: '2026-12-17'
+- url: https://lumalabs.ai/api
+  last_verified: '2026-12-17'
+context_window_state: unknown
+max_output_tokens_state: not_applicable
+unpriced_reason: Rates are official credits per generated image; the account contract determines the dollar value of each credit.

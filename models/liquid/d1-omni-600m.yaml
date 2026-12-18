@@ -2,16 +2,19 @@ id: d1-omni-600m
 provider: liquid
 display_name: Liquid D1 Omni 600M
 status: active
-release_date: null
-deprecation_date: null
-sunset_date: null
-replacement: null
-context_window: null
-context_window_state: unknown
-max_output_tokens: null
+release_date:
+deprecation_date:
+sunset_date:
+replacement:
+context_window: 16384
+context_window_state: known
+max_output_tokens:
 max_output_tokens_state: not_applicable
 modalities:
-  input: [text, image, audio]
+  input: &id001
+  - text
+  - image
+  - audio
   output: [decision]
 capabilities:
   decisions: true
@@ -22,24 +25,31 @@ parameters:
   rejected: []
   deprecated_for_this_model: []
 parameters_state: unknown
-pricing: null
+pricing:
 pricing_state: not_published
 unpriced_reason: "Open-weight model on Hugging Face (LiquidAI); no first-party hosted per-token rate published."
-last_verified: 2026-12-17
+last_verified: '2026-12-18'
 confidence: official
 endpoint_family: decisions
 decision_api:
   native: true
   native_name: Liquid Decisions
   availability: open_weight
-  supported_input_modalities: [text, image, audio]
+  supported_input_modalities: *id001
   sources:
-    - url: https://huggingface.co/LiquidAI
-      last_verified: 2026-12-17
-    - url: https://www.liquid.ai
-      last_verified: 2026-12-17
+  - url: https://www.liquid.ai/blog/d1-open
+    last_verified: '2026-12-18'
+  context_window: 16384
+  primitives:
+  - noul
+  - choice
+  - score
+  - boolean
+  - probability
+  notes: Open-weight System One model. Image inputs truncate state and question text to 896 tokens; audio clips are
+    limited to 30 seconds. No hosted Liquid route or tariff verified.
 sources:
-  - url: https://huggingface.co/LiquidAI
-    last_verified: 2026-12-17
-  - url: https://www.liquid.ai
-    last_verified: 2026-12-17
+- url: https://www.liquid.ai/blog/d1-open
+  last_verified: '2026-12-18'
+- url: https://huggingface.co/LiquidAI/d1-omni-600M
+  last_verified: '2026-12-18'

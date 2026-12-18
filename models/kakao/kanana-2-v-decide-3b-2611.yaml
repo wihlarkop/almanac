@@ -1,0 +1,59 @@
+id: kanana-2-v-decide-3b-2611
+provider: kakao
+display_name: Kanana 2 V Decide 3B 2611
+status: active
+release_date: '2026-11-06'
+deprecation_date: null
+sunset_date: null
+replacement: null
+context_window: 20480
+context_window_state: known
+max_output_tokens: null
+max_output_tokens_state: not_applicable
+modalities:
+  input:
+  - text
+  - image
+  output:
+  - decision
+capabilities:
+  decisions: true
+  vision: true
+parameters:
+  supported: []
+  rejected: []
+  deprecated_for_this_model: []
+parameters_state: unknown
+pricing: null
+pricing_state: not_published
+unpriced_reason: Open-weight checkpoint; no hosted Kakao API tariff is published.
+last_verified: '2026-12-18'
+confidence: official
+endpoint_family: decisions
+sources:
+- url: https://huggingface.co/kakaocorp/kanana-2-v-decide-3b-2611
+  last_verified: '2026-12-18'
+- url: https://tech.kakao.com/posts/846
+  last_verified: '2026-12-18'
+decision_api:
+  native: true
+  native_name: Kanana System One
+  endpoints:
+  - POST /v1/systemone (self-hosted model server)
+  availability: open_weight
+  primitives:
+  - noul
+  - choice
+  - score
+  supported_input_modalities:
+  - text
+  - image
+  max_questions_per_request: null
+  context_window: 20480
+  probabilities_supported: true
+  notes: Returns answer probabilities without natural-language generation; supports up to 10 images and 20,480 input tokens.
+  sources:
+  - url: https://huggingface.co/kakaocorp/kanana-2-v-decide-3b-2611
+    last_verified: '2026-12-18'
+  - url: https://tech.kakao.com/posts/846
+    last_verified: '2026-12-18'

@@ -1,11 +1,18 @@
 id: labs-leanstral-1-5
 provider: mistral
 display_name: Leanstral 1.5
-status: active
+status: retired
 release_date: null
-deprecation_date: null
-sunset_date: null
+deprecation_date: 2026-09-29
+sunset_date: 2026-09-30
 replacement: null
+replacement_absence:
+  reason_code: no_direct_successor
+  summary: "Mistral's official deprecated and retired models table lists no alternative for Leanstral 1.5 (API ID labs-leanstral-1-5)."
+  effective_date: 2026-09-30
+  sources:
+    - url: https://docs.mistral.ai/models
+      last_verified: 2026-12-18
 context_window: null
 context_window_state: unknown
 max_output_tokens: null
@@ -30,5 +37,7 @@ last_verified: 2026-12-17
 confidence: official
 endpoint_family: chat_completions
 sources:
+  - url: https://docs.mistral.ai/models
+    last_verified: 2026-12-18
   - url: https://docs.mistral.ai/getting-started/models/models_overview/
     last_verified: 2026-12-17

@@ -6,31 +6,103 @@ release_date: 2025-06-01
 deprecation_date: null
 sunset_date: null
 replacement: null
-context_window: 2048
-max_output_tokens: 1
+context_window: null
+max_output_tokens: null
 modalities:
-  input: [text, image]
-  output: [image]
+  input:
+  - text
+  - image
+  output:
+  - image
 capabilities:
   tools: false
   vision: false
   streaming: false
   json_mode: false
 parameters:
-  supported: [prompt, negative_prompt, aspect_ratio, seed, style_type, resolution, rendering_speed]
+  supported:
+  - prompt
+  - json_prompt
+  - negative_prompt
+  - style_type
+  - style_reference_images
+  - color_palette
+  - aspect_ratio
+  - seed
+  - magic_prompt
+  - num_images
   rejected: []
   deprecated_for_this_model: []
-pricing:
-  currency: USD
-  input: 0.00
-  output: 0.00
-  per_image: 0.03
-  pricing_notes: "$0.03/image via API. Best-in-class text rendering."
-last_verified: 2026-05-11
+pricing: null
+last_verified: '2026-12-17'
 confidence: official
 endpoint_family: image_generation
 sources:
-  - url: https://developer.ideogram.ai
-    last_verified: 2026-05-11
-  - url: https://ideogram.ai/features/api-pricing
-    last_verified: 2026-05-11
+- url: https://developer.ideogram.ai/ideogram-api/models
+  last_verified: '2026-12-17'
+- url: https://ideogram.ai/pricing/api/?pricing_tab=api
+  last_verified: '2026-12-17'
+pricing_state: published
+pricing_offers:
+- seller_id: ideogram
+  seller_role: creator
+  operation: image_generation
+  components:
+  - meter: images
+    direction: operation
+    modality: image
+    state: published
+    rate: '0.03'
+    currency: USD
+    denominator: 1
+    unit: images
+    qualifiers:
+      quality: flash
+      notes: Ideogram 3.0 API generation; per generated image.
+    confidence: official
+    source_url: https://ideogram.ai/pricing/api/?pricing_tab=api
+    last_verified: '2026-12-17'
+  - meter: images
+    direction: operation
+    modality: image
+    state: published
+    rate: '0.03'
+    currency: USD
+    denominator: 1
+    unit: images
+    qualifiers:
+      quality: turbo
+      notes: Ideogram 3.0 API generation; per generated image.
+    confidence: official
+    source_url: https://ideogram.ai/pricing/api/?pricing_tab=api
+    last_verified: '2026-12-17'
+  - meter: images
+    direction: operation
+    modality: image
+    state: published
+    rate: '0.06'
+    currency: USD
+    denominator: 1
+    unit: images
+    qualifiers:
+      quality: default
+      notes: Ideogram 3.0 API generation; per generated image.
+    confidence: official
+    source_url: https://ideogram.ai/pricing/api/?pricing_tab=api
+    last_verified: '2026-12-17'
+  - meter: images
+    direction: operation
+    modality: image
+    state: published
+    rate: '0.09'
+    currency: USD
+    denominator: 1
+    unit: images
+    qualifiers:
+      quality: quality
+      notes: Ideogram 3.0 API generation; per generated image.
+    confidence: official
+    source_url: https://ideogram.ai/pricing/api/?pricing_tab=api
+    last_verified: '2026-12-17'
+context_window_state: unknown
+max_output_tokens_state: not_applicable

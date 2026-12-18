@@ -32,12 +32,28 @@ pricing_offers:
         modality: decision
         state: published
         rate: "0.04"
+        qualifiers:
+          tier_name: standard
+          notes: "Standard listed input price."
         currency: USD
         denominator: 1000000
         unit: tokens
         confidence: official
-        source_url: https://docs.inceptionlabs.ai
-        last_verified: 2026-12-17
+        source_url: https://docs.inceptionlabs.ai/get-started/models.md
+        last_verified: 2026-12-18
+      - meter: cached_input_tokens
+        direction: cached_read
+        modality: decision
+        state: free
+        currency: USD
+        denominator: 1000000
+        unit: tokens
+        qualifiers:
+          tier_name: standard
+          notes: Standard cached input is free.
+        confidence: official
+        source_url: https://docs.inceptionlabs.ai/get-started/models.md
+        last_verified: 2026-12-18
       - meter: output_tokens
         direction: output
         modality: decision
@@ -45,24 +61,71 @@ pricing_offers:
         currency: USD
         denominator: 1000000
         unit: tokens
+        qualifiers:
+          tier_name: standard
+          notes: Output is free.
         confidence: official
-        source_url: https://docs.inceptionlabs.ai
-        last_verified: 2026-12-17
-last_verified: 2026-12-17
+        source_url: https://docs.inceptionlabs.ai/get-started/models.md
+        last_verified: 2026-12-18
+      - meter: input_tokens
+        direction: input
+        modality: decision
+        state: published
+        rate: "0.02"
+        currency: USD
+        denominator: 1000000
+        unit: tokens
+        qualifiers:
+          tier_name: launch_promotion
+          notes: "50% launch promotion; no expiry stated by the source."
+        confidence: official
+        source_url: https://docs.inceptionlabs.ai/get-started/models.md
+        last_verified: 2026-12-18
+      - meter: cached_input_tokens
+        direction: cached_read
+        modality: decision
+        state: free
+        currency: USD
+        denominator: 1000000
+        unit: tokens
+        qualifiers:
+          tier_name: launch_promotion
+          notes: Cached input is free.
+        confidence: official
+        source_url: https://docs.inceptionlabs.ai/get-started/models.md
+        last_verified: 2026-12-18
+      - meter: output_tokens
+        direction: output
+        modality: decision
+        state: free
+        currency: USD
+        denominator: 1000000
+        unit: tokens
+        qualifiers:
+          tier_name: launch_promotion
+          notes: Output is free.
+        confidence: official
+        source_url: https://docs.inceptionlabs.ai/get-started/models.md
+        last_verified: 2026-12-18
+last_verified: 2026-12-18
 confidence: official
 endpoint_family: decisions
 decision_api:
   native: true
-  native_name: "System One"
+  native_name: "Mercury Decide"
   endpoints:
     - "POST /v1/decisions"
   availability: hosted_api
-  primitives: [noul, choice, score, locate]
-  supported_input_modalities: [text, json]
+  primitives: [noul, choice, score, span]
+  supported_input_modalities: [text, image]
   probabilities_supported: true
   sources:
-    - url: https://docs.inceptionlabs.ai
-      last_verified: 2026-12-17
+    - url: https://docs.inceptionlabs.ai/get-started/models.md
+      last_verified: 2026-12-18
+    - url: https://docs.inceptionlabs.ai/capabilities/decisions.md
+      last_verified: 2026-12-18
 sources:
-  - url: https://docs.inceptionlabs.ai
-    last_verified: 2026-12-17
+  - url: https://docs.inceptionlabs.ai/get-started/models.md
+    last_verified: 2026-12-18
+  - url: https://docs.inceptionlabs.ai/capabilities/decisions.md
+    last_verified: 2026-12-18

@@ -1,0 +1,65 @@
+id: heygen-voice-1-turbo
+provider: heygen
+display_name: HeyGen Voice 1 Turbo
+status: active
+release_date:
+deprecation_date:
+sunset_date:
+replacement:
+context_window:
+context_window_state: unknown
+max_output_tokens:
+max_output_tokens_state: not_applicable
+modalities:
+  input:
+  - text
+  - audio
+  output:
+  - audio
+capabilities:
+  tools: false
+  vision: false
+  streaming: true
+  json_mode: false
+parameters:
+  supported:
+  - model
+  - text
+  - voice_id
+  - voice_settings
+  - audio_url
+  - mode
+  - speed
+  - pitch_shift
+  - pitch_variance
+  - expressiveness_boost
+  rejected: []
+  deprecated_for_this_model: []
+pricing:
+pricing_state: published
+pricing_offers:
+- seller_id: heygen
+  seller_role: creator
+  operation: speech_generation
+  components:
+  - meter: characters
+    direction: input
+    modality: text
+    state: published
+    rate: '4'
+    currency: USD
+    denominator: 1000000
+    unit: characters
+    qualifiers:
+      notes: "model=heygen-voice-1-turbo; workflow=text_to_speech; characters are the supplied text-to-speech input"
+    confidence: official
+    source_url: https://help.heygen.com/en/articles/10060327-heygen-api-pricing-credits-explained
+    last_verified: '2026-12-18'
+last_verified: '2026-12-18'
+confidence: official
+endpoint_family: speech
+sources:
+- url: https://developers.heygen.com/docs/models/heygen-voice.md
+  last_verified: '2026-12-17'
+- url: https://help.heygen.com/en/articles/10060327-heygen-api-pricing-credits-explained
+  last_verified: '2026-12-17'

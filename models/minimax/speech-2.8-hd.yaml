@@ -6,27 +6,41 @@ release_date: null
 deprecation_date: null
 sunset_date: null
 replacement: null
-context_window: 5000
+context_window: null
 max_output_tokens: null
 max_output_tokens_state: not_applicable
 modalities:
-  input: [text]
-  output: [audio]
+  input:
+  - text
+  output:
+  - audio
 capabilities:
   tools: false
   vision: false
   streaming: true
   json_mode: false
 parameters:
-  supported: [model, text, voice_id, speed, vol, pitch, format]
+  supported:
+  - model
+  - text
+  - voice_id
+  - speed
+  - vol
+  - pitch
+  - format
   rejected: []
   deprecated_for_this_model: []
 pricing: null
-pricing_state: unknown
-unpriced_reason: "Public USD per-character rate for speech-2.8-hd not separately confirmed on platform.minimax.io."
-last_verified: 2026-12-17
+pricing_state: not_published
+unpriced_reason: The current official model page identifies Speech 2.8 variants and API supports text-to-speech; public API unit tariff for this exact model is not published in the reviewed pages.
+last_verified: '2026-12-17'
 confidence: official
 endpoint_family: speech
 sources:
-  - url: https://platform.minimax.io/docs
-    last_verified: 2026-12-17
+- url: https://platform.minimax.cn/docs/guides/models-intro
+  last_verified: '2026-12-17'
+- url: https://platform.minimax.com/document/T2A%20V2?key=66719005a427f0c8a5701643
+  last_verified: '2026-12-17'
+- url: https://platform.minimax.io/docs
+  last_verified: '2026-12-17'
+context_window_state: not_applicable

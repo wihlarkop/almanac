@@ -1,0 +1,45 @@
+id: mai-image-2.6-flash
+provider: microsoft
+display_name: MAI-Image-2.6-Flash
+status: active
+release_date: '2026-07-31'
+deprecation_date: null
+sunset_date: '2027-05-01'
+replacement: null
+context_window: 32000
+max_output_tokens: 4096
+modalities:
+  input:
+  - text
+  - image
+  output:
+  - image
+capabilities:
+  tools: false
+  vision: true
+  streaming: false
+  json_mode: false
+parameters:
+  supported:
+  - size
+  - quality
+  - style
+  - n
+  rejected: []
+  deprecated_for_this_model: []
+pricing: null
+pricing_state: not_published
+last_verified: '2026-12-17'
+confidence: official
+endpoint_family: image_generation
+sources:
+- url: https://ai.azure.com/catalog/models/MAI-Image-2.6-Flash
+  last_verified: '2026-12-17'
+- url: https://learn.microsoft.com/en-us/azure/foundry/foundry-models/how-to/use-foundry-models-mai-image
+  last_verified: '2026-12-17'
+- url: https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/model-retirement-schedule
+  last_verified: '2026-12-17'
+- url: https://azure.microsoft.com/en-us/pricing/details/ai-foundry-models/microsoft/
+  last_verified: '2026-12-17'
+unpriced_reason: Microsoft Foundry pricing lists this model with a nonnumeric $- tariff;
+  this is unpublished/unknown pricing, not free.

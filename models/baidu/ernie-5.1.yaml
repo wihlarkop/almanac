@@ -21,15 +21,72 @@ parameters:
   supported: [temperature, top_p, max_tokens, stream, stop]
   rejected: []
   deprecated_for_this_model: []
-pricing:
-  currency: USD
-  input: 0.59
-  output: 2.65
-last_verified: 2026-05-12
+pricing: null
+pricing_state: published
+unpriced_reason: "Published pricing is denominated in CNY per 1,000 tokens and varies by prompt-length tier; see typed offers."
+pricing_offers:
+  - seller_id: baidu
+    seller_role: creator
+    components:
+      - meter: input_tokens
+        direction: input
+        modality: text
+        state: published
+        rate: "0.004"
+        currency: CNY
+        denominator: 1000
+        unit: tokens
+        qualifiers:
+          tier_name: "Input <=32k"
+        confidence: official
+        source_url: https://cloud.baidu.com/doc/qianfan-docs/s/Jm8r1826a
+        last_verified: 2026-12-17
+      - meter: output_tokens
+        direction: output
+        modality: text
+        state: published
+        rate: "0.018"
+        currency: CNY
+        denominator: 1000
+        unit: tokens
+        qualifiers:
+          tier_name: "Input <=32k"
+        confidence: official
+        source_url: https://cloud.baidu.com/doc/qianfan-docs/s/Jm8r1826a
+        last_verified: 2026-12-17
+      - meter: input_tokens
+        direction: input
+        modality: text
+        state: published
+        rate: "0.006"
+        currency: CNY
+        denominator: 1000
+        unit: tokens
+        qualifiers:
+          tier_name: "32k < input <= 128k"
+        confidence: official
+        source_url: https://cloud.baidu.com/doc/qianfan-docs/s/Jm8r1826a
+        last_verified: 2026-12-17
+      - meter: output_tokens
+        direction: output
+        modality: text
+        state: published
+        rate: "0.022"
+        currency: CNY
+        denominator: 1000
+        unit: tokens
+        qualifiers:
+          tier_name: "32k < input <= 128k"
+        confidence: official
+        source_url: https://cloud.baidu.com/doc/qianfan-docs/s/Jm8r1826a
+        last_verified: 2026-12-17
+last_verified: 2026-12-17
 confidence: official
 endpoint_family: custom
 sources:
   - url: https://cntechpost.com/2026/05/09/baidu-releases-ernie-5-1-pre-training-cost-at-only-6-industry-peers/
     last_verified: 2026-05-12
   - url: https://cloud.baidu.com/doc/WENXINWORKSHOP/index.html
-    last_verified: 2026-05-12
+    last_verified: 2026-12-17
+  - url: https://cloud.baidu.com/doc/qianfan-docs/s/Jm8r1826a
+    last_verified: 2026-12-17

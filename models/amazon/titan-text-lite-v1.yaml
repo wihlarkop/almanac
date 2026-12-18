@@ -1,11 +1,11 @@
 id: titan-text-lite-v1
 provider: amazon
 display_name: Titan Text Lite V1
-status: deprecated
-release_date: 2023-09-01
-deprecation_date: 2025-09-01
+status: active
+release_date: 2023-11-29
+deprecation_date: null
 sunset_date: null
-replacement: nova-micro-v1
+replacement: null
 context_window: 4096
 max_output_tokens: 4096
 modalities:
@@ -22,12 +22,16 @@ parameters:
   deprecated_for_this_model: []
 pricing:
   currency: USD
-  input: 0.15
-  output: 0.20
-  pricing_notes: "$0.15/M input, $0.20/M output. Available via Amazon Bedrock as amazon.titan-text-lite-v1."
+  input: 0.30
+  output: 0.40
+  pricing_notes: "AWS Bedrock current pricing example: $0.0003 per 1K input and $0.0004 per 1K output tokens (= $0.30/M input and $0.40/M output)."
 last_verified: 2026-05-11
 confidence: official
 endpoint_family: custom
 sources:
-  - url: https://docs.aws.amazon.com/bedrock/latest/userguide/titan-text-models.html
-    last_verified: 2026-05-11
+  - url: https://docs.aws.amazon.com/nova/latest/userguide/additional-resources.html
+    last_verified: 2026-12-17
+  - url: https://docs.aws.amazon.com/bedrock/latest/userguide/model-parameters-titan-text.html
+    last_verified: 2026-12-17
+  - url: https://aws.amazon.com/bedrock/pricing/
+    last_verified: 2026-12-17

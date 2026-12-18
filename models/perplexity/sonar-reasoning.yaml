@@ -1,4 +1,4 @@
-id: sonar-reasoning
+﻿id: sonar-reasoning
 provider: perplexity
 display_name: Sonar Reasoning
 status: retired
@@ -24,17 +24,11 @@ parameters:
   supported: [max_tokens, stream, search_context_size, reasoning_effort]
   rejected: []
   deprecated_for_this_model: []
-pricing:
-  currency: USD
-  input: 1.00
-  output: 5.00
-  request_fee: 0.005
-  pricing_notes: "Base request_fee reflects Low search context ($5/1K requests); Medium is $8/1K and High is $12/1K. Retired; use sonar-reasoning-pro."
+pricing: null
 pricing_state: published
 pricing_offers:
   - seller_id: perplexity
     seller_role: creator
-    tier_name: low
     components:
       - meter: input_tokens
         direction: input
@@ -44,6 +38,9 @@ pricing_offers:
         currency: USD
         denominator: 1000000
         unit: tokens
+        qualifiers:
+          tier_name: low
+          notes: Search context tier 'low'; listed prices apply per the official Perplexity pricing page.
         confidence: official
         source_url: https://docs.perplexity.ai/docs/getting-started/pricing
         last_verified: 2026-12-17
@@ -55,6 +52,9 @@ pricing_offers:
         currency: USD
         denominator: 1000000
         unit: tokens
+        qualifiers:
+          tier_name: low
+          notes: Search context tier 'low'; listed prices apply per the official Perplexity pricing page.
         confidence: official
         source_url: https://docs.perplexity.ai/docs/getting-started/pricing
         last_verified: 2026-12-17
@@ -66,13 +66,12 @@ pricing_offers:
         currency: USD
         denominator: 1
         unit: requests
+        qualifiers:
+          tier_name: low
+          notes: Search context tier 'low'; listed prices apply per the official Perplexity pricing page.
         confidence: official
         source_url: https://docs.perplexity.ai/docs/getting-started/pricing
         last_verified: 2026-12-17
-  - seller_id: perplexity
-    seller_role: creator
-    tier_name: medium
-    components:
       - meter: input_tokens
         direction: input
         modality: text
@@ -81,6 +80,9 @@ pricing_offers:
         currency: USD
         denominator: 1000000
         unit: tokens
+        qualifiers:
+          tier_name: medium
+          notes: Search context tier 'medium'; listed prices apply per the official Perplexity pricing page.
         confidence: official
         source_url: https://docs.perplexity.ai/docs/getting-started/pricing
         last_verified: 2026-12-17
@@ -92,6 +94,9 @@ pricing_offers:
         currency: USD
         denominator: 1000000
         unit: tokens
+        qualifiers:
+          tier_name: medium
+          notes: Search context tier 'medium'; listed prices apply per the official Perplexity pricing page.
         confidence: official
         source_url: https://docs.perplexity.ai/docs/getting-started/pricing
         last_verified: 2026-12-17
@@ -103,13 +108,12 @@ pricing_offers:
         currency: USD
         denominator: 1
         unit: requests
+        qualifiers:
+          tier_name: medium
+          notes: Search context tier 'medium'; listed prices apply per the official Perplexity pricing page.
         confidence: official
         source_url: https://docs.perplexity.ai/docs/getting-started/pricing
         last_verified: 2026-12-17
-  - seller_id: perplexity
-    seller_role: creator
-    tier_name: high
-    components:
       - meter: input_tokens
         direction: input
         modality: text
@@ -118,6 +122,9 @@ pricing_offers:
         currency: USD
         denominator: 1000000
         unit: tokens
+        qualifiers:
+          tier_name: high
+          notes: Search context tier 'high'; listed prices apply per the official Perplexity pricing page.
         confidence: official
         source_url: https://docs.perplexity.ai/docs/getting-started/pricing
         last_verified: 2026-12-17
@@ -129,6 +136,9 @@ pricing_offers:
         currency: USD
         denominator: 1000000
         unit: tokens
+        qualifiers:
+          tier_name: high
+          notes: Search context tier 'high'; listed prices apply per the official Perplexity pricing page.
         confidence: official
         source_url: https://docs.perplexity.ai/docs/getting-started/pricing
         last_verified: 2026-12-17
@@ -140,6 +150,9 @@ pricing_offers:
         currency: USD
         denominator: 1
         unit: requests
+        qualifiers:
+          tier_name: high
+          notes: Search context tier 'high'; listed prices apply per the official Perplexity pricing page.
         confidence: official
         source_url: https://docs.perplexity.ai/docs/getting-started/pricing
         last_verified: 2026-12-17

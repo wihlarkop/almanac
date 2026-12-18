@@ -1,13 +1,15 @@
 id: flux-1.1-pro
 provider: bfl
 display_name: FLUX 1.1 Pro
-status: deprecated
+status: active
 release_date: 2024-10-01
 deprecation_date: null
 sunset_date: null
-replacement: flux-2-max
-context_window: 4096
-max_output_tokens: 1
+replacement: null
+context_window: null
+context_window_state: unknown
+max_output_tokens: null
+max_output_tokens_state: not_applicable
 modalities:
   input: [text]
   output: [image]
@@ -17,20 +19,15 @@ capabilities:
   streaming: false
   json_mode: false
 parameters:
-  supported: [prompt, width, height, steps, guidance, seed, output_format]
+  supported: [prompt, width, height, prompt_upsampling, seed, safety_tolerance, output_format, webhook_url, webhook_secret]
   rejected: []
   deprecated_for_this_model: []
-pricing:
-  currency: USD
-  input: 0.00
-  output: 0.00
-  per_image: 0.04
-  pricing_notes: "$0.04/image. 4 credits at $0.01/credit."
-last_verified: 2026-05-11
+pricing: null
+pricing_state: unknown
+unpriced_reason: "Official model/API docs were checked, but a current public unit tariff was not present in the accessible first-party pages."
+last_verified: 2026-12-17
 confidence: official
 endpoint_family: image_generation
 sources:
-  - url: https://docs.bfl.ml
-    last_verified: 2026-05-11
-  - url: https://bfl.ai/pricing
-    last_verified: 2026-05-11
+  - url: https://docs.bfl.ai/flux_models/flux_1_1_pro
+    last_verified: 2026-12-17

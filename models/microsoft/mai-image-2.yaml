@@ -1,33 +1,46 @@
 id: mai-image-2
 provider: microsoft
 display_name: MAI-Image-2
-status: active
-release_date: 2026-04-02
+status: unknown
+release_date: '2026-04-02'
 deprecation_date: null
 sunset_date: null
 replacement: null
-context_window: 1
-max_output_tokens: 1
+context_window: null
+max_output_tokens: null
 modalities:
-  input: [text]
-  output: [image]
+  input:
+  - text
+  output:
+  - image
 capabilities:
   tools: false
   vision: false
   streaming: false
   json_mode: false
 parameters:
-  supported: [size, quality, style, n]
+  supported:
+  - size
+  - quality
+  - style
+  - n
   rejected: []
   deprecated_for_this_model: []
-pricing:
-  currency: USD
-  input: 5.00
-  output: 33.00
-  pricing_notes: "$5/M text input tokens, $33/M image output tokens. Debuted #3 on Arena.ai leaderboard."
-last_verified: 2026-05-12
+pricing: null
+last_verified: '2026-12-17'
 confidence: official
-endpoint_family: custom
+endpoint_family: image_generation
 sources:
-  - url: https://techcommunity.microsoft.com/blog/azure-ai-foundry-blog/introducing-mai-transcribe-1-mai-voice-1-and-mai-image-2-in-microsoft-foundry/4507787
-    last_verified: 2026-05-12
+- url: https://techcommunity.microsoft.com/blog/azure-ai-foundry-blog/introducing-mai-transcribe-1-mai-voice-1-and-mai-image-2-in-microsoft-foundry/4507787
+  last_verified: '2026-12-17'
+- url: https://ai.azure.com/catalog/models/MAI-Image-2
+  last_verified: '2026-12-17'
+- url: https://azure.microsoft.com/en-us/pricing/details/ai-foundry-models/microsoft/
+  last_verified: '2026-12-17'
+context_window_state: unknown
+max_output_tokens_state: not_applicable
+pricing_state: not_published
+unpriced_reason: Microsoft announced MAI-Image-2 in Preview on 2026-04-02. Its current
+  Foundry catalog detail route returns no model data and the retirement schedule has
+  no entry; current lifecycle stage is unknown, not inferred active or retired. Pricing
+  has no numeric tariff.

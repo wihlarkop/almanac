@@ -1,6 +1,6 @@
 id: cf-cloudflare-clef-omni
 provider: cloudflare
-display_name: Cloudflare Clef Omni (30B-A3B)
+display_name: Cloudflare Clef Omni
 status: active
 release_date: 2026-10-09
 deprecation_date: null
@@ -39,7 +39,7 @@ pricing_offers:
         denominator: 1000000
         unit: tokens
         confidence: official
-        source_url: https://developers.cloudflare.com/workers-ai/models/
+        source_url: https://developers.cloudflare.com/workers-ai/models/clef-omni/
         last_verified: 2026-12-17
       - meter: output_tokens
         direction: output
@@ -49,7 +49,7 @@ pricing_offers:
         denominator: 1
         unit: tokens
         confidence: official
-        source_url: https://developers.cloudflare.com/workers-ai/models/
+        source_url: https://developers.cloudflare.com/workers-ai/models/clef-omni/
         last_verified: 2026-12-17
 last_verified: 2026-12-17
 confidence: official
@@ -61,13 +61,19 @@ decision_api:
     - "@cf/cloudflare/clef-omni"
     - "POST /ai/run/@cf/cloudflare/clef-omni"
   availability: hosted_and_open_weight
+  primitives: [noul, choice, score]
   supported_input_modalities: [text, image, audio, video]
   context_window: 64000
-  base_model_lineage: "Qwen3-Omni-30B-A3B-Instruct"
-  notes: "30B MoE (3B active) omnimedia native decision model on Cloudflare Workers AI (@cf/cloudflare/clef-omni) and open-weight release."
+  notes: "Clef Omni accepts text/JSON, image, audio and video inputs with 64,000 context; limits include 4 audio clips and 2 videos, each constrained by documented byte/duration caps. Each request supports up to 64 `noul`, `choice`, or `score` questions. Input media is tokenized and billed; outputs are free."
   sources:
-    - url: https://developers.cloudflare.com/workers-ai/models/
+    - url: https://developers.cloudflare.com/workers-ai/models/clef-omni/
+      last_verified: 2026-12-17
+    - url: https://developers.cloudflare.com/workers-ai/concepts/decision-models/
       last_verified: 2026-12-17
 sources:
-  - url: https://developers.cloudflare.com/workers-ai/models/
+  - url: https://developers.cloudflare.com/changelog/product/workers-ai/
+    last_verified: 2026-12-17
+  - url: https://developers.cloudflare.com/workers-ai/platform/pricing/
+    last_verified: 2026-12-17
+  - url: https://developers.cloudflare.com/workers-ai/models/clef-omni/
     last_verified: 2026-12-17

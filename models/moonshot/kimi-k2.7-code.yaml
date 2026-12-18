@@ -1,16 +1,25 @@
 id: kimi-k2.7-code
 provider: moonshot
 display_name: Kimi K2.7 Code
-status: active
+status: deprecating
 release_date: null
 deprecation_date: null
 sunset_date: null
 replacement: null
+replacement_absence:
+  reason_code: no_documented_successor
+  summary: "The official model list marks this ID as deprecating and gives no canonical successor; its continued availability for existing users does not identify one."
+  sources:
+  - url: https://platform.kimi.ai/docs/models
+    last_verified: '2026-12-18'
 context_window: 262144
 max_output_tokens: 32768
 modalities:
-  input: [text, image]
-  output: [text]
+  input:
+  - text
+  - image
+  output:
+  - text
 capabilities:
   tools: true
   vision: true
@@ -19,20 +28,32 @@ capabilities:
   prompt_caching: true
   thinking: true
 parameters:
-  supported: [max_tokens, stream, tools, response_format, thinking]
-  rejected: [temperature, top_p, n, presence_penalty, frequency_penalty]
+  supported:
+  - max_tokens
+  - stream
+  - tools
+  - response_format
+  - thinking
+  rejected:
+  - temperature
+  - top_p
+  - n
+  - presence_penalty
+  - frequency_penalty
   deprecated_for_this_model: []
 pricing:
   currency: USD
   input: 0.95
-  output: 4.00
+  output: 4.0
   cached_input: 0.19
-  pricing_notes: "Kimi's strongest coding model, 256K context. Input cache-miss 0.95 / cache-hit 0.19; output 4.00 per 1M tokens. See kimi-k2.7-code-highspeed for the 2x-priced high-throughput tier."
-last_verified: 2026-06-19
+  pricing_notes: Kimi's strongest coding model, 256K context. Input cache-miss 0.95 / cache-hit 0.19; output 4.00 per 1M tokens. See kimi-k2.7-code-highspeed for the 2x-priced high-throughput tier.
+last_verified: '2026-12-17'
 confidence: official
 endpoint_family: chat_completions
 sources:
-  - url: https://platform.kimi.ai/docs/models
-    last_verified: 2026-06-19
-  - url: https://platform.kimi.ai/docs/pricing/chat-k27-code
-    last_verified: 2026-06-19
+- url: https://platform.kimi.ai/docs/models
+  last_verified: '2026-12-17'
+- url: https://platform.kimi.ai/docs/pricing/chat
+  last_verified: '2026-12-17'
+- url: https://platform.kimi.ai/docs/pricing/chat-k27-code
+  last_verified: '2026-12-17'

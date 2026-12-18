@@ -2,13 +2,13 @@ id: information-extract
 provider: upstage
 display_name: Upstage Information Extract
 status: active
-release_date: null
-deprecation_date: null
-sunset_date: null
-replacement: null
-context_window: null
+release_date:
+deprecation_date:
+sunset_date:
+replacement:
+context_window:
 context_window_state: not_applicable
-max_output_tokens: null
+max_output_tokens:
 max_output_tokens_state: not_applicable
 modalities:
   input: [image, file]
@@ -23,15 +23,44 @@ parameters:
   rejected: []
   deprecated_for_this_model: []
 pricing:
-  currency: USD
-  input: 0.00
-  output: 0.00
-  per_page: 0.04
-  pricing_notes: "$0.04/page for structured information extraction."
 pricing_state: published
-last_verified: 2026-12-17
+pricing_offers:
+- seller_id: upstage
+  seller_role: creator
+  components:
+  - meter: pages
+    direction: operation
+    modality: document
+    state: published
+    rate: '0.06'
+    currency: USD
+    denominator: 1
+    unit: pages
+    qualifiers:
+      notes: Prices exclude 10% VAT.
+      tier_name: enhanced
+    confidence: official
+    source_url: https://www.upstage.ai/pricing/api
+    last_verified: '2026-12-18'
+  - meter: pages
+    direction: operation
+    modality: document
+    state: published
+    rate: '0.04'
+    currency: USD
+    denominator: 1
+    unit: pages
+    qualifiers:
+      notes: Prices exclude 10% VAT.
+      tier_name: standard
+    confidence: official
+    source_url: https://www.upstage.ai/pricing/api
+    last_verified: '2026-12-18'
+last_verified: 2026-12-18
 confidence: official
 endpoint_family: ocr
 sources:
-  - url: https://console.upstage.ai/docs/models
-    last_verified: 2026-12-17
+- url: https://www.upstage.ai/pricing/api
+  last_verified: 2026-12-18
+- url: https://console.upstage.ai/docs/models/history
+  last_verified: 2026-12-18

@@ -62,6 +62,7 @@ decision_api:
   supported_input_modalities: [text, json, image]
   context_window: 65536
   probabilities_supported: true
+  notes: "64K tokens per request and 32K per question by default; optional TypeSafe-Danger-Zone-Long-Context header raises both to 262144."
   sources:
     - url: https://docs.typesafe.ai/models
       last_verified: 2026-12-17

@@ -9,8 +9,10 @@ replacement: null
 context_window: 128000
 max_output_tokens: 32768
 modalities:
-  input: [text]
-  output: [text]
+  input:
+  - text
+  output:
+  - text
 capabilities:
   tools: true
   vision: false
@@ -19,15 +21,26 @@ capabilities:
   function_calling: true
   korean_optimized: true
 parameters:
-  supported: [messages, temperature, topP, topK, maxTokens, stop, stream]
+  supported:
+  - messages
+  - temperature
+  - topP
+  - topK
+  - maxTokens
+  - stop
+  - stream
   rejected: []
   deprecated_for_this_model: []
 pricing: null
 pricing_state: not_published
-unpriced_reason: "CLOVA Studio bills in KRW inside the authenticated NCP console calculator; public USD rate card not published."
-last_verified: 2026-12-17
-confidence: inferred
+unpriced_reason: CLOVA Studio bills in KRW inside the authenticated NCP console calculator; public USD rate card not published.
+last_verified: '2026-12-17'
+confidence: official
 endpoint_family: chat_completions
 sources:
-  - url: https://clovastudio.stream.naver.com/
-    last_verified: 2026-05-24
+- url: https://guide.ncloud-docs.com/docs/en/clovastudio-info
+  last_verified: '2026-12-17'
+- url: https://clova.ai/en/clova-studio
+  last_verified: '2026-12-17'
+- url: https://clovastudio.stream.naver.com/
+  last_verified: '2026-12-17'

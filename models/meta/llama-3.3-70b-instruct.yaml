@@ -21,15 +21,14 @@ parameters:
   supported: [temperature, top_p, max_tokens, stream, stop, tools]
   rejected: []
   deprecated_for_this_model: []
-pricing:
-  currency: USD
-  input: 0.60
-  output: 0.80
-  pricing_notes: "Meta retired first-party api.llama.com; community reference rates reflect third-party inference hosts."
-unpriced_reason: "Open-weight model; Meta retired first-party api.llama.com; listed rates reflect representative third-party hosts."
+pricing: null
+pricing_state: not_published
+unpriced_reason: "Meta distributes these Llama weights; no first-party Meta inference tariff is published for them. Third-party host rates are not Meta model prices."
 last_verified: 2026-12-17
 confidence: community
-endpoint_family: chat_completions
+endpoint_family: unknown
 sources:
+  - url: https://dev.meta.ai/docs/models
+    last_verified: 2026-12-17
   - url: https://llama.meta.com/docs/model-cards-and-prompt-formats/llama3_3/
     last_verified: 2026-05-02

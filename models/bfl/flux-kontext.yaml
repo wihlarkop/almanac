@@ -6,8 +6,10 @@ release_date: 2026-01-01
 deprecation_date: null
 sunset_date: null
 replacement: null
-context_window: 4096
-max_output_tokens: 1
+context_window: null
+context_window_state: unknown
+max_output_tokens: null
+max_output_tokens_state: not_applicable
 modalities:
   input: [text, image]
   output: [image]
@@ -26,11 +28,11 @@ pricing:
   output: 0.00
   per_image: 0.04
   pricing_notes: "Megapixel-based pricing. Supports image editing with context."
-last_verified: 2026-05-11
+last_verified: 2026-12-17
 confidence: official
 endpoint_family: image_generation
 sources:
-  - url: https://docs.bfl.ml
-    last_verified: 2026-05-11
-  - url: https://bfl.ai/pricing
-    last_verified: 2026-05-11
+  - url: https://docs.bfl.ai/kontext/kontext_overview
+    last_verified: 2026-12-17
+  - url: https://bfl.ai/pricing?category=flux.2
+    last_verified: 2026-12-17

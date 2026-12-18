@@ -1,0 +1,137 @@
+id: hy4
+provider: tencent
+display_name: Tencent Hunyuan Hy4
+status: active
+release_date:
+deprecation_date:
+sunset_date:
+replacement:
+context_window: 1000000
+context_window_state: known
+max_output_tokens: 64000
+max_output_tokens_state: known
+modalities:
+  input: [text, image]
+  output: [text]
+modalities_state: known
+capabilities:
+  tools: true
+  vision: true
+  streaming: true
+  json_mode: true
+  thinking: true
+capabilities_state: known
+parameters:
+  supported: [temperature, top_p, max_tokens, stream, stop, tools, response_format]
+  rejected: []
+  deprecated_for_this_model: []
+parameters_state: known
+pricing:
+  currency: CNY
+  input: 6
+  output: 18
+  cached_input: 0.3
+  pricing_notes: Standard online inference per 1M tokens. A 50% limited-time discount applies through 2026-12-31
+    23:59:59 China Standard Time; the temporary rate is captured as a separate time-bounded offer.
+pricing_state: published
+pricing_offers:
+- seller_id: tencent
+  seller_role: creator
+  components:
+  - meter: input_tokens
+    direction: input
+    modality: text
+    state: published
+    rate: '6'
+    currency: CNY
+    denominator: 1000000
+    unit: tokens
+    confidence: official
+    source_url: https://cloud.tencent.com/document/product/1823/130055
+    last_verified: '2026-12-18'
+    qualifiers:
+      notes: 'Billing mode: sync.'
+  - meter: output_tokens
+    direction: output
+    modality: text
+    state: published
+    rate: '18'
+    currency: CNY
+    denominator: 1000000
+    unit: tokens
+    confidence: official
+    source_url: https://cloud.tencent.com/document/product/1823/130055
+    last_verified: '2026-12-18'
+    qualifiers:
+      notes: 'Billing mode: sync.'
+  - meter: cached_input_tokens
+    direction: cached_read
+    modality: text
+    state: published
+    rate: '0.3'
+    currency: CNY
+    denominator: 1000000
+    unit: tokens
+    confidence: official
+    source_url: https://cloud.tencent.com/document/product/1823/130055
+    last_verified: '2026-12-18'
+    qualifiers:
+      notes: 'Billing mode: sync.'
+  - meter: input_tokens
+    direction: input
+    modality: text
+    state: published
+    rate: '3'
+    currency: CNY
+    denominator: 1000000
+    unit: tokens
+    qualifiers:
+      notes: '50% limited-time discount; valid through 2026-12-31 23:59:59 China Standard Time. Billing mode: sync. Offer
+        effective date range: unspecified through 2026-12-31.'
+      tier_name: 50% limited-time discount
+    confidence: official
+    source_url: https://cloud.tencent.com/document/product/1823/130055
+    last_verified: '2026-12-18'
+  - meter: output_tokens
+    direction: output
+    modality: text
+    state: published
+    rate: '9'
+    currency: CNY
+    denominator: 1000000
+    unit: tokens
+    qualifiers:
+      notes: '50% limited-time discount; valid through 2026-12-31 23:59:59 China Standard Time. Billing mode: sync. Offer
+        effective date range: unspecified through 2026-12-31.'
+      tier_name: 50% limited-time discount
+    confidence: official
+    source_url: https://cloud.tencent.com/document/product/1823/130055
+    last_verified: '2026-12-18'
+  - meter: cached_input_tokens
+    direction: cached_read
+    modality: text
+    state: published
+    rate: '0.15'
+    currency: CNY
+    denominator: 1000000
+    unit: tokens
+    qualifiers:
+      notes: '50% limited-time discount; valid through 2026-12-31 23:59:59 China Standard Time. Billing mode: sync. Offer
+        effective date range: unspecified through 2026-12-31.'
+      tier_name: 50% limited-time discount
+    confidence: official
+    source_url: https://cloud.tencent.com/document/product/1823/130055
+    last_verified: '2026-12-18'
+last_verified: '2026-12-18'
+confidence: official
+endpoint_family: chat_completions
+supported_endpoint_families: [chat_completions, responses]
+sources:
+- url: https://cloud.tencent.com/document/product/1823/130051
+  last_verified: '2026-12-18'
+- url: https://cloud.tencent.com/document/product/1823/132252
+  last_verified: '2026-12-18'
+- url: https://cloud.tencent.com/document/product/1823/130055
+  last_verified: '2026-12-18'
+- url: https://cloud.tencent.com/announce/detail/2559
+  last_verified: '2026-12-18'

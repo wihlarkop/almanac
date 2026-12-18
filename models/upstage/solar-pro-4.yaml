@@ -2,14 +2,14 @@ id: solar-pro-4
 provider: upstage
 display_name: Solar Pro 4
 status: active
-release_date: null
+release_date: "2026-08-06"
 deprecation_date: null
 sunset_date: null
 replacement: null
-context_window: null
-context_window_state: unknown
-max_output_tokens: null
-max_output_tokens_state: unknown
+context_window: 524288
+context_window_state: known
+max_output_tokens: 131072
+max_output_tokens_state: known
 modalities:
   input: [text]
   output: [text]
@@ -22,12 +22,56 @@ parameters:
   supported: [messages, temperature, top_p, max_tokens, stream, tools]
   rejected: []
   deprecated_for_this_model: []
-pricing: null
-pricing_state: unknown
-unpriced_reason: "Public USD token rates for solar-pro-4 not yet confirmed against Upstage console pricing."
-last_verified: 2026-12-17
+pricing:
+  currency: USD
+  input: 0.30
+  cached_input: 0.06
+  output: 1.20
+  pricing_notes: "Upstage API list price per 1M tokens, excluding 10% VAT."
+pricing_state: published
+pricing_offers:
+  - seller_id: upstage
+    seller_role: creator
+    operation: chat_completions
+    components:
+      - meter: input_tokens
+        direction: input
+        modality: text
+        state: published
+        rate: "0.30"
+        currency: USD
+        denominator: 1000000
+        unit: tokens
+        confidence: official
+        source_url: https://www.upstage.ai/pricing/api
+        last_verified: 2026-12-18
+      - meter: cached_input_tokens
+        direction: cached_read
+        modality: text
+        state: published
+        rate: "0.06"
+        currency: USD
+        denominator: 1000000
+        unit: tokens
+        confidence: official
+        source_url: https://www.upstage.ai/pricing/api
+        last_verified: 2026-12-18
+      - meter: output_tokens
+        direction: output
+        modality: text
+        state: published
+        rate: "1.20"
+        currency: USD
+        denominator: 1000000
+        unit: tokens
+        confidence: official
+        source_url: https://www.upstage.ai/pricing/api
+        last_verified: 2026-12-18
+last_verified: 2026-12-18
 confidence: official
 endpoint_family: chat_completions
 sources:
-  - url: https://console.upstage.ai/docs/models
-    last_verified: 2026-12-17
+  - url: https://console.upstage.ai/docs/models/history
+    last_verified: 2026-12-18
+  - url: https://www.upstage.ai/pricing/api
+    last_verified: 2026-12-18

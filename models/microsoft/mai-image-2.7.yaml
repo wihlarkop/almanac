@@ -2,13 +2,12 @@ id: mai-image-2.7
 provider: microsoft
 display_name: MAI-Image-2.7
 status: active
-release_date: 2026-11-17
+release_date: 2026-11-02
 deprecation_date: null
 sunset_date: null
 replacement: null
-context_window: 4096
-max_output_tokens: null
-max_output_tokens_state: not_applicable
+context_window: 32000
+max_output_tokens: 4096
 modalities:
   input: [text, image]
   output: [image]
@@ -21,17 +20,18 @@ parameters:
   supported: [size, quality, style, n]
   rejected: []
   deprecated_for_this_model: []
-pricing:
-  currency: USD
-  input: 5.00
-  output: 34.00
-  input_image: 8.00
-  pricing_notes: "$5.00/1M text input tokens, $8.00/1M image input tokens, $34.00/1M image output tokens (~$0.035/image at 1024x1024)."
-pricing_state: published
+pricing: null
+pricing_state: not_published
 last_verified: 2026-12-17
 confidence: official
 endpoint_family: image_generation
 sources:
+  - url: https://learn.microsoft.com/en-us/azure/foundry/foundry-models/how-to/use-foundry-models-mai-image
+    last_verified: 2026-12-17
+  - url: https://ai.azure.com/catalog/models/MAI-Image-2.7
+    last_verified: 2026-12-17
+  - url: https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/model-retirement-schedule
+    last_verified: 2026-12-17
   - url: https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/models-sold-directly-by-azure-region-availability
     last_verified: 2026-12-17
   - url: https://azure.microsoft.com/en-us/pricing/details/ai-foundry-models/microsoft/

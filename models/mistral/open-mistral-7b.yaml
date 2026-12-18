@@ -1,10 +1,10 @@
 id: open-mistral-7b
 provider: mistral
-display_name: Mistral 7B
-status: deprecated
+display_name: Mistral 7B 0.3
+status: retired
 release_date: null
-deprecation_date: null
-sunset_date: null
+deprecation_date: 2024-11-30
+sunset_date: 2025-03-30
 replacement: ministral-8b-2512
 context_window: 32768
 max_output_tokens: 4096

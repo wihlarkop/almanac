@@ -11,8 +11,10 @@ context_window_state: known
 max_output_tokens: null
 max_output_tokens_state: unknown
 modalities:
-  input: [text]
-  output: [text]
+  input:
+  - text
+  output:
+  - text
 modalities_state: known
 capabilities: {}
 capabilities_state: unknown
@@ -23,10 +25,14 @@ parameters:
 parameters_state: unknown
 pricing: null
 pricing_state: not_published
-unpriced_reason: "Open-weight model released without a first-party hosted API tariff."
-last_verified: 2026-12-17
+unpriced_reason: Open-weight model released without a first-party hosted API tariff.
+last_verified: '2026-12-17'
 confidence: official
 endpoint_family: chat_completions
 sources:
-  - url: https://huggingface.co/inclusionAI/Ling-lite-1.5
-    last_verified: 2026-12-17
+- url: https://huggingface.co/inclusionAI/collections
+  last_verified: '2026-12-17'
+- url: https://huggingface.co/inclusionAI/AI-Transparency
+  last_verified: '2026-12-17'
+- url: https://huggingface.co/inclusionAI/Ling-lite-1.5
+  last_verified: '2026-12-17'

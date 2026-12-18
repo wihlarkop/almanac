@@ -1,6 +1,6 @@
 id: cf-cloudflare-clef
 provider: cloudflare
-display_name: Cloudflare Clef (27B)
+display_name: Cloudflare Clef
 status: active
 release_date: 2026-10-01
 deprecation_date: null
@@ -38,7 +38,7 @@ pricing_offers:
         denominator: 1000000
         unit: tokens
         confidence: official
-        source_url: https://developers.cloudflare.com/workers-ai/models/
+        source_url: https://developers.cloudflare.com/workers-ai/models/clef/
         last_verified: 2026-12-17
       - meter: output_tokens
         direction: output
@@ -48,7 +48,7 @@ pricing_offers:
         denominator: 1
         unit: tokens
         confidence: official
-        source_url: https://developers.cloudflare.com/workers-ai/models/
+        source_url: https://developers.cloudflare.com/workers-ai/models/clef/
         last_verified: 2026-12-17
 last_verified: 2026-12-17
 confidence: official
@@ -60,14 +60,20 @@ decision_api:
     - "@cf/cloudflare/clef"
     - "POST /ai/run/@cf/cloudflare/clef"
   availability: hosted_and_open_weight
+  primitives: [noul, choice, score]
   supported_input_modalities: [text, image, video]
   max_questions_per_request: 64
   context_window: 65536
-  base_model_lineage: "Qwen3.8-27B"
-  notes: "27B parameter native decision model on Cloudflare Workers AI (@cf/cloudflare/clef) and open-weight release."
+  notes: "Clef accepts text and JSON state with image and video inputs, 65,536 context; no audio. Each request supports up to 64 typed questions (`noul`, `choice`, `score`); media is tokenized and charged as input. Output tokens are free."
   sources:
-    - url: https://developers.cloudflare.com/workers-ai/models/
+    - url: https://developers.cloudflare.com/workers-ai/models/clef/
+      last_verified: 2026-12-17
+    - url: https://developers.cloudflare.com/workers-ai/concepts/decision-models/
       last_verified: 2026-12-17
 sources:
-  - url: https://developers.cloudflare.com/workers-ai/models/
+  - url: https://developers.cloudflare.com/changelog/product/workers-ai/
+    last_verified: 2026-12-17
+  - url: https://developers.cloudflare.com/workers-ai/platform/pricing/
+    last_verified: 2026-12-17
+  - url: https://developers.cloudflare.com/workers-ai/models/clef/
     last_verified: 2026-12-17

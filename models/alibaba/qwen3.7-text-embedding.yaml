@@ -1,0 +1,56 @@
+id: qwen3.7-text-embedding
+provider: alibaba
+display_name: Qwen3.7 Text Embedding
+status: active
+release_date: null
+deprecation_date: null
+sunset_date: null
+replacement: null
+context_window: 131072
+context_window_state: known
+max_output_tokens: null
+max_output_tokens_state: not_applicable
+modalities:
+  input: [text]
+  output: [embedding]
+capabilities:
+  embeddings: true
+parameters:
+  supported: [input, dimensions, encoding_format]
+  rejected: []
+  deprecated_for_this_model: []
+parameters_state: known
+pricing:
+  currency: USD
+  input: 0.07
+  output: 0
+  pricing_notes: "Text input priced at $0.07 per 1M tokens in the Singapore/international scope; embedding vectors are not separately token-metered."
+pricing_state: published
+pricing_offers:
+  - seller_id: alibaba
+    seller_role: creator
+    route: "POST /compatible-mode/v1/embeddings"
+    operation: embeddings
+    region: Singapore
+    components:
+      - meter: input_tokens
+        direction: input
+        modality: text
+        state: published
+        rate: "0.07"
+        currency: USD
+        denominator: 1000000
+        unit: tokens
+        qualifiers:
+          region: Singapore/international scope
+        confidence: official
+        source_url: https://docs.modelstudio.console.alibabacloud.com/en/model-studio/qwen3-7-text-embedding
+        last_verified: 2026-12-17
+last_verified: 2026-12-17
+confidence: official
+endpoint_family: embeddings
+sources:
+  - url: https://docs.modelstudio.console.alibabacloud.com/en/model-studio/qwen3-7-text-embedding
+    last_verified: 2026-12-17
+  - url: https://www.alibabacloud.com/help/en/model-studio/text-embedding-synchronous-api
+    last_verified: 2026-12-17

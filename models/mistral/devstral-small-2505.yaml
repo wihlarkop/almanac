@@ -1,10 +1,10 @@
 id: devstral-small-2505
 provider: mistral
-display_name: Devstral Small 2505
-status: deprecated
+display_name: Devstral Small 1.0
+status: retired
 release_date: 2025-05-21
-deprecation_date: null
-sunset_date: null
+deprecation_date: 2025-10-31
+sunset_date: 2025-11-30
 replacement: devstral-small-2507
 context_window: 131072
 max_output_tokens: 131072
@@ -24,10 +24,12 @@ pricing:
   currency: USD
   input: 0.10
   output: 0.30
-last_verified: 2026-05-11
+last_verified: 2026-12-17
 confidence: official
 endpoint_family: chat_completions
 sources:
+  - url: https://docs.mistral.ai/models/devstral-small-1-0-25-05
+    last_verified: 2026-12-17
   - url: https://docs.mistral.ai/getting-started/models/
     last_verified: 2026-05-11
   - url: https://mistral.ai/news/devstral

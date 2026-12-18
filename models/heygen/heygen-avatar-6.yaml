@@ -1,0 +1,113 @@
+id: heygen-avatar-6
+provider: heygen
+display_name: HeyGen Avatar 6
+status: active
+release_date: null
+deprecation_date: null
+sunset_date: null
+replacement: null
+context_window: null
+context_window_state: unknown
+max_output_tokens: null
+max_output_tokens_state: not_applicable
+modalities:
+  input:
+  - image
+  - video
+  - audio
+  output:
+  - video
+capabilities:
+  tools: false
+  vision: true
+  streaming: false
+  json_mode: false
+  avatar_animation: true
+  lip_sync: true
+parameters:
+  supported:
+  - model
+  - reference_images
+  - reference_videos
+  - audio
+  - resolution
+  - service_tier
+  - motion_prompt
+  - motion_expressiveness
+  - output_width
+  - output_height
+  - callback_url
+  - callback_id
+  rejected: []
+  deprecated_for_this_model: []
+pricing: null
+pricing_state: published
+pricing_offers:
+- seller_id: heygen
+  seller_role: creator
+  operation: generate_avatar_video
+  components:
+  - meter: video_seconds
+    direction: operation
+    modality: video
+    state: published
+    rate: '6'
+    currency: USD
+    denominator: 1
+    unit: video_minutes
+    qualifiers:
+      notes: "model=heygen-avatar-6; service_tier=default"
+      resolution: 1080p
+    confidence: official
+    source_url: https://help.heygen.com/en/articles/10060327-heygen-api-pricing-credits-explained
+    last_verified: 2026-12-17
+  - meter: video_seconds
+    direction: operation
+    modality: video
+    state: published
+    rate: '12'
+    currency: USD
+    denominator: 1
+    unit: video_minutes
+    qualifiers:
+      notes: "model=heygen-avatar-6; service_tier=fast"
+      resolution: 1080p
+    confidence: official
+    source_url: https://help.heygen.com/en/articles/10060327-heygen-api-pricing-credits-explained
+    last_verified: 2026-12-17
+  - meter: video_seconds
+    direction: operation
+    modality: video
+    state: published
+    rate: '8.7'
+    currency: USD
+    denominator: 1
+    unit: video_minutes
+    qualifiers:
+      notes: "model=heygen-avatar-6; service_tier=default"
+      resolution: 2k
+    confidence: official
+    source_url: https://help.heygen.com/en/articles/10060327-heygen-api-pricing-credits-explained
+    last_verified: 2026-12-17
+  - meter: video_seconds
+    direction: operation
+    modality: video
+    state: published
+    rate: '17.4'
+    currency: USD
+    denominator: 1
+    unit: video_minutes
+    qualifiers:
+      notes: "model=heygen-avatar-6; service_tier=fast"
+      resolution: 2k
+    confidence: official
+    source_url: https://help.heygen.com/en/articles/10060327-heygen-api-pricing-credits-explained
+    last_verified: 2026-12-17
+last_verified: '2026-12-17'
+confidence: official
+endpoint_family: video_generation
+sources:
+- url: https://developers.heygen.com/docs/models/avatar-6.md
+  last_verified: '2026-12-17'
+- url: https://help.heygen.com/en/articles/10060327-heygen-api-pricing-credits-explained
+  last_verified: '2026-12-17'

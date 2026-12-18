@@ -3,14 +3,18 @@ provider: zai
 display_name: GLM-4.6V
 status: active
 release_date: 2025-12-09
-deprecation_date: null
-sunset_date: null
-replacement: null
+deprecation_date:
+sunset_date:
+replacement:
 context_window: 128000
 max_output_tokens: 65536
 modalities:
-  input: [text, image, video]
-  output: [text]
+  input:
+  - text
+  - image
+  - video
+  output:
+  - text
 capabilities:
   tools: true
   vision: true
@@ -18,17 +22,85 @@ capabilities:
   streaming: true
   json_mode: true
 parameters:
-  supported: [temperature, top_p, max_tokens, stream, tools, response_format]
+  supported:
+  - temperature
+  - top_p
+  - max_tokens
+  - stream
+  - tools
+  - response_format
   rejected: []
   deprecated_for_this_model: []
 pricing:
   currency: USD
-  input: 0.50
-  output: 1.50
-  pricing_notes: "106B total parameters; native multimodal tool calling; video + image understanding; open-source"
-last_verified: 2026-05-15
-confidence: inferred
+  input: 0.3
+  output: 0.9
+last_verified: '2026-12-17'
+confidence: official
 endpoint_family: chat_completions
 sources:
-  - url: https://docs.z.ai/guides/llm
-    last_verified: 2026-05-15
+- url: https://docs.z.ai/guides/overview/pricing.md
+  last_verified: '2026-12-17'
+- url: https://docs.z.ai/api-reference/llm/chat-completion.md
+  last_verified: '2026-12-17'
+- url: https://huggingface.co/zai-org/GLM-4.5V
+  last_verified: '2026-12-17'
+- url: https://docs.z.ai/guides/llm
+  last_verified: '2026-12-17'
+pricing_state: published
+pricing_offers:
+- seller_id: zai
+  seller_role: creator
+  components:
+  - meter: input_tokens
+    direction: input
+    modality: text
+    state: published
+    rate: '0.3'
+    currency: USD
+    denominator: 1000000
+    unit: tokens
+    qualifiers:
+      notes: Per 1M input tokens.
+    confidence: official
+    source_url: https://docs.z.ai/guides/overview/pricing.md
+    last_verified: '2026-12-17'
+  - meter: output_tokens
+    direction: output
+    modality: text
+    state: published
+    rate: '0.9'
+    currency: USD
+    denominator: 1000000
+    unit: tokens
+    qualifiers:
+      notes: Per 1M output tokens.
+    confidence: official
+    source_url: https://docs.z.ai/guides/overview/pricing.md
+    last_verified: '2026-12-17'
+  - meter: cached_input_tokens
+    direction: cached_read
+    modality: text
+    state: published
+    rate: '0.05'
+    currency: USD
+    denominator: 1000000
+    unit: tokens
+    qualifiers:
+      notes: Per 1M cached input tokens.
+    confidence: official
+    source_url: https://docs.z.ai/guides/overview/pricing.md
+    last_verified: '2026-12-17'
+  - meter: cache_storage_token_hours
+    direction: storage
+    modality: text
+    state: free
+    currency: USD
+    denominator: 1000000
+    unit: token_hours
+    qualifiers:
+      notes: Limited-time free; provider gives no end date.
+      tier_name: limited_time_free
+    confidence: official
+    source_url: https://docs.z.ai/guides/overview/pricing.md
+    last_verified: '2026-12-17'

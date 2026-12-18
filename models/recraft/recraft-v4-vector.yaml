@@ -2,10 +2,10 @@ id: recraft-v4-vector
 provider: recraft
 display_name: Recraft V4 Vector
 status: active
-release_date: null
-deprecation_date: null
-sunset_date: null
-replacement: null
+release_date:
+deprecation_date:
+sunset_date:
+replacement:
 context_window: 512
 max_output_tokens: 1
 modalities:
@@ -20,31 +20,26 @@ parameters:
   supported: [prompt, style, size, n, controls]
   rejected: []
   deprecated_for_this_model: []
-pricing:
-  currency: USD
-  input: 0.00
-  output: 0.00
-  per_image: 0.08
-  pricing_notes: "$0.08/image. Vector (SVG) output variant of V4."
+pricing: null
 pricing_state: published
 pricing_offers:
-  - seller_id: recraft
-    seller_role: creator
-    components:
-      - meter: images
-        direction: operation
-        modality: image
-        state: published
-        rate: "0.08"
-        currency: USD
-        denominator: 1
-        unit: images
-        confidence: official
-        source_url: https://www.recraft.ai/docs/recraft-models/recraft-V4
-        last_verified: 2026-12-17
+- seller_id: recraft
+  seller_role: creator
+  components:
+  - meter: images
+    direction: operation
+    modality: image
+    state: published
+    rate: "0.08"
+    currency: USD
+    denominator: 1
+    unit: images
+    confidence: official
+    source_url: https://www.recraft.ai/pricing?tab=api
+    last_verified: 2026-12-17
 last_verified: 2026-12-17
 confidence: official
 endpoint_family: image_generation
 sources:
-  - url: https://www.recraft.ai/docs/recraft-models/recraft-V4
-    last_verified: 2026-12-17
+- url: https://www.recraft.ai/pricing?tab=api
+  last_verified: 2026-12-17

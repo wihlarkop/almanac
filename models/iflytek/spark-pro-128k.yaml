@@ -6,13 +6,15 @@ release_date: null
 deprecation_date: null
 sunset_date: null
 replacement: null
-context_window: null
-context_window_state: unknown
-max_output_tokens: null
-max_output_tokens_state: unknown
+context_window: 131072
+context_window_state: known
+max_output_tokens: 4096
+max_output_tokens_state: known
 modalities:
-  input: [text]
-  output: [text]
+  input:
+  - text
+  output:
+  - text
 modalities_state: known
 capabilities: {}
 capabilities_state: unknown
@@ -23,10 +25,14 @@ parameters:
 parameters_state: unknown
 pricing: null
 pricing_state: unknown
-unpriced_reason: "Hosted Spark console API billing is account/package-scoped in CNY and not yet verified as a public flat tariff."
-last_verified: 2026-12-17
+unpriced_reason: Hosted Spark console API billing is account/package-scoped in CNY and not yet verified as a public flat tariff.
+last_verified: '2026-12-17'
 confidence: official
 endpoint_family: chat_completions
 sources:
-  - url: https://www.xfyun.cn/doc/spark/Web.html
-    last_verified: 2026-12-17
+- url: https://www.xfyun.cn/doc/spark/HTTP%E8%B0%83%E7%94%A8%E6%96%87%E6%A1%A3.html
+  last_verified: '2026-12-17'
+- url: https://maas.xfyun.cn/document/
+  last_verified: '2026-12-17'
+- url: https://www.xfyun.cn/doc/spark/Web.html
+  last_verified: '2026-12-17'

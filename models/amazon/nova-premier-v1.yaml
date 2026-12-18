@@ -1,13 +1,13 @@
 id: nova-premier-v1
 provider: amazon
 display_name: Amazon Nova Premier
-status: retired
-release_date: 2025-04-01
-deprecation_date: 2026-09-14
-sunset_date: 2026-09-14
-replacement: nova-pro-v1
+status: active
+release_date: 2025-04-30
+deprecation_date: null
+sunset_date: null
+replacement: null
 context_window: 1000000
-max_output_tokens: 5120
+max_output_tokens: 10000
 modalities:
   input: [text, image, video]
   output: [text]
@@ -29,9 +29,11 @@ last_verified: 2026-12-17
 confidence: official
 endpoint_family: custom
 sources:
-  - url: https://aws.amazon.com/nova/
-    last_verified: 2026-05-09
+  - url: https://docs.aws.amazon.com/nova/latest/userguide/what-is-nova.html
+    last_verified: 2026-12-17
+  - url: https://docs.aws.amazon.com/nova/latest/userguide/additional-resources.html
+    last_verified: 2026-12-17
   - url: https://aws.amazon.com/nova/pricing/
     last_verified: 2026-05-09
-  - url: https://docs.aws.amazon.com/bedrock/latest/userguide/model-lifecycle.html
+  - url: https://docs.aws.amazon.com/nova/latest/userguide/what-is-nova.html
     last_verified: 2026-12-17

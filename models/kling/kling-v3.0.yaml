@@ -2,15 +2,17 @@ id: kling-v3.0
 provider: kling
 display_name: Kling v3.0
 status: active
-release_date: 2026-01-01
+release_date: 2026-02-05
 deprecation_date: null
 sunset_date: null
 replacement: null
-context_window: 2048
-max_output_tokens: 1
+context_window: null
+context_window_state: unknown
+max_output_tokens: null
+max_output_tokens_state: unknown
 modalities:
-  input: [text, image]
-  output: [video]
+  input: [text, image, video]
+  output: [video, audio]
 capabilities:
   tools: false
   vision: true
@@ -21,31 +23,13 @@ parameters:
   rejected: []
   deprecated_for_this_model: []
 pricing: null
-pricing_state: published
-pricing_offers:
-  - seller_id: kling
-    seller_role: creator
-    components:
-      - meter: credits
-        direction: credit
-        modality: video
-        state: published
-        rate: "7"
-        credit_issuer: kling
-        denominator: 1
-        unit: credits
-        qualifiers:
-          resolution: "1080p"
-          quality: pro
-          notes: "Unit/credit-based resolution and audio pricing; 35 credits per 5s pro video baseline (~7 credits/s)."
-        confidence: official
-        source_url: https://klingai.com/global/dev/pricing
-        last_verified: 2026-12-17
+pricing_state: unknown
+unpriced_reason: "Official sources checked 2026-12-17 do not publish a public API tariff; the 2.5 Turbo app credit rate is not API pricing."
 last_verified: 2026-12-17
 confidence: official
 endpoint_family: video_generation
 sources:
   - url: https://klingai.com/global/dev/docs
-    last_verified: 2026-12-17
-  - url: https://klingai.com/global/dev/pricing
+    last_verified: 2026-12-18
+  - url: https://kling.ai/document-api/apiReference/model
     last_verified: 2026-12-17

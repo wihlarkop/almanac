@@ -1,0 +1,203 @@
+id: meshy-6-lite
+provider: meshy
+display_name: Meshy 6 Lite
+status: active
+release_date: null
+deprecation_date: null
+sunset_date: null
+replacement: null
+context_window: null
+context_window_state: unknown
+max_output_tokens: null
+max_output_tokens_state: not_applicable
+modalities:
+  input: [text, image]
+  output: [3d]
+capabilities:
+  tools: false
+  vision: true
+  streaming: false
+  json_mode: false
+parameters:
+  supported: [prompt, image_url, image_urls, ai_model, should_texture, texture_model, texture_resolution, target_formats]
+  rejected: []
+  deprecated_for_this_model: []
+pricing: null
+pricing_state: published
+pricing_offers:
+  - seller_id: meshy
+    seller_role: creator
+    operation: generate_3d
+    components:
+      - meter: credits
+        direction: credit
+        modality: "3d"
+        state: published
+        rate: "5"
+        credit_issuer: meshy
+        denominator: 1
+        unit: credits
+        qualifiers:
+          notes: "api=text_to_3d; texture_model=meshy-7; texture_option=mesh_only"
+        confidence: official
+        source_url: https://docs.meshy.ai/en/api/pricing
+        last_verified: 2026-12-18
+      - meter: credits
+        direction: credit
+        modality: "3d"
+        state: published
+        rate: "15"
+        credit_issuer: meshy
+        denominator: 1
+        unit: credits
+        qualifiers:
+          notes: "api=text_to_3d; texture_model=meshy-7; texture_option=2k_texture"
+        confidence: official
+        source_url: https://docs.meshy.ai/en/api/pricing
+        last_verified: 2026-12-18
+      - meter: credits
+        direction: credit
+        modality: "3d"
+        state: published
+        rate: "15"
+        credit_issuer: meshy
+        denominator: 1
+        unit: credits
+        qualifiers:
+          notes: "api=text_to_3d; texture_model=meshy-7; texture_option=4k_texture"
+        confidence: official
+        source_url: https://docs.meshy.ai/en/api/pricing
+        last_verified: 2026-12-18
+      - meter: credits
+        direction: credit
+        modality: "3d"
+        state: published
+        rate: "20"
+        credit_issuer: meshy
+        denominator: 1
+        unit: credits
+        qualifiers:
+          notes: "api=text_to_3d; texture_model=meshy-7; texture_option=8k_texture"
+        confidence: official
+        source_url: https://docs.meshy.ai/en/api/pricing
+        last_verified: 2026-12-18
+      - meter: credits
+        direction: credit
+        modality: "3d"
+        state: published
+        rate: "5"
+        credit_issuer: meshy
+        denominator: 1
+        unit: credits
+        qualifiers:
+          notes: "api=image_to_3d; texture_model=meshy-7; texture_option=mesh_only"
+        confidence: official
+        source_url: https://docs.meshy.ai/en/api/pricing
+        last_verified: 2026-12-18
+      - meter: credits
+        direction: credit
+        modality: "3d"
+        state: published
+        rate: "15"
+        credit_issuer: meshy
+        denominator: 1
+        unit: credits
+        qualifiers:
+          notes: "api=image_to_3d; texture_model=meshy-7; texture_option=2k_texture"
+        confidence: official
+        source_url: https://docs.meshy.ai/en/api/pricing
+        last_verified: 2026-12-18
+      - meter: credits
+        direction: credit
+        modality: "3d"
+        state: published
+        rate: "15"
+        credit_issuer: meshy
+        denominator: 1
+        unit: credits
+        qualifiers:
+          notes: "api=image_to_3d; texture_model=meshy-7; texture_option=4k_texture"
+        confidence: official
+        source_url: https://docs.meshy.ai/en/api/pricing
+        last_verified: 2026-12-18
+      - meter: credits
+        direction: credit
+        modality: "3d"
+        state: published
+        rate: "20"
+        credit_issuer: meshy
+        denominator: 1
+        unit: credits
+        qualifiers:
+          notes: "api=image_to_3d; texture_model=meshy-7; texture_option=8k_texture"
+        confidence: official
+        source_url: https://docs.meshy.ai/en/api/pricing
+        last_verified: 2026-12-18
+      - meter: credits
+        direction: credit
+        modality: "3d"
+        state: published
+        rate: "5"
+        credit_issuer: meshy
+        denominator: 1
+        unit: credits
+        qualifiers:
+          notes: "api=multi_image_to_3d; texture_model=meshy-7; texture_option=mesh_only"
+        confidence: official
+        source_url: https://docs.meshy.ai/en/api/pricing
+        last_verified: 2026-12-18
+      - meter: credits
+        direction: credit
+        modality: "3d"
+        state: published
+        rate: "15"
+        credit_issuer: meshy
+        denominator: 1
+        unit: credits
+        qualifiers:
+          notes: "api=multi_image_to_3d; texture_model=meshy-7; texture_option=2k_texture"
+        confidence: official
+        source_url: https://docs.meshy.ai/en/api/pricing
+        last_verified: 2026-12-18
+      - meter: credits
+        direction: credit
+        modality: "3d"
+        state: published
+        rate: "15"
+        credit_issuer: meshy
+        denominator: 1
+        unit: credits
+        qualifiers:
+          notes: "api=multi_image_to_3d; texture_model=meshy-7; texture_option=4k_texture"
+        confidence: official
+        source_url: https://docs.meshy.ai/en/api/pricing
+        last_verified: 2026-12-18
+      - meter: credits
+        direction: credit
+        modality: "3d"
+        state: published
+        rate: "20"
+        credit_issuer: meshy
+        denominator: 1
+        unit: credits
+        qualifiers:
+          notes: "api=multi_image_to_3d; texture_model=meshy-7; texture_option=8k_texture"
+        confidence: official
+        source_url: https://docs.meshy.ai/en/api/pricing
+        last_verified: 2026-12-18
+last_verified: 2026-12-18
+confidence: official
+endpoint_family: mesh_generation
+sources:
+  - url: https://docs.meshy.ai/en/api/models
+    last_verified: 2026-12-18
+  - url: https://docs.meshy.ai/en/api/v2/text-to-3d
+    last_verified: 2026-12-18
+  - url: https://docs.meshy.ai/en/api/v2/image-to-3d
+    last_verified: 2026-12-18
+  - url: https://docs.meshy.ai/en/api/v2/multi-image-to-3d
+    last_verified: 2026-12-18
+  - url: https://docs.meshy.ai/en/api/pricing
+    last_verified: 2026-12-18
+  - url: https://docs.meshy.ai/en/api/deprecations
+    last_verified: 2026-12-18

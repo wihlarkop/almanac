@@ -1,13 +1,15 @@
 id: voxtral-mini-2602
 provider: mistral
 display_name: Voxtral Mini Transcribe 2
-status: active
+status: deprecated
 release_date: null
-deprecation_date: null
-sunset_date: null
-replacement: null
-context_window: 4096
-max_output_tokens: 4096
+deprecation_date: 2026-10-31
+sunset_date: 2027-04-30
+replacement: voxtral-mini-transcribe-3
+context_window: null
+context_window_state: unknown
+max_output_tokens: null
+max_output_tokens_state: unknown
 modalities:
   input: [audio]
   output: [text]
@@ -26,7 +28,7 @@ pricing:
   currency: USD
   input: 0
   output: 0
-last_verified: 2026-06-13
+last_verified: 2026-12-18
 confidence: official
 endpoint_family: transcription
 sources:

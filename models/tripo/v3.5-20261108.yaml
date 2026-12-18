@@ -1,0 +1,117 @@
+id: v3.5-20261108
+provider: tripo
+display_name: Tripo H3.5 (Preview; API model v3.5-20261108)
+status: active
+release_date: null
+deprecation_date: null
+sunset_date: null
+replacement: null
+context_window: null
+context_window_state: unknown
+max_output_tokens: null
+max_output_tokens_state: not_applicable
+modalities:
+  input: [text, image]
+  output: [3d]
+capabilities:
+  tools: false
+  vision: true
+  streaming: false
+  json_mode: false
+  pbr_textures: true
+parameters:
+  supported: [model, prompt, input, model_seed, image_seed, face_limit, geometry_quality, upscale, generate_parts, texture, pbr, texture_quality, texture_version, delight]
+  rejected: []
+  deprecated_for_this_model: []
+pricing: null
+pricing_state: published
+pricing_offers:
+  - seller_id: tripo
+    seller_role: creator
+    components:
+      - meter: generations
+        direction: operation
+        modality: 3d
+        state: published
+        rate: "0.30"
+        currency: USD
+        denominator: 1
+        unit: generations
+        qualifiers:
+          tier_name: no_texture
+        confidence: official
+        source_url: https://developers.tripo3d.ai/en/pricing
+        last_verified: 2026-12-17
+      - meter: generations
+        direction: operation
+        modality: 3d
+        state: published
+        rate: "0.40"
+        currency: USD
+        denominator: 1
+        unit: generations
+        qualifiers:
+          tier_name: standard_texture
+        confidence: official
+        source_url: https://developers.tripo3d.ai/en/pricing
+        last_verified: 2026-12-17
+      - meter: generations
+        direction: operation
+        modality: 3d
+        state: published
+        rate: "0.30"
+        currency: USD
+        denominator: 1
+        unit: generations
+        qualifiers:
+          tier_name: no_texture
+        confidence: official
+        source_url: https://developers.tripo3d.ai/en/pricing
+        last_verified: 2026-12-17
+      - meter: generations
+        direction: operation
+        modality: 3d
+        state: published
+        rate: "0.40"
+        currency: USD
+        denominator: 1
+        unit: generations
+        qualifiers:
+          tier_name: standard_texture
+        confidence: official
+        source_url: https://developers.tripo3d.ai/en/pricing
+        last_verified: 2026-12-17
+      - meter: generations
+        direction: operation
+        modality: 3d
+        state: published
+        rate: "0.30"
+        currency: USD
+        denominator: 1
+        unit: generations
+        qualifiers:
+          tier_name: no_texture
+        confidence: official
+        source_url: https://developers.tripo3d.ai/en/pricing
+        last_verified: 2026-12-17
+      - meter: generations
+        direction: operation
+        modality: 3d
+        state: published
+        rate: "0.40"
+        currency: USD
+        denominator: 1
+        unit: generations
+        qualifiers:
+          tier_name: standard_texture
+        confidence: official
+        source_url: https://developers.tripo3d.ai/en/pricing
+        last_verified: 2026-12-17
+last_verified: 2026-12-17
+confidence: official
+endpoint_family: mesh_generation
+sources:
+  - url: https://developers.tripo3d.ai/en/models/v3-5
+    last_verified: 2026-12-17
+  - url: https://developers.tripo3d.ai/en/pricing
+    last_verified: 2026-12-17

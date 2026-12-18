@@ -9,8 +9,12 @@ replacement: null
 context_window: 128000
 max_output_tokens: 32768
 modalities:
-  input: [text, image, video]
-  output: [text]
+  input:
+  - text
+  - image
+  - video
+  output:
+  - text
 capabilities:
   tools: true
   vision: true
@@ -18,17 +22,25 @@ capabilities:
   streaming: true
   json_mode: true
 parameters:
-  supported: [temperature, top_p, max_tokens, stream, tools, response_format]
+  supported:
+  - temperature
+  - top_p
+  - max_tokens
+  - stream
+  - tools
+  - response_format
   rejected: []
   deprecated_for_this_model: []
-pricing:
-  currency: USD
-  input: 0.10
-  output: 0.30
-  pricing_notes: "9B parameters; local deployment variant of GLM-4.6V; cost-efficient vision-language model"
-last_verified: 2026-05-15
-confidence: inferred
+pricing: null
+last_verified: '2026-12-17'
+confidence: official
 endpoint_family: chat_completions
 sources:
-  - url: https://docs.z.ai/guides/llm
-    last_verified: 2026-05-15
+- url: https://docs.z.ai/guides/overview/pricing.md
+  last_verified: '2026-12-17'
+- url: https://docs.z.ai/api-reference/llm/chat-completion.md
+  last_verified: '2026-12-17'
+- url: https://docs.z.ai/guides/llm
+  last_verified: '2026-12-17'
+pricing_state: unknown
+unpriced_reason: Z.AI price table wording says free for limited time or free without identifying which condition applies to this model or publishing eligibility or an expiry date; current payable price is therefore unknown.

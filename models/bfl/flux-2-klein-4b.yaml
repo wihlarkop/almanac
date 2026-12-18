@@ -6,8 +6,10 @@ release_date: 2026-01-15
 deprecation_date: null
 sunset_date: null
 replacement: null
-context_window: 4096
-max_output_tokens: 1
+context_window: null
+context_window_state: unknown
+max_output_tokens: null
+max_output_tokens_state: not_applicable
 modalities:
   input: [text, image]
   output: [image]
@@ -21,11 +23,28 @@ parameters:
   rejected: []
   deprecated_for_this_model: []
 pricing: null
-pricing_state: unknown
-unpriced_reason: "Exact per-megapixel USD tariff pending verification against official BFL pricing."
+pricing_state: published
+pricing_offers:
+  - seller_id: bfl
+    seller_role: creator
+    operation: generate
+    components:
+      - meter: megapixels
+        direction: operation
+        modality: image
+        state: published
+        rate: "0.014"
+        currency: USD
+        denominator: 1
+        unit: megapixels
+        qualifiers:
+          notes: "First MP; additional MP $0.001/MP; reference image $0.001/MP. Family-tier price; no separate preview tier."
+        confidence: official
+        source_url: https://bfl.ai/pricing?category=flux.2
+        last_verified: 2026-12-17
 last_verified: 2026-12-17
 confidence: official
 endpoint_family: image_generation
 sources:
-  - url: https://docs.bfl.ml
+  - url: https://docs.bfl.ai/flux_2/flux2_overview
     last_verified: 2026-12-17

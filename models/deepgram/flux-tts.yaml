@@ -9,8 +9,10 @@ replacement: null
 context_window: 4096
 max_output_tokens: 1
 modalities:
-  input: [text]
-  output: [audio]
+  input:
+  - text
+  output:
+  - audio
 capabilities:
   tools: false
   vision: false
@@ -18,52 +20,60 @@ capabilities:
   json_mode: false
   multilingual_tts: true
 parameters:
-  supported: [text, model, voice, language, encoding, sample_rate, container]
+  supported:
+  - text
+  - model
+  - voice
+  - language
+  - encoding
+  - sample_rate
+  - container
   rejected: []
   deprecated_for_this_model: []
-pricing:
-  currency: USD
-  input: 0.00
-  output: 0.00
-  per_million_chars: 45.00
-  pricing_notes: "$45.00/M chars ($0.045/1k chars) Pay-As-You-Go; $40.50/M chars ($0.0405/1k chars) Growth."
+pricing: null
 pricing_state: published
 pricing_offers:
-  - seller_id: deepgram
-    seller_role: creator
-    tier_name: pay_as_you_go
-    components:
-      - meter: characters
-        direction: operation
-        modality: text
-        state: published
-        rate: "45.00"
-        currency: USD
-        denominator: 1000000
-        unit: characters
-        confidence: official
-        source_url: https://deepgram.com/pricing
-        last_verified: 2026-12-17
-  - seller_id: deepgram
-    seller_role: creator
-    tier_name: growth
-    components:
-      - meter: characters
-        direction: operation
-        modality: text
-        state: published
-        rate: "40.50"
-        currency: USD
-        denominator: 1000000
-        unit: characters
-        confidence: official
-        source_url: https://deepgram.com/pricing
-        last_verified: 2026-12-17
-last_verified: 2026-12-17
+- seller_id: deepgram
+  seller_role: creator
+  operation: text_to_speech_flux_tts_pay_as_you_go
+  tier_name: Pay as you go
+  components:
+  - meter: characters
+    direction: operation
+    modality: audio
+    state: published
+    rate: '0.045'
+    currency: USD
+    denominator: 1000
+    unit: characters
+    qualifiers:
+      notes: 'Text-to-speech: Flux TTS — Pay as you go'
+    confidence: official
+    source_url: https://deepgram.com/pricing
+    last_verified: '2026-12-17'
+- seller_id: deepgram
+  seller_role: creator
+  operation: text_to_speech_flux_tts_growth
+  tier_name: Growth
+  components:
+  - meter: characters
+    direction: operation
+    modality: audio
+    state: published
+    rate: '0.0405'
+    currency: USD
+    denominator: 1000
+    unit: characters
+    qualifiers:
+      notes: 'Text-to-speech: Flux TTS — Growth'
+    confidence: official
+    source_url: https://deepgram.com/pricing
+    last_verified: '2026-12-17'
+last_verified: '2026-12-17'
 confidence: official
 endpoint_family: speech
 sources:
-  - url: https://developers.deepgram.com/reference/text-to-speech/v2/speak
-    last_verified: 2026-12-17
-  - url: https://deepgram.com/pricing
-    last_verified: 2026-12-17
+- url: https://developers.deepgram.com/reference/text-to-speech/v2/speak
+  last_verified: '2026-12-17'
+- url: https://deepgram.com/pricing
+  last_verified: '2026-12-17'

@@ -6,17 +6,18 @@ release_date: 2025-10-28
 deprecation_date: null
 sunset_date: null
 replacement: null
-context_window: 8192
+context_window: null
+context_window_state: unknown
 max_output_tokens: null
 max_output_tokens_state: not_applicable
 modalities:
-  input: [text, image, video, audio, file]
+  input: [text, image, video]
   output: [embedding]
 capabilities:
   tools: false
   vision: true
   video: true
-  audio: true
+  audio: false
   streaming: false
   json_mode: false
 parameters:
@@ -30,7 +31,9 @@ last_verified: 2026-12-17
 confidence: official
 endpoint_family: embeddings
 sources:
-  - url: https://aws.amazon.com/nova/
+  - url: https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-amazon-amazon-nova-multimodal-embeddings.html
     last_verified: 2026-12-17
-  - url: https://docs.aws.amazon.com/bedrock/latest/userguide/models-supported.html
+  - url: https://docs.aws.amazon.com/bedrock/latest/userguide/models-api-compatibility.html
+    last_verified: 2026-12-17
+  - url: https://docs.aws.amazon.com/nova/latest/nova2-userguide/embeddings.html
     last_verified: 2026-12-17

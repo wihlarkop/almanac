@@ -38,7 +38,7 @@ pricing_offers:
         qualifiers:
           notes: "Raster image output ($0.21/image)."
         confidence: official
-        source_url: https://www.recraft.ai/docs
+        source_url: https://www.recraft.ai/pricing?tab=api
         last_verified: 2026-12-17
   - seller_id: recraft
     seller_role: creator
@@ -55,11 +55,11 @@ pricing_offers:
         qualifiers:
           notes: "Vector SVG output ($0.30/image)."
         confidence: official
-        source_url: https://www.recraft.ai/docs
+        source_url: https://www.recraft.ai/pricing?tab=api
         last_verified: 2026-12-17
 last_verified: 2026-12-17
 confidence: official
 endpoint_family: image_generation
 sources:
-  - url: https://www.recraft.ai/docs
+  - url: https://www.recraft.ai/pricing?tab=api
     last_verified: 2026-12-17

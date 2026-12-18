@@ -1,0 +1,40 @@
+id: eleven-ttv-v4
+provider: elevenlabs
+display_name: Eleven Text-to-Voice v4
+status: active
+release_date: null
+deprecation_date: null
+sunset_date: null
+replacement: null
+context_window: null
+context_window_state: unknown
+max_output_tokens: null
+max_output_tokens_state: not_applicable
+modalities:
+  input:
+  - text
+  output:
+  - audio
+modalities_state: known
+capabilities:
+  tools: false
+  vision: false
+  streaming: false
+  json_mode: false
+capabilities_state: known
+parameters:
+  supported:
+  - voice_description
+  - text
+  rejected: []
+  deprecated_for_this_model: []
+parameters_state: known
+pricing: null
+pricing_state: unknown
+unpriced_reason: Text-to-Voice design model; per-generation character/credit tariff not published separately in W4.2 scrape.
+last_verified: '2026-12-17'
+confidence: official
+endpoint_family: speech
+sources:
+- url: https://elevenlabs.io/docs/overview/models
+  last_verified: '2026-12-17'

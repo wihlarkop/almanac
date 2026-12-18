@@ -1,34 +1,54 @@
 id: photon-flash-1
 provider: luma
 display_name: Photon Flash 1
-status: active
+status: deprecated
 release_date: null
 deprecation_date: null
 sunset_date: null
 replacement: null
-context_window: 4096
-max_output_tokens: 1
+replacement_absence:
+  reason_code: no_documented_successor
+  summary: "Luma marks Photon as no longer a separate product, but the cited first-party page names no canonical API model successor."
+  sources:
+  - url: https://lumalabs.ai/llm-info
+    last_verified: '2026-12-18'
+  - url: https://lumalabs.ai/uni-1
+    last_verified: '2026-12-18'
+context_window: null
+max_output_tokens: null
 modalities:
-  input: [text, image]
-  output: [image]
+  input:
+  - text
+  - image
+  output:
+  - image
 capabilities:
   tools: false
   vision: true
   streaming: false
   json_mode: false
 parameters:
-  supported: [prompt, aspect_ratio, image_ref, style_ref, character_ref, seed, callback_url]
+  supported:
+  - prompt
+  - aspect_ratio
+  - image_ref
+  - style_ref
+  - character_ref
+  - seed
+  - callback_url
   rejected: []
   deprecated_for_this_model: []
-pricing:
-  currency: USD
-  input: 0.00
-  output: 0.00
-  per_image: 0.01
-  pricing_notes: "Faster, cheaper variant of Photon."
-last_verified: 2026-05-23
+pricing: null
+last_verified: '2026-12-18'
 confidence: official
 endpoint_family: image_generation
 sources:
-  - url: https://docs.lumalabs.ai/docs/image-generation
-    last_verified: 2026-05-23
+- url: https://lumalabs.ai/llm-info
+  last_verified: '2026-12-18'
+- url: https://lumalabs.ai/uni-1
+  last_verified: '2026-12-18'
+context_window_state: unknown
+max_output_tokens_state: not_applicable
+pricing_state: unknown
+unpriced_reason: Photon no longer exists as a separate product according to Luma;
+  no current API tariff for this historical entry was published.

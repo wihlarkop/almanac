@@ -22,9 +22,13 @@ parameters:
   supported: [messages, temperature, top_p, max_tokens, stream, tools]
   rejected: []
   deprecated_for_this_model: []
-pricing: null
-pricing_state: not_published
-unpriced_reason: "Apache 2.0 open weights (32B total / 9B active hybrid Mamba-2); hosted watsonx.ai rate not publicly published."
+pricing:
+  currency: USD
+  input: 0.0636
+  output: 0.265
+  pricing_notes: "IBM watsonx.ai pay-as-you-go rates: $0.0636 per 1M input tokens and $0.265 per 1M output tokens."
+pricing_state: published
+unpriced_reason: null
 last_verified: 2026-12-17
 confidence: official
 endpoint_family: chat_completions
@@ -32,4 +36,6 @@ sources:
   - url: https://www.ibm.com/granite
     last_verified: 2026-12-17
   - url: https://huggingface.co/ibm-granite/granite-4.0-h-small
+    last_verified: 2026-12-17
+  - url: https://www.ibm.com/products/watsonx-ai/pricing
     last_verified: 2026-12-17

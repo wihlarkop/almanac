@@ -2485,6 +2485,9 @@ where
                         seller_role,
                         route: dim.route.clone(),
                         operation: dim.operation.clone(),
+                        billing_mode: dim.qualifiers.billing_mode,
+                        effective_from: non_empty_str(dim.effective_from.as_deref()),
+                        effective_until: non_empty_str(dim.effective_until.as_deref()),
                     };
                     let bucket_key = BucketKey {
                         offer: offer_key,
@@ -2729,9 +2732,17 @@ where
             seller_role: key.seller_role,
             route: key.route.clone(),
             operation: key.operation.clone(),
+            billing_mode: key.billing_mode,
             effective_from,
             effective_until,
-            components: dedup.components,
+            components: dedup
+                .components
+                .into_iter()
+                .map(|mut component| {
+                    component.qualifiers.billing_mode = None;
+                    component
+                })
+                .collect(),
             source_url,
             source_location: None,
             observed_at: dedup.retrieved_at,
@@ -2827,6 +2838,7 @@ where
                     seller_role: SellerRole::Creator,
                     route: None,
                     operation: None,
+                    billing_mode: None,
                     effective_from: None,
                     effective_until: None,
                     components,
@@ -3033,6 +3045,7 @@ where
 }
 
 fn component_matches_comparison(obs: &ChargeComponent, comp: &ComponentComparison) -> bool {
+    // Billing mode is matched by the enclosing OfferKey, not per-component qualifiers.
     obs.direction == comp.direction
         && obs.modality == comp.modality
         && obs.meter.is_compatible_with(&comp.meter)
@@ -3043,7 +3056,6 @@ fn component_matches_comparison(obs: &ChargeComponent, comp: &ComponentCompariso
         && obs.qualifiers.resolution == comp.qualifiers.resolution
         && obs.qualifiers.quality == comp.qualifiers.quality
         && obs.qualifiers.voice_tier == comp.qualifiers.voice_tier
-        && obs.qualifiers.billing_mode == comp.qualifiers.billing_mode
         && obs
             .qualifiers
             .minimum_billable_quantity

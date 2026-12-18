@@ -2,13 +2,13 @@ id: span-01-lite
 provider: respan
 display_name: Span 01 Lite
 status: active
-release_date: null
-deprecation_date: null
-sunset_date: null
-replacement: null
-context_window: null
+release_date:
+deprecation_date:
+sunset_date:
+replacement:
+context_window:
 context_window_state: unknown
-max_output_tokens: null
+max_output_tokens:
 max_output_tokens_state: not_applicable
 modalities:
   input: [text]
@@ -20,23 +20,45 @@ parameters:
   rejected: []
   deprecated_for_this_model: []
 parameters_state: unknown
-pricing: null
-pricing_state: not_published
-unpriced_reason: "Open-weight model; third-party router free tier exists on OpenRouter without first-party Respan API tariff."
-last_verified: 2026-12-17
+pricing:
+pricing_state: unknown
+unpriced_reason: "Respan documents a free daily cap for Span-01 Lite but does not publish the cap amount; do not interpret
+  this conditional tier as uncapped free pricing."
+last_verified: '2026-12-18'
 confidence: official
 endpoint_family: decisions
 decision_api:
   native: true
-  availability: open_weight
+  availability: hosted_api
   supported_input_modalities: [text]
   sources:
-    - url: https://huggingface.co/respanai
-      last_verified: 2026-12-17
-    - url: https://respan.ai
-      last_verified: 2026-12-17
+  - url: https://www.respan.ai/blog/introducing-span-1
+    last_verified: '2026-12-18'
+  - url: https://www.respan.ai/articles/what-are-llm-classifiers
+    last_verified: '2026-12-18'
+  primitives:
+  - predicate
+  - probability
+  notes: Dedicated trace-behavior classifier; each behavior definition returns present, absent, or not_observable
+    probabilities without token-by-token text generation.
 sources:
-  - url: https://huggingface.co/respanai
-    last_verified: 2026-12-17
-  - url: https://respan.ai
-    last_verified: 2026-12-17
+- url: https://www.respan.ai/blog/introducing-span-1
+  last_verified: '2026-12-18'
+- url: https://www.respan.ai/articles/what-are-llm-classifiers
+  last_verified: '2026-12-18'
+pricing_offers:
+- seller_id: respan
+  seller_role: creator
+  operation: trace_behavior_classification
+  components:
+  - meter: input_tokens
+    direction: input
+    modality: text
+    state: free
+    denominator: 1000000
+    unit: tokens
+    confidence: official
+    source_url: https://www.respan.ai/articles/what-are-llm-classifiers
+    last_verified: '2026-12-18'
+    qualifiers:
+      notes: Free within a daily cap; the official source does not publish the cap amount.

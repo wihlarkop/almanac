@@ -1,0 +1,69 @@
+id: flux-2-pro-preview
+provider: bfl
+display_name: FLUX.2 Pro Preview
+status: active
+release_date: null
+deprecation_date: null
+sunset_date: null
+replacement: null
+context_window: null
+context_window_state: unknown
+max_output_tokens: null
+max_output_tokens_state: not_applicable
+modalities:
+  input: [text, image]
+  output: [image]
+capabilities:
+  tools: false
+  vision: true
+  streaming: false
+  json_mode: false
+parameters:
+  supported: [prompt, width, height, steps, guidance, seed, output_format]
+  rejected: []
+  deprecated_for_this_model: []
+pricing: null
+pricing_state: published
+pricing_offers:
+  - seller_id: bfl
+    seller_role: creator
+    operation: generate
+    components:
+      - meter: megapixels
+        direction: operation
+        modality: image
+        state: published
+        rate: "0.03"
+        currency: USD
+        denominator: 1
+        unit: megapixels
+        qualifiers:
+          notes: "Text-to-image: first MP $0.03; additional MP $0.015/MP."
+        confidence: official
+        source_url: https://bfl.ai/pricing?category=flux.2
+        last_verified: 2026-12-17
+  - seller_id: bfl
+    seller_role: creator
+    operation: edit
+    components:
+      - meter: megapixels
+        direction: operation
+        modality: image
+        state: published
+        rate: "0.015"
+        currency: USD
+        denominator: 1
+        unit: megapixels
+        qualifiers:
+          notes: "Reference image $0.015/MP; generation/additional MP rate per FLUX.2 family pricing."
+        confidence: official
+        source_url: https://bfl.ai/pricing?category=flux.2
+        last_verified: 2026-12-17
+last_verified: 2026-12-17
+confidence: official
+endpoint_family: image_generation
+sources:
+  - url: https://docs.bfl.ai/flux_2/flux2_overview
+    last_verified: 2026-12-17
+  - url: https://bfl.ai/pricing?category=flux.2
+    last_verified: 2026-12-17

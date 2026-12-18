@@ -1,0 +1,125 @@
+id: solar-mini-4-260922
+provider: upstage
+display_name: Solar Mini 4
+status: deprecating
+release_date: "2026-09-22"
+deprecation_date: "2026-12-30"
+sunset_date: "2026-12-30"
+replacement: solar-mini-4-5-261203
+context_window: 524288
+context_window_state: known
+max_output_tokens: 131072
+max_output_tokens_state: known
+modalities:
+  input: [text]
+  output: [text]
+capabilities:
+  reasoning: true
+  tools: true
+  json_mode: true
+parameters:
+  supported: [messages, reasoning_effort, tools, response_format]
+  rejected: []
+  deprecated_for_this_model: []
+parameters_state: known
+pricing: null
+pricing_state: published
+pricing_offers:
+- seller_id: upstage
+  seller_role: creator
+  tier_name: list
+  components:
+  - meter: input_tokens
+    direction: input
+    modality: text
+    state: published
+    rate: '0.10'
+    currency: USD
+    denominator: 1000000
+    unit: tokens
+    qualifiers:
+      notes: Prices exclude 10% VAT.
+    confidence: official
+    source_url: https://www.upstage.ai/pricing/api
+    last_verified: '2026-12-18'
+  - meter: cached_input_tokens
+    direction: cached_read
+    modality: text
+    state: published
+    rate: '0.01'
+    currency: USD
+    denominator: 1000000
+    unit: tokens
+    qualifiers:
+      notes: Prices exclude 10% VAT.
+    confidence: official
+    source_url: https://www.upstage.ai/pricing/api
+    last_verified: '2026-12-18'
+  - meter: output_tokens
+    direction: output
+    modality: text
+    state: published
+    rate: '0.40'
+    currency: USD
+    denominator: 1000000
+    unit: tokens
+    qualifiers:
+      notes: Prices exclude 10% VAT.
+    confidence: official
+    source_url: https://www.upstage.ai/pricing/api
+    last_verified: '2026-12-18'
+- seller_id: upstage
+  seller_role: creator
+  tier_name: current_listed_offer
+  effective_from: '2026-10-11'
+  components:
+  - meter: input_tokens
+    direction: input
+    modality: text
+    state: published
+    rate: '0.05'
+    currency: USD
+    denominator: 1000000
+    unit: tokens
+    qualifiers:
+      notes: Provider history records this offer from 2026-10-11T00:00:00Z; no end is published. Prices exclude
+        10% VAT.
+    confidence: official
+    source_url: https://www.upstage.ai/pricing/api
+    last_verified: '2026-12-18'
+  - meter: cached_input_tokens
+    direction: cached_read
+    modality: text
+    state: published
+    rate: '0.005'
+    currency: USD
+    denominator: 1000000
+    unit: tokens
+    qualifiers:
+      notes: Provider history records this offer from 2026-10-11T00:00:00Z; no end is published. Prices exclude
+        10% VAT.
+    confidence: official
+    source_url: https://www.upstage.ai/pricing/api
+    last_verified: '2026-12-18'
+  - meter: output_tokens
+    direction: output
+    modality: text
+    state: published
+    rate: '0.20'
+    currency: USD
+    denominator: 1000000
+    unit: tokens
+    qualifiers:
+      notes: Provider history records this offer from 2026-10-11T00:00:00Z; no end is published. Prices exclude
+        10% VAT.
+    confidence: official
+    source_url: https://www.upstage.ai/pricing/api
+    last_verified: '2026-12-18'
+last_verified: 2026-12-18
+confidence: official
+endpoint_family: chat_completions
+sources:
+- url: https://console.upstage.ai/docs/models/history
+  last_verified: 2026-12-18
+- url: https://www.upstage.ai/pricing/api
+  last_verified: 2026-12-18

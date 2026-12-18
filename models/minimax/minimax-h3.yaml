@@ -7,27 +7,45 @@ deprecation_date: null
 sunset_date: null
 replacement: null
 context_window: null
-context_window_state: unknown
+context_window_state: not_applicable
 max_output_tokens: null
-max_output_tokens_state: unknown
+max_output_tokens_state: not_applicable
 modalities:
-  input: [text]
-  output: [text]
+  input:
+  - text
+  - image
+  - video
+  - audio
+  output:
+  - video
 capabilities:
   tools: true
   vision: false
   streaming: true
   json_mode: true
 parameters:
-  supported: [temperature, top_p, max_tokens, stream, stop, response_format, tools]
+  supported:
+  - temperature
+  - top_p
+  - max_tokens
+  - stream
+  - stop
+  - response_format
+  - tools
   rejected: []
   deprecated_for_this_model: []
 pricing: null
-pricing_state: unknown
-unpriced_reason: "Public USD token rates for minimax-h3 not yet confirmed on platform.minimax.io."
-last_verified: 2026-12-17
+pricing_state: not_published
+unpriced_reason: Official API requires account access for API purchase; no public per-resolution/per-second API tariff was found. Product or subscription trial prices are not interchangeable with API usage price.
+last_verified: '2026-12-17'
 confidence: official
-endpoint_family: chat_completions
+endpoint_family: video_generation
 sources:
-  - url: https://platform.minimax.io/docs
-    last_verified: 2026-12-17
+- url: https://platform.minimax.cn/docs/guides/models-intro
+  last_verified: '2026-12-17'
+- url: https://platform.minimax.cn/docs/api-reference/video-generation-v2-create
+  last_verified: '2026-12-17'
+- url: https://platform.minimax.cn/subscribe/coding-plan
+  last_verified: '2026-12-17'
+- url: https://platform.minimax.io/docs
+  last_verified: '2026-12-17'

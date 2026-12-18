@@ -1,0 +1,56 @@
+id: glm-asr-2512
+provider: zai
+display_name: GLM ASR 2512
+status: active
+release_date: '2025-12-01'
+deprecation_date:
+sunset_date:
+replacement:
+context_window:
+max_output_tokens:
+modalities:
+  input:
+  - audio
+  output:
+  - text
+capabilities:
+  tools: false
+  vision: false
+  streaming: true
+  json_mode: false
+parameters:
+  supported: []
+  rejected: []
+  deprecated_for_this_model: []
+pricing:
+pricing_state: published
+unpriced_reason:
+last_verified: '2026-12-17'
+confidence: official
+endpoint_family: transcription
+sources:
+- url: https://docs.z.ai/llms.txt
+  last_verified: '2026-12-17'
+- url: https://docs.z.ai/guides/overview/pricing.md
+  last_verified: '2026-12-17'
+- url: https://docs.z.ai/api-reference/audio/audio-transcriptions.md
+  last_verified: '2026-12-17'
+context_window_state: not_applicable
+max_output_tokens_state: not_applicable
+pricing_offers:
+- seller_id: zai
+  seller_role: creator
+  components:
+  - meter: input_tokens
+    direction: input
+    modality: audio
+    state: published
+    rate: '0.03'
+    currency: USD
+    denominator: 1000000
+    unit: tokens
+    confidence: official
+    source_url: https://docs.z.ai/guides/overview/pricing.md
+    last_verified: '2026-12-18'
+    qualifiers:
+      notes: USD per million audio tokens; provider gives approx. $0.0024/minute as an equivalent estimate.

@@ -1,11 +1,11 @@
 id: solar-embedding-1-large-query
 provider: upstage
 display_name: Solar Embedding 1 Large (Query)
-status: active
+status: deprecating
 release_date: null
-deprecation_date: null
-sunset_date: null
-replacement: null
+deprecation_date: "2026-12-31"
+sunset_date: "2026-12-31"
+replacement: solar-embedding-2-query
 context_window: 4096
 max_output_tokens: 1
 modalities:
@@ -30,4 +30,6 @@ confidence: official
 endpoint_family: embeddings
 sources:
   - url: https://console.upstage.ai/docs/capabilities/embed
+    last_verified: 2026-12-17
+  - url: https://console.upstage.ai/docs/models/history
     last_verified: 2026-12-17

@@ -2,33 +2,225 @@ id: mimo-v2.6-pro
 provider: xiaomi
 display_name: MiMo V2.6 Pro
 status: active
-release_date: null
-deprecation_date: null
-sunset_date: null
-replacement: null
-context_window: null
-context_window_state: unknown
-max_output_tokens: null
-max_output_tokens_state: unknown
+release_date:
+deprecation_date:
+sunset_date:
+replacement:
+context_window: 1000000
+context_window_state: known
+max_output_tokens: 128000
+max_output_tokens_state: known
 modalities:
-  input: [text]
-  output: [text]
+  input:
+  - text
+  - image
+  - video
+  - audio
+  output:
+  - text
 capabilities:
   tools: true
-  vision: false
+  vision: true
+  video: true
   streaming: true
   json_mode: true
   thinking: true
+  prompt_caching: true
 parameters:
-  supported: [temperature, top_p, max_tokens, stream, stop, response_format]
+  supported:
+  - temperature
+  - top_p
+  - max_tokens
+  - stream
+  - stop
+  - response_format
   rejected: []
   deprecated_for_this_model: []
-pricing: null
-pricing_state: unknown
-unpriced_reason: "Public USD token rates for mimo-v2.6-pro not yet confirmed on platform.xiaomimimo.com."
-last_verified: 2026-12-17
+pricing:
+pricing_state: published
+unpriced_reason: Creator price is split by cache-hit/miss, output, geography, and API mode; see typed offers.
+last_verified: '2026-12-17'
 confidence: official
 endpoint_family: chat_completions
 sources:
-  - url: https://platform.xiaomimimo.com/docs
-    last_verified: 2026-12-17
+- url: https://mimo.mi.com/docs/en-US/quick-start/model
+  last_verified: '2026-12-17'
+- url: https://mimo.mi.com/docs/pricing
+  last_verified: '2026-12-17'
+pricing_offers:
+- seller_id: xiaomi
+  seller_role: creator
+  billing_mode: batch
+  components:
+  - meter: cached_input_tokens
+    direction: cached_read
+    modality: text
+    state: published
+    rate: '0.0125'
+    currency: CNY
+    denominator: 1000000
+    unit: tokens
+    qualifiers:
+      notes: Pay-as-you-go batch API.
+      region: China
+    confidence: official
+    source_url: https://mimo.mi.com/docs/pricing
+    last_verified: '2026-12-17'
+  - meter: input_tokens
+    direction: input
+    modality: text
+    state: published
+    rate: '1.5'
+    currency: CNY
+    denominator: 1000000
+    unit: tokens
+    qualifiers:
+      notes: Pay-as-you-go batch API.
+      region: China
+    confidence: official
+    source_url: https://mimo.mi.com/docs/pricing
+    last_verified: '2026-12-17'
+  - meter: output_tokens
+    direction: output
+    modality: text
+    state: published
+    rate: '3'
+    currency: CNY
+    denominator: 1000000
+    unit: tokens
+    qualifiers:
+      notes: Pay-as-you-go batch API.
+      region: China
+    confidence: official
+    source_url: https://mimo.mi.com/docs/pricing
+    last_verified: '2026-12-17'
+  - meter: cached_input_tokens
+    direction: cached_read
+    modality: text
+    state: published
+    rate: '0.0018'
+    currency: USD
+    denominator: 1000000
+    unit: tokens
+    qualifiers:
+      notes: Pay-as-you-go batch API.
+      region: overseas
+    confidence: official
+    source_url: https://mimo.mi.com/docs/pricing
+    last_verified: '2026-12-17'
+  - meter: input_tokens
+    direction: input
+    modality: text
+    state: published
+    rate: '0.2175'
+    currency: USD
+    denominator: 1000000
+    unit: tokens
+    qualifiers:
+      notes: Pay-as-you-go batch API.
+      region: overseas
+    confidence: official
+    source_url: https://mimo.mi.com/docs/pricing
+    last_verified: '2026-12-17'
+  - meter: output_tokens
+    direction: output
+    modality: text
+    state: published
+    rate: '0.435'
+    currency: USD
+    denominator: 1000000
+    unit: tokens
+    qualifiers:
+      notes: Pay-as-you-go batch API.
+      region: overseas
+    confidence: official
+    source_url: https://mimo.mi.com/docs/pricing
+    last_verified: '2026-12-17'
+- seller_id: xiaomi
+  seller_role: creator
+  billing_mode: sync
+  components:
+  - meter: cached_input_tokens
+    direction: cached_read
+    modality: text
+    state: published
+    rate: '0.025'
+    currency: CNY
+    denominator: 1000000
+    unit: tokens
+    qualifiers:
+      notes: Pay-as-you-go real-time API.
+      region: China
+    confidence: official
+    source_url: https://mimo.mi.com/docs/pricing
+    last_verified: '2026-12-17'
+  - meter: input_tokens
+    direction: input
+    modality: text
+    state: published
+    rate: '3'
+    currency: CNY
+    denominator: 1000000
+    unit: tokens
+    qualifiers:
+      notes: Pay-as-you-go real-time API.
+      region: China
+    confidence: official
+    source_url: https://mimo.mi.com/docs/pricing
+    last_verified: '2026-12-17'
+  - meter: output_tokens
+    direction: output
+    modality: text
+    state: published
+    rate: '6'
+    currency: CNY
+    denominator: 1000000
+    unit: tokens
+    qualifiers:
+      notes: Pay-as-you-go real-time API.
+      region: China
+    confidence: official
+    source_url: https://mimo.mi.com/docs/pricing
+    last_verified: '2026-12-17'
+  - meter: cached_input_tokens
+    direction: cached_read
+    modality: text
+    state: published
+    rate: '0.0036'
+    currency: USD
+    denominator: 1000000
+    unit: tokens
+    qualifiers:
+      notes: Pay-as-you-go sync API.
+      region: overseas
+    confidence: official
+    source_url: https://mimo.mi.com/docs/pricing
+    last_verified: '2026-12-17'
+  - meter: input_tokens
+    direction: input
+    modality: text
+    state: published
+    rate: '0.435'
+    currency: USD
+    denominator: 1000000
+    unit: tokens
+    qualifiers:
+      notes: Pay-as-you-go sync API.
+      region: overseas
+    confidence: official
+    source_url: https://mimo.mi.com/docs/pricing
+    last_verified: '2026-12-17'
+  - meter: output_tokens
+    direction: output
+    modality: text
+    state: published
+    rate: '0.87'
+    currency: USD
+    denominator: 1000000
+    unit: tokens
+    qualifiers:
+      notes: Pay-as-you-go sync API.
+      region: overseas
+    confidence: official
+    source_url: https://mimo.mi.com/docs/pricing
+    last_verified: '2026-12-17'

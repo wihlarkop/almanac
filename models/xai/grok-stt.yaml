@@ -25,7 +25,6 @@ pricing_state: published
 pricing_offers:
   - seller_id: xai
     seller_role: creator
-    billing_mode: batch
     components:
       - meter: audio_minutes
         direction: operation
@@ -36,14 +35,11 @@ pricing_offers:
         denominator: 60
         unit: audio_minutes
         qualifiers:
-          notes: "$0.10/hr batch transcription"
+          tier_name: batch
+          notes: "$0.10/hr batch transcription."
         confidence: official
         source_url: https://docs.x.ai/docs/models
         last_verified: 2026-12-17
-  - seller_id: xai
-    seller_role: creator
-    billing_mode: streaming
-    components:
       - meter: audio_minutes
         direction: operation
         modality: audio
@@ -53,7 +49,8 @@ pricing_offers:
         denominator: 60
         unit: audio_minutes
         qualifiers:
-          notes: "$0.20/hr streaming transcription"
+          tier_name: streaming
+          notes: "$0.20/hr streaming transcription."
         confidence: official
         source_url: https://docs.x.ai/docs/models
         last_verified: 2026-12-17
