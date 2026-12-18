@@ -54,11 +54,11 @@
       "type": ["object", "null"],
       "required": ["reason_code", "summary", "sources"],
       "additionalProperties": false,
-      "description": "Explicit, sourced justification when a retired model legitimately has no replacement model ID. Never valid for deprecating/deprecated models or inferred from missing coverage.",
+      "description": "Explicit, sourced justification when a deprecating, deprecated, or retired model has no documented canonical replacement in the cited lifecycle sources. This records the documented evidence scope and is never inferred from missing coverage. Use provider_discontinued or no_direct_successor only for retired models; no_documented_successor records that reviewed first-party sources name no canonical replacement.",
       "properties": {
         "reason_code": {
           "type": "string",
-          "enum": ["provider_discontinued", "no_direct_successor"]
+          "enum": ["provider_discontinued", "no_direct_successor", "no_documented_successor"]
         },
         "summary": {
           "type": "string",
@@ -892,9 +892,27 @@
       },
       "then": {
         "properties": {
-          "status": { "const": "retired" },
+          "status": { "enum": ["deprecating", "deprecated", "retired"] },
           "replacement": { "type": "null" }
         },
+        "required": ["status", "replacement"]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "replacement_absence": {
+            "type": "object",
+            "properties": {
+              "reason_code": { "enum": ["provider_discontinued", "no_direct_successor"] }
+            },
+            "required": ["reason_code"]
+          }
+        },
+        "required": ["replacement_absence"]
+      },
+      "then": {
+        "properties": { "status": { "const": "retired" } },
         "required": ["status"]
       }
     }

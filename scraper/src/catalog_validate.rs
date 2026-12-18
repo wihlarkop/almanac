@@ -529,9 +529,11 @@ fn validate_replacement_absence(
 ) -> Option<ReplacementAbsenceMeta> {
     let absence = data["replacement_absence"].as_object()?;
     let status = data["status"].as_str().unwrap_or_default();
-    if status != "retired" || optional_string(data, "replacement").is_some() {
+    if !matches!(status, "deprecating" | "deprecated" | "retired")
+        || optional_string(data, "replacement").is_some()
+    {
         errors.push(format!(
-            "{rel}: replacement_absence is only allowed on retired models with replacement: null"
+            "{rel}: replacement_absence is only allowed on deprecating, deprecated, or retired models with replacement: null"
         ));
         return None;
     }
@@ -547,6 +549,17 @@ fn validate_replacement_absence(
         .map(str::trim)
         .unwrap_or_default()
         .to_string();
+
+    if matches!(
+        reason_code.as_str(),
+        "provider_discontinued" | "no_direct_successor"
+    ) && status != "retired"
+    {
+        errors.push(format!(
+            "{rel}: replacement_absence reason '{reason_code}' is only valid for retired models"
+        ));
+        return None;
+    }
 
     Some(ReplacementAbsenceMeta {
         reason_code,
@@ -1196,7 +1209,11 @@ pub fn validate_catalog_tree_detailed(
             .and_then(|p| p.file_name())
             .and_then(|s| s.to_str())
             .unwrap_or_default();
-        let absence_opt = if meta.status == "retired" && meta.replacement.is_none() {
+        let absence_opt = if matches!(
+            meta.status.as_str(),
+            "deprecating" | "deprecated" | "retired"
+        ) && meta.replacement.is_none()
+        {
             replacement_absences.get(id.as_str())
         } else {
             None
@@ -1213,8 +1230,8 @@ pub fn validate_catalog_tree_detailed(
                 model_events.push(ValidationEvent::Error(msg));
             } else {
                 let msg = format!(
-                    "{rel}: retired model has no replacement ({}: {})",
-                    absence.reason_code, absence.summary
+                    "{rel}: {} model has no documented replacement ({}: {})",
+                    meta.status, absence.reason_code, absence.summary
                 );
                 warnings.push(msg.clone());
                 model_events.push(ValidationEvent::Warning(msg));
