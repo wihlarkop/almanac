@@ -5,7 +5,6 @@ use crate::{
 use axum::{
     Extension,
     extract::{Query, State, rejection::QueryRejection},
-    http::{HeaderMap, StatusCode},
     response::{IntoResponse, Json},
 };
 use serde::{Deserialize, Serialize};
@@ -179,20 +178,24 @@ pub async fn search(
     State(state): State<Arc<RwLock<AppState>>>,
     Extension(context): Extension<RequestContext>,
     query: Result<Query<SearchQuery>, QueryRejection>,
-    headers: HeaderMap,
 ) -> Result<impl IntoResponse, ApiError> {
     let Query(query) = query.map_err(|error| ApiError::BadRequest {
         message: error.body_text(),
     })?;
     let q = query.q().map(str::to_string);
+    if q.as_ref().is_some_and(|q| q.chars().count() > 256) {
+        return Err(ApiError::BadRequest {
+            message: "query exceeds 256 characters".to_string(),
+        });
+    }
+    if query.offset.is_some_and(|offset| offset > 100_000) {
+        return Err(ApiError::BadRequest {
+            message: "offset exceeds 100000".to_string(),
+        });
+    }
     let filter = query.filter();
     let state = state.read().await;
 
-    if let Some(inm) = headers.get("if-none-match")
-        && inm.as_bytes() == state.etag.as_bytes()
-    {
-        return Ok(StatusCode::NOT_MODIFIED.into_response());
-    }
     let mut results = Vec::new();
 
     for model in state
@@ -221,11 +224,16 @@ pub async fn search(
     }
 
     if q.is_some() {
+        let query = q.as_deref().unwrap_or_default();
         results.sort_by(|left, right| {
-            right
-                .score
-                .partial_cmp(&left.score)
-                .unwrap_or(Ordering::Equal)
+            match_rank(left, query)
+                .cmp(&match_rank(right, query))
+                .then_with(|| {
+                    right
+                        .score
+                        .partial_cmp(&left.score)
+                        .unwrap_or(Ordering::Equal)
+                })
                 .then_with(|| left.model.provider.cmp(&right.model.provider))
                 .then_with(|| left.model.id.cmp(&right.model.id))
         });
@@ -252,6 +260,15 @@ pub async fn search(
         data, limit, offset, total, &context,
     ))
     .into_response())
+}
+
+fn match_rank(result: &SearchResult, query: &str) -> u8 {
+    match (result.matched.as_deref(), result.match_type.as_deref()) {
+        (Some(matched), Some("id")) if matched.eq_ignore_ascii_case(query) => 0,
+        (Some(matched), Some("alias")) if matched.eq_ignore_ascii_case(query) => 1,
+        (Some(matched), Some("display_name")) if matched.eq_ignore_ascii_case(query) => 2,
+        _ => 3,
+    }
 }
 
 fn match_type_name(match_type: fuzzy::MatchType) -> &'static str {
