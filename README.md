@@ -15,7 +15,7 @@ Discover first-party AI models, look up canonical model identifiers, check capab
 | ---: | ---: | ---: | ---: |
 | 1,232 | 90 | 331 | 32 |
 
-*Wave 4.3 Draft PR #107 catalog candidate, December 18, 2026. Counts describe this branch's catalog records, not live API availability or independently verified current pricing. The native Decision API count spans 15 creators. Use `GET /api/v1/stats` for statistics from your running instance.*
+*Wave 4.3 merged on December 18, 2026. Counts describe the catalog snapshot in this source revision, not live API availability or independently verified current pricing. The native Decision API count spans 15 creators. Use `GET /api/v1/stats` for statistics from your running instance.*
 
 ## What Almanac provides
 
@@ -51,6 +51,7 @@ curl http://localhost:8080/api/v1/catalog/health
 # Discover models by creator or capability
 curl "http://localhost:8080/api/v1/models?provider=openai&limit=5"
 curl "http://localhost:8080/api/v1/models?capability=vision&limit=5"
+curl "http://localhost:8080/api/v1/models?decision=true&endpoint_family=decisions&limit=10"
 
 # Search and compare
 curl "http://localhost:8080/api/v1/search?q=claude&limit=5"
@@ -63,6 +64,9 @@ curl "http://localhost:8080/api/v1/models?decision=true&limit=10"
 curl -X POST http://localhost:8080/api/v1/validate \
   -H "content-type: application/json" \
   -d '{"model":"gpt-4o","provider":"openai","parameters":{"temperature":0.7}}'
+
+# Send a trace ID and inspect conditional response headers
+curl -i -H "X-Request-Id: example-trace-1" http://localhost:8080/api/v1/models/openai/gpt-4o
 ```
 
 ### Interactive documentation
@@ -116,7 +120,7 @@ Catalog API responses use an envelope:
 
 Paginated endpoints include `limit`, `offset`, and `total_data` in `meta`. Model and search requests support a page size of up to 100. Error responses include a machine-readable `error.code`.
 
-Request IDs, gzip compression, conditional requests (ETag), optional response caching, and optional per-IP rate limiting are supported. See the [API contracts](docs/api-contracts.md) and generated OpenAPI document for details.
+Request IDs, gzip compression, representation-specific conditional requests (ETag), optional response caching, and optional per-IP rate limiting are supported. See the [API contracts](docs/api-contracts.md) and generated OpenAPI document for details.
 
 ## Catalog
 
