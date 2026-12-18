@@ -98,6 +98,7 @@ pub struct PricingBreakdownEntry {
     description = "Side-by-side comparison of 2–5 models with pricing breakdown.",
     params(CompareQuery),
     responses(
+        crate::response::SharedTransportErrorResponses,
         (
             status = 200,
             description = "Model comparison",
@@ -194,7 +195,8 @@ pub struct PricingBreakdownEntry {
                     })
                 ))
             )
-        )
+        ),
+        (status = 304, description = "This comparison representation matches the supplied ETag")
     )
 )]
 pub async fn compare(

@@ -111,6 +111,7 @@ pub struct SearchResult {
     description = "Fuzzy + filter search returning ranked results with match metadata.",
     params(SearchQuery),
     responses(
+        crate::response::SharedTransportErrorResponses,
         (
             status = 200,
             description = "Search model catalog",
@@ -171,7 +172,8 @@ pub struct SearchResult {
                     })
                 ))
             )
-        )
+        ),
+        (status = 304, description = "This search representation matches the supplied ETag")
     )
 )]
 pub async fn search(

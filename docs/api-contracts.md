@@ -117,6 +117,7 @@ API `GET` responses under `/api/v1/` use a representation-specific weak ETag and
 - A match returns `304` with no body and retains `ETag`, `Cache-Control`, `Vary`, and `X-Cache` when present.
 - Catalog data responses use `Cache-Control: public, max-age=300, stale-while-revalidate=60`; `/health` and `/catalog/health` use `no-store`.
 - `Vary: Accept-Encoding` is set. `Last-Modified` and `If-Modified-Since` are not part of the contract.
+- This validator applies only to `GET` routes under `/api/v1/`; the landing route (`/`) and optional Prometheus route (`/metrics`) are outside it.
 
 ---
 
@@ -133,11 +134,11 @@ Rate limiting is **disabled by default**. When enabled via the `RATE_LIMIT_RPS` 
 
 ## Request ID
 
-Pass a printable 1–128 character `X-Request-Id` to correlate logs with your trace ID. The server echoes a valid value in the response header; otherwise it generates one. CORS allows this request header and exposes `ETag`, `X-Request-Id`, `X-Cache`, `X-RateLimit-Remaining`, and `Retry-After`.
+Pass a 1–128 character `X-Request-Id` using only ASCII letters, digits, `.`, `_`, `:`, or `-` to correlate logs with your trace ID. The server echoes a valid value in the response header; otherwise it generates one. CORS allows this request header and exposes `ETag`, `X-Request-Id`, `X-Cache`, `X-RateLimit-Remaining`, and `Retry-After`.
 
 ## Filtering, identity, and commercial data
 
-`GET /models` and `/search` support provider, lifecycle status, capabilities, input/output modalities, minimum context, maximum input/output price, pricing state, endpoint family, and native Decision API filters. Numeric prices accept finite non-negative USD per-million-token values and only compare models with comparable token offers; unknown, non-applicable, and free remain distinct. Invalid enum, numeric, or query values return `400 BAD_REQUEST`. Sorting is deterministic; query relevance ranking takes precedence when `q` is supplied.
+`GET /models` and `/search` support provider, lifecycle status, capabilities, input/output modalities, minimum context, maximum input/output price, pricing state, endpoint family, and native Decision API filters. Model/search filter text is limited to 256 UTF-8 bytes per value and 32 comma-separated values; search and suggestion `q` values are limited to 256 characters. Search offsets above 100,000 and compare `models` values above 1,024 bytes return `400 BAD_REQUEST`. Comparison accepts two to five distinct provider-qualified model references. Numeric prices accept finite non-negative USD per-million-token values and only compare models with comparable token offers; unknown, non-applicable, and free remain distinct. Invalid enum, numeric, or query values return `400 BAD_REQUEST`. Sorting is deterministic; query relevance ranking takes precedence when `q` is supplied.
 
 Canonical references use `provider/model-id`. Unqualified IDs are accepted only when unambiguous. Alias resolution returns a canonical provider-qualified identity; ambiguity is reported rather than selecting an arbitrary creator. Validation supports provider-qualified IDs and returns HTTP 422 with the normal JSON envelope and `data.valid=false` for a completed negative validation. Native Decision API metadata is distinct from generic structured output or tool calling.
 
@@ -160,7 +161,7 @@ Pricing comparisons preserve offer billing mode, effective dates, currency, deno
 | `POST` | `/api/v1/validate` | Validate a model string |
 | `GET` | `/api/v1/search` | Full-text search across the catalog |
 | `GET` | `/api/v1/suggest` | Fuzzy-match suggestions for a model string |
-| `GET` | `/api/v1/compare` | Side-by-side comparison of two models |
+| `GET` | `/api/v1/compare` | Side-by-side comparison of two to five models |
 | `GET` | `/api/v1/catalog/health` | Catalog freshness and coverage stats |
 | `GET` | `/api/v1/catalog/issues` | Catalog data quality issues |
 | `GET` | `/metrics` | Prometheus metrics (optional `metrics` feature) |

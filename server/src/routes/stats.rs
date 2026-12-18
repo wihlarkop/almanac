@@ -13,7 +13,7 @@ use tokio::sync::RwLock;
     operation_id = "catalog_stats",
     summary = "Catalog statistics",
     description = "Returns pre-computed statistics about the loaded model catalog.",
-    responses((
+    responses(crate::response::SharedTransportErrorResponses, (
         status = 200,
         description = "Catalog statistics",
         body = ApiResponse<CatalogStats>,
@@ -46,7 +46,8 @@ use tokio::sync::RwLock;
                 })
             ))
         )
-    ))
+    )),
+    (status = 304, description = "This statistics representation matches the supplied ETag")
 )]
 pub async fn catalog_stats(
     State(state): State<Arc<RwLock<AppState>>>,

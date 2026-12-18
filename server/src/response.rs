@@ -37,6 +37,50 @@ pub struct ApiErrorBody {
     pub details: Option<serde_json::Value>,
 }
 
+#[derive(utoipa::IntoResponses)]
+pub enum SharedTransportErrorResponses {
+    #[response(
+        status = 405,
+        description = "Method not allowed; the Allow header lists supported methods",
+        body = ApiResponse<EmptyData>
+    )]
+    MethodNotAllowed,
+    #[response(
+        status = 408,
+        description = "Request exceeded the server-side timeout",
+        body = ApiResponse<EmptyData>
+    )]
+    RequestTimeout,
+    #[response(
+        status = 413,
+        description = "Request body exceeds the configured size limit",
+        body = ApiResponse<EmptyData>
+    )]
+    PayloadTooLarge,
+    #[response(
+        status = 429,
+        description = "Optional per-IP rate limit exceeded",
+        body = ApiResponse<EmptyData>
+    )]
+    RateLimited,
+    #[response(
+        status = 500,
+        description = "Unexpected server error",
+        body = ApiResponse<EmptyData>
+    )]
+    InternalError,
+}
+
+#[derive(utoipa::IntoResponses)]
+pub enum ValidationTransportErrorResponses {
+    #[response(
+        status = 415,
+        description = "Request media type is unsupported",
+        body = ApiResponse<EmptyData>
+    )]
+    UnsupportedMediaType,
+}
+
 impl<T> ApiResponse<T> {
     pub fn ok(data: T) -> Self {
         Self {

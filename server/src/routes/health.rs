@@ -21,7 +21,7 @@ pub struct HealthData {
     operation_id = "health",
     summary = "Server health",
     description = "Returns server status and loaded catalog counts.",
-    responses((
+    responses(crate::response::SharedTransportErrorResponses, (
         status = 200,
         description = "Server health status",
         body = ApiResponse<HealthData>,
@@ -43,7 +43,8 @@ pub struct HealthData {
                 })
             ))
         )
-    ))
+    )),
+    (status = 304, description = "This health representation matches the supplied ETag")
 )]
 pub async fn health(
     State(state): State<Arc<RwLock<AppState>>>,

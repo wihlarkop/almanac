@@ -37,6 +37,7 @@ pub struct AliasMapping {
     description = "Paginated list of model alias mappings with ETag support.",
     params(AliasFilter),
     responses(
+        crate::response::SharedTransportErrorResponses,
         (
             status = 200,
             description = "Alias mappings",
@@ -60,7 +61,7 @@ pub struct AliasMapping {
                 ))
             )
         ),
-        (status = 304, description = "Catalog not modified")
+        (status = 304, description = "This alias-list representation matches the supplied ETag")
     )
 )]
 pub async fn list_aliases(
@@ -109,6 +110,7 @@ pub async fn list_aliases(
     description = "Resolves a single alias to its canonical model id.",
     params(("alias" = String, Path, description = "Alias string", example = "claude-opus-4")),
     responses(
+        crate::response::SharedTransportErrorResponses,
         (
             status = 200,
             description = "Alias mapping",
@@ -130,7 +132,7 @@ pub async fn list_aliases(
                 ))
             )
         ),
-        (status = 304, description = "Catalog not modified"),
+        (status = 304, description = "This alias representation matches the supplied ETag"),
         (
             status = 404,
             description = "Alias not found",

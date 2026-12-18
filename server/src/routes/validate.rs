@@ -61,6 +61,8 @@ pub struct ValidationIssue {
     description = "Validates a model id, provider, parameters, and modalities.",
     request_body = ValidateRequest,
     responses(
+        crate::response::SharedTransportErrorResponses,
+        crate::response::ValidationTransportErrorResponses,
         (
             status = 200,
             description = "Validation passed",
@@ -317,6 +319,22 @@ fn resolve_model<'a>(
                     )),
                 );
             }
+            if candidates.len() > 1 {
+                return (
+                    None,
+                    Some((
+                        "PROVIDER_MISMATCH".to_string(),
+                        format!(
+                            "'{}' has no catalog model owned by provider '{}'",
+                            model_id, provider
+                        ),
+                        candidates
+                            .iter()
+                            .map(|model| format!("{}/{}", model.provider, model.id))
+                            .collect(),
+                    )),
+                );
+            }
             if candidates.len() == 1 {
                 let model = candidates[0];
                 return (
@@ -363,6 +381,21 @@ fn resolve_model<'a>(
         .map_or((None, canonical.as_str()), |(provider, id)| {
             (Some(provider), id)
         });
+    if let (Some(target), Some(requested)) = (target_provider, provider)
+        && target != requested
+    {
+        return (
+            None,
+            Some((
+                "PROVIDER_MISMATCH".to_string(),
+                format!(
+                    "alias '{}' resolves to provider '{}', not requested provider '{}'",
+                    identity, target, requested
+                ),
+                vec![canonical.clone()],
+            )),
+        );
+    }
     let provider = target_provider.or(provider);
     let Some(indices) = state.model_indices_by_id.get(target_id) else {
         return (None, None);
@@ -387,6 +420,22 @@ fn resolve_model<'a>(
                     "AMBIGUOUS_MODEL_ID".to_string(),
                     format!("alias '{}' resolves to duplicate catalog records", identity),
                     vec![format!("{}/{}", provider, target_id)],
+                )),
+            );
+        }
+        if !candidates.is_empty() {
+            return (
+                None,
+                Some((
+                    "PROVIDER_MISMATCH".to_string(),
+                    format!(
+                        "alias '{}' has no target model owned by provider '{}'",
+                        identity, provider
+                    ),
+                    candidates
+                        .iter()
+                        .map(|model| format!("{}/{}", model.provider, model.id))
+                        .collect(),
                 )),
             );
         }

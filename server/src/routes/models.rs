@@ -145,6 +145,7 @@ pub(crate) fn clamp_limit(limit: usize) -> usize {
     description = "Paginated, filterable model list. Conditional requests validate this exact filtered and paginated representation.",
     params(ModelFilter),
     responses(
+        crate::response::SharedTransportErrorResponses,
         (
             status = 200,
             description = "Paginated model list",
@@ -255,6 +256,7 @@ pub async fn list_models(
         ("id" = String, Path, description = "Model id", example = "gpt-4o")
     ),
     responses(
+        crate::response::SharedTransportErrorResponses,
         (
             status = 200,
             description = "Model metadata",

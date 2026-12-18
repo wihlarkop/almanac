@@ -2,7 +2,6 @@ use crate::{catalog::Model, request::RequestContext, response::ApiResponse, stat
 use axum::{
     Extension,
     extract::State,
-    http::{HeaderMap, StatusCode},
     response::{IntoResponse, Json},
 };
 use serde::Serialize;
@@ -54,6 +53,7 @@ pub struct ModelIssue {
     summary = "Catalog health",
     description = "Summary of catalog quality metrics (stale, missing pricing, etc.).",
     responses(
+        crate::response::SharedTransportErrorResponses,
         (
             status = 200,
             description = "Catalog health summary",
@@ -81,21 +81,14 @@ pub struct ModelIssue {
                 ))
             )
         ),
-        (status = 304, description = "Catalog not modified")
+        (status = 304, description = "This catalog-health representation matches the supplied ETag")
     )
 )]
 pub async fn health(
     State(state): State<Arc<RwLock<AppState>>>,
     Extension(context): Extension<RequestContext>,
-    headers: HeaderMap,
 ) -> impl IntoResponse {
     let state = state.read().await;
-
-    if let Some(inm) = headers.get("if-none-match")
-        && inm.as_bytes() == state.etag.as_bytes()
-    {
-        return StatusCode::NOT_MODIFIED.into_response();
-    }
 
     let today = OffsetDateTime::now_utc().date();
     let stale_before = today - time::Duration::days(STALE_AFTER_DAYS);
@@ -156,6 +149,7 @@ pub async fn health(
     summary = "Catalog issues",
     description = "Detailed lists of stale, deprecated, retired, and gap models.",
     responses(
+        crate::response::SharedTransportErrorResponses,
         (
             status = 200,
             description = "Catalog issue details",
@@ -179,20 +173,14 @@ pub async fn health(
                 ))
             )
         ),
-        (status = 304, description = "Catalog not modified")
+        (status = 304, description = "This catalog-issues representation matches the supplied ETag")
     )
 )]
 pub async fn issues(
     State(state): State<Arc<RwLock<AppState>>>,
     Extension(context): Extension<RequestContext>,
-    headers: HeaderMap,
 ) -> impl IntoResponse {
     let state = state.read().await;
-    if let Some(inm) = headers.get("if-none-match")
-        && inm.as_bytes() == state.etag.as_bytes()
-    {
-        return StatusCode::NOT_MODIFIED.into_response();
-    }
 
     let today = OffsetDateTime::now_utc().date();
     let stale_before = today - time::Duration::days(STALE_AFTER_DAYS);

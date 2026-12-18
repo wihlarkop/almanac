@@ -152,12 +152,12 @@ Almanac includes a Rust scraper that discovers model metadata from public source
 
 | Registration status | Providers |
 | --- | ---: |
-| Custom scraper | 76 |
-| Generic scraper | 2 |
-| Unregistered | 12 |
+| Custom scraper | 82 |
+| Generic scraper | 0 |
+| Unregistered | 8 |
 | **Total** | **90** |
 
-*Wave 3 snapshot. Registration does not imply successful live extraction. Live verification and adapter repairs are the focus of Wave 4.*
+*Wave 4.3 snapshot. Registration does not imply successful live extraction. Live source freshness remains separately unverified.*
 
 ### Run a discovery report
 
