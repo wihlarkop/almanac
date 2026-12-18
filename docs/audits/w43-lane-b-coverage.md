@@ -236,7 +236,7 @@ No provider/model counts or dispositions changed in this follow-up.
 
 ## Lane B OfferKey consolidation follow-up (2026-12-18)
 
-Consolidated conflicting duplicate Rust OfferKey groups in 49 Lane B model files, including `models/bytedance/doubao-seed-evolving.yaml`. Source-backed component rates, meters, directions, units, denominations, source URLs, verification dates, and exact prices were preserved. Offer-level tier and region distinctions remain in supported component qualifiers. The integrated pricing contract now includes component billing mode and offer effective dates in `OfferKey`, so these distinctions remain separate offers rather than relying on notes alone. See the [R07–R09 residual receipt](w43-residual-contract-repair.tsv) for the exact hosted error dispositions.
+Consolidated conflicting duplicate Rust OfferKey groups in 49 Lane B model files, including `models/bytedance/doubao-seed-evolving.yaml`. Source-backed component rates, meters, directions, units, denominations, source URLs, verification dates, and exact prices were preserved. Offer-level tier and region distinctions remain in supported component qualifiers. The integrated pricing contract stores billing mode at the offer level and includes it plus effective date boundaries in `OfferKey`; distinct sync/batch and temporal offers remain separate. Deserialization promotes a legacy component billing-mode qualifier only when all specified modes agree, and rejects conflicts. See the [R07–R09 residual receipt](w43-residual-contract-repair.tsv) and [R10–R11 hotfix receipt](w43-r10-r11-repair.md).
 
 ## Final residual contract repair (2026-12-18)
 

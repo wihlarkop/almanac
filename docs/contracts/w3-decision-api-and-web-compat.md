@@ -46,13 +46,13 @@
 
 1. **TypeScript DTO updates:**
    - Extend `EndpointFamily` union with `'decisions'`.
-   - Add optional `supported_endpoint_families?: EndpointFamily[]`, `decision_api?: DecisionApi`, and `replacement_absence?: { reason_code: 'provider_discontinued' | 'no_direct_successor'; summary: string; effective_date?: string; sources: { url: string; last_verified?: string }[] }` on `Model` (omitted when absent; never treat missing optional fields as `null` in strict client code).
+   - Add optional `supported_endpoint_families?: EndpointFamily[]`, `decision_api?: DecisionApi`, and `replacement_absence?: { reason_code: 'provider_discontinued' | 'no_direct_successor' | 'no_documented_successor'; summary: string; effective_date?: string; sources: { url: string; last_verified?: string }[] }` on `Model` (omitted when absent; never treat missing optional fields as `null` in strict client code). `no_direct_successor` is an explicit lifecycle mapping; `no_documented_successor` records that reviewed first-party evidence names no canonical replacement.
    - Add `decision_models?: number` on `CatalogStats`.
 2. **Filtering & Discovery UI:**
    - Support `?decision=true` and `?endpoint_family=decisions` filters in catalog browse/search controls, distinct from JSON-mode/structured-output chat filters.
    - Surface native category labels (`System One`, `Decisions API`, `Perplexity Decisions`, etc.) and `hosted_api` vs `open_weight` badges.
 3. **Model Detail & Endpoint-Specific Pricing:**
    - Render `decision_api` block (endpoints, primitives, `max_questions_per_request`, decision `context_window`, `probabilities_supported`, `confidence_semantics`, `base_model_lineage`).
-   - Display `pricing_offers` grouped by `route` / `operation` / `modality` so dual-use models (e.g. `openai/gpt-6-luna`) clearly separate `/v1/decisions` (`$0.10/1M` input, `$0` output) from `/v1/responses` (`$0.10/1M` input, `$0.50/1M` output).
+   - Display `pricing_offers` grouped by `route` / `operation` / `billing_mode` / effective date window / modality so dual-use models (e.g. `openai/gpt-6-luna`) clearly separate `/v1/decisions` (`$0.10/1M` input, `$0` output) from `/v1/responses` (`$0.10/1M` input, `$0.50/1M` output).
    - Respect `CompareSummary.comparability_note` and never rank decision input-only tariffs against generative input+output token tariffs.
 4. **Deployment order:** Deploy the updated backend before merging `almanac-web` UI changes consuming `?decision=true`, `decision_api`, `supported_endpoint_families`, or `decision_models`.

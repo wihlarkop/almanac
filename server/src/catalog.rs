@@ -1105,6 +1105,7 @@ pub struct DecisionApi {
 pub enum ReplacementAbsenceReason {
     ProviderDiscontinued,
     NoDirectSuccessor,
+    NoDocumentedSuccessor,
 }
 
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq, utoipa::ToSchema)]

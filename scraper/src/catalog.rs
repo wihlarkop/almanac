@@ -552,7 +552,6 @@ fn convert_schema_offer(raw: SchemaPricingOffer) -> Result<PricingOffer> {
             tier_name: raw.tier_name.clone(),
             prompt_min_tokens: comp.prompt_min_tokens,
             prompt_max_tokens: comp.prompt_max_tokens,
-            billing_mode: raw.billing_mode,
             ..Default::default()
         };
         if let Some(map) = comp.qualifiers {
@@ -627,6 +626,7 @@ fn convert_schema_offer(raw: SchemaPricingOffer) -> Result<PricingOffer> {
         seller_role: raw.seller_role,
         route: raw.route,
         operation: raw.operation,
+        billing_mode: raw.billing_mode,
         effective_from: raw.effective_from,
         effective_until: raw.effective_until,
         components,
