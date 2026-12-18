@@ -1,6 +1,6 @@
 # API Contracts
 
-This document describes the response envelope, error format, pagination, caching, and rate limiting behaviour shared across all Almanac API endpoints.
+This document summarizes the public REST contract. `/openapi.json` is generated from the registered Axum routes and is the detailed machine-readable reference.
 
 Interactive API reference is available at `/swagger-ui` and `/scalar` when the server is running.
 
@@ -16,7 +16,7 @@ http://localhost:8080/api/v1
 
 ## Response Envelope
 
-Every response — success or error — is wrapped in the same envelope:
+JSON success and error responses use this envelope. A conditional `304 Not Modified` has no response body.
 
 ```json
 {
@@ -45,7 +45,7 @@ Every response — success or error — is wrapped in the same envelope:
 | Field | Type | Always present | Description |
 |---|---|---|---|
 | `timestamp` | `string` | Yes | ISO 8601 UTC timestamp of the response |
-| `request_id` | `string` | When available | Echoes the `X-Request-Id` header; generated if not provided |
+| `request_id` | `string` | Success responses | Echoes a valid bounded `X-Request-Id`, or a server-generated value; errors always return the ID in the response header |
 | `execution_time_seconds` | `number` | When available | Wall-clock time from request receipt to response |
 | `limit` | `integer` | Paginated endpoints only | Page size used |
 | `offset` | `integer` | Paginated endpoints only | Number of items skipped |
@@ -78,12 +78,15 @@ Every response — success or error — is wrapped in the same envelope:
 | HTTP status | Code | Description |
 |---|---|---|
 | 400 | `BAD_REQUEST` | Malformed query parameters or request body |
+| 405 | `METHOD_NOT_ALLOWED` | Method is not supported for the route; `Allow` identifies supported methods |
 | 404 | `NOT_FOUND` | Generic not-found |
 | 404 | `MODEL_NOT_FOUND` | No model matches the given provider + id |
 | 404 | `PROVIDER_NOT_FOUND` | No provider matches the given id |
 | 404 | `ALIAS_NOT_FOUND` | No alias matches the given key |
 | 408 | `REQUEST_TIMEOUT` | Request exceeded the 10-second server-side timeout |
 | 413 | `PAYLOAD_TOO_LARGE` | Request body exceeds 64 KB |
+| 415 | `UNSUPPORTED_MEDIA_TYPE` | Request media type is unsupported |
+| 422 | `VALIDATION_FAILED` | Validation request was processed, but `data.valid` is false; this is a business validation result, not a transport error |
 | 429 | `RATE_LIMIT_EXCEEDED` | Per-IP request rate exceeded (when `RATE_LIMIT_RPS` is set) |
 | 500 | `INTERNAL_SERVER_ERROR` | Unexpected server error |
 
@@ -91,11 +94,11 @@ Every response — success or error — is wrapped in the same envelope:
 
 ## Pagination
 
-Endpoints that return lists (`GET /models`, `GET /search`) support offset pagination via query parameters:
+List endpoints support offset pagination. Models and search default to `limit=20` and cap it at 100; providers default to 50 and cap at 100; aliases default to 100 and cap at 200. Search suggestions are capped at 20. Offsets are zero-based; empty pages return an empty array and the total matching count.
 
 | Parameter | Default | Description |
 |---|---|---|
-| `limit` | `20` | Number of items to return |
+| `limit` | endpoint-specific | Number of items to return; endpoint limits above apply |
 | `offset` | `0` | Number of items to skip |
 
 The `meta` object on paginated responses includes `limit`, `offset`, and `total_data` so clients can determine if more pages exist:
@@ -109,11 +112,11 @@ next_offset = offset + limit
 
 ## Caching
 
-Catalog endpoints (`/models`, `/providers`, `/aliases`, `/catalog/*`) support HTTP conditional requests:
+API `GET` responses under `/api/v1/` use a representation-specific weak ETag and support `If-None-Match` (weak comparison, validator lists, and `*`). The validator includes the exact path, raw query, and canonical response data while excluding only volatile request metadata. A validator for one filter, sort, or page therefore cannot validate a different representation.
 
-- Responses include `ETag` and `Cache-Control: public, max-age=300` headers.
-- Send `If-None-Match: <etag>` to get `304 Not Modified` when the catalog has not changed.
-- The ETag changes whenever the catalog is reloaded (on startup or SIGHUP).
+- A match returns `304` with no body and retains `ETag`, `Cache-Control`, `Vary`, and `X-Cache` when present.
+- Catalog data responses use `Cache-Control: public, max-age=300, stale-while-revalidate=60`; `/health` and `/catalog/health` use `no-store`.
+- `Vary: Accept-Encoding` is set. `Last-Modified` and `If-Modified-Since` are not part of the contract.
 
 ---
 
@@ -130,7 +133,15 @@ Rate limiting is **disabled by default**. When enabled via the `RATE_LIMIT_RPS` 
 
 ## Request ID
 
-Pass `X-Request-Id` with any request to correlate logs with your own trace IDs. The server echoes it back in the response header and in `meta.request_id`. If omitted, the server generates one automatically.
+Pass a printable 1–128 character `X-Request-Id` to correlate logs with your trace ID. The server echoes a valid value in the response header; otherwise it generates one. CORS allows this request header and exposes `ETag`, `X-Request-Id`, `X-Cache`, `X-RateLimit-Remaining`, and `Retry-After`.
+
+## Filtering, identity, and commercial data
+
+`GET /models` and `/search` support provider, lifecycle status, capabilities, input/output modalities, minimum context, maximum input/output price, pricing state, endpoint family, and native Decision API filters. Numeric prices accept finite non-negative USD per-million-token values and only compare models with comparable token offers; unknown, non-applicable, and free remain distinct. Invalid enum, numeric, or query values return `400 BAD_REQUEST`. Sorting is deterministic; query relevance ranking takes precedence when `q` is supplied.
+
+Canonical references use `provider/model-id`. Unqualified IDs are accepted only when unambiguous. Alias resolution returns a canonical provider-qualified identity; ambiguity is reported rather than selecting an arbitrary creator. Validation supports provider-qualified IDs and returns HTTP 422 with the normal JSON envelope and `data.valid=false` for a completed negative validation. Native Decision API metadata is distinct from generic structured output or tool calling.
+
+Pricing comparisons preserve offer billing mode, effective dates, currency, denomination, units, qualifiers, and conditional rates. `cheapest_input`/`cheapest_output` are absent when the included offers are not comparable; a null price is not a free price.
 
 ---
 
@@ -139,6 +150,7 @@ Pass `X-Request-Id` with any request to correlate logs with your own trace IDs. 
 | Method | Path | Description |
 |---|---|---|
 | `GET` | `/api/v1/health` | Server health and version |
+| `GET` | `/api/v1/stats` | Catalog statistics |
 | `GET` | `/api/v1/providers` | List all providers |
 | `GET` | `/api/v1/providers/{id}` | Single provider detail |
 | `GET` | `/api/v1/models` | List models with filtering, sorting, pagination |
