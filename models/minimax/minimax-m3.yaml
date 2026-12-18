@@ -36,6 +36,8 @@ last_verified: '2026-12-17'
 confidence: official
 endpoint_family: chat_completions
 sources:
+- url: https://platform.minimax.io/docs
+  last_verified: '2026-12-17'
 - url: https://platform.minimax.cn/docs/guides/models-intro
   last_verified: '2026-12-17'
 - url: https://platform.minimax.cn/docs/guides/text-models-matrix

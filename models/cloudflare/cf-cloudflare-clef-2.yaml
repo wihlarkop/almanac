@@ -61,7 +61,7 @@ decision_api:
   availability: hosted_and_open_weight
   primitives: [noul, choice, score]
   base_model_lineage: Qwen4 MoE backbone; Cloudflare-developed Clef decision model
-  supported_input_modalities: [text, json, image]
+  supported_input_modalities: [text, image]
   max_questions_per_request: 64
   context_window: 65536
   notes: "Clef 2 accepts text/JSON and up to 32 embedded images, but no audio/video; 65,536 context and up to 64 typed `noul`, `choice`, or `score` questions. Input media is tokenized and billed; output tokens are free. The first-party launch note identifies a Qwen4 MoE backbone; the model is Cloudflare-authored/post-trained and open-weight."

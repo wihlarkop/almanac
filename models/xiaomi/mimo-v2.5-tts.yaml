@@ -27,7 +27,8 @@ parameters:
   - response_format
   rejected: []
   deprecated_for_this_model: []
-pricing_state: free
+pricing: null
+pricing_state: unknown
 pricing_offers:
 - seller_id: xiaomi
   seller_role: creator

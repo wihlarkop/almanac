@@ -3,11 +3,11 @@ provider: meituan
 display_name: LongCat 2.0
 status: active
 release_date: '2026-06-30'
-deprecation_date: null
-sunset_date: null
-replacement: null
+deprecation_date:
+sunset_date:
+replacement:
 context_window: 1000000
-max_output_tokens: null
+max_output_tokens:
 max_output_tokens_state: unknown
 modalities:
   input:
@@ -29,7 +29,7 @@ pricing:
   output: 2.95
   pricing_notes: Standard public pay-as-you-go rate per 1M tokens; see separate temporary discounted rates.
 pricing_state: published
-unpriced_reason: null
+unpriced_reason:
 last_verified: '2026-12-17'
 confidence: official
 endpoint_family: chat_completions
@@ -59,10 +59,7 @@ pricing_offers:
     currency: USD
     qualifiers:
       notes: Standard uncached input, per 1M tokens.
-  tier_name: standard
-- seller_id: meituan
-  seller_role: creator
-  components:
+      tier_name: standard
   - meter: cached_input_tokens
     direction: cached_read
     modality: text
@@ -76,10 +73,7 @@ pricing_offers:
     currency: USD
     qualifiers:
       notes: Standard cached input, per 1M tokens.
-  tier_name: standard
-- seller_id: meituan
-  seller_role: creator
-  components:
+      tier_name: standard
   - meter: output_tokens
     direction: output
     modality: text
@@ -93,10 +87,7 @@ pricing_offers:
     currency: USD
     qualifiers:
       notes: Standard output, per 1M tokens.
-  tier_name: standard
-- seller_id: meituan
-  seller_role: creator
-  components:
+      tier_name: standard
   - meter: input_tokens
     direction: input
     modality: text
@@ -110,10 +101,7 @@ pricing_offers:
     currency: USD
     qualifiers:
       notes: Temporary limited-time discount; end date not stated.
-  tier_name: limited_time_discount
-- seller_id: meituan
-  seller_role: creator
-  components:
+      tier_name: limited_time_discount
   - meter: cached_input_tokens
     direction: cached_read
     modality: text
@@ -127,10 +115,7 @@ pricing_offers:
     currency: USD
     qualifiers:
       notes: Temporary limited-time discount; end date not stated.
-  tier_name: limited_time_discount
-- seller_id: meituan
-  seller_role: creator
-  components:
+      tier_name: limited_time_discount
   - meter: output_tokens
     direction: output
     modality: text
@@ -144,4 +129,4 @@ pricing_offers:
     currency: USD
     qualifiers:
       notes: Temporary limited-time discount; end date not stated.
-  tier_name: limited_time_discount
+      tier_name: limited_time_discount

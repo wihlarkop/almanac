@@ -2,13 +2,13 @@ id: assemblyai-tts-1
 provider: assemblyai
 display_name: AssemblyAI TTS 1
 status: active
-release_date: null
-deprecation_date: null
-sunset_date: null
-replacement: null
-context_window: null
+release_date:
+deprecation_date:
+sunset_date:
+replacement:
+context_window:
 context_window_state: unknown
-max_output_tokens: null
+max_output_tokens:
 max_output_tokens_state: not_applicable
 modalities:
   input:
@@ -30,8 +30,8 @@ parameters:
   rejected: []
   deprecated_for_this_model: []
 parameters_state: known
-pricing: null
-pricing_state: published
+pricing:
+pricing_state: unknown
 pricing_offers:
 - seller_id: assemblyai
   seller_role: creator
@@ -39,15 +39,16 @@ pricing_offers:
   - meter: characters
     direction: input
     modality: text
-    state: published
-    rate: '15.00'
-    currency: USD
+    state: unknown
     denominator: 1000000
     unit: characters
     confidence: official
     source_url: https://www.assemblyai.com/pricing
-    last_verified: '2026-12-17'
-last_verified: '2026-12-17'
+    last_verified: '2026-12-18'
+    qualifiers:
+      notes: Text-to-speech bills supplied input characters; current TTS-1
+        model-specific rate is unpublished.
+last_verified: '2026-12-18'
 confidence: official
 endpoint_family: speech
 sources:
@@ -55,3 +56,6 @@ sources:
   last_verified: '2026-12-17'
 - url: https://www.assemblyai.com/pricing
   last_verified: '2026-12-17'
+unpriced_reason: The current first-party pricing page publishes the $15 per 1M
+  input-character rate for AssemblyAI-TTS-1.1 only; it does not publish a
+  model-specific current rate for TTS-1.

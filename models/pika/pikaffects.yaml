@@ -30,7 +30,7 @@ pricing_offers:
     operation: image_to_video
     components:
       - meter: requests
-        direction: operation
+        direction: request
         modality: video
         state: published
         rate: "0.05"
@@ -47,7 +47,7 @@ pricing_offers:
     operation: video_to_video
     components:
       - meter: requests
-        direction: operation
+        direction: request
         modality: video
         state: published
         rate: "0.05"

@@ -49,7 +49,7 @@ pricing_offers:
         source_url: https://console.upstage.ai/docs/models/solar-decide
         last_verified: 2026-12-18
       - meter: cached_input_tokens
-        direction: input
+        direction: cached_read
         modality: decision
         state: published
         rate: "0.1"

@@ -2,13 +2,13 @@ id: grok-imagine-image
 provider: xai
 display_name: Grok Imagine Image
 status: active
-release_date: null
-deprecation_date: null
-sunset_date: null
-replacement: null
-context_window: null
+release_date:
+deprecation_date:
+sunset_date:
+replacement:
+context_window:
 context_window_state: not_applicable
-max_output_tokens: null
+max_output_tokens:
 max_output_tokens_state: not_applicable
 modalities:
   input: [text, image]
@@ -22,38 +22,42 @@ parameters:
   supported: [prompt, n, size, aspect_ratio, image]
   rejected: []
   deprecated_for_this_model: []
-pricing: null
+pricing:
 pricing_state: published
 pricing_offers:
-  - seller_id: xai
-    seller_role: creator
-    billing_mode: sync
-    components:
-      - meter: images
-        direction: input
-        modality: image
-        state: published
-        rate: "0.002"
-        currency: USD
-        denominator: 1
-        unit: images
-        confidence: official
-        source_url: https://docs.x.ai/docs/models
-        last_verified: 2026-12-17
-      - meter: images
-        direction: output
-        modality: image
-        state: published
-        rate: "0.02"
-        currency: USD
-        denominator: 1
-        unit: images
-        confidence: official
-        source_url: https://docs.x.ai/docs/models
-        last_verified: 2026-12-17
-last_verified: 2026-12-17
+- seller_id: xai
+  seller_role: creator
+  billing_mode: sync
+  components:
+  - meter: images
+    direction: input
+    modality: image
+    state: published
+    rate: "0.002"
+    currency: USD
+    denominator: 1
+    unit: images
+    confidence: official
+    source_url: https://docs.grok.com/developers/models/grok-imagine-image
+    last_verified: '2026-12-18'
+    qualifiers:
+      notes: 'Input image charge: $0.002 per supplied image.'
+  - meter: images
+    direction: output
+    modality: image
+    state: published
+    rate: "0.02"
+    currency: USD
+    denominator: 1
+    unit: images
+    confidence: official
+    source_url: https://docs.grok.com/developers/models/grok-imagine-image
+    last_verified: '2026-12-18'
+    qualifiers:
+      notes: 'Generated output charge: $0.02 per image at both 1K and 2K.'
+last_verified: '2026-12-18'
 confidence: official
 endpoint_family: image_generation
 sources:
-  - url: https://docs.x.ai/docs/models
-    last_verified: 2026-12-17
+- url: https://docs.grok.com/developers/models/grok-imagine-image
+  last_verified: '2026-12-18'

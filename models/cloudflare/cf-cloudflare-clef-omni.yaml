@@ -62,7 +62,7 @@ decision_api:
     - "POST /ai/run/@cf/cloudflare/clef-omni"
   availability: hosted_and_open_weight
   primitives: [noul, choice, score]
-  supported_input_modalities: [text, json, image, audio, video]
+  supported_input_modalities: [text, image, audio, video]
   context_window: 64000
   notes: "Clef Omni accepts text/JSON, image, audio and video inputs with 64,000 context; limits include 4 audio clips and 2 videos, each constrained by documented byte/duration caps. Each request supports up to 64 `noul`, `choice`, or `score` questions. Input media is tokenized and billed; outputs are free."
   sources:

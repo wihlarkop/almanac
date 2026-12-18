@@ -33,139 +33,150 @@ parameters:
   rejected: []
   deprecated_for_this_model: []
 pricing:
-pricing_state: unknown
+pricing_state: published
 pricing_offers:
 - seller_id: luma
   seller_role: creator
   operation: image_generation
   components:
-  - meter: credits
-    direction: credit
+  - meter: images
+    direction: operation
     modality: image
-    state: unknown
-    credit_issuer: luma
+    state: published
+    rate: "14"
+    credit_issuer: lumalabs
     denominator: 1
-    unit: credits
+    unit: images
     qualifiers:
       notes: image_generation; Text-to-image; 2048px (2K) output.
     confidence: official
     source_url: https://docs.agents.lumalabs.ai/guides/pricing/
     last_verified: '2026-12-17'
-  - meter: credits
-    direction: credit
+  - meter: images
+    direction: operation
     modality: image
-    state: unknown
-    credit_issuer: luma
+    state: published
+    rate: "15"
+    credit_issuer: lumalabs
     denominator: 1
-    unit: credits
+    unit: images
     qualifiers:
       notes: image_generation; Image edit/image-to-image; 2048px (2K) output.
     confidence: official
     source_url: https://docs.agents.lumalabs.ai/guides/pricing/
     last_verified: '2026-12-17'
-  - meter: credits
-    direction: credit
+  - meter: images
+    direction: operation
     modality: image
-    state: unknown
-    credit_issuer: luma
+    state: published
+    rate: "15"
+    credit_issuer: lumalabs
     denominator: 1
-    unit: credits
+    unit: images
     qualifiers:
       notes: image_generation; Image reference request with 1 reference image(s); 2048px (2K) output.
     confidence: official
     source_url: https://docs.agents.lumalabs.ai/guides/pricing/
     last_verified: '2026-12-17'
-  - meter: credits
-    direction: credit
+  - meter: images
+    direction: operation
     modality: image
-    state: unknown
-    credit_issuer: luma
+    state: published
+    rate: "16"
+    credit_issuer: lumalabs
     denominator: 1
-    unit: credits
+    unit: images
     qualifiers:
       notes: image_generation; Image reference request with 2 reference image(s); 2048px (2K) output.
     confidence: official
     source_url: https://docs.agents.lumalabs.ai/guides/pricing/
     last_verified: '2026-12-17'
-  - meter: credits
-    direction: credit
+  - meter: images
+    direction: operation
     modality: image
-    state: unknown
-    credit_issuer: luma
+    state: published
+    rate: "17"
+    credit_issuer: lumalabs
     denominator: 1
-    unit: credits
+    unit: images
     qualifiers:
       notes: image_generation; Image reference request with 3 reference image(s); 2048px (2K) output.
     confidence: official
     source_url: https://docs.agents.lumalabs.ai/guides/pricing/
     last_verified: '2026-12-17'
-  - meter: credits
-    direction: credit
+  - meter: images
+    direction: operation
     modality: image
-    state: unknown
-    credit_issuer: luma
+    state: published
+    rate: "18"
+    credit_issuer: lumalabs
     denominator: 1
-    unit: credits
+    unit: images
     qualifiers:
       notes: image_generation; Image reference request with 4 reference image(s); 2048px (2K) output.
     confidence: official
     source_url: https://docs.agents.lumalabs.ai/guides/pricing/
     last_verified: '2026-12-17'
-  - meter: credits
-    direction: credit
+  - meter: images
+    direction: operation
     modality: image
-    state: unknown
-    credit_issuer: luma
+    state: published
+    rate: "19"
+    credit_issuer: lumalabs
     denominator: 1
-    unit: credits
+    unit: images
     qualifiers:
       notes: image_generation; Image reference request with 5 reference image(s); 2048px (2K) output.
     confidence: official
     source_url: https://docs.agents.lumalabs.ai/guides/pricing/
     last_verified: '2026-12-17'
-  - meter: credits
-    direction: credit
+  - meter: images
+    direction: operation
     modality: image
-    state: unknown
-    credit_issuer: luma
+    state: published
+    rate: "20"
+    credit_issuer: lumalabs
     denominator: 1
-    unit: credits
+    unit: images
     qualifiers:
       notes: image_generation; Image reference request with 6 reference image(s); 2048px (2K) output.
     confidence: official
     source_url: https://docs.agents.lumalabs.ai/guides/pricing/
     last_verified: '2026-12-17'
-  - meter: credits
-    direction: credit
+  - meter: images
+    direction: operation
     modality: image
-    state: unknown
-    credit_issuer: luma
+    state: published
+    rate: "21"
+    credit_issuer: lumalabs
     denominator: 1
-    unit: credits
+    unit: images
     qualifiers:
       notes: image_generation; Image reference request with 7 reference image(s); 2048px (2K) output.
     confidence: official
     source_url: https://docs.agents.lumalabs.ai/guides/pricing/
     last_verified: '2026-12-17'
-  - meter: credits
-    direction: credit
+  - meter: images
+    direction: operation
     modality: image
-    state: unknown
-    credit_issuer: luma
+    state: published
+    rate: "22"
+    credit_issuer: lumalabs
     denominator: 1
-    unit: credits
+    unit: images
     qualifiers:
       notes: image_generation; Image reference request with 8 reference image(s); 2048px (2K) output.
     confidence: official
     source_url: https://docs.agents.lumalabs.ai/guides/pricing/
     last_verified: '2026-12-17'
-  - meter: credits
-    direction: credit
+  - meter: images
+    direction: operation
     modality: image
-    state: unknown
-    credit_issuer: luma
+    state: published
+    rate: "23"
+    credit_issuer: lumalabs
     denominator: 1
-    unit: credits
+    unit: images
     qualifiers:
       notes: image_generation; Image reference request with 9 reference image(s); 2048px (2K) output.
     confidence: official
@@ -187,5 +198,4 @@ sources:
   last_verified: '2026-12-17'
 context_window_state: unknown
 max_output_tokens_state: not_applicable
-unpriced_reason: Source-linked credit pricing rows are present, but the captured catalog records do not 
-  contain their numeric credit rates; exact offer amounts remain unknown.
+unpriced_reason: Rates are official credits per generated image; the account contract determines the dollar value of each credit.

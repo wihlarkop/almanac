@@ -25,11 +25,11 @@ parameters:
 pricing: null
 pricing_state: not_published
 unpriced_reason: "Model is retired; current public API pricing does not list its obsolete model ID."
-last_verified: 2026-12-17
+last_verified: 2026-12-18
 confidence: official
 endpoint_family: mesh_generation
 sources:
   - url: https://docs.meshy.ai
-    last_verified: 2026-12-17
+    last_verified: 2026-12-18
   - url: https://docs.meshy.ai/en/api/deprecations
-    last_verified: 2026-12-17
+    last_verified: 2026-12-18

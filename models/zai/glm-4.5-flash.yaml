@@ -29,7 +29,7 @@ parameters:
   - response_format
   rejected: []
   deprecated_for_this_model: []
-pricing_state: free
+pricing_state: unknown
 pricing_offers:
 - seller_id: zai
   seller_role: creator
@@ -37,7 +37,7 @@ pricing_offers:
   - meter: input_tokens
     direction: input
     modality: text
-    state: free
+    state: unknown
     denominator: 1000000
     unit: tokens
     confidence: official
@@ -46,7 +46,7 @@ pricing_offers:
   - meter: output_tokens
     direction: output
     modality: text
-    state: free
+    state: unknown
     denominator: 1000000
     unit: tokens
     confidence: official
@@ -63,4 +63,4 @@ sources:
 - url: https://docs.z.ai/guides/overview/pricing
   last_verified: '2026-12-17'
 pricing: null
-unpriced_reason: Z.AI current price table states free for limited time or free; no expiry date is published on the page.
+unpriced_reason: Z.AI price table wording says free for limited time or free without identifying which condition applies to this model or publishing eligibility or an expiry date; current payable price is therefore unknown.

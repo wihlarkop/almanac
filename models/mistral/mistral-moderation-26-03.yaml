@@ -27,7 +27,7 @@ pricing_offers:
     components:
       - meter: requests
         denominator: 1
-        direction: operation
+        direction: request
         modality: text
         state: free
         unit: requests

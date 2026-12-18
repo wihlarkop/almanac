@@ -61,7 +61,7 @@ decision_api:
     - "POST /ai/run/@cf/cloudflare/clef-flash"
   availability: hosted_and_open_weight
   primitives: [noul, choice, score]
-  supported_input_modalities: [text, json, image, video]
+  supported_input_modalities: [text, image, video]
   context_window: 24576
   notes: "Clef Flash accepts text and JSON state with image and video inputs, 24,576 hosted context (self-hosted weights support a separate larger context); no audio. Each request supports typed `noul`, `choice`, `score`; input-only billing and free output tokens."
   sources:

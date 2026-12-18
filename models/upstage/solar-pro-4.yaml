@@ -9,7 +9,7 @@ replacement: null
 context_window: 524288
 context_window_state: known
 max_output_tokens: 131072
-max_output_tokens_state: published
+max_output_tokens_state: known
 modalities:
   input: [text]
   output: [text]
@@ -46,7 +46,7 @@ pricing_offers:
         source_url: https://www.upstage.ai/pricing/api
         last_verified: 2026-12-18
       - meter: cached_input_tokens
-        direction: input
+        direction: cached_read
         modality: text
         state: published
         rate: "0.06"

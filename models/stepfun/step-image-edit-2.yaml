@@ -6,6 +6,13 @@ release_date: null
 deprecation_date: null
 sunset_date: 2026-10-10
 replacement: null
+replacement_absence:
+  reason_code: no_direct_successor
+  summary: "StepFun's official retirement notice says Step-Image-Edit-2 stopped serving on 2026-10-10; the reviewed notice identifies no direct successor."
+  effective_date: 2026-10-10
+  sources:
+    - url: https://platform.stepfun.ai/docs/en/announcements/image-model-retirement.md
+      last_verified: '2026-12-17'
 context_window: 512
 max_output_tokens: 1
 modalities:
@@ -31,4 +38,6 @@ sources:
   - url: https://www.stepfun.com/news/step-image-edit-2
     last_verified: 2026-05-23
   - url: https://platform.stepfun.ai/docs/en/announcements/image-model-retirement.md
+    last_verified: 2026-12-17
+  - url: https://www.stepfun.com
     last_verified: 2026-12-17

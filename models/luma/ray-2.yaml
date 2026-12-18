@@ -30,12 +30,14 @@ parameters:
   rejected: []
   deprecated_for_this_model: []
 pricing: null
-last_verified: '2026-12-17'
+last_verified: '2026-12-18'
 confidence: official
 endpoint_family: video_generation
 sources:
 - url: https://lumalabs.ai/llm-info
-  last_verified: '2026-12-17'
+  last_verified: '2026-12-18'
+- url: https://lumalabs.ai/ray
+  last_verified: '2026-12-18'
 context_window_state: unknown
 max_output_tokens_state: not_applicable
 pricing_state: unknown

@@ -31,5 +31,7 @@ last_verified: 2026-12-17
 confidence: official
 endpoint_family: image_generation
 sources:
+  - url: https://www.adobe.com/products/firefly.html
+    last_verified: 2026-12-17
   - url: https://developer.adobe.com/firefly-services/docs/firefly-api/
     last_verified: 2026-12-17

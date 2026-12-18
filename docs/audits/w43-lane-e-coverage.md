@@ -35,6 +35,7 @@ The candidate receipt deduplicates provider/model IDs across the three sets. Exi
 - Deepgram: added Nova-3 Pharma; refreshed seven catalog rows and made Flux TTS offer operation keys tier-specific to eliminate collisions. Prices retain per-1,000-character billing and tier names.
 - ElevenLabs: added ten named first-party model records from official docs/pricing evidence.
 - Fish Audio: added 17 first-party model records; selected pricing and endpoint details were updated on cited records.
+- Fish Audio Speech 1.5 (`speech-1.5`) and Speech 1.6 (`speech-1.6`) are explicitly deprecated effective 2026-02-28 according to the [official deprecation page](https://docs.fish.audio/developer-guide/models-pricing/deprecations). That page names no direct successor for either identity. The [official models overview](https://docs.fish.audio/developer-guide/models-pricing/models-overview) recommends S3 Pro generally but does not identify it as their direct successor. Both records therefore retain `replacement: null` with successor status unknown; `schema/model.schema.json` only permits `replacement_absence` for retired models, so that field cannot represent this deprecated state. Counts are unchanged.
 - Inworld: added two TTS-1 records and refreshed the two existing TTS-2 records. Official docs/pricing list distinct tier-specific character rates; enterprise/custom rates conflict across official pages and remain not published. Cleared unsupported 1-token capacity placeholders for TTS-2 / TTS-2 Flash; exact token context and output limits remain unknown. Their W42 queue references are unverified/unsupported observations, not new-model candidates.
 - Kyutai: added seven first-party open model records.
 - Zyphra: added eleven first-party Zamba/Zonos records.
@@ -55,3 +56,7 @@ The candidate receipt deduplicates provider/model IDs across the three sets. Exi
 - The official source coverage and remaining item-level gaps for the five additional providers are recorded in the Lane E TSV. These updates validate only the fields named in each evidence note; they do not imply that unrelated unchanged metadata was refreshed.
 - No YAML schema validator, build, tests, or application execution was run. `git diff --check` is the permitted whitespace check.
 - Manual API/catalog acceptance: NOT RUN.
+
+## Pricing direction follow-up (2026-12-18)
+
+- AssemblyAI TTS character billing is on supplied input text. The current official tariff publishes $15 per 1M characters for TTS-1.1; the current source does not publish a model-specific rate for TTS-1, which remains pricing-unknown rather than inheriting TTS-1.1's rate. The per-minute figure is an estimate and is not represented as a second independent tariff. Source: [AssemblyAI pricing](https://www.assemblyai.com/pricing).

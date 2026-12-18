@@ -60,11 +60,7 @@ pricing_offers:
       resolution: 1080p
     confidence: official
     source_url: https://help.heygen.com/en/articles/10060327-heygen-api-pricing-credits-explained
-    last_verified: '2026-12-17'
-- seller_id: heygen
-  seller_role: creator
-  operation: generate_avatar_video
-  components:
+    last_verified: 2026-12-17
   - meter: video_minutes
     direction: operation
     modality: video
@@ -78,11 +74,7 @@ pricing_offers:
       resolution: 1080p
     confidence: official
     source_url: https://help.heygen.com/en/articles/10060327-heygen-api-pricing-credits-explained
-    last_verified: '2026-12-17'
-- seller_id: heygen
-  seller_role: creator
-  operation: generate_avatar_video
-  components:
+    last_verified: 2026-12-17
   - meter: video_minutes
     direction: operation
     modality: video
@@ -96,11 +88,7 @@ pricing_offers:
       resolution: 2k
     confidence: official
     source_url: https://help.heygen.com/en/articles/10060327-heygen-api-pricing-credits-explained
-    last_verified: '2026-12-17'
-- seller_id: heygen
-  seller_role: creator
-  operation: generate_avatar_video
-  components:
+    last_verified: 2026-12-17
   - meter: video_minutes
     direction: operation
     modality: video
@@ -114,7 +102,7 @@ pricing_offers:
       resolution: 2k
     confidence: official
     source_url: https://help.heygen.com/en/articles/10060327-heygen-api-pricing-credits-explained
-    last_verified: '2026-12-17'
+    last_verified: 2026-12-17
 last_verified: '2026-12-17'
 confidence: official
 endpoint_family: video_generation

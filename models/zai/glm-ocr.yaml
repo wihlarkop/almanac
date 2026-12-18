@@ -2,13 +2,13 @@ id: glm-ocr
 provider: zai
 display_name: GLM OCR
 status: active
-release_date: null
-deprecation_date: null
-sunset_date: null
-replacement: null
-context_window: null
+release_date:
+deprecation_date:
+sunset_date:
+replacement:
+context_window:
 context_window_state: unknown
-max_output_tokens: null
+max_output_tokens:
 max_output_tokens_state: unknown
 modalities:
   input:
@@ -59,9 +59,6 @@ pricing_offers:
     confidence: official
     source_url: https://docs.z.ai/guides/overview/pricing.md
     last_verified: '2026-12-17'
-- seller_id: zai
-  seller_role: creator
-  components:
   - meter: output_tokens
     direction: output
     modality: text

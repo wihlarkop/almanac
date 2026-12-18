@@ -3,9 +3,9 @@ provider: zai
 display_name: GLM-4.5 Air
 status: active
 release_date: 2025-07-01
-deprecation_date: null
-sunset_date: null
-replacement: null
+deprecation_date:
+sunset_date:
+replacement:
 context_window: 128000
 max_output_tokens: 65536
 modalities:
@@ -62,9 +62,6 @@ pricing_offers:
     confidence: official
     source_url: https://docs.z.ai/guides/overview/pricing.md
     last_verified: '2026-12-17'
-- seller_id: zai
-  seller_role: creator
-  components:
   - meter: output_tokens
     direction: output
     modality: text
@@ -78,9 +75,6 @@ pricing_offers:
     confidence: official
     source_url: https://docs.z.ai/guides/overview/pricing.md
     last_verified: '2026-12-17'
-- seller_id: zai
-  seller_role: creator
-  components:
   - meter: cached_input_tokens
     direction: cached_read
     modality: text
@@ -94,9 +88,6 @@ pricing_offers:
     confidence: official
     source_url: https://docs.z.ai/guides/overview/pricing.md
     last_verified: '2026-12-17'
-- seller_id: zai
-  seller_role: creator
-  components:
   - meter: cached_input_storage
     direction: storage
     modality: text

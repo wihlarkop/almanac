@@ -2,10 +2,10 @@ id: hy3
 provider: tencent
 display_name: Tencent Hunyuan Hy3
 status: active
-release_date: null
-deprecation_date: null
-sunset_date: null
-replacement: null
+release_date:
+deprecation_date:
+sunset_date:
+replacement:
 context_window: 256000
 max_output_tokens: 128000
 modalities:
@@ -29,7 +29,7 @@ parameters:
   - stop
   rejected: []
   deprecated_for_this_model: []
-pricing: null
+pricing:
 pricing_state: published
 unpriced_reason: TokenHub publishes CNY rates by region and separate online/batch billing; see typed offers.
 last_verified: '2026-12-17'
@@ -43,7 +43,6 @@ sources:
 pricing_offers:
 - seller_id: tencent
   seller_role: creator
-  billing_mode: sync
   components:
   - meter: input_tokens
     direction: input
@@ -54,14 +53,10 @@ pricing_offers:
     denominator: 1000000
     unit: tokens
     qualifiers:
-      notes: Online inference, Guangzhou/Singapore; CNY per 1M tokens.
+      notes: 'Online inference, Guangzhou/Singapore; CNY per 1M tokens. Billing mode: sync.'
     confidence: official
     source_url: https://cloud.tencent.com/document/product/1823/130055
     last_verified: '2026-12-17'
-- seller_id: tencent
-  seller_role: creator
-  billing_mode: sync
-  components:
   - meter: output_tokens
     direction: output
     modality: text
@@ -71,14 +66,10 @@ pricing_offers:
     denominator: 1000000
     unit: tokens
     qualifiers:
-      notes: Online inference, Guangzhou/Singapore; CNY per 1M tokens.
+      notes: 'Online inference, Guangzhou/Singapore; CNY per 1M tokens. Billing mode: sync.'
     confidence: official
     source_url: https://cloud.tencent.com/document/product/1823/130055
     last_verified: '2026-12-17'
-- seller_id: tencent
-  seller_role: creator
-  billing_mode: sync
-  components:
   - meter: cached_input_tokens
     direction: cached_read
     modality: text
@@ -88,14 +79,10 @@ pricing_offers:
     denominator: 1000000
     unit: tokens
     qualifiers:
-      notes: Online inference, Guangzhou/Singapore; CNY per 1M tokens.
+      notes: 'Online inference, Guangzhou/Singapore; CNY per 1M tokens. Billing mode: sync.'
     confidence: official
     source_url: https://cloud.tencent.com/document/product/1823/130055
     last_verified: '2026-12-17'
-- seller_id: tencent
-  seller_role: creator
-  billing_mode: batch
-  components:
   - meter: batch_input_tokens
     direction: input
     modality: text
@@ -105,13 +92,10 @@ pricing_offers:
     denominator: 1000000
     unit: tokens
     qualifiers:
-      notes: Batch inference; CNY per 1M tokens.
+      notes: 'Batch inference; CNY per 1M tokens. Billing mode: batch.'
     confidence: official
     source_url: https://cloud.tencent.com/document/product/1823/130055
     last_verified: '2026-12-17'
-- seller_id: tencent
-  seller_role: creator
-  components:
   - meter: batch_output_tokens
     direction: output
     modality: text
@@ -125,9 +109,6 @@ pricing_offers:
     confidence: official
     source_url: https://cloud.tencent.com/document/product/1823/130055
     last_verified: '2026-12-17'
-- seller_id: tencent
-  seller_role: creator
-  components:
   - meter: cached_input_tokens
     direction: cached_read
     modality: text

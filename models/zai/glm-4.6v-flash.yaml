@@ -42,5 +42,5 @@ sources:
   last_verified: '2026-12-17'
 - url: https://docs.z.ai/guides/llm
   last_verified: '2026-12-17'
-pricing_state: free
-unpriced_reason: Z.AI current price table states free for limited time or free; no expiry date is published on the page.
+pricing_state: unknown
+unpriced_reason: Z.AI price table wording says free for limited time or free without identifying which condition applies to this model or publishing eligibility or an expiry date; current payable price is therefore unknown.

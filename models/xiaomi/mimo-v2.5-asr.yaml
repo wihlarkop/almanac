@@ -3,12 +3,12 @@ provider: xiaomi
 display_name: MiMo V2.5 ASR
 status: active
 release_date: '2026-06-02'
-deprecation_date: null
-sunset_date: null
-replacement: null
-context_window: null
+deprecation_date:
+sunset_date:
+replacement:
+context_window:
 context_window_state: unknown
-max_output_tokens: null
+max_output_tokens:
 max_output_tokens_state: unknown
 modalities:
   input:
@@ -24,7 +24,7 @@ parameters:
   supported: []
   rejected: []
   deprecated_for_this_model: []
-pricing: null
+pricing:
 pricing_state: published
 unpriced_reason: ASR is billed by input-audio duration; preserve separate hourly tariffs in offers.
 pricing_offers:
@@ -44,9 +44,6 @@ pricing_offers:
     confidence: official
     source_url: https://mimo.mi.com/docs/pricing
     last_verified: '2026-12-17'
-- seller_id: xiaomi
-  seller_role: creator
-  components:
   - meter: audio_duration
     direction: input
     modality: audio

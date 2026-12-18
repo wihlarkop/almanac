@@ -43,19 +43,19 @@ pricing_offers:
   operation: speech_generation
   components:
   - meter: characters
-    direction: output
-    modality: audio
+    direction: input
+    modality: text
     state: published
     rate: '4'
     currency: USD
     denominator: 1000000
     unit: characters
     qualifiers:
-      notes: "model=heygen-voice-1-turbo; workflow=text_to_speech"
+      notes: "model=heygen-voice-1-turbo; workflow=text_to_speech; characters are the supplied text-to-speech input"
     confidence: official
     source_url: https://help.heygen.com/en/articles/10060327-heygen-api-pricing-credits-explained
-    last_verified: '2026-12-17'
-last_verified: '2026-12-17'
+    last_verified: '2026-12-18'
+last_verified: '2026-12-18'
 confidence: official
 endpoint_family: speech
 sources:

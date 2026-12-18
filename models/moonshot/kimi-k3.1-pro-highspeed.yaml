@@ -2,13 +2,13 @@ id: kimi-k3.1-pro-highspeed
 provider: moonshot
 display_name: Kimi K3.1 Pro Highspeed
 status: active
-release_date: null
-deprecation_date: null
-sunset_date: null
-replacement: null
+release_date:
+deprecation_date:
+sunset_date:
+replacement:
 context_window: 1048576
 context_window_state: known
-max_output_tokens: null
+max_output_tokens:
 max_output_tokens_state: unknown
 modalities:
   input:
@@ -24,9 +24,9 @@ parameters:
   rejected: []
   deprecated_for_this_model: []
 parameters_state: unknown
-pricing: null
+pricing:
 pricing_state: published
-unpriced_reason: null
+unpriced_reason:
 pricing_offers:
 - seller_id: moonshot
   seller_role: creator
@@ -44,11 +44,8 @@ pricing_offers:
     last_verified: '2026-12-17'
     qualifiers:
       notes: Kimi API K3.1 Pro Highspeed, per 1M tokens; uncached input.
-  tier_name: standard
-- seller_id: moonshot
-  seller_role: creator
-  components:
-  - meter: cached_input_tokens
+      tier_name: standard
+  - meter: cache_write_tokens
     direction: cached_write
     modality: text
     state: published
@@ -61,10 +58,7 @@ pricing_offers:
     last_verified: '2026-12-17'
     qualifiers:
       notes: Kimi API K3.1 Pro Highspeed, per 1M tokens; cache write.
-  tier_name: standard
-- seller_id: moonshot
-  seller_role: creator
-  components:
+      tier_name: standard
   - meter: cached_input_tokens
     direction: cached_read
     modality: text
@@ -78,10 +72,7 @@ pricing_offers:
     last_verified: '2026-12-17'
     qualifiers:
       notes: Kimi API K3.1 Pro Highspeed, per 1M tokens; cache hit.
-  tier_name: standard
-- seller_id: moonshot
-  seller_role: creator
-  components:
+      tier_name: standard
   - meter: output_tokens
     direction: output
     modality: text
@@ -95,7 +86,7 @@ pricing_offers:
     last_verified: '2026-12-17'
     qualifiers:
       notes: Kimi API K3.1 Pro Highspeed, per 1M tokens; output.
-  tier_name: standard
+      tier_name: standard
 last_verified: '2026-12-17'
 confidence: official
 endpoint_family: chat_completions

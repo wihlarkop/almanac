@@ -62,6 +62,7 @@ decision_api:
   availability: hosted_and_open_weight
   primitives: [noul, choice, score, locate]
   supported_input_modalities: [text, json, image]
+  context_window: 262144
   max_questions_per_request: 128
   probabilities_supported: true
   base_model_lineage: "Qwen backbone (Apache 2.0)"

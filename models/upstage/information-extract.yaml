@@ -2,13 +2,13 @@ id: information-extract
 provider: upstage
 display_name: Upstage Information Extract
 status: active
-release_date: null
-deprecation_date: null
-sunset_date: null
-replacement: null
-context_window: null
+release_date:
+deprecation_date:
+sunset_date:
+replacement:
+context_window:
 context_window_state: not_applicable
-max_output_tokens: null
+max_output_tokens:
 max_output_tokens_state: not_applicable
 modalities:
   input: [image, file]
@@ -22,44 +22,43 @@ parameters:
   supported: [document, schema]
   rejected: []
   deprecated_for_this_model: []
-pricing: null
+pricing:
 pricing_state: published
 pricing_offers:
-  - seller_id: upstage
-    seller_role: creator
-    tier_name: standard
-    components:
-      - meter: pages
-        direction: operation
-        modality: document
-        state: published
-        rate: "0.04"
-        currency: USD
-        denominator: 1
-        unit: pages
-        confidence: official
-        source_url: https://www.upstage.ai/pricing/api
-        last_verified: 2026-12-17
-  - seller_id: upstage
-    seller_role: creator
-    tier_name: enhanced
-    components:
-      - meter: pages
-        direction: operation
-        modality: document
-        state: published
-        rate: "0.06"
-        currency: USD
-        denominator: 1
-        unit: pages
-        confidence: official
-        source_url: https://www.upstage.ai/pricing/api
-        last_verified: 2026-12-17
+- seller_id: upstage
+  seller_role: creator
+  components:
+  - meter: pages
+    direction: operation
+    modality: document
+    state: published
+    rate: "0.04"
+    currency: USD
+    denominator: 1
+    unit: pages
+    confidence: official
+    source_url: https://www.upstage.ai/pricing/api
+    last_verified: 2026-12-17
+    qualifiers:
+      tier_name: standard
+  - meter: pages
+    direction: operation
+    modality: document
+    state: published
+    rate: "0.06"
+    currency: USD
+    denominator: 1
+    unit: pages
+    confidence: official
+    source_url: https://www.upstage.ai/pricing/api
+    last_verified: 2026-12-17
+    qualifiers:
+      tier_name: enhanced
 last_verified: 2026-12-17
 confidence: official
 endpoint_family: ocr
 sources:
-  - url: https://www.upstage.ai/pricing/api
-    last_verified: 2026-12-17
-  - url: https://console.upstage.ai/docs/models/history
-    last_verified: 2026-12-17
+- url: https://www.upstage.ai/pricing/api
+  last_verified: 2026-12-17
+- url: https://console.upstage.ai/docs/models/history
+  last_verified: 2026-12-17

@@ -61,7 +61,7 @@ decision_api:
     - "POST /ai/run/@cf/cloudflare/clef"
   availability: hosted_and_open_weight
   primitives: [noul, choice, score]
-  supported_input_modalities: [text, json, image, video]
+  supported_input_modalities: [text, image, video]
   max_questions_per_request: 64
   context_window: 65536
   notes: "Clef accepts text and JSON state with image and video inputs, 65,536 context; no audio. Each request supports up to 64 typed questions (`noul`, `choice`, `score`); media is tokenized and charged as input. Output tokens are free."

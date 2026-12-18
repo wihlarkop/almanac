@@ -20,7 +20,7 @@ parameters:
   supported: [prompt, style, size, n, controls]
   rejected: []
   deprecated_for_this_model: []
-pricing:
+pricing: null
 pricing_state: published
 pricing_offers:
 - seller_id: recraft

@@ -27,6 +27,7 @@ pricing_state: published
 pricing_offers:
   - seller_id: mistral
     seller_role: creator
+    route: /v1/ocr
     billing_mode: sync
     components:
       - meter: pages
@@ -38,10 +39,12 @@ pricing_offers:
         denominator: 1000
         unit: pages
         confidence: official
-        source_url: https://mistral.ai/pricing
-        last_verified: 2026-12-17
+        source_url: https://docs.mistral.ai/models/ocr-4-1
+        last_verified: 2026-12-18
   - seller_id: mistral
     seller_role: creator
+    route: /v1/batch/jobs
+    operation: /v1/ocr
     billing_mode: batch
     components:
       - meter: pages
@@ -53,13 +56,17 @@ pricing_offers:
         denominator: 1000
         unit: pages
         confidence: official
-        source_url: https://mistral.ai/pricing
-        last_verified: 2026-12-17
-last_verified: 2026-12-17
+        source_url: https://mistral.ai/news/ocr-4/
+        last_verified: 2026-12-18
+last_verified: 2026-12-18
 confidence: official
 endpoint_family: ocr
 sources:
   - url: https://mistral.ai/pricing
-    last_verified: 2026-12-17
+    last_verified: 2026-12-18
   - url: https://docs.mistral.ai/capabilities/document/
-    last_verified: 2026-12-17
+    last_verified: 2026-12-18
+  - url: https://docs.mistral.ai/api/endpoint/ocr
+    last_verified: 2026-12-18
+  - url: https://docs.mistral.ai/inference/batch-processing
+    last_verified: 2026-12-18

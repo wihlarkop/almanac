@@ -20,7 +20,8 @@ parameters:
   supported: [prompt, style, size, n, controls]
   rejected: []
   deprecated_for_this_model: []
-pricing:
+pricing: null
+pricing_state: unknown
 last_verified: 2026-12-17
 confidence: official
 endpoint_family: image_generation

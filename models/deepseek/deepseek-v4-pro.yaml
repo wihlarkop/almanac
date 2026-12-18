@@ -22,17 +22,11 @@ parameters:
   supported: [temperature, top_p, max_tokens, stream, stop, tools, response_format]
   rejected: []
   deprecated_for_this_model: []
-pricing:
-  currency: USD
-  input: 1.32
-  output: 3.96
-  cached_input: 0.044
-  pricing_notes: "Peak: USD 1.32 input and 3.96 output per million tokens; off-peak: USD 0.66 input and 1.98 output. Cached input is USD 0.044 peak and USD 0.022 off-peak."
+pricing: null
 pricing_state: published
 pricing_offers:
   - seller_id: deepseek
     seller_role: creator
-    tier_name: Peak
     billing_mode: sync
     components:
       - meter: input_tokens
@@ -44,7 +38,8 @@ pricing_offers:
         denominator: 1000000
         unit: tokens
         qualifiers:
-          notes: "Peak window cache-miss input rate (USD 1.32/1M)"
+          tier_name: peak
+          notes: "Peak rates apply 01:00–04:00 and 06:00–10:00 UTC Monday through Friday, excluding Chinese public holidays; cache-miss input USD 1.32/1M."
         confidence: official
         source_url: https://api-docs.deepseek.com/quick_start/pricing
         last_verified: 2026-12-17
@@ -57,7 +52,8 @@ pricing_offers:
         denominator: 1000000
         unit: tokens
         qualifiers:
-          notes: "Peak window output rate (USD 3.96/1M)"
+          tier_name: peak
+          notes: "Peak rates apply 01:00–04:00 and 06:00–10:00 UTC Monday through Friday, excluding Chinese public holidays; output USD 3.96/1M."
         confidence: official
         source_url: https://api-docs.deepseek.com/quick_start/pricing
         last_verified: 2026-12-17
@@ -70,15 +66,11 @@ pricing_offers:
         denominator: 1000000
         unit: tokens
         qualifiers:
-          notes: "Peak window cached input rate (USD 0.044/1M)"
+          tier_name: peak
+          notes: "Peak rates apply 01:00–04:00 and 06:00–10:00 UTC Monday through Friday, excluding Chinese public holidays; cached input USD 0.044/1M."
         confidence: official
         source_url: https://api-docs.deepseek.com/quick_start/pricing
         last_verified: 2026-12-17
-  - seller_id: deepseek
-    seller_role: creator
-    tier_name: Off-Peak
-    billing_mode: sync
-    components:
       - meter: input_tokens
         direction: input
         modality: text
@@ -88,7 +80,8 @@ pricing_offers:
         denominator: 1000000
         unit: tokens
         qualifiers:
-          notes: "Off-peak cache-miss input rate (USD 0.66/1M)"
+          tier_name: off_peak
+          notes: "Off-peak applies all other hours, including weekends and Chinese public holidays; cache-miss input USD 0.66/1M."
         confidence: official
         source_url: https://api-docs.deepseek.com/quick_start/pricing
         last_verified: 2026-12-17
@@ -101,7 +94,8 @@ pricing_offers:
         denominator: 1000000
         unit: tokens
         qualifiers:
-          notes: "Off-peak cached input rate (USD 0.022/1M)"
+          tier_name: off_peak
+          notes: "Off-peak applies all other hours, including weekends and Chinese public holidays; cached input USD 0.022/1M."
         confidence: official
         source_url: https://api-docs.deepseek.com/quick_start/pricing
         last_verified: 2026-12-17
@@ -114,7 +108,8 @@ pricing_offers:
         denominator: 1000000
         unit: tokens
         qualifiers:
-          notes: "Off-peak output rate (USD 1.98/1M)"
+          tier_name: off_peak
+          notes: "Off-peak applies all other hours, including weekends and Chinese public holidays; output USD 1.98/1M."
         confidence: official
         source_url: https://api-docs.deepseek.com/quick_start/pricing
         last_verified: 2026-12-17

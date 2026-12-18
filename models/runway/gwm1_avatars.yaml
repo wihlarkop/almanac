@@ -28,47 +28,47 @@ pricing_offers:
   - seller_id: runway
     seller_role: creator
     components:
-      - meter: custom:realtime_session_start
+      - meter: sessions
         direction: operation
         modality: video
         state: published
         rate: "2"
         credit_issuer: runway
         denominator: 1
-        unit: custom:realtime_session_start
+        unit: sessions
         qualifiers:
           notes: "gwm1_avatars real-time sessions: 2 credits upfront at session start."
         confidence: official
         source_url: https://docs.dev.runwayml.com/guides/pricing/
         last_verified: 2026-12-18
-      - meter: custom:realtime_session_time
+      - meter: video_seconds
         direction: operation
         modality: video
         state: published
         rate: "2"
         credit_issuer: runway
         denominator: 6
-        unit: custom:realtime_session_time
+        unit: video_seconds
         qualifiers:
           notes: "gwm1_avatars real-time sessions: 2 credits per 6 seconds, following the separate upfront session-start charge."
         confidence: official
         source_url: https://docs.dev.runwayml.com/guides/pricing/
         last_verified: 2026-12-18
-      - meter: custom:avatar_video_time
+      - meter: video_seconds
         direction: operation
         modality: video
         state: published
         rate: "1"
         credit_issuer: runway
         denominator: 3
-        unit: custom:avatar_video_time
+        unit: video_seconds
         qualifiers:
           notes: "Avatar video generation via POST /v1/avatar_videos: 1 credit per 3 seconds of generated video. Distinct from real-time session duration."
         confidence: official
         source_url: https://docs.dev.runwayml.com/guides/pricing/
         last_verified: 2026-12-18
       - meter: characters
-        direction: operation
+        direction: input
         modality: text
         state: published
         rate: "1"

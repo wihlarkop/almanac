@@ -2,13 +2,13 @@ id: qwen3-rerank
 provider: alibaba
 display_name: Qwen3 Rerank
 status: active
-release_date: null
-deprecation_date: null
-sunset_date: null
-replacement: null
-context_window: null
+release_date:
+deprecation_date:
+sunset_date:
+replacement:
+context_window:
 context_window_state: unknown
-max_output_tokens: null
+max_output_tokens:
 max_output_tokens_state: not_applicable
 modalities:
   input: [text]
@@ -20,53 +20,47 @@ parameters:
   rejected: []
   deprecated_for_this_model: []
 parameters_state: known
-pricing: null
+pricing:
 pricing_state: published
 pricing_offers:
-  - seller_id: alibaba
-    seller_role: creator
-    route: "POST /compatible-api/v1/reranks"
-    operation: reranking
-    region: Singapore
-    components:
-      - meter: input_tokens
-        direction: input
-        modality: text
-        state: published
-        rate: "0.1"
-        currency: USD
-        denominator: 1000000
-        unit: tokens
-        qualifiers:
-          region: Singapore
-          notes: "1M token free quota may apply during first 90 days from activation/model release/application approval, whichever is later."
-        confidence: official
-        source_url: https://www.alibabacloud.com/help/en/model-studio/model-pricing
-        last_verified: 2026-12-17
-  - seller_id: alibaba
-    seller_role: creator
-    route: "POST /compatible-api/v1/reranks"
-    operation: reranking
-    region: China (Beijing)
-    components:
-      - meter: input_tokens
-        direction: input
-        modality: text
-        state: published
-        rate: "0.069"
-        currency: USD
-        denominator: 1000000
-        unit: tokens
-        qualifiers:
-          region: China (Beijing)
-        confidence: official
-        source_url: https://www.alibabacloud.com/help/en/model-studio/model-pricing
-        last_verified: 2026-12-17
+- seller_id: alibaba
+  seller_role: creator
+  route: "POST /compatible-api/v1/reranks"
+  operation: reranking
+  components:
+  - meter: input_tokens
+    direction: input
+    modality: text
+    state: published
+    rate: "0.1"
+    currency: USD
+    denominator: 1000000
+    unit: tokens
+    qualifiers:
+      region: Singapore
+      notes: "1M token free quota may apply during first 90 days from activation/model release/application approval, whichever
+        is later."
+    confidence: official
+    source_url: https://www.alibabacloud.com/help/en/model-studio/model-pricing
+    last_verified: 2026-12-17
+  - meter: input_tokens
+    direction: input
+    modality: text
+    state: published
+    rate: "0.069"
+    currency: USD
+    denominator: 1000000
+    unit: tokens
+    qualifiers:
+      region: China (Beijing)
+    confidence: official
+    source_url: https://www.alibabacloud.com/help/en/model-studio/model-pricing
+    last_verified: 2026-12-17
 last_verified: 2026-12-17
 confidence: official
 endpoint_family: reranking
 sources:
-  - url: https://docs.modelstudio.console.alibabacloud.com/en/model-studio/text-rerank-api
-    last_verified: 2026-12-17
-  - url: https://www.alibabacloud.com/help/en/model-studio/model-pricing
-    last_verified: 2026-12-17
+- url: https://docs.modelstudio.console.alibabacloud.com/en/model-studio/text-rerank-api
+  last_verified: 2026-12-17
+- url: https://www.alibabacloud.com/help/en/model-studio/model-pricing
+  last_verified: 2026-12-17

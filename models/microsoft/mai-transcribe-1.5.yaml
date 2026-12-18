@@ -1,0 +1,57 @@
+id: mai-transcribe-1.5
+provider: microsoft
+display_name: MAI-Transcribe-1.5
+status: unknown
+release_date: '2026-06-02'
+deprecation_date: null
+sunset_date: null
+replacement: null
+context_window: null
+context_window_state: unknown
+max_output_tokens: null
+max_output_tokens_state: not_applicable
+modalities:
+  input: [audio]
+  output: [text]
+capabilities:
+  tools: false
+  vision: false
+  streaming: false
+  json_mode: false
+  transcription: true
+parameters:
+  supported: [phrase_list, locales, transcribe_style]
+  rejected: []
+  deprecated_for_this_model: []
+pricing: null
+pricing_state: published
+pricing_offers:
+  - seller_id: microsoft
+    seller_role: creator
+    route: POST /speechtotext/transcriptions:transcribe?api-version=2025-10-15
+    operation: transcription
+    billing_mode: batch
+    components:
+      - meter: audio_duration
+        direction: operation
+        modality: audio
+        state: published
+        rate: '0.36'
+        currency: USD
+        denominator: 1
+        unit: audio_hours
+        confidence: official
+        source_url: https://microsoft.ai/pdf/MAI-Transcribe-1.5-Model-Card.PDF
+        last_verified: '2026-12-18'
+last_verified: '2026-12-18'
+confidence: official
+endpoint_family: transcription
+sources:
+  - url: https://ai.azure.com/catalog/models/MAI-Transcribe-1.5
+    last_verified: '2026-12-18'
+  - url: https://microsoft.ai/pdf/MAI-Transcribe-1.5-Model-Card.PDF
+    last_verified: '2026-12-18'
+  - url: https://learn.microsoft.com/en-us/azure/ai-services/speech-service/mai-transcribe
+    last_verified: '2026-12-18'
+  - url: https://learn.microsoft.com/en-us/azure/ai-foundry/concepts/model-lifecycle-retirement
+    last_verified: '2026-12-18'

@@ -22,7 +22,7 @@ capabilities:
   vision: true
   streaming: false
   json_mode: false
-  decision: true
+  decisions: true
 parameters:
   supported:
   - model
@@ -38,7 +38,7 @@ pricing_offers:
   seller_role: creator
   operation: classify_decide_score
   components:
-  - meter: tokens
+  - meter: input_tokens
     direction: input
     modality: multimodal
     state: published
@@ -51,7 +51,7 @@ pricing_offers:
     confidence: official
     source_url: https://help.heygen.com/en/articles/10060327-heygen-api-pricing-credits-explained
     last_verified: '2026-12-17'
-  - meter: tokens
+  - meter: output_tokens
     direction: output
     modality: decision
     state: free

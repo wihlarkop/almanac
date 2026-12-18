@@ -50,7 +50,6 @@ sources:
 pricing_offers:
 - seller_id: xiaomi
   seller_role: creator
-  billing_mode: sync
   components:
   - meter: cached_input_tokens
     direction: cached_read
@@ -61,14 +60,10 @@ pricing_offers:
     denominator: 1000000
     unit: tokens
     qualifiers:
-      notes: Pay-as-you-go real-time API; price per 1M tokens; separate China CNY and overseas USD rates.
+      notes: 'Pay-as-you-go real-time API; price per 1M tokens; separate China CNY and overseas USD rates. Billing mode: sync.'
     confidence: official
     source_url: https://mimo.mi.com/docs/pricing
     last_verified: '2026-12-17'
-- seller_id: xiaomi
-  seller_role: creator
-  billing_mode: sync
-  components:
   - meter: input_tokens
     direction: input
     modality: text
@@ -78,14 +73,10 @@ pricing_offers:
     denominator: 1000000
     unit: tokens
     qualifiers:
-      notes: Pay-as-you-go real-time API; price per 1M tokens; separate China CNY and overseas USD rates.
+      notes: 'Pay-as-you-go real-time API; price per 1M tokens; separate China CNY and overseas USD rates. Billing mode: sync.'
     confidence: official
     source_url: https://mimo.mi.com/docs/pricing
     last_verified: '2026-12-17'
-- seller_id: xiaomi
-  seller_role: creator
-  billing_mode: sync
-  components:
   - meter: output_tokens
     direction: output
     modality: text
@@ -95,14 +86,10 @@ pricing_offers:
     denominator: 1000000
     unit: tokens
     qualifiers:
-      notes: Pay-as-you-go real-time API; price per 1M tokens; separate China CNY and overseas USD rates.
+      notes: 'Pay-as-you-go real-time API; price per 1M tokens; separate China CNY and overseas USD rates. Billing mode: sync.'
     confidence: official
     source_url: https://mimo.mi.com/docs/pricing
     last_verified: '2026-12-17'
-- seller_id: xiaomi
-  seller_role: creator
-  billing_mode: sync
-  components:
   - meter: cached_input_tokens
     direction: cached_read
     modality: text
@@ -112,14 +99,10 @@ pricing_offers:
     denominator: 1000000
     unit: tokens
     qualifiers:
-      notes: Pay-as-you-go sync API; overseas price per 1M tokens.
+      notes: 'Pay-as-you-go sync API; overseas price per 1M tokens. Billing mode: sync.'
     confidence: official
     source_url: https://mimo.mi.com/docs/pricing
     last_verified: '2026-12-17'
-- seller_id: xiaomi
-  seller_role: creator
-  billing_mode: sync
-  components:
   - meter: input_tokens
     direction: input
     modality: text
@@ -129,14 +112,10 @@ pricing_offers:
     denominator: 1000000
     unit: tokens
     qualifiers:
-      notes: Pay-as-you-go sync API; overseas price per 1M tokens.
+      notes: 'Pay-as-you-go sync API; overseas price per 1M tokens. Billing mode: sync.'
     confidence: official
     source_url: https://mimo.mi.com/docs/pricing
     last_verified: '2026-12-17'
-- seller_id: xiaomi
-  seller_role: creator
-  billing_mode: sync
-  components:
   - meter: output_tokens
     direction: output
     modality: text
@@ -146,7 +125,7 @@ pricing_offers:
     denominator: 1000000
     unit: tokens
     qualifiers:
-      notes: Pay-as-you-go sync API; overseas price per 1M tokens.
+      notes: 'Pay-as-you-go sync API; overseas price per 1M tokens. Billing mode: sync.'
     confidence: official
     source_url: https://mimo.mi.com/docs/pricing
     last_verified: '2026-12-17'

@@ -58,14 +58,10 @@ pricing_offers:
     denominator: 1000000
     unit: tokens
     qualifiers:
-      notes: Non-audio input; online inference.
+      notes: "Non-audio input; online inference. Billing mode: sync."
     confidence: official
     source_url: https://docs.volcengine.com/docs/ark/model-pricing?lang=en&redirect=1
     last_verified: '2026-12-17'
-  billing_mode: sync
-- seller_id: bytedance
-  seller_role: creator
-  components:
   - meter: audio_input_tokens
     direction: input
     modality: text
@@ -75,14 +71,10 @@ pricing_offers:
     denominator: 1000000
     unit: tokens
     qualifiers:
-      notes: Audio input; online inference.
+      notes: "Audio input; online inference. Billing mode: sync."
     confidence: official
     source_url: https://docs.volcengine.com/docs/ark/model-pricing?lang=en&redirect=1
     last_verified: '2026-12-17'
-  billing_mode: sync
-- seller_id: bytedance
-  seller_role: creator
-  components:
   - meter: cached_input_tokens
     direction: cached_read
     modality: text
@@ -92,14 +84,10 @@ pricing_offers:
     denominator: 1000000
     unit: tokens
     qualifiers:
-      notes: Cached non-audio input.
+      notes: "Cached non-audio input. Billing mode: sync."
     confidence: official
     source_url: https://docs.volcengine.com/docs/ark/model-pricing?lang=en&redirect=1
     last_verified: '2026-12-17'
-  billing_mode: sync
-- seller_id: bytedance
-  seller_role: creator
-  components:
   - meter: cached_audio_input_tokens
     direction: cached_read
     modality: text
@@ -109,14 +97,10 @@ pricing_offers:
     denominator: 1000000
     unit: tokens
     qualifiers:
-      notes: Cached audio input.
+      notes: "Cached audio input. Billing mode: sync."
     confidence: official
     source_url: https://docs.volcengine.com/docs/ark/model-pricing?lang=en&redirect=1
     last_verified: '2026-12-17'
-  billing_mode: sync
-- seller_id: bytedance
-  seller_role: creator
-  components:
   - meter: output_tokens
     direction: output
     modality: text
@@ -126,14 +110,10 @@ pricing_offers:
     denominator: 1000000
     unit: tokens
     qualifiers:
-      notes: Online inference.
+      notes: "Online inference. Billing mode: sync."
     confidence: official
     source_url: https://docs.volcengine.com/docs/ark/model-pricing?lang=en&redirect=1
     last_verified: '2026-12-17'
-  billing_mode: sync
-- seller_id: bytedance
-  seller_role: creator
-  components:
   - meter: cache_storage
     direction: storage
     modality: text
@@ -143,8 +123,7 @@ pricing_offers:
     denominator: 1000000
     unit: tokens/hour
     qualifiers:
-      notes: Per million cached tokens per hour.
+      notes: "Per million cached tokens per hour. Billing mode: sync."
     confidence: official
     source_url: https://docs.volcengine.com/docs/ark/model-pricing?lang=en&redirect=1
     last_verified: '2026-12-17'
-  billing_mode: sync

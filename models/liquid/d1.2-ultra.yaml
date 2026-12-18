@@ -2,13 +2,13 @@ id: d1.2-ultra
 provider: liquid
 display_name: Liquid D1.2 Ultra
 status: active
-release_date: null
-deprecation_date: null
-sunset_date: null
-replacement: null
-context_window: null
+release_date:
+deprecation_date:
+sunset_date:
+replacement:
+context_window:
 context_window_state: unknown
-max_output_tokens: null
+max_output_tokens:
 max_output_tokens_state: not_applicable
 modalities:
   input: [text, image, audio]
@@ -22,49 +22,52 @@ parameters:
   rejected: []
   deprecated_for_this_model: []
 parameters_state: unknown
-pricing: null
+pricing:
 pricing_state: published
 pricing_offers:
-  - seller_id: liquid
-    seller_role: creator
-    route: "POST https://api.liquid.ai/decisions"
-    operation: decision
-    components:
-      - meter: input_tokens
-        direction: input
-        modality: decision
-        state: published
-        rate: "0.042"
-        currency: USD
-        denominator: 1000000
-        unit: tokens
-        confidence: inferred
-        source_url: https://www.liquid.ai
-        last_verified: 2026-12-17
-      - meter: output_tokens
-        direction: output
-        modality: decision
-        state: free
-        currency: USD
-        denominator: 1
-        unit: tokens
-        confidence: inferred
-        source_url: https://www.liquid.ai
-        last_verified: 2026-12-17
-last_verified: 2026-12-17
-confidence: inferred
+- seller_id: liquid
+  seller_role: creator
+  route: POST https://api.liquid.ai/decisions/v1/systemone
+  operation: decision
+  components:
+  - meter: input_tokens
+    direction: input
+    modality: decision
+    state: published
+    rate: '0.042'
+    currency: USD
+    denominator: 1000000
+    unit: tokens
+    confidence: official
+    source_url: https://www.liquid.ai/blog/d1-2
+    last_verified: '2026-12-18'
+last_verified: '2026-12-18'
+confidence: official
 endpoint_family: decisions
 decision_api:
   native: true
   native_name: Liquid Decisions
   endpoints:
-    - "POST https://api.liquid.ai/decisions"
+  - POST https://api.liquid.ai/decisions/v1/systemone
   availability: hosted_api
-  supported_input_modalities: [text, image, audio]
-  notes: "Hosted Liquid AI native decision endpoint; direct liquid.ai pricing page details unverified."
-  sources:
-    - url: https://www.liquid.ai
-      last_verified: 2026-12-17
-sources:
-  - url: https://www.liquid.ai
-    last_verified: 2026-12-17
+  supported_input_modalities:
+  - text
+  - image
+  - audio
+  notes: "Native System One API returns typed answers and probabilities, not generated output tokens. Bills input text and
+    images only; an image is charged as 1.5 input tokens per 32x32 patch, and each additional question adds its text."
+  sources: &id001
+  - url: https://www.liquid.ai/blog/d1-2
+    last_verified: '2026-12-18'
+  primitives:
+  - noul
+  - choice
+  - score
+  - predicate
+  - boolean
+  - number
+  - span
+  - box
+  - locate
+  - probability
+sources: *id001

@@ -22,16 +22,11 @@ parameters:
   supported: [temperature, max_tokens, stream]
   rejected: []
   deprecated_for_this_model: []
-pricing:
-  currency: USD
-  input: 0.10
-  output: 0.35
-  pricing_notes: "50% launch promotion; regular listed rates are USD 0.20 input and USD 0.70 output per million tokens."
+pricing: null
 pricing_state: published
 pricing_offers:
   - seller_id: inception
     seller_role: creator
-    tier_name: launch_promotion
     components:
       - meter: input_tokens
         direction: input
@@ -41,9 +36,26 @@ pricing_offers:
         currency: USD
         denominator: 1000000
         unit: tokens
+        qualifiers:
+          tier_name: launch_promotion
+          notes: "50% launch promotion; no expiry stated by the source."
         confidence: official
         source_url: https://docs.inceptionlabs.ai/get-started/models.md
-        last_verified: 2026-12-17
+        last_verified: 2026-12-18
+      - meter: cached_input_tokens
+        direction: cached_read
+        modality: text
+        state: published
+        rate: "0.01"
+        currency: USD
+        denominator: 1000000
+        unit: tokens
+        qualifiers:
+          tier_name: launch_promotion
+          notes: "50% launch promotion; no expiry stated by the source."
+        confidence: official
+        source_url: https://docs.inceptionlabs.ai/get-started/models.md
+        last_verified: 2026-12-18
       - meter: output_tokens
         direction: output
         modality: text
@@ -52,13 +64,12 @@ pricing_offers:
         currency: USD
         denominator: 1000000
         unit: tokens
+        qualifiers:
+          tier_name: launch_promotion
+          notes: "50% launch promotion; no expiry stated by the source."
         confidence: official
         source_url: https://docs.inceptionlabs.ai/get-started/models.md
-        last_verified: 2026-12-17
-  - seller_id: inception
-    seller_role: creator
-    tier_name: regular_list_price
-    components:
+        last_verified: 2026-12-18
       - meter: input_tokens
         direction: input
         modality: text
@@ -67,9 +78,24 @@ pricing_offers:
         currency: USD
         denominator: 1000000
         unit: tokens
+        qualifiers:
+          tier_name: regular_list_price
         confidence: official
         source_url: https://docs.inceptionlabs.ai/get-started/models.md
-        last_verified: 2026-12-17
+        last_verified: 2026-12-18
+      - meter: cached_input_tokens
+        direction: cached_read
+        modality: text
+        state: published
+        rate: "0.02"
+        currency: USD
+        denominator: 1000000
+        unit: tokens
+        qualifiers:
+          tier_name: regular_list_price
+        confidence: official
+        source_url: https://docs.inceptionlabs.ai/get-started/models.md
+        last_verified: 2026-12-18
       - meter: output_tokens
         direction: output
         modality: text
@@ -78,12 +104,14 @@ pricing_offers:
         currency: USD
         denominator: 1000000
         unit: tokens
+        qualifiers:
+          tier_name: regular_list_price
         confidence: official
         source_url: https://docs.inceptionlabs.ai/get-started/models.md
-        last_verified: 2026-12-17
-last_verified: 2026-12-17
+        last_verified: 2026-12-18
+last_verified: 2026-12-18
 confidence: official
 endpoint_family: chat_completions
 sources:
   - url: https://docs.inceptionlabs.ai/get-started/models.md
-    last_verified: 2026-12-17
+    last_verified: 2026-12-18

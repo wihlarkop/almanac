@@ -6,6 +6,13 @@ release_date: '2026-06-02'
 deprecation_date: null
 sunset_date: '2026-11-24'
 replacement: null
+replacement_absence:
+  reason_code: no_direct_successor
+  summary: Microsoft Foundry's retirement schedule lists no replacement for this exact MAI-Image-2.5 model variant.
+  effective_date: '2026-11-24'
+  sources:
+    - url: https://learn.microsoft.com/en-us/azure/ai-foundry/concepts/model-lifecycle-retirement
+      last_verified: '2026-12-18'
 context_window: 131072
 max_output_tokens: 4096
 modalities:

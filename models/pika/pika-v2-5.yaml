@@ -43,10 +43,6 @@ pricing_offers:
         confidence: official
         source_url: https://dev.pika.art/pricing
         last_verified: 2026-12-17
-  - seller_id: pika
-    seller_role: creator
-    operation: generate
-    components:
       - meter: video_seconds
         direction: operation
         modality: video
@@ -61,10 +57,6 @@ pricing_offers:
         confidence: official
         source_url: https://dev.pika.art/pricing
         last_verified: 2026-12-17
-  - seller_id: pika
-    seller_role: creator
-    operation: generate
-    components:
       - meter: video_seconds
         direction: operation
         modality: video
@@ -79,10 +71,6 @@ pricing_offers:
         confidence: official
         source_url: https://dev.pika.art/pricing
         last_verified: 2026-12-17
-  - seller_id: pika
-    seller_role: creator
-    operation: generate
-    components:
       - meter: video_seconds
         direction: operation
         modality: video
@@ -97,10 +85,6 @@ pricing_offers:
         confidence: official
         source_url: https://dev.pika.art/pricing
         last_verified: 2026-12-17
-  - seller_id: pika
-    seller_role: creator
-    operation: generate
-    components:
       - meter: video_seconds
         direction: operation
         modality: video
@@ -115,10 +99,6 @@ pricing_offers:
         confidence: official
         source_url: https://dev.pika.art/pricing
         last_verified: 2026-12-17
-  - seller_id: pika
-    seller_role: creator
-    operation: generate
-    components:
       - meter: video_seconds
         direction: operation
         modality: video
@@ -133,10 +113,6 @@ pricing_offers:
         confidence: official
         source_url: https://dev.pika.art/pricing
         last_verified: 2026-12-17
-  - seller_id: pika
-    seller_role: creator
-    operation: generate
-    components:
       - meter: video_seconds
         direction: operation
         modality: video
@@ -151,10 +127,6 @@ pricing_offers:
         confidence: official
         source_url: https://dev.pika.art/pricing
         last_verified: 2026-12-17
-  - seller_id: pika
-    seller_role: creator
-    operation: generate
-    components:
       - meter: video_seconds
         direction: operation
         modality: video
@@ -169,10 +141,6 @@ pricing_offers:
         confidence: official
         source_url: https://dev.pika.art/pricing
         last_verified: 2026-12-17
-  - seller_id: pika
-    seller_role: creator
-    operation: generate
-    components:
       - meter: video_seconds
         direction: operation
         modality: video
@@ -187,10 +155,6 @@ pricing_offers:
         confidence: official
         source_url: https://dev.pika.art/pricing
         last_verified: 2026-12-17
-  - seller_id: pika
-    seller_role: creator
-    operation: generate
-    components:
       - meter: video_seconds
         direction: operation
         modality: video
@@ -205,10 +169,6 @@ pricing_offers:
         confidence: official
         source_url: https://dev.pika.art/pricing
         last_verified: 2026-12-17
-  - seller_id: pika
-    seller_role: creator
-    operation: generate
-    components:
       - meter: video_seconds
         direction: operation
         modality: video
@@ -223,10 +183,6 @@ pricing_offers:
         confidence: official
         source_url: https://dev.pika.art/pricing
         last_verified: 2026-12-17
-  - seller_id: pika
-    seller_role: creator
-    operation: generate
-    components:
       - meter: video_seconds
         direction: operation
         modality: video

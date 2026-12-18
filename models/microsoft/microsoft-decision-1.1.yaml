@@ -43,7 +43,6 @@ decision_api:
   - score
   supported_input_modalities:
   - text
-  - json
   - image
   max_questions_per_request: null
   context_window: 32767

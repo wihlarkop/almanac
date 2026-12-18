@@ -1,8 +1,8 @@
 # Wave 4.3 integrated review manifest
 
-**Status:** Draft handoff prepared; independent exact-HEAD SOURCE REVIEW pending.  
-**Branch:** `codex/wave4-3-integrated`  
-**Verified base:** `d784f1c7bb5829929492981b8a451c87a8a355d6` (Wave 4.2 PR #106 on `main`).  
+**Status:** Existing Draft PR #107 repaired; independent exact-HEAD SOURCE REVIEW pending.
+**Branch:** `codex/wave4-3-integrated`
+**Verified base:** `d784f1c7bb5829929492981b8a451c87a8a355d6` (Wave 4.2 PR #106 on `main`).
 **Scope:** creator-only refresh of all 90 provider cohorts. No catalog publication, deployment, scheduled scraping, or main merge.
 
 ## Before and after
@@ -10,11 +10,11 @@
 | Catalog measure | Base | Integrated candidate | Change |
 | --- | ---: | ---: | ---: |
 | Provider YAMLs | 90 | 90 | 0 |
-| Model YAMLs | 1,104 | 1,228 | +124 |
-| Global aliases | 350 | 350 | 0 |
-| Native Decision API models | 23 across 10 providers | 30 across 14 providers | +7 across 4 providers |
+| Model YAMLs | 1,104 | 1,232 | +128 |
+| Global aliases | 350 | 331 | -19 |
+| Native Decision API models | 23 across 10 providers | 32 across 15 providers | +9 across 5 providers |
 
-Static inventory confirms every one of the 1,104 baseline model paths appears in a lane receipt. The 124 new YAMLs are accounted for by exact candidate identities or source-backed API-ID/family crosswalks. A Runway spelling variant `gwm1-avatars` maps to canonical `gwm1_avatars`; global aliases were unchanged. All 350 existing alias targets resolve.
+Static inventory confirms every one of the 1,104 baseline model paths appears in a lane receipt. The 128 new YAMLs are accounted for by exact candidate identities or source-backed API-ID/family crosswalks. A Runway spelling variant `gwm1-avatars` maps to canonical `gwm1_avatars`; global aliases were unchanged. All 350 existing alias targets resolve.
 
 ## Candidate inputs and disposition
 
@@ -36,18 +36,22 @@ Static inventory confirms every one of the 1,104 baseline model paths appears in
 
 - [Pricing reconciliation](w43-pricing-resolution.tsv) maps all 97 exact queue IDs: 67 pricing drifts and 30 conflicts. It records official-source resolutions, explicit unknown/held outcomes, exact units and tiers, and per-entry source URLs and verification dates. Deepgram Flux TTS uses separate tier/operation offer keys; the conflict collision is resolved.
 - Ownership and lifecycle changes, excluded derivatives, canonical ID crosswalks, and unresolved evidence gaps are documented per provider in the lane receipts. Unsupported fields remain unknown or explicitly held. The unverified generated drafts left dirty in the separate Lane D worktree were not integrated.
-- Seven additional native Decision API models are present: Gemini Decision 2, Granite Switch 4.1 30B, Kanana 2 V Decide 3B, Nemotron 3.5 Decision 8B, Guardian 1 Decider, Solar Decide, and Solar Decide Flash. Each has its own typed API/model evidence; ordinary structured output is not counted as native Decision API.
+- The seven requested new native Decision API models are present: Gemini Decision 2, Granite Switch 4.1 30B, Kanana 2 V Decide 3B, Nemotron 3.5 Decision 8B, Guardian 1 Decider, Solar Decide, and Solar Decide Flash. R06 follow-up also repaired five existing Liquid System One records and both Respan Span-01 classifier records against first-party primitive, endpoint, modality, lifecycle, and billing evidence. Span-01 Lite's exact route remains undocumented and is left unasserted. Ordinary structured output is not counted as native Decision API.
 - Lane E includes the additional Hume, LMNT, PlayHT, Suno, and Udio source pass. It records Hume Audio Decisions billing and limits, LMNT service shutdown without an unsupported date, PlayHT API lifecycle, Suno pre-v6 retirements, and unknown Udio v2 identity/lifecycle without inferring retirement from source omission.
-- No global alias edits were made. Candidate alias proposals are retained in lane receipts for human review.
+- Global alias reconciliation removed 19 targets and retargeted three; the exact 22 item dispositions and sources are in [alias resolution](w43-alias-resolution.tsv).
 
 ## Static checks and acceptance state
 
-- **PASS:** static YAML parse with duplicate-key detection for all 1,228 model YAMLs and 90 provider YAMLs.
-- **PASS:** zero duplicate model IDs, wrong model-provider directories, unresolved alias targets, or missing baseline model paths in receipts.
-- **PASS:** lane provider sets are disjoint and cover all 90 provider manifests; all 97 pricing/conflict queue IDs match exactly with no blank required disposition/source fields or generic `pending` status.
-- **PASS:** `git diff --check`.
-- **NOT RUN — SOURCE REVIEW PENDING:** builds, `cargo` checks, validator, tests, application execution, and release checks. No new automated tests were added.
-- **NOT RUN:** consolidated owner API/catalog manual acceptance (QA #54 remains open). A one-time hosted status check on `47f7ba4fc4530257f4440ccf44ea29f9e15dfb17` showed `Validate` and `Build and Push Docker Image` in progress. This documentation-only follow-up may trigger new workflow runs; their status was not checked. The Docker workflow uses `push: false`. Publication and deployment were not performed.
+- **PASS:** Full Draft-07 validation, including conditional rules, duplicate-key detection, provider/model directory identity, and provider/model schema checks across 90 provider YAMLs and 1,232 model YAMLs.
+- **PASS:** Candidate inventory and reconciliation receipt completeness; all 1,104 baseline model paths are accounted for, lane ownership is disjoint across 90 providers, all 97 pricing/conflict queue IDs reconcile, and all 22 alias dispositions are recorded.
+- **PASS:** Pricing state, OfferKey uniqueness, meter/unit compatibility, and source-backed direction-specific exceptions; registry/workflow parity; lifecycle/replacement rules; global alias eligibility; Decision API cross-field checks; Deepgram Flux TTS key uniqueness.
+- **PASS:** Temporary whole-catalog static verifier: **104 errors at the first repair pass; 0 errors at final pass**. The historic hosted Validate run #50106398726 reported 467 errors on the prior reviewed head; it is a separate result.
+- **PASS:** git diff --check found no whitespace errors. Git emitted 77 LF/CRLF working-copy normalization notices; those are recorded as environment warnings.
+- **PASS:** cargo fmt --check; cargo metadata --offline --locked --format-version 1; cargo audit --no-fetch using the local advisory database (1,651 advisories loaded; 333 lockfile dependencies scanned; exit 0).
+- **WARN / retained gaps:** 25 source-backed lifecycle records still lack verified successor/absence evidence; Respan Span-01 Lite has no published model-specific endpoint route. These facts remain unknown/unasserted. The static checker reports 27 total warnings including these 26 evidence gaps and one grouped Git line-ending notice.
+- **NOT RUN — SOURCE REVIEW PENDING:** validator execution, application build/run, Clippy, tests, Docker build/smoke, and release checks. No new automated tests were added.
+- **NOT RUN:** owner manual API/catalog acceptance (QA #54 remains open). Publication, scheduling, deployment, and main merge were not performed.
+- **Hosted CI:** prior reviewed head 7501aad75ff192de3a058af3bb4c6d083c3e21ed had Validate run #50106398726 fail with 467 errors; Docker workflow #50106398880 built the image and failed its smoke test. The repaired head will receive one status check after push; no waiting or polling.
 
 ## Review entry points
 

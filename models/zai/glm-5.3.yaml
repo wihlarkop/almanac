@@ -2,13 +2,13 @@ id: glm-5.3
 provider: zai
 display_name: GLM-5.3
 status: active
-release_date: null
-deprecation_date: null
-sunset_date: null
-replacement: null
-context_window: 1000000
+release_date:
+deprecation_date:
+sunset_date:
+replacement:
+context_window: null
 context_window_state: unknown
-max_output_tokens: 128000
+max_output_tokens: null
 max_output_tokens_state: unknown
 modalities:
   input:
@@ -38,7 +38,6 @@ pricing:
   input: 1.4
   output: 4.4
 pricing_state: published
-unpriced_reason: Public USD token rates for glm-5.3 not yet published on docs.z.ai pricing.
 last_verified: '2026-12-17'
 confidence: official
 endpoint_family: chat_completions
@@ -68,9 +67,6 @@ pricing_offers:
     confidence: official
     source_url: https://docs.z.ai/guides/overview/pricing.md
     last_verified: '2026-12-17'
-- seller_id: zai
-  seller_role: creator
-  components:
   - meter: output_tokens
     direction: output
     modality: text
@@ -84,9 +80,6 @@ pricing_offers:
     confidence: official
     source_url: https://docs.z.ai/guides/overview/pricing.md
     last_verified: '2026-12-17'
-- seller_id: zai
-  seller_role: creator
-  components:
   - meter: cached_input_tokens
     direction: cached_read
     modality: text
@@ -100,9 +93,6 @@ pricing_offers:
     confidence: official
     source_url: https://docs.z.ai/guides/overview/pricing.md
     last_verified: '2026-12-17'
-- seller_id: zai
-  seller_role: creator
-  components:
   - meter: cached_input_storage
     direction: storage
     modality: text
@@ -115,4 +105,3 @@ pricing_offers:
     confidence: official
     source_url: https://docs.z.ai/guides/overview/pricing.md
     last_verified: '2026-12-17'
-pricing_notes: Rates are USD per million tokens; cached storage is a separate limited-time free component.

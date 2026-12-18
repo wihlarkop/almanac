@@ -3,9 +3,9 @@ provider: tencent
 display_name: Hunyuan Turbos Vision Video 20250728
 status: active
 release_date: '2025-07-28'
-deprecation_date: null
-sunset_date: null
-replacement: null
+deprecation_date:
+sunset_date:
+replacement:
 context_window: 32000
 max_output_tokens: 8000
 modalities:
@@ -23,7 +23,7 @@ parameters:
   supported: []
   rejected: []
   deprecated_for_this_model: []
-pricing: null
+pricing:
 pricing_state: published
 unpriced_reason: TokenHub publishes separate input/output CNY token rates; see typed offers.
 pricing_offers:
@@ -43,9 +43,6 @@ pricing_offers:
     confidence: official
     source_url: https://cloud.tencent.com/document/product/1823/130055
     last_verified: '2026-12-17'
-- seller_id: tencent
-  seller_role: creator
-  components:
   - meter: output_tokens
     direction: output
     modality: text

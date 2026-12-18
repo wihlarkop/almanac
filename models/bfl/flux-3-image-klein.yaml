@@ -42,10 +42,6 @@ pricing_offers:
         confidence: official
         source_url: https://bfl.ai/pricing
         last_verified: 2026-12-17
-  - seller_id: bfl
-    seller_role: creator
-    operation: generate
-    components:
       - meter: images
         direction: operation
         modality: image
@@ -59,10 +55,6 @@ pricing_offers:
         confidence: official
         source_url: https://bfl.ai/pricing
         last_verified: 2026-12-17
-  - seller_id: bfl
-    seller_role: creator
-    operation: generate
-    components:
       - meter: images
         direction: operation
         modality: image
@@ -76,10 +68,6 @@ pricing_offers:
         confidence: official
         source_url: https://bfl.ai/pricing
         last_verified: 2026-12-17
-  - seller_id: bfl
-    seller_role: creator
-    operation: generate
-    components:
       - meter: images
         direction: operation
         modality: image
@@ -93,10 +81,6 @@ pricing_offers:
         confidence: official
         source_url: https://bfl.ai/pricing
         last_verified: 2026-12-17
-  - seller_id: bfl
-    seller_role: creator
-    operation: generate
-    components:
       - meter: images
         direction: operation
         modality: image
