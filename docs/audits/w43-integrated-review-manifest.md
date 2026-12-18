@@ -48,6 +48,12 @@ Static inventory confirms every one of the 1,104 baseline model paths appears in
 - **R09 lifecycle/replacement (25):** Moonshot (15), Luma (3), Tencent (3), Amazon (2), and FishAudio (2) retain source-supported lifecycle states. Existing named successors are used only where the mapping is documented; otherwise the new narrow `no_documented_successor` reason records that reviewed sources name no canonical successor. Amazon endpoint EOL is scoped to hosted endpoints, not creator-model retirement. Unknown dates and unsupported successor claims remain absent.
 - The contract compatibility changes are isolated in separate commits: one adds evidence-scoped `no_documented_successor` semantics to the model schema and catalog lifecycle validator; another extends `OfferKey` identity with billing mode and effective dates so distinct conditional/temporal offers are not collapsed.
 
+## Repair file and commit inventory
+
+- The R07–R09 delta from reviewed HEAD `468fd735c18514fc59f0d0a3e205d5c1e417d670` touches 97 unique paths: 9 under `docs/`, 80 model YAMLs, 3 provider YAMLs, 1 schema, and 4 scraper files. [The exact repair file diff](https://github.com/wihlarkop/almanac/compare/468fd735c18514fc59f0d0a3e205d5c1e417d670...codex/wave4-3-integrated) shows every path.
+- Contract commits: `35f1f37232d13eb01e7920344c85222e1ad56f7f` (`fix(catalog): represent sourced missing successors`) and `63f8ccfa58743d64af46e1383935d11178a4cad4` (`fix(pricing): distinguish conditional offer keys`).
+- Catalog, provider provenance, pricing reconciliation, lane receipts, and roadmap integration: `f39b949076a2e3a479c825d961d9f53cc2bf82b1` (`fix(catalog): reconcile Wave 4.3 residual contracts`).
+
 ## Static checks and acceptance state
 
 | Repair | Disposition |
@@ -66,9 +72,9 @@ Static inventory confirms every one of the 1,104 baseline model paths appears in
 - **PASS:** Candidate inventory and reconciliation receipt completeness; all 1,104 baseline model paths are accounted for, lane ownership is disjoint across 90 providers, all 97 pricing/conflict queue IDs reconcile, and all 22 alias dispositions are recorded.
 - **PASS:** Pricing state, OfferKey uniqueness, meter/unit compatibility, and source-backed direction-specific exceptions; registry/workflow parity; lifecycle/replacement rules; global alias eligibility; Decision API cross-field checks; Deepgram Flux TTS key uniqueness.
 - **PASS:** Temporary whole-catalog static verifier mirrors the relevant Rust schema, pricing, provenance, lifecycle, alias, registry, and Decision API rules: **0 errors** across 90 providers, 1,232 model YAMLs, 331 aliases, and 32 native Decision API models. It reconciles all **98** exact prior hosted errors individually (42/31/25); no unexplained residual remains. The earlier temporary-checker mismatch is recorded as corrected by this rule-by-rule mirror.
-- **PASS:** git diff --check found no whitespace errors. Git emitted 77 LF/CRLF working-copy normalization notices; those are recorded as environment warnings.
+- **PASS:** `git diff --check` across the committed 97-path repair delta found no whitespace errors.
 - **PASS:** `cargo fmt --check`; `cargo metadata --offline --locked --format-version 1`; `cargo audit --no-fetch` using the local advisory database (1,651 advisories loaded; 333 lockfile dependencies scanned; exit 0).
-- **WARN / retained gap:** Respan Span-01 Lite's public classifier is documented, but its model-specific endpoint route is not; that route remains unasserted. Fifty Git LF/CRLF working-copy normalization notices are informational; `git diff --check` is clean.
+- **WARN / retained gap:** Respan Span-01 Lite's public classifier is documented, but its model-specific endpoint route is not; that route remains unasserted. During the pre-commit full-diff check, Git also emitted 50 LF/CRLF working-copy normalization notices; they were informational and the diff check found no whitespace errors.
 - **NOT RUN — SOURCE REVIEW PENDING:** validator execution, application build/run, Clippy, tests, Docker build/smoke, and release checks. No new automated tests were added.
 - **NOT RUN:** owner manual API/catalog acceptance (QA #54 remains open). Publication, scheduling, deployment, and main merge were not performed.
 - **Hosted CI on the prior reviewed head `468fd735c18514fc59f0d0a3e205d5c1e417d670`:** Validate #50240525315 failed with exactly 98 errors; Docker #50240525143 passed, including smoke test. Hosted formatting, strict Clippy, and dependency audit passed; existing workspace tests were skipped after validator failure. The updated branch head's automatic workflow status is not polled and is reported separately at handoff.
