@@ -351,12 +351,12 @@ pub(crate) fn validate_model_filter(filter: &ModelFilter) -> Result<(), String> 
         ("pricing", filter.pricing.as_deref()),
         ("query", filter.query.as_deref()),
     ] {
-        if let Some(value) = value {
-            if value.len() > MAX_FILTER_TEXT_LENGTH {
-                return Err(format!(
-                    "{name} filter exceeds {MAX_FILTER_TEXT_LENGTH} bytes"
-                ));
-            }
+        if let Some(value) = value
+            && value.len() > MAX_FILTER_TEXT_LENGTH
+        {
+            return Err(format!(
+                "{name} filter exceeds {MAX_FILTER_TEXT_LENGTH} bytes"
+            ));
         }
     }
 

@@ -136,9 +136,24 @@ pub async fn validate(
     Extension(context): Extension<RequestContext>,
     payload: Result<Json<ValidateRequest>, JsonRejection>,
 ) -> Result<impl IntoResponse, ApiError> {
-    let Json(req) = payload.map_err(|error| ApiError::BadRequest {
-        message: error.body_text(),
-    })?;
+    let Json(req) = match payload {
+        Ok(payload) => payload,
+        Err(error) if error.status() == StatusCode::PAYLOAD_TOO_LARGE => {
+            return Ok((
+                StatusCode::PAYLOAD_TOO_LARGE,
+                Json(ApiResponse::error(
+                    "request body too large",
+                    "PAYLOAD_TOO_LARGE",
+                )),
+            )
+                .into_response());
+        }
+        Err(error) => {
+            return Err(ApiError::BadRequest {
+                message: error.body_text(),
+            });
+        }
+    };
     let state = state.read().await;
 
     let mut errors: Vec<ValidationIssue> = Vec::new();
@@ -260,14 +275,16 @@ pub async fn validate(
     } else {
         StatusCode::UNPROCESSABLE_ENTITY
     };
-    Ok((status, Json(body)))
+    Ok((status, Json(body)).into_response())
 }
+
+type LookupIssue = (String, String, Vec<String>);
 
 fn resolve_model<'a>(
     state: &'a AppState,
     identity: &str,
     requested_provider: Option<&str>,
-) -> (Option<&'a Model>, Option<(String, String, Vec<String>)>) {
+) -> (Option<&'a Model>, Option<LookupIssue>) {
     // Accept a provider-qualified identity without changing the existing
     // optional `provider` request field. If both are supplied, they must agree.
     let (qualified_provider, model_id) = identity
