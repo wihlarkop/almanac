@@ -191,8 +191,19 @@ pub async fn cache_request(
         && path != "/api/v1/health"
         && path != "/api/v1/catalog/health";
 
-    if !is_cacheable || cache.ttl().is_zero() {
+    if !is_cacheable {
         return next.run(request).await;
+    }
+
+    if cache.ttl().is_zero() {
+        let mut response = next.run(request).await;
+        if response.status() == StatusCode::OK {
+            response.headers_mut().insert(
+                HeaderName::from_static("x-cache"),
+                HeaderValue::from_static("MISS"),
+            );
+        }
+        return response;
     }
 
     let query = request.uri().query().unwrap_or("").to_string();

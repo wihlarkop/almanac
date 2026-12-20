@@ -116,7 +116,8 @@ API `GET` responses under `/api/v1/` use a representation-specific weak ETag and
 - A match returns `304` with no body and retains `ETag`, `Last-Modified`, `Cache-Control`, `Vary`, and `X-Cache` when present. `Content-Type` and `Content-Length` are omitted because the response has no body.
 - Catalog data responses use `Cache-Control: public, max-age=300, stale-while-revalidate=60`; `/health` and `/catalog/health` use `no-store`.
 - `Last-Modified` reports the loaded catalog time. Conditional requests use `If-None-Match`; `If-Modified-Since` is not evaluated.
-- On response-cache hits, `Content-Length` is omitted as response metadata is refreshed. Non-JSON transport errors normalized to the API envelope omit stale `Content-Length` and `Content-Encoding` headers.
+- On response-cache hits, stale cached `Content-Length` is removed when response metadata is refreshed; Hyper may generate a new, accurate `Content-Length` from the final response body. Non-JSON transport errors normalized to the API envelope omit stale `Content-Length` and `Content-Encoding` headers.
+- Successful cache-eligible `GET` responses return `X-Cache: MISS` when response caching is disabled (noop cache) or on a cache miss, and `X-Cache: HIT` when served from cache. `/health` and `/catalog/health` are excluded from response caching.
 - `Vary: Accept-Encoding` is set.
 - This validator applies only to `GET` routes under `/api/v1/`; the landing route (`/`) and optional Prometheus route (`/metrics`) are outside it.
 

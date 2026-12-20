@@ -206,7 +206,7 @@ fn document_operation_headers(operation: &mut utoipa::openapi::path::Operation, 
             insert_response_header(
                 response,
                 "X-Cache",
-                "Cache result when the optional response cache is enabled",
+                "Cache result for cache-eligible endpoints (MISS when caching is disabled or uncached, HIT when served from cache)",
             );
         }
     }
