@@ -8,7 +8,7 @@ use crate::{
 };
 use axum::{
     Router,
-    http::{Method, header},
+    http::{HeaderName, Method, header},
     middleware,
     response::IntoResponse,
 };
@@ -19,7 +19,10 @@ use tower_http::{
     cors::{Any, CorsLayer},
     limit::RequestBodyLimitLayer,
 };
-use utoipa::{OpenApi as DeriveOpenApi, openapi::OpenApi};
+use utoipa::{
+    OpenApi as DeriveOpenApi,
+    openapi::{OpenApi, RefOr, header::Header},
+};
 use utoipa_axum::{router::OpenApiRouter, routes};
 use utoipa_scalar::{Scalar, Servable};
 use utoipa_swagger_ui::SwaggerUi;
@@ -57,6 +60,7 @@ struct ApiDoc;
 
 pub fn router(state: Arc<RwLock<AppState>>, cache: Arc<crate::cache::Cache>) -> Router {
     let (api_router, openapi) = api_router().split_for_parts();
+    let openapi = document_response_headers(openapi);
 
     #[allow(unused_mut)]
     let mut r = api_router
@@ -66,8 +70,6 @@ pub fn router(state: Arc<RwLock<AppState>>, cache: Arc<crate::cache::Cache>) -> 
 
     #[cfg(feature = "metrics")]
     {
-        use axum::routing::get;
-        r = r.route("/metrics", get(metrics_route::metrics));
         r = r.layer(middleware::from_fn(crate::metrics::record_request));
     }
 
@@ -90,15 +92,26 @@ pub fn router(state: Arc<RwLock<AppState>>, cache: Arc<crate::cache::Cache>) -> 
     ))
     .layer(CompressionLayer::new())
     .layer(middleware::from_fn(reject_oversized_payload))
+    .layer(RequestBodyLimitLayer::new(MAX_REQUEST_BODY_BYTES as usize))
+    .layer(middleware::from_fn(enforce_request_timeout))
+    .layer(middleware::map_response(handle_method_not_allowed))
     .layer(
         CorsLayer::new()
             .allow_origin(Any)
             .allow_methods([Method::GET, Method::POST])
-            .allow_headers([header::CONTENT_TYPE, header::IF_NONE_MATCH]),
+            .allow_headers([
+                header::CONTENT_TYPE,
+                header::IF_NONE_MATCH,
+                HeaderName::from_static("x-request-id"),
+            ])
+            .expose_headers([
+                header::ETAG,
+                HeaderName::from_static("x-request-id"),
+                HeaderName::from_static("x-cache"),
+                HeaderName::from_static("x-ratelimit-remaining"),
+                header::RETRY_AFTER,
+            ]),
     )
-    .layer(RequestBodyLimitLayer::new(MAX_REQUEST_BODY_BYTES as usize))
-    .layer(middleware::from_fn(enforce_request_timeout))
-    .layer(middleware::map_response(handle_method_not_allowed))
     .layer(middleware::from_fn(attach_request_context))
 }
 
@@ -110,7 +123,7 @@ async fn not_found() -> impl IntoResponse {
 }
 
 pub fn api_router() -> OpenApiRouter<Arc<RwLock<AppState>>> {
-    OpenApiRouter::with_openapi(ApiDoc::openapi())
+    let api_router = OpenApiRouter::with_openapi(ApiDoc::openapi())
         .routes(routes!(root::root))
         .routes(routes!(health::health))
         .routes(routes!(aliases::list_aliases))
@@ -125,11 +138,88 @@ pub fn api_router() -> OpenApiRouter<Arc<RwLock<AppState>>> {
         .routes(routes!(validate::validate))
         .routes(routes!(search::search))
         .routes(routes!(stats::catalog_stats))
-        .routes(routes!(suggest::suggest))
+        .routes(routes!(suggest::suggest));
+
+    #[cfg(feature = "metrics")]
+    let api_router = api_router.routes(routes!(metrics_route::metrics));
+
+    api_router
 }
 
 fn docs_router(openapi: OpenApi) -> Router<Arc<RwLock<AppState>>> {
     Router::new()
         .merge(SwaggerUi::new("/swagger-ui").url("/openapi.json", openapi.clone()))
         .merge(Scalar::with_url("/scalar", openapi))
+}
+
+fn document_response_headers(mut openapi: OpenApi) -> OpenApi {
+    for (path, item) in &mut openapi.paths.paths {
+        if let Some(operation) = item.get.as_mut() {
+            document_operation_headers(operation, path.starts_with("/api/v1/"));
+        }
+        if let Some(operation) = item.post.as_mut() {
+            document_operation_headers(operation, false);
+        }
+    }
+    openapi
+}
+
+fn document_operation_headers(operation: &mut utoipa::openapi::path::Operation, is_api_get: bool) {
+    for (status, response) in &mut operation.responses.responses {
+        let RefOr::T(response) = response else {
+            continue;
+        };
+        insert_response_header(response, "X-Request-Id", "Request correlation identifier");
+        if status.as_str() != "429" {
+            insert_response_header(
+                response,
+                "X-RateLimit-Remaining",
+                "Requests remaining when optional rate limiting is enabled",
+            );
+        }
+        match status.as_str() {
+            "405" => {
+                insert_response_header(response, "Allow", "HTTP methods supported by this resource")
+            }
+            "429" => {
+                insert_response_header(response, "Retry-After", "Seconds to wait before retrying")
+            }
+            _ => {}
+        }
+        if is_api_get && matches!(status.as_str(), "200" | "304") {
+            insert_response_header(response, "ETag", "Weak validator for this representation");
+            insert_response_header(
+                response,
+                "Cache-Control",
+                "Caching policy for this representation",
+            );
+            insert_response_header(
+                response,
+                "Last-Modified",
+                "Catalog load time represented by this response",
+            );
+            insert_response_header(
+                response,
+                "Vary",
+                "Representation dimensions used for caching",
+            );
+            insert_response_header(
+                response,
+                "X-Cache",
+                "Cache result for cache-eligible endpoints (MISS when caching is disabled or uncached, HIT when served from cache)",
+            );
+        }
+    }
+}
+
+fn insert_response_header(
+    response: &mut utoipa::openapi::response::Response,
+    name: &str,
+    description: &str,
+) {
+    response.headers.entry(name.to_string()).or_insert_with(|| {
+        let mut header = Header::default();
+        header.description = Some(description.to_string());
+        RefOr::T(header)
+    });
 }

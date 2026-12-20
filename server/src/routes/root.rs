@@ -20,7 +20,7 @@ pub struct RootData {
     operation_id = "root",
     summary = "Landing",
     description = "Returns API metadata and documentation links.",
-    responses((
+    responses(crate::response::SharedTransportErrorResponses, (
         status = 200,
         description = "API landing metadata",
         body = ApiResponse<RootData>,

@@ -5,14 +5,15 @@ use crate::{
 use axum::{
     Extension,
     extract::{Query, State, rejection::QueryRejection},
-    http::{HeaderMap, StatusCode},
     response::{IntoResponse, Json},
 };
 use serde::{Deserialize, Serialize};
 use std::{cmp::Ordering, sync::Arc};
 use tokio::sync::RwLock;
 
-use super::models::{ModelFilter, clamp_limit, model_matches_filter, sort_models};
+use super::models::{
+    ModelFilter, clamp_limit, model_matches_filter, sort_models, validate_model_filter,
+};
 
 const DEFAULT_LIMIT: usize = 20;
 
@@ -24,22 +25,22 @@ pub struct SearchQuery {
     /// Filter by provider id (comma-separated for multiple)
     #[param(example = "openai")]
     provider: Option<String>,
-    /// Filter by lifecycle status: active, deprecating, deprecated, retired
+    /// Filter by lifecycle status: active, deprecating, deprecated, retired, unknown
     #[param(example = "active")]
     status: Option<String>,
     /// Filter by capability key (comma-separated, e.g. vision,tools)
     #[param(example = "vision")]
     capability: Option<String>,
-    /// Maximum number of results to return
+    /// Maximum number of results to return; zero uses the default
     #[param(example = 5)]
     limit: Option<usize>,
     /// Number of results to skip for pagination
     #[param(example = 0)]
     offset: Option<usize>,
-    /// Sort field when q is absent: provider, id, status, context_window, max_output_tokens
+    /// Sort field when q is absent: provider, id, status, context_window, max_output_tokens, input_price, output_price; unknown fields fall back to provider/ID ordering
     #[param(example = "context_window")]
     sort: Option<String>,
-    /// Sort direction: asc or desc
+    /// Sort direction when q is absent; unrecognized values use ascending order
     #[param(example = "desc")]
     order: Option<String>,
     /// Filter by required input modality (e.g. image, audio)
@@ -112,6 +113,7 @@ pub struct SearchResult {
     description = "Fuzzy + filter search returning ranked results with match metadata.",
     params(SearchQuery),
     responses(
+        crate::response::SharedTransportErrorResponses,
         (
             status = 200,
             description = "Search model catalog",
@@ -172,27 +174,33 @@ pub struct SearchResult {
                     })
                 ))
             )
-        )
+        ),
+        (status = 304, description = "This search representation matches the supplied ETag")
     )
 )]
 pub async fn search(
     State(state): State<Arc<RwLock<AppState>>>,
     Extension(context): Extension<RequestContext>,
     query: Result<Query<SearchQuery>, QueryRejection>,
-    headers: HeaderMap,
 ) -> Result<impl IntoResponse, ApiError> {
     let Query(query) = query.map_err(|error| ApiError::BadRequest {
         message: error.body_text(),
     })?;
     let q = query.q().map(str::to_string);
+    if q.as_ref().is_some_and(|q| q.chars().count() > 256) {
+        return Err(ApiError::BadRequest {
+            message: "query exceeds 256 characters".to_string(),
+        });
+    }
+    if query.offset.is_some_and(|offset| offset > 100_000) {
+        return Err(ApiError::BadRequest {
+            message: "offset exceeds 100000".to_string(),
+        });
+    }
     let filter = query.filter();
+    validate_model_filter(&filter).map_err(|message| ApiError::BadRequest { message })?;
     let state = state.read().await;
 
-    if let Some(inm) = headers.get("if-none-match")
-        && inm.as_bytes() == state.etag.as_bytes()
-    {
-        return Ok(StatusCode::NOT_MODIFIED.into_response());
-    }
     let mut results = Vec::new();
 
     for model in state
@@ -221,11 +229,16 @@ pub async fn search(
     }
 
     if q.is_some() {
+        let query = q.as_deref().unwrap_or_default();
         results.sort_by(|left, right| {
-            right
-                .score
-                .partial_cmp(&left.score)
-                .unwrap_or(Ordering::Equal)
+            match_rank(left, query)
+                .cmp(&match_rank(right, query))
+                .then_with(|| {
+                    right
+                        .score
+                        .partial_cmp(&left.score)
+                        .unwrap_or(Ordering::Equal)
+                })
                 .then_with(|| left.model.provider.cmp(&right.model.provider))
                 .then_with(|| left.model.id.cmp(&right.model.id))
         });
@@ -252,6 +265,15 @@ pub async fn search(
         data, limit, offset, total, &context,
     ))
     .into_response())
+}
+
+fn match_rank(result: &SearchResult, query: &str) -> u8 {
+    match (result.matched.as_deref(), result.match_type.as_deref()) {
+        (Some(matched), Some("id")) if matched.eq_ignore_ascii_case(query) => 0,
+        (Some(matched), Some("alias")) if matched.eq_ignore_ascii_case(query) => 1,
+        (Some(matched), Some("display_name")) if matched.eq_ignore_ascii_case(query) => 2,
+        _ => 3,
+    }
 }
 
 fn match_type_name(match_type: fuzzy::MatchType) -> &'static str {

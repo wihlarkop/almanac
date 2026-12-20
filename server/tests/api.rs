@@ -117,7 +117,12 @@ async fn cache_policy_is_consistent_for_catalog_read_endpoints() {
             .unwrap();
 
         assert_eq!(response.status(), StatusCode::OK, "{endpoint}");
-        assert_catalog_cache_headers(response.headers());
+        if endpoint == "/api/v1/catalog/health" {
+            assert_eq!(response.headers().get("cache-control").unwrap(), "no-store");
+            assert!(response.headers().contains_key("etag"));
+        } else {
+            assert_catalog_cache_headers(response.headers());
+        }
     }
 }
 

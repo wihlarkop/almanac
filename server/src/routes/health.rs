@@ -21,29 +21,33 @@ pub struct HealthData {
     operation_id = "health",
     summary = "Server health",
     description = "Returns server status and loaded catalog counts.",
-    responses((
-        status = 200,
-        description = "Server health status",
-        body = ApiResponse<HealthData>,
-        examples(
-            ("ok" = (
-                summary = "Healthy server",
-                value = json!({
-                    "success": true,
-                    "message": "OK",
-                    "data": {
-                        "status": "ok",
-                        "version": "0.27.0",
-                        "total_models": 120,
-                        "total_providers": 12,
-                        "total_aliases": 40
-                    },
-                    "meta": { "timestamp": "2026-05-03T00:00:00Z" },
-                    "error": null
-                })
-            ))
-        )
-    ))
+    responses(
+        crate::response::SharedTransportErrorResponses,
+        (
+            status = 200,
+            description = "Server health status",
+            body = ApiResponse<HealthData>,
+            examples(
+                ("ok" = (
+                    summary = "Healthy server",
+                    value = json!({
+                        "success": true,
+                        "message": "OK",
+                        "data": {
+                            "status": "ok",
+                            "version": "0.27.0",
+                            "total_models": 120,
+                            "total_providers": 12,
+                            "total_aliases": 40
+                        },
+                        "meta": { "timestamp": "2026-05-03T00:00:00Z" },
+                        "error": null
+                    })
+                ))
+            )
+        ),
+        (status = 304, description = "This health representation matches the supplied ETag")
+    )
 )]
 pub async fn health(
     State(state): State<Arc<RwLock<AppState>>>,

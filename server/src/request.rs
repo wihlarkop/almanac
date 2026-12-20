@@ -1,10 +1,12 @@
-use crate::{response::ApiResponse, state::AppState};
+use crate::{error::ApiError, response::ApiResponse, state::AppState};
 use axum::{
+    body::{Body, HttpBody, to_bytes},
     extract::{ConnectInfo, Request, State},
     http::{HeaderName, HeaderValue, StatusCode, header},
     middleware::Next,
     response::{IntoResponse, Json, Response},
 };
+use sha2::{Digest, Sha256};
 use std::{
     collections::HashMap,
     net::{IpAddr, Ipv4Addr, SocketAddr},
@@ -14,10 +16,11 @@ use std::{
     },
     time::{Duration, Instant, SystemTime, UNIX_EPOCH},
 };
-use time::OffsetDateTime;
+use time::{OffsetDateTime, format_description::well_known::Rfc3339};
 use tokio::sync::RwLock;
 
 pub const MAX_REQUEST_BODY_BYTES: u64 = 64 * 1024;
+const MAX_VALIDATOR_BODY_BYTES: usize = 10 * 1024 * 1024;
 
 static NEXT_REQUEST_ID: AtomicU64 = AtomicU64::new(1);
 
@@ -41,13 +44,7 @@ pub async fn attach_request_context(mut request: Request, next: Next) -> Respons
         .get(header::USER_AGENT)
         .and_then(|v| v.to_str().ok())
         .map(ToOwned::to_owned);
-    let request_id = request
-        .headers()
-        .get("x-request-id")
-        .and_then(|value| value.to_str().ok())
-        .filter(|value| !value.trim().is_empty())
-        .map(ToOwned::to_owned)
-        .unwrap_or_else(new_request_id);
+    let request_id = request_id_from_headers(request.headers());
 
     let started_at = Instant::now();
     request.extensions_mut().insert(RequestContext {
@@ -56,6 +53,7 @@ pub async fn attach_request_context(mut request: Request, next: Next) -> Respons
     });
 
     let mut response = next.run(request).await;
+    normalize_non_json_error(&mut response);
     let status = response.status().as_u16();
     let latency_ms = started_at.elapsed().as_secs_f64() * 1000.0;
     match status {
@@ -295,6 +293,9 @@ pub async fn enforce_rate_limit(
     request: Request,
     next: Next,
 ) -> Response {
+    if request.method() == axum::http::Method::OPTIONS {
+        return next.run(request).await;
+    }
     let ip = extract_client_ip(&request);
     match limiter.check(ip).await {
         RateLimitResult::Allowed { remaining } => {
@@ -308,13 +309,7 @@ pub async fn enforce_rate_limit(
         }
         RateLimitResult::Limited { retry_after_secs } => {
             let path = request.uri().path().to_string();
-            let request_id = request
-                .headers()
-                .get("x-request-id")
-                .and_then(|v| v.to_str().ok())
-                .filter(|v| !v.trim().is_empty())
-                .map(ToOwned::to_owned)
-                .unwrap_or_else(new_request_id);
+            let request_id = request_id_from_headers(request.headers());
             tracing::warn!(
                 request_id = %request_id,
                 ip = %ip,
@@ -336,6 +331,19 @@ pub async fn enforce_rate_limit(
             if let Ok(value) = HeaderValue::from_str(&request_id) {
                 response.headers_mut().insert("x-request-id", value);
             }
+            if request.headers().contains_key(header::ORIGIN) {
+                response.headers_mut().insert(
+                    HeaderName::from_static("access-control-allow-origin"),
+                    HeaderValue::from_static("*"),
+                );
+                response.headers_mut().insert(
+                    HeaderName::from_static("access-control-expose-headers"),
+                    HeaderValue::from_static(
+                        "etag, x-request-id, x-cache, x-ratelimit-remaining, retry-after",
+                    ),
+                );
+            }
+            set_security_headers(response.headers_mut());
             response
         }
     }
@@ -373,7 +381,8 @@ fn trust_proxy_headers() -> bool {
 
 pub async fn handle_method_not_allowed(response: Response) -> Response {
     if response.status() == StatusCode::METHOD_NOT_ALLOWED {
-        return (
+        let allow = response.headers().get(header::ALLOW).cloned();
+        let mut normalized = (
             StatusCode::METHOD_NOT_ALLOWED,
             Json(ApiResponse::error(
                 "method not allowed",
@@ -381,6 +390,10 @@ pub async fn handle_method_not_allowed(response: Response) -> Response {
             )),
         )
             .into_response();
+        if let Some(allow) = allow {
+            normalized.headers_mut().insert(header::ALLOW, allow);
+        }
+        return normalized;
     }
     response
 }
@@ -392,32 +405,89 @@ pub async fn inject_cache_headers(
     request: Request,
     next: Next,
 ) -> Response {
-    let method = request.method().clone();
-    let mut response = next.run(request).await;
+    let path = request.uri().path().to_string();
+    let is_api_get = request.method() == axum::http::Method::GET && path.starts_with("/api/v1/");
+    let query = request.uri().query().unwrap_or_default().to_string();
+    let validators: Vec<String> = request
+        .headers()
+        .get_all(header::IF_NONE_MATCH)
+        .iter()
+        .filter_map(|value| value.to_str().ok().map(ToOwned::to_owned))
+        .collect();
+    let context = request.extensions().get::<RequestContext>().cloned();
+    let response = next.run(request).await;
 
-    if method != axum::http::Method::GET || !response.status().is_success() {
+    if !is_api_get || response.status() != StatusCode::OK {
         return response;
     }
 
-    let (etag, loaded_at) = {
-        let s = state.read().await;
-        (s.etag.clone(), s.loaded_at)
-    };
-
-    let headers = response.headers_mut();
-    headers.insert(
-        header::CACHE_CONTROL,
-        HeaderValue::from_static("public, max-age=300, stale-while-revalidate=60"),
-    );
-    if let Ok(value) = HeaderValue::from_str(&etag) {
-        headers.insert(header::ETAG, value);
-    }
+    let cache_hit = response
+        .headers()
+        .get("x-cache")
+        .and_then(|value| value.to_str().ok())
+        == Some("HIT");
+    let (mut parts, body) = response.into_parts();
+    let loaded_at = state.read().await.loaded_at;
     if let Ok(value) = HeaderValue::from_str(&format_http_date(loaded_at)) {
-        headers.insert(header::LAST_MODIFIED, value);
+        parts.headers.insert(header::LAST_MODIFIED, value);
     }
-    headers.insert(header::VARY, HeaderValue::from_static("Accept-Encoding"));
+    if body
+        .size_hint()
+        .upper()
+        .is_none_or(|size| size > MAX_VALIDATOR_BODY_BYTES as u64)
+    {
+        return Response::from_parts(parts, body);
+    }
+    let bytes = match to_bytes(body, MAX_VALIDATOR_BODY_BYTES).await {
+        Ok(bytes) => bytes,
+        Err(error) => {
+            tracing::error!(%error, path = %path, "unable to read response for validator");
+            return ApiError::Internal(anyhow::anyhow!("response validator generation failed"))
+                .into_response();
+        }
+    };
+    let bytes = if cache_hit {
+        refresh_cached_metadata(&bytes, context.as_ref()).unwrap_or_else(|| bytes.clone())
+    } else {
+        bytes
+    };
+    let etag = representation_etag(&path, &query, &bytes);
 
-    response
+    let cache_control = if !path.starts_with("/api/v1/")
+        || path == "/api/v1/health"
+        || path == "/api/v1/catalog/health"
+    {
+        "no-store"
+    } else {
+        "public, max-age=300, stale-while-revalidate=60"
+    };
+    parts.headers.insert(
+        header::CACHE_CONTROL,
+        HeaderValue::from_static(cache_control),
+    );
+    parts.headers.insert(
+        header::ETAG,
+        HeaderValue::from_str(&etag).expect("generated ETag is valid"),
+    );
+    parts
+        .headers
+        .insert(header::VARY, HeaderValue::from_static("Accept-Encoding"));
+    if cache_hit {
+        parts.headers.remove(header::CONTENT_LENGTH);
+    }
+
+    if validators
+        .iter()
+        .any(|header| if_none_match_matches(header, &etag))
+    {
+        let mut not_modified = Response::from_parts(parts, Body::empty());
+        *not_modified.status_mut() = StatusCode::NOT_MODIFIED;
+        not_modified.headers_mut().remove(header::CONTENT_LENGTH);
+        not_modified.headers_mut().remove(header::CONTENT_TYPE);
+        return not_modified;
+    }
+
+    Response::from_parts(parts, Body::from(bytes))
 }
 
 fn format_http_date(dt: OffsetDateTime) -> String {
@@ -454,6 +524,135 @@ fn format_http_date(dt: OffsetDateTime) -> String {
         dt.minute(),
         dt.second(),
     )
+}
+
+fn request_id_from_headers(headers: &axum::http::HeaderMap) -> String {
+    headers
+        .get("x-request-id")
+        .and_then(|value| value.to_str().ok())
+        .map(str::trim)
+        .filter(|value| {
+            !value.is_empty()
+                && value.len() <= 128
+                && value
+                    .bytes()
+                    .all(|byte| byte.is_ascii_alphanumeric() || b"-_.:".contains(&byte))
+        })
+        .map(ToOwned::to_owned)
+        .unwrap_or_else(new_request_id)
+}
+
+fn representation_etag(path: &str, query: &str, body: &[u8]) -> String {
+    let normalized_body = serde_json::from_slice::<serde_json::Value>(body)
+        .ok()
+        .and_then(|mut value| {
+            let meta = value.get_mut("meta")?.as_object_mut()?;
+            meta.remove("request_id");
+            meta.remove("timestamp");
+            meta.remove("execution_time_seconds");
+            serde_json::to_vec(&value).ok()
+        })
+        .unwrap_or_else(|| body.to_vec());
+    let mut hasher = Sha256::new();
+    for part in [
+        path.as_bytes(),
+        query.as_bytes(),
+        normalized_body.as_slice(),
+    ] {
+        hasher.update((part.len() as u64).to_be_bytes());
+        hasher.update(part);
+    }
+    format!("W/\"{}\"", hex::encode(hasher.finalize()))
+}
+
+fn if_none_match_matches(value: &str, current: &str) -> bool {
+    let current = current.strip_prefix("W/").unwrap_or(current);
+    let mut quoted = false;
+    let mut start = 0;
+    for (index, byte) in value.bytes().enumerate() {
+        if byte == b'"' {
+            quoted = !quoted;
+        } else if byte == b',' && !quoted {
+            if matches_etag_token(&value[start..index], current) {
+                return true;
+            }
+            start = index + 1;
+        }
+    }
+    matches_etag_token(&value[start..], current)
+}
+
+fn matches_etag_token(token: &str, current: &str) -> bool {
+    let token = token.trim();
+    if token == "*" {
+        return true;
+    }
+    token.strip_prefix("W/").unwrap_or(token) == current
+}
+
+fn refresh_cached_metadata(
+    body: &[u8],
+    context: Option<&RequestContext>,
+) -> Option<axum::body::Bytes> {
+    let context = context?;
+    let mut value = serde_json::from_slice::<serde_json::Value>(body).ok()?;
+    let meta = value.get_mut("meta")?.as_object_mut()?;
+    meta.insert(
+        "request_id".to_string(),
+        serde_json::Value::String(context.request_id.clone()),
+    );
+    meta.insert(
+        "timestamp".to_string(),
+        serde_json::Value::String(
+            OffsetDateTime::now_utc()
+                .format(&Rfc3339)
+                .unwrap_or_else(|_| "1970-01-01T00:00:00Z".to_string()),
+        ),
+    );
+    meta.insert(
+        "execution_time_seconds".to_string(),
+        serde_json::json!(context.started_at.elapsed().as_secs_f64()),
+    );
+    serde_json::to_vec(&value).ok().map(Into::into)
+}
+
+fn normalize_non_json_error(response: &mut Response) {
+    if !response.status().is_client_error() && !response.status().is_server_error() {
+        return;
+    }
+    let is_json = response
+        .headers()
+        .get(header::CONTENT_TYPE)
+        .and_then(|value| value.to_str().ok())
+        .is_some_and(|value| value.starts_with("application/json"));
+    if is_json {
+        return;
+    }
+    let status = response.status();
+    let (message, code) = match status {
+        StatusCode::BAD_REQUEST => ("invalid request", "BAD_REQUEST"),
+        StatusCode::NOT_FOUND => ("resource not found", "NOT_FOUND"),
+        StatusCode::METHOD_NOT_ALLOWED => ("method not allowed", "METHOD_NOT_ALLOWED"),
+        StatusCode::PAYLOAD_TOO_LARGE => ("request body too large", "PAYLOAD_TOO_LARGE"),
+        StatusCode::UNSUPPORTED_MEDIA_TYPE => ("unsupported media type", "UNSUPPORTED_MEDIA_TYPE"),
+        StatusCode::UNPROCESSABLE_ENTITY => {
+            ("request could not be processed", "UNPROCESSABLE_ENTITY")
+        }
+        StatusCode::REQUEST_TIMEOUT => ("request timed out", "REQUEST_TIMEOUT"),
+        StatusCode::TOO_MANY_REQUESTS => ("rate limit exceeded", "RATE_LIMIT_EXCEEDED"),
+        StatusCode::GATEWAY_TIMEOUT => ("gateway timeout", "GATEWAY_TIMEOUT"),
+        _ if status.is_server_error() => ("internal server error", "INTERNAL_SERVER_ERROR"),
+        _ => ("request failed", "HTTP_ERROR"),
+    };
+    let error = Json(ApiResponse::error(message, code)).into_response();
+    let (_, error_body) = error.into_parts();
+    *response.body_mut() = error_body;
+    response.headers_mut().insert(
+        header::CONTENT_TYPE,
+        HeaderValue::from_static("application/json"),
+    );
+    response.headers_mut().remove(header::CONTENT_LENGTH);
+    response.headers_mut().remove(header::CONTENT_ENCODING);
 }
 
 // --- Security headers ---

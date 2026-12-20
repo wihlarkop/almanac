@@ -5,7 +5,6 @@ use crate::{
 use axum::{
     Extension,
     extract::{Path, Query, State, rejection::QueryRejection},
-    http::{HeaderMap, StatusCode},
     response::{IntoResponse, Json},
 };
 use serde::Deserialize;
@@ -34,6 +33,7 @@ pub struct ProviderFilter {
     description = "Paginated provider list with ETag support.",
     params(ProviderFilter),
     responses(
+        crate::response::SharedTransportErrorResponses,
         (
             status = 200,
             description = "Provider list",
@@ -58,14 +58,13 @@ pub struct ProviderFilter {
                 ))
             )
         ),
-        (status = 304, description = "Catalog not modified")
+        (status = 304, description = "This provider-list representation matches the supplied ETag")
     )
 )]
 pub async fn list_providers(
     State(state): State<Arc<RwLock<AppState>>>,
     Extension(context): Extension<RequestContext>,
     query: Result<Query<ProviderFilter>, QueryRejection>,
-    headers: HeaderMap,
 ) -> impl IntoResponse {
     let Query(filter) = match query {
         Ok(q) => q,
@@ -77,12 +76,6 @@ pub async fn list_providers(
         }
     };
     let state = state.read().await;
-
-    if let Some(inm) = headers.get("if-none-match")
-        && inm.as_bytes() == state.etag.as_bytes()
-    {
-        return StatusCode::NOT_MODIFIED.into_response();
-    }
 
     let total = state.providers.len();
     let offset = filter.offset.unwrap_or(0).min(total);
@@ -114,6 +107,7 @@ pub async fn list_providers(
     description = "Returns metadata for a single provider.",
     params(("id" = String, Path, description = "Provider id", example = "openai")),
     responses(
+        crate::response::SharedTransportErrorResponses,
         (
             status = 200,
             description = "Provider metadata",
@@ -136,7 +130,7 @@ pub async fn list_providers(
                 ))
             )
         ),
-        (status = 304, description = "Catalog not modified"),
+        (status = 304, description = "This provider representation matches the supplied ETag"),
         (
             status = 404,
             description = "Provider not found",
@@ -160,7 +154,6 @@ pub async fn get_provider(
     State(state): State<Arc<RwLock<AppState>>>,
     Extension(context): Extension<RequestContext>,
     Path(id): Path<String>,
-    headers: HeaderMap,
 ) -> impl IntoResponse {
     let state = state.read().await;
 
@@ -168,11 +161,6 @@ pub async fn get_provider(
     match provider {
         None => ApiError::ProviderNotFound { provider: id }.into_response(),
         Some(provider) => {
-            if let Some(inm) = headers.get("if-none-match")
-                && inm.as_bytes() == state.etag.as_bytes()
-            {
-                return StatusCode::NOT_MODIFIED.into_response();
-            }
             Json(ApiResponse::ok_with_context(provider.clone(), &context)).into_response()
         }
     }
