@@ -15,7 +15,7 @@ Discover first-party AI models, look up canonical model identifiers, check capab
 | ---: | ---: | ---: | ---: |
 | 1,232 | 90 | 331 | 32 |
 
-*Wave 4.3 merged on December 18, 2026. Counts describe the catalog snapshot in this source revision, not live API availability or independently verified current pricing. The native Decision API count spans 15 creators. Use `GET /api/v1/stats` for statistics from your running instance.*
+*Wave 5 (PR #108) merged on `main`. Counts describe the catalog snapshot in this source revision, not live API availability or independently verified current pricing. The native Decision API count spans 15 creators. Use `GET /api/v1/stats` for statistics from your running instance.*
 
 ## What Almanac provides
 

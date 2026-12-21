@@ -1,12 +1,16 @@
-use crate::{error::ApiError, request::RequestContext, response::ApiResponse, state::AppState};
+use crate::{
+    error::ApiError,
+    request::RequestContext,
+    response::ApiResponse,
+    state::{AppState, CatalogSnapshot},
+};
 use axum::{
     Extension,
-    extract::{Path, Query, State, rejection::QueryRejection},
+    extract::{Path, Query, rejection::QueryRejection},
     response::{IntoResponse, Json},
 };
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
-use tokio::sync::RwLock;
 
 const DEFAULT_LIMIT: usize = 100;
 const MAX_LIMIT: usize = 200;
@@ -65,7 +69,7 @@ pub struct AliasMapping {
     )
 )]
 pub async fn list_aliases(
-    State(state): State<Arc<RwLock<AppState>>>,
+    Extension(state): Extension<Arc<CatalogSnapshot>>,
     Extension(context): Extension<RequestContext>,
     query: Result<Query<AliasFilter>, QueryRejection>,
 ) -> impl IntoResponse {
@@ -78,11 +82,11 @@ pub async fn list_aliases(
             .into_response();
         }
     };
-    let state = state.read().await;
+    let state = state.state.as_ref();
     let mut all_aliases = state
         .aliases
         .iter()
-        .map(|(alias, canonical_id)| alias_mapping(&state, alias, canonical_id))
+        .map(|(alias, canonical_id)| alias_mapping(state, alias, canonical_id))
         .collect::<Vec<_>>();
     all_aliases.sort_by(|left, right| left.alias.cmp(&right.alias));
 
@@ -153,17 +157,17 @@ pub async fn list_aliases(
     )
 )]
 pub async fn get_alias(
-    State(state): State<Arc<RwLock<AppState>>>,
+    Extension(state): Extension<Arc<CatalogSnapshot>>,
     Extension(context): Extension<RequestContext>,
     Path(alias): Path<String>,
 ) -> impl IntoResponse {
-    let state = state.read().await;
+    let state = state.state.as_ref();
     let Some(canonical_id) = state.aliases.get(&alias) else {
         return ApiError::AliasNotFound { alias }.into_response();
     };
 
     Json(ApiResponse::ok_with_context(
-        alias_mapping(&state, &alias, canonical_id),
+        alias_mapping(state, &alias, canonical_id),
         &context,
     ))
     .into_response()

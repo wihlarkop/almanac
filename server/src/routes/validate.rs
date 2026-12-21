@@ -4,17 +4,16 @@ use crate::{
     fuzzy,
     request::RequestContext,
     response::ApiResponse,
-    state::AppState,
+    state::{AppState, CatalogSnapshot},
 };
 use axum::{
     Extension,
-    extract::{State, rejection::JsonRejection},
+    extract::rejection::JsonRejection,
     http::StatusCode,
     response::{IntoResponse, Json},
 };
 use serde::{Deserialize, Serialize};
 use std::{collections::HashMap, sync::Arc};
-use tokio::sync::RwLock;
 
 #[derive(Deserialize, utoipa::ToSchema)]
 pub struct ValidateRequest {
@@ -132,7 +131,7 @@ pub struct ValidationIssue {
     )
 )]
 pub async fn validate(
-    State(state): State<Arc<RwLock<AppState>>>,
+    Extension(state): Extension<Arc<CatalogSnapshot>>,
     Extension(context): Extension<RequestContext>,
     payload: Result<Json<ValidateRequest>, JsonRejection>,
 ) -> Result<impl IntoResponse, ApiError> {
@@ -154,17 +153,17 @@ pub async fn validate(
             });
         }
     };
-    let state = state.read().await;
+    let state = state.state.as_ref();
 
     let mut errors: Vec<ValidationIssue> = Vec::new();
     let mut warnings: Vec<ValidationIssue> = Vec::new();
 
-    let (model, lookup_issue) = resolve_model(&state, &req.model, req.provider.as_deref());
+    let (model, lookup_issue) = resolve_model(state, &req.model, req.provider.as_deref());
 
     let canonical_id = match model {
         None => {
             let (code, message, suggestions) = lookup_issue.unwrap_or_else(|| {
-                let suggestions = fuzzy::top_matches(&state, &req.model, 5, 0.7)
+                let suggestions = fuzzy::top_matches(state, &req.model, 5, 0.7)
                     .into_iter()
                     .map(|(id, _)| id)
                     .collect();

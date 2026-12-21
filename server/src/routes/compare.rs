@@ -7,16 +7,15 @@ use crate::{
     error::ApiError,
     request::RequestContext,
     response::ApiResponse,
-    state::AppState,
+    state::CatalogSnapshot,
 };
 use axum::{
     Extension,
-    extract::{Query, State, rejection::QueryRejection},
+    extract::{Query, rejection::QueryRejection},
     response::{IntoResponse, Json},
 };
 use serde::{Deserialize, Serialize};
 use std::{collections::HashSet, sync::Arc};
-use tokio::sync::RwLock;
 
 #[derive(Deserialize, utoipa::IntoParams)]
 pub struct CompareQuery {
@@ -200,7 +199,7 @@ pub struct PricingBreakdownEntry {
     )
 )]
 pub async fn compare(
-    State(state): State<Arc<RwLock<AppState>>>,
+    Extension(state): Extension<Arc<CatalogSnapshot>>,
     Extension(context): Extension<RequestContext>,
     query: Result<Query<CompareQuery>, QueryRejection>,
 ) -> Result<impl IntoResponse, ApiError> {
@@ -226,7 +225,7 @@ pub async fn compare(
         });
     }
 
-    let state = state.read().await;
+    let state = state.state.as_ref();
 
     let mut models = Vec::with_capacity(refs.len());
     for (provider, id) in refs {
@@ -239,13 +238,14 @@ pub async fn compare(
         models.push(model);
     }
 
+    let comparable_token_set = has_comparable_token_set(&models);
     let summary = CompareSummary {
         max_context_window: models.iter().filter_map(|model| model.context_window).max(),
         max_output_tokens: models
             .iter()
             .filter_map(|model| model.max_output_tokens)
             .max(),
-        cheapest_input: if has_comparable_token_set(&models) {
+        cheapest_input: if comparable_token_set {
             models
                 .iter()
                 .filter(|model| model.has_comparable_token_pricing())
@@ -260,7 +260,7 @@ pub async fn compare(
         } else {
             None
         },
-        cheapest_output: if has_comparable_token_set(&models) {
+        cheapest_output: if comparable_token_set {
             models
                 .iter()
                 .filter(|model| model.has_comparable_token_pricing())
@@ -276,7 +276,11 @@ pub async fn compare(
             None
         },
         pricing_breakdown: build_pricing_breakdown(&models),
-        comparability_note: comparability_note(&models),
+        comparability_note: if comparable_token_set {
+            None
+        } else {
+            comparability_note(&models)
+        },
     };
 
     Ok(Json(ApiResponse::ok_with_context(
@@ -313,14 +317,19 @@ fn consistent_commercial_offer_basis(models: &[Model]) -> bool {
 }
 
 fn has_comparable_token_set(models: &[Model]) -> bool {
-    !models.is_empty()
-        && models.iter().all(Model::has_comparable_token_pricing)
-        && models
-            .iter()
-            .filter_map(|model| model.pricing.as_ref().map(|pricing| &pricing.currency))
-            .collect::<HashSet<_>>()
-            .len()
-            == 1
+    if models.is_empty() || !models.iter().all(Model::has_comparable_token_pricing) {
+        return false;
+    }
+    let mut currencies = models.iter().filter_map(|model| {
+        model
+            .pricing
+            .as_ref()
+            .map(|pricing| pricing.currency.as_str())
+    });
+    let Some(first_currency) = currencies.next() else {
+        return false;
+    };
+    currencies.all(|currency| currency == first_currency)
         && consistent_commercial_offer_basis(models)
 }
 

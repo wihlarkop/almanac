@@ -1,14 +1,13 @@
 use crate::{
-    error::ApiError, fuzzy, request::RequestContext, response::ApiResponse, state::AppState,
+    error::ApiError, fuzzy, request::RequestContext, response::ApiResponse, state::CatalogSnapshot,
 };
 use axum::{
     Extension,
-    extract::{Query, State, rejection::QueryRejection},
+    extract::{Query, rejection::QueryRejection},
     response::Json,
 };
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
-use tokio::sync::RwLock;
 
 #[derive(Deserialize, utoipa::IntoParams)]
 pub struct SuggestQuery {
@@ -72,7 +71,7 @@ pub struct SuggestResult {
     )
 )]
 pub async fn suggest(
-    State(state): State<Arc<RwLock<AppState>>>,
+    Extension(state): Extension<Arc<CatalogSnapshot>>,
     Extension(context): Extension<RequestContext>,
     query: Result<Query<SuggestQuery>, QueryRejection>,
 ) -> Result<Json<ApiResponse<Vec<SuggestResult>>>, ApiError> {
@@ -93,7 +92,7 @@ pub async fn suggest(
             message: "provider filter exceeds 256 bytes".to_string(),
         });
     }
-    let state = state.read().await;
+    let state = state.state.as_ref();
 
     let provider = params
         .provider
@@ -103,26 +102,27 @@ pub async fn suggest(
     let limit = params.limit.filter(|limit| *limit > 0).unwrap_or(5).min(20);
 
     // Fetch all candidates first to report total_data, then truncate to limit
-    let all_candidates: Vec<SuggestResult> =
-        fuzzy::top_suggestions(&state, &params.q, provider, usize::MAX, 0.7)
-            .into_iter()
-            .filter_map(|candidate| {
-                let model = state
-                    .models_by_provider_id
-                    .get(&(candidate.provider.clone(), candidate.canonical_id.clone()))
-                    .and_then(|index| state.models.get(*index))?;
-                Some(SuggestResult {
-                    id: candidate.canonical_id,
-                    provider: model.provider.clone(),
-                    score: (candidate.score * 1000.0).round() / 1000.0,
-                    matched: candidate.matched,
-                    match_type: match_type_name(candidate.match_type).to_string(),
-                })
-            })
-            .collect();
+    let mut all_candidates = fuzzy::top_suggestions(state, &params.q, provider, usize::MAX, 0.7);
+    all_candidates.retain(|candidate| {
+        state
+            .models_by_provider_id
+            .get(&(candidate.provider.clone(), candidate.canonical_id.clone()))
+            .and_then(|index| state.models.get(*index))
+            .is_some()
+    });
 
     let total = all_candidates.len();
-    let results: Vec<SuggestResult> = all_candidates.into_iter().take(limit).collect();
+    let results: Vec<SuggestResult> = all_candidates
+        .into_iter()
+        .take(limit)
+        .map(|candidate| SuggestResult {
+            id: candidate.canonical_id,
+            provider: candidate.provider,
+            score: (candidate.score * 1000.0).round() / 1000.0,
+            matched: candidate.matched,
+            match_type: match_type_name(candidate.match_type).to_string(),
+        })
+        .collect();
 
     Ok(Json(ApiResponse::paginated_with_context(
         results, limit, 0, total, &context,

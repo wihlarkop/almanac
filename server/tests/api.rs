@@ -20,14 +20,14 @@ fn data_dir() -> std::path::PathBuf {
 
 async fn app() -> axum::Router {
     let s = state::load_state(&data_dir()).expect("load_state failed");
-    let shared = Arc::new(RwLock::new(s));
+    let shared = Arc::new(RwLock::new(Arc::new(state::CatalogSnapshot::initial(s))));
     routes::router(shared, Arc::new(almanac_server::cache::Cache::noop()))
 }
 
 async fn scoped_app(scope: CatalogScope) -> axum::Router {
     let s =
         state::load_state_with_scope(&data_dir(), &scope).expect("load_state_with_scope failed");
-    let shared = Arc::new(RwLock::new(s));
+    let shared = Arc::new(RwLock::new(Arc::new(state::CatalogSnapshot::initial(s))));
     routes::router(shared, Arc::new(almanac_server::cache::Cache::noop()))
 }
 
@@ -1929,7 +1929,7 @@ async fn memory_cache_returns_hit_on_second_request() {
     use std::time::Duration;
 
     let s = state::load_state(&data_dir()).expect("load_state failed");
-    let shared = Arc::new(RwLock::new(s));
+    let shared = Arc::new(RwLock::new(Arc::new(state::CatalogSnapshot::initial(s))));
     let cache = Arc::new(Cache::memory(Duration::from_secs(60)));
     let app = routes::router(shared, Arc::clone(&cache));
 
@@ -1965,7 +1965,7 @@ async fn cache_hit_preserves_catalog_headers() {
     use std::time::Duration;
 
     let s = state::load_state(&data_dir()).expect("load_state failed");
-    let shared = Arc::new(RwLock::new(s));
+    let shared = Arc::new(RwLock::new(Arc::new(state::CatalogSnapshot::initial(s))));
     let cache = Arc::new(Cache::memory(Duration::from_secs(60)));
     let app = routes::router(shared, Arc::clone(&cache));
 
@@ -1999,7 +1999,7 @@ async fn health_endpoint_is_not_cached() {
     use std::time::Duration;
 
     let s = state::load_state(&data_dir()).expect("load_state failed");
-    let shared = Arc::new(RwLock::new(s));
+    let shared = Arc::new(RwLock::new(Arc::new(state::CatalogSnapshot::initial(s))));
     let cache = Arc::new(Cache::memory(Duration::from_secs(60)));
     let app = routes::router(shared, cache);
 
@@ -2022,7 +2022,7 @@ async fn different_query_params_produce_separate_cache_entries() {
     use std::time::Duration;
 
     let s = state::load_state(&data_dir()).expect("load_state failed");
-    let shared = Arc::new(RwLock::new(s));
+    let shared = Arc::new(RwLock::new(Arc::new(state::CatalogSnapshot::initial(s))));
     let cache = Arc::new(Cache::memory(Duration::from_secs(60)));
     let app = routes::router(shared, Arc::clone(&cache));
 

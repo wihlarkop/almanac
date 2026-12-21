@@ -1,13 +1,13 @@
-use crate::{catalog::Model, request::RequestContext, response::ApiResponse, state::AppState};
+use crate::{
+    catalog::Model, request::RequestContext, response::ApiResponse, state::CatalogSnapshot,
+};
 use axum::{
     Extension,
-    extract::State,
     response::{IntoResponse, Json},
 };
 use serde::Serialize;
 use std::{collections::BTreeMap, sync::Arc};
 use time::{Date, Month, OffsetDateTime};
-use tokio::sync::RwLock;
 
 const STALE_AFTER_DAYS: i64 = 90;
 
@@ -85,10 +85,10 @@ pub struct ModelIssue {
     )
 )]
 pub async fn health(
-    State(state): State<Arc<RwLock<AppState>>>,
+    Extension(state): Extension<Arc<CatalogSnapshot>>,
     Extension(context): Extension<RequestContext>,
 ) -> impl IntoResponse {
-    let state = state.read().await;
+    let state = state.state.as_ref();
 
     let today = OffsetDateTime::now_utc().date();
     let stale_before = today - time::Duration::days(STALE_AFTER_DAYS);
@@ -177,10 +177,10 @@ pub async fn health(
     )
 )]
 pub async fn issues(
-    State(state): State<Arc<RwLock<AppState>>>,
+    Extension(state): Extension<Arc<CatalogSnapshot>>,
     Extension(context): Extension<RequestContext>,
 ) -> impl IntoResponse {
-    let state = state.read().await;
+    let state = state.state.as_ref();
 
     let today = OffsetDateTime::now_utc().date();
     let stale_before = today - time::Duration::days(STALE_AFTER_DAYS);

@@ -1,18 +1,18 @@
 use crate::{
     catalog::Model, error::ApiError, fuzzy, request::RequestContext, response::ApiResponse,
-    state::AppState,
+    state::CatalogSnapshot,
 };
 use axum::{
     Extension,
-    extract::{Query, State, rejection::QueryRejection},
+    extract::{Query, rejection::QueryRejection},
     response::{IntoResponse, Json},
 };
 use serde::{Deserialize, Serialize};
 use std::{cmp::Ordering, sync::Arc};
-use tokio::sync::RwLock;
 
 use super::models::{
-    ModelFilter, clamp_limit, model_matches_filter, sort_models, validate_model_filter,
+    ModelFilter, clamp_limit, model_matches_filter_with_query, sort_model_refs,
+    validate_model_filter,
 };
 
 const DEFAULT_LIMIT: usize = 20;
@@ -179,7 +179,7 @@ pub struct SearchResult {
     )
 )]
 pub async fn search(
-    State(state): State<Arc<RwLock<AppState>>>,
+    Extension(state): Extension<Arc<CatalogSnapshot>>,
     Extension(context): Extension<RequestContext>,
     query: Result<Query<SearchQuery>, QueryRejection>,
 ) -> Result<impl IntoResponse, ApiError> {
@@ -199,40 +199,29 @@ pub async fn search(
     }
     let filter = query.filter();
     validate_model_filter(&filter).map_err(|message| ApiError::BadRequest { message })?;
-    let state = state.read().await;
+    let state = state.state.as_ref();
 
-    let mut results = Vec::new();
-
-    for model in state
-        .models
-        .iter()
-        .filter(|model| model_matches_filter(model, &filter))
-    {
-        if let Some(q) = q.as_deref() {
-            let Some(candidate) = fuzzy::best_model_suggestion(&state, model, q, 0.7) else {
+    let (data, total, offset, limit) = if let Some(q) = q.as_deref() {
+        let mut results = Vec::new();
+        for model in state
+            .models
+            .iter()
+            .filter(|model| model_matches_filter_with_query(model, &filter, None))
+        {
+            let Some(candidate) = fuzzy::best_model_suggestion(state, model, q, 0.7) else {
                 continue;
             };
-            results.push(SearchResult {
-                model: model.clone(),
-                score: Some((candidate.score * 1000.0).round() / 1000.0),
-                matched: Some(candidate.matched),
-                match_type: Some(match_type_name(candidate.match_type).to_string()),
-            });
-        } else {
-            results.push(SearchResult {
-                model: model.clone(),
-                score: None,
-                matched: None,
-                match_type: None,
+            results.push(SearchCandidate {
+                model,
+                score: (candidate.score * 1000.0).round() / 1000.0,
+                matched: candidate.matched,
+                match_type: match_type_name(candidate.match_type),
             });
         }
-    }
 
-    if q.is_some() {
-        let query = q.as_deref().unwrap_or_default();
         results.sort_by(|left, right| {
-            match_rank(left, query)
-                .cmp(&match_rank(right, query))
+            match_rank(left, q)
+                .cmp(&match_rank(right, q))
                 .then_with(|| {
                     right
                         .score
@@ -242,24 +231,46 @@ pub async fn search(
                 .then_with(|| left.model.provider.cmp(&right.model.provider))
                 .then_with(|| left.model.id.cmp(&right.model.id))
         });
-    } else {
-        let mut models: Vec<_> = results.into_iter().map(|result| result.model).collect();
-        sort_models(&mut models, filter.sort(), filter.order());
-        results = models
+
+        let total = results.len();
+        let offset = filter.offset().unwrap_or(0).min(total);
+        let limit = filter.limit().map(clamp_limit).unwrap_or(DEFAULT_LIMIT);
+        let data: Vec<SearchResult> = results
             .into_iter()
+            .skip(offset)
+            .take(limit)
+            .map(|candidate| SearchResult {
+                model: candidate.model.clone(),
+                score: Some(candidate.score),
+                matched: Some(candidate.matched),
+                match_type: Some(candidate.match_type.to_string()),
+            })
+            .collect();
+        (data, total, offset, limit)
+    } else {
+        let mut models: Vec<&Model> = state
+            .models
+            .iter()
+            .filter(|model| model_matches_filter_with_query(model, &filter, None))
+            .collect();
+        sort_model_refs(&mut models, filter.sort(), filter.order());
+
+        let total = models.len();
+        let offset = filter.offset().unwrap_or(0).min(total);
+        let limit = filter.limit().map(clamp_limit).unwrap_or(DEFAULT_LIMIT);
+        let data: Vec<SearchResult> = models
+            .into_iter()
+            .skip(offset)
+            .take(limit)
             .map(|model| SearchResult {
-                model,
+                model: model.clone(),
                 score: None,
                 matched: None,
                 match_type: None,
             })
             .collect();
-    }
-
-    let total = results.len();
-    let offset = filter.offset().unwrap_or(0).min(total);
-    let limit = filter.limit().map(clamp_limit).unwrap_or(DEFAULT_LIMIT);
-    let data: Vec<_> = results.into_iter().skip(offset).take(limit).collect();
+        (data, total, offset, limit)
+    };
 
     Ok(Json(ApiResponse::paginated_with_context(
         data, limit, offset, total, &context,
@@ -267,11 +278,18 @@ pub async fn search(
     .into_response())
 }
 
-fn match_rank(result: &SearchResult, query: &str) -> u8 {
-    match (result.matched.as_deref(), result.match_type.as_deref()) {
-        (Some(matched), Some("id")) if matched.eq_ignore_ascii_case(query) => 0,
-        (Some(matched), Some("alias")) if matched.eq_ignore_ascii_case(query) => 1,
-        (Some(matched), Some("display_name")) if matched.eq_ignore_ascii_case(query) => 2,
+struct SearchCandidate<'a> {
+    model: &'a Model,
+    score: f64,
+    matched: String,
+    match_type: &'static str,
+}
+
+fn match_rank(result: &SearchCandidate<'_>, query: &str) -> u8 {
+    match result.match_type {
+        "id" if result.matched.eq_ignore_ascii_case(query) => 0,
+        "alias" if result.matched.eq_ignore_ascii_case(query) => 1,
+        "display_name" if result.matched.eq_ignore_ascii_case(query) => 2,
         _ => 3,
     }
 }
