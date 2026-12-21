@@ -1,15 +1,14 @@
 use crate::{
     catalog::Model, error::ApiError, fuzzy, request::RequestContext, response::ApiResponse,
-    state::AppState,
+    state::CatalogSnapshot,
 };
 use axum::{
     Extension,
-    extract::{Query, State, rejection::QueryRejection},
+    extract::{Query, rejection::QueryRejection},
     response::{IntoResponse, Json},
 };
 use serde::{Deserialize, Serialize};
 use std::{cmp::Ordering, sync::Arc};
-use tokio::sync::RwLock;
 
 use super::models::{
     ModelFilter, clamp_limit, model_matches_filter_with_query, sort_model_refs,
@@ -180,7 +179,7 @@ pub struct SearchResult {
     )
 )]
 pub async fn search(
-    State(state): State<Arc<RwLock<AppState>>>,
+    Extension(state): Extension<Arc<CatalogSnapshot>>,
     Extension(context): Extension<RequestContext>,
     query: Result<Query<SearchQuery>, QueryRejection>,
 ) -> Result<impl IntoResponse, ApiError> {
@@ -200,7 +199,7 @@ pub async fn search(
     }
     let filter = query.filter();
     validate_model_filter(&filter).map_err(|message| ApiError::BadRequest { message })?;
-    let state = state.read().await;
+    let state = state.state.as_ref();
 
     let (data, total, offset, limit) = if let Some(q) = q.as_deref() {
         let mut results = Vec::new();

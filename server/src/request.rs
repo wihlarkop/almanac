@@ -1,4 +1,4 @@
-use crate::{error::ApiError, response::ApiResponse, state::AppState};
+use crate::{error::ApiError, response::ApiResponse, state::SharedCatalogState};
 use axum::{
     body::{Body, HttpBody, to_bytes},
     extract::{ConnectInfo, Request, State},
@@ -17,7 +17,6 @@ use std::{
     time::{Duration, Instant, SystemTime, UNIX_EPOCH},
 };
 use time::{OffsetDateTime, format_description::well_known::Rfc3339};
-use tokio::sync::RwLock;
 
 pub const MAX_REQUEST_BODY_BYTES: u64 = 64 * 1024;
 const MAX_VALIDATOR_BODY_BYTES: usize = 10 * 1024 * 1024;
@@ -478,23 +477,32 @@ fn extract_client_ip(request: &Request) -> IpAddr {
         .get::<ConnectInfo<SocketAddr>>()
         .map(|ci| ci.0.ip());
 
-    if is_trusted_proxy(peer_ip)
-        && let Some(ip) = request
-            .headers()
-            .get("x-forwarded-for")
-            .and_then(|v| v.to_str().ok())
-            .and_then(|s| {
-                let trusted_proxies = std::env::var("TRUSTED_PROXY_IPS")
-                    .ok()
-                    .map(|raw| parse_trusted_proxy_ips(&raw))
-                    .unwrap_or_default();
-                s.split(',')
-                    .rev()
-                    .filter_map(|hop| hop.trim().parse::<IpAddr>().ok())
-                    .find(|hop| !trusted_proxies.iter().any(|proxy| proxy.contains(*hop)))
-            })
-    {
-        return ip;
+    if is_trusted_proxy(peer_ip) {
+        let trusted_proxies = std::env::var("TRUSTED_PROXY_IPS")
+            .ok()
+            .map(|raw| parse_trusted_proxy_ips(&raw))
+            .unwrap_or_default();
+        let mut forwarded = Vec::new();
+        for value in request.headers().get_all("x-forwarded-for") {
+            let Ok(value) = value.to_str() else {
+                return peer_ip.unwrap_or(IpAddr::V4(Ipv4Addr::UNSPECIFIED));
+            };
+            for hop in value.split(',') {
+                let Ok(ip) = hop.trim().parse::<IpAddr>() else {
+                    return peer_ip.unwrap_or(IpAddr::V4(Ipv4Addr::UNSPECIFIED));
+                };
+                forwarded.push(ip);
+            }
+        }
+
+        if !forwarded.is_empty() {
+            for hop in forwarded.into_iter().rev() {
+                if trusted_proxies.iter().any(|proxy| proxy.contains(hop)) {
+                    continue;
+                }
+                return hop;
+            }
+        }
     }
 
     peer_ip.unwrap_or(IpAddr::V4(Ipv4Addr::UNSPECIFIED))
@@ -526,10 +534,12 @@ pub async fn handle_method_not_allowed(response: Response) -> Response {
 // --- Cache headers middleware ---
 
 pub async fn inject_cache_headers(
-    State(state): State<Arc<RwLock<AppState>>>,
-    request: Request,
+    State(state): State<SharedCatalogState>,
+    mut request: Request,
     next: Next,
 ) -> Response {
+    let snapshot = state.read().await.clone();
+    request.extensions_mut().insert(Arc::clone(&snapshot));
     let path = request.uri().path().to_string();
     let is_api_get = request.method() == axum::http::Method::GET && path.starts_with("/api/v1/");
     let query = request.uri().query().unwrap_or_default().to_string();
@@ -552,7 +562,7 @@ pub async fn inject_cache_headers(
         .and_then(|value| value.to_str().ok())
         == Some("HIT");
     let (mut parts, body) = response.into_parts();
-    let loaded_at = state.read().await.loaded_at;
+    let loaded_at = snapshot.loaded_at;
     if let Ok(value) = HeaderValue::from_str(&format_http_date(loaded_at)) {
         parts.headers.insert(header::LAST_MODIFIED, value);
     }

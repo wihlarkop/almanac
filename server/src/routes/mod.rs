@@ -4,7 +4,7 @@ use crate::{
         MAX_REQUEST_BODY_BYTES, attach_request_context, enforce_request_timeout,
         handle_method_not_allowed, inject_cache_headers, reject_oversized_payload,
     },
-    state::AppState,
+    state::SharedCatalogState,
 };
 use axum::{
     Router,
@@ -13,7 +13,6 @@ use axum::{
     response::IntoResponse,
 };
 use std::sync::Arc;
-use tokio::sync::RwLock;
 use tower_http::{
     compression::CompressionLayer,
     cors::{Any, CorsLayer},
@@ -58,7 +57,7 @@ mod validate;
 )]
 struct ApiDoc;
 
-pub fn router(state: Arc<RwLock<AppState>>, cache: Arc<crate::cache::Cache>) -> Router {
+pub fn router(state: SharedCatalogState, cache: Arc<crate::cache::Cache>) -> Router {
     let (api_router, openapi) = api_router().split_for_parts();
     let openapi = document_response_headers(openapi);
 
@@ -73,8 +72,6 @@ pub fn router(state: Arc<RwLock<AppState>>, cache: Arc<crate::cache::Cache>) -> 
         r = r.layer(middleware::from_fn(crate::metrics::record_request));
     }
 
-    let state_for_cache = Arc::clone(&state);
-
     // Layer order: last .layer() is outermost (runs first on request, last on response).
     // attach_request_context must be outermost so every response gets an x-request-id.
     // cache_request must be first .layer() (innermost) so on the response path it runs
@@ -82,8 +79,7 @@ pub fn router(state: Arc<RwLock<AppState>>, cache: Arc<crate::cache::Cache>) -> 
     r.layer(middleware::from_fn({
         move |req: axum::extract::Request, next: middleware::Next| {
             let c = Arc::clone(&cache);
-            let s = Arc::clone(&state_for_cache);
-            async move { crate::cache::cache_request(c, s, req, next).await }
+            async move { crate::cache::cache_request(c, req, next).await }
         }
     }))
     .layer(middleware::from_fn_with_state(
@@ -122,7 +118,7 @@ async fn not_found() -> impl IntoResponse {
     .into_response()
 }
 
-pub fn api_router() -> OpenApiRouter<Arc<RwLock<AppState>>> {
+pub fn api_router() -> OpenApiRouter<SharedCatalogState> {
     let api_router = OpenApiRouter::with_openapi(ApiDoc::openapi())
         .routes(routes!(root::root))
         .routes(routes!(health::health))
@@ -146,7 +142,7 @@ pub fn api_router() -> OpenApiRouter<Arc<RwLock<AppState>>> {
     api_router
 }
 
-fn docs_router(openapi: OpenApi) -> Router<Arc<RwLock<AppState>>> {
+fn docs_router(openapi: OpenApi) -> Router<SharedCatalogState> {
     Router::new()
         .merge(SwaggerUi::new("/swagger-ui").url("/openapi.json", openapi.clone()))
         .merge(Scalar::with_url("/scalar", openapi))

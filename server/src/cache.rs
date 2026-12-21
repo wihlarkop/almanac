@@ -1,7 +1,7 @@
-use crate::state::AppState;
+use crate::state::CatalogSnapshot;
 use axum::{
     body::{Body, HttpBody},
-    extract::Request,
+    extract::{Extension, Request},
     http::{HeaderName, HeaderValue, Method, StatusCode},
     middleware::Next,
     response::{IntoResponse, Response},
@@ -15,7 +15,6 @@ use std::{
     sync::{Arc, Mutex},
     time::{Duration, Instant},
 };
-use tokio::sync::RwLock;
 
 /// Default maximum number of entries retained in the in-memory cache.
 pub const DEFAULT_MAX_MEMORY_ENTRIES: usize = 512;
@@ -406,7 +405,7 @@ impl Cache {
 /// Builds a deterministic cache key. Distinct query keys are sorted; repeated-key order is kept
 /// because some query decoders assign meaning to repeated values. The catalog revision scopes the
 /// entry to the exact loaded snapshot.
-pub fn build_cache_key(etag: &str, path: &str, query: &str) -> String {
+pub fn build_cache_key(generation: u128, etag: &str, path: &str, query: &str) -> String {
     let mut pairs: Vec<&str> = query.split('&').filter(|s| !s.is_empty()).collect();
     let mut keys = std::collections::HashSet::new();
     let unique_keys = pairs
@@ -424,19 +423,18 @@ pub fn build_cache_key(etag: &str, path: &str, query: &str) -> String {
     let query_hash = hex::encode(hasher.finalize());
 
     let etag_clean = etag.trim_matches('"');
-    format!("almanac:response-v2:{etag_clean}:{path}:{query_hash}")
+    format!("almanac:response-v3:{generation}:{etag_clean}:{path}:{query_hash}")
 }
 
 // --- Cache middleware ---
 
 /// Tower middleware: intercepts cacheable GET requests, returns cached responses on HIT,
 /// stores new responses on MISS. Non-cacheable requests pass through unchanged.
-pub async fn cache_request(
-    cache: Arc<Cache>,
-    state: Arc<RwLock<AppState>>,
-    request: Request,
-    next: Next,
-) -> Response {
+pub async fn cache_request(cache: Arc<Cache>, request: Request, next: Next) -> Response {
+    let Some(snapshot) = request.extensions().get::<Arc<CatalogSnapshot>>().cloned() else {
+        tracing::error!("catalog snapshot missing from cache request context");
+        return next.run(request).await;
+    };
     let is_get = request.method() == Method::GET;
     let path = request.uri().path().to_string();
     // Health and catalog-health include liveness/freshness signals and must not be cached.
@@ -463,8 +461,7 @@ pub async fn cache_request(
     }
 
     let query = request.uri().query().unwrap_or("").to_string();
-    let etag = state.read().await.etag.clone();
-    let key = build_cache_key(&etag, &path, &query);
+    let key = build_cache_key(snapshot.generation, &snapshot.etag, &path, &query);
 
     if let Some(entry) = cache.get(&key).await {
         #[cfg(feature = "metrics")]
@@ -589,22 +586,22 @@ mod tests {
 
     #[test]
     fn build_cache_key_normalizes_query_order() {
-        let k1 = build_cache_key("etag1", "/api/v1/models", "b=2&a=1");
-        let k2 = build_cache_key("etag1", "/api/v1/models", "a=1&b=2");
+        let k1 = build_cache_key(1, "etag1", "/api/v1/models", "b=2&a=1");
+        let k2 = build_cache_key(1, "etag1", "/api/v1/models", "a=1&b=2");
         assert_eq!(k1, k2);
     }
 
     #[test]
     fn build_cache_key_differs_by_etag() {
-        let k1 = build_cache_key("etag1", "/api/v1/models", "");
-        let k2 = build_cache_key("etag2", "/api/v1/models", "");
+        let k1 = build_cache_key(1, "etag1", "/api/v1/models", "");
+        let k2 = build_cache_key(1, "etag2", "/api/v1/models", "");
         assert_ne!(k1, k2);
     }
 
     #[test]
     fn build_cache_key_differs_by_path() {
-        let k1 = build_cache_key("etag1", "/api/v1/models", "");
-        let k2 = build_cache_key("etag1", "/api/v1/providers", "");
+        let k1 = build_cache_key(1, "etag1", "/api/v1/models", "");
+        let k2 = build_cache_key(1, "etag1", "/api/v1/providers", "");
         assert_ne!(k1, k2);
     }
 }

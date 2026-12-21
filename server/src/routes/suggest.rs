@@ -1,14 +1,13 @@
 use crate::{
-    error::ApiError, fuzzy, request::RequestContext, response::ApiResponse, state::AppState,
+    error::ApiError, fuzzy, request::RequestContext, response::ApiResponse, state::CatalogSnapshot,
 };
 use axum::{
     Extension,
-    extract::{Query, State, rejection::QueryRejection},
+    extract::{Query, rejection::QueryRejection},
     response::Json,
 };
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
-use tokio::sync::RwLock;
 
 #[derive(Deserialize, utoipa::IntoParams)]
 pub struct SuggestQuery {
@@ -72,7 +71,7 @@ pub struct SuggestResult {
     )
 )]
 pub async fn suggest(
-    State(state): State<Arc<RwLock<AppState>>>,
+    Extension(state): Extension<Arc<CatalogSnapshot>>,
     Extension(context): Extension<RequestContext>,
     query: Result<Query<SuggestQuery>, QueryRejection>,
 ) -> Result<Json<ApiResponse<Vec<SuggestResult>>>, ApiError> {
@@ -93,7 +92,7 @@ pub async fn suggest(
             message: "provider filter exceeds 256 bytes".to_string(),
         });
     }
-    let state = state.read().await;
+    let state = state.state.as_ref();
 
     let provider = params
         .provider

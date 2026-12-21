@@ -6,9 +6,12 @@ use anyhow::{Context, Result, bail};
 use sha2::{Digest, Sha256};
 use std::{
     collections::{HashMap, HashSet},
+    ops::Deref,
     path::Path,
+    sync::Arc,
 };
 use time::OffsetDateTime;
+use tokio::sync::RwLock;
 use walkdir::WalkDir;
 
 pub struct AppState {
@@ -25,6 +28,52 @@ pub struct AppState {
     pub etag: String,
     pub loaded_at: OffsetDateTime,
     pub stats: CatalogStats,
+}
+
+/// Immutable catalog state and its process-local publication generation.
+/// The generation advances on every successful reload, even when catalog content is unchanged.
+pub struct CatalogSnapshot {
+    pub generation: u128,
+    pub state: Arc<AppState>,
+}
+
+impl CatalogSnapshot {
+    pub fn initial(state: AppState) -> Self {
+        let started_at = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap_or_default()
+            .as_nanos();
+        let process_id = u128::from(std::process::id());
+        Self {
+            // Include a process-specific startup value because Redis may retain entries across
+            // server restarts while the catalog content hash remains unchanged.
+            generation: started_at ^ (process_id << 64),
+            state: Arc::new(state),
+        }
+    }
+}
+
+impl Deref for CatalogSnapshot {
+    type Target = AppState;
+
+    fn deref(&self) -> &Self::Target {
+        &self.state
+    }
+}
+
+pub type SharedCatalogState = Arc<RwLock<Arc<CatalogSnapshot>>>;
+
+pub async fn publish_snapshot(
+    shared: &SharedCatalogState,
+    state: AppState,
+) -> Arc<CatalogSnapshot> {
+    let mut current = shared.write().await;
+    let snapshot = Arc::new(CatalogSnapshot {
+        generation: current.generation.saturating_add(1),
+        state: Arc::new(state),
+    });
+    *current = Arc::clone(&snapshot);
+    snapshot
 }
 
 pub fn load_state(data_dir: &Path) -> Result<AppState> {

@@ -1,15 +1,14 @@
 use crate::{
     catalog::Model, error::ApiError, request::RequestContext, response::ApiResponse,
-    state::AppState,
+    state::CatalogSnapshot,
 };
 use axum::{
     Extension,
-    extract::{Path, Query, State, rejection::QueryRejection},
+    extract::{Path, Query, rejection::QueryRejection},
     response::{IntoResponse, Json},
 };
 use serde::Deserialize;
 use std::sync::Arc;
-use tokio::sync::RwLock;
 
 const DEFAULT_LIMIT: usize = 20;
 pub(crate) const MAX_LIMIT: usize = 100;
@@ -184,7 +183,7 @@ pub(crate) fn clamp_limit(limit: usize) -> usize {
     )
 )]
 pub async fn list_models(
-    State(state): State<Arc<RwLock<AppState>>>,
+    Extension(state): Extension<Arc<CatalogSnapshot>>,
     Extension(context): Extension<RequestContext>,
     query: Result<Query<ModelFilter>, QueryRejection>,
 ) -> impl IntoResponse {
@@ -200,7 +199,7 @@ pub async fn list_models(
     if let Err(message) = validate_model_filter(&filter) {
         return ApiError::BadRequest { message }.into_response();
     }
-    let state = state.read().await;
+    let state = state.state.as_ref();
 
     let query_lower = filter.query().map(str::to_lowercase);
     let mut models: Vec<&Model> = state
@@ -293,11 +292,11 @@ pub async fn list_models(
     )
 )]
 pub async fn get_model(
-    State(state): State<Arc<RwLock<AppState>>>,
+    Extension(state): Extension<Arc<CatalogSnapshot>>,
     Extension(context): Extension<RequestContext>,
     Path((provider, id)): Path<(String, String)>,
 ) -> impl IntoResponse {
-    let state = state.read().await;
+    let state = state.state.as_ref();
 
     let model = state
         .models_by_provider_id
@@ -381,21 +380,35 @@ pub(crate) fn model_matches_filter_with_query(
     filter: &ModelFilter,
     query_lower: Option<&str>,
 ) -> bool {
-    if let Some(providers) = non_empty(filter.provider.as_deref())
-        && !providers
+    if let Some(providers) = non_empty(filter.provider.as_deref()) {
+        let mut has_provider = false;
+        let mut matches_provider = false;
+        for provider in providers
             .split(',')
             .map(str::trim)
-            .any(|p| !p.is_empty() && p == model.provider)
-    {
-        return false;
+            .filter(|value| !value.is_empty())
+        {
+            has_provider = true;
+            matches_provider |= provider == model.provider;
+        }
+        if has_provider && !matches_provider {
+            return false;
+        }
     }
-    if let Some(statuses) = non_empty(filter.status.as_deref())
-        && !statuses
+    if let Some(statuses) = non_empty(filter.status.as_deref()) {
+        let mut has_status = false;
+        let mut matches_status = false;
+        for status in statuses
             .split(',')
             .map(str::trim)
-            .any(|s| !s.is_empty() && s == model.status.as_str())
-    {
-        return false;
+            .filter(|value| !value.is_empty())
+        {
+            has_status = true;
+            matches_status |= status == model.status.as_str();
+        }
+        if has_status && !matches_status {
+            return false;
+        }
     }
     if let Some(caps) = filter.capability() {
         if model.capabilities_state != Some(crate::catalog::MetadataState::Known) {

@@ -1,9 +1,8 @@
-use crate::{request::RequestContext, response::ApiResponse, state::AppState};
+use crate::{request::RequestContext, response::ApiResponse, state::CatalogSnapshot};
+use axum::Extension;
 use axum::response::Json;
-use axum::{Extension, extract::State};
 use serde::Serialize;
 use std::sync::Arc;
-use tokio::sync::RwLock;
 
 #[derive(Serialize, utoipa::ToSchema)]
 pub struct HealthData {
@@ -50,10 +49,10 @@ pub struct HealthData {
     )
 )]
 pub async fn health(
-    State(state): State<Arc<RwLock<AppState>>>,
+    Extension(state): Extension<Arc<CatalogSnapshot>>,
     Extension(context): Extension<RequestContext>,
 ) -> Json<ApiResponse<HealthData>> {
-    let state = state.read().await;
+    let state = state.state.as_ref();
     Json(ApiResponse::ok_with_context(
         HealthData {
             status: "ok",

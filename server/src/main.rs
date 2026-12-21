@@ -52,7 +52,9 @@ async fn main() -> Result<()> {
     );
     #[cfg(feature = "metrics")]
     almanac_server::metrics::record_catalog_reload(true);
-    let shared = Arc::new(RwLock::new(app_state));
+    let shared = Arc::new(RwLock::new(Arc::new(
+        almanac_server::state::CatalogSnapshot::initial(app_state),
+    )));
 
     // Build optional Redis client shared by both rate limiter and cache.
     let redis_client = match &config.redis_url {
@@ -82,6 +84,26 @@ async fn main() -> Result<()> {
         let shared_reload = Arc::clone(&shared);
         let data_dir_reload = data_dir.clone();
         let catalog_scope_reload = catalog_scope.clone();
+        let (reload_tx, reload_rx) = std::sync::mpsc::sync_channel::<(
+            std::path::PathBuf,
+            almanac_server::scope::CatalogScope,
+            tokio::sync::oneshot::Sender<anyhow::Result<almanac_server::state::AppState>>,
+        )>(1);
+        let worker = std::thread::Builder::new()
+            .name("almanac-catalog-reload".into())
+            .spawn(move || {
+                while let Ok((data_dir, scope, result_tx)) = reload_rx.recv() {
+                    if result_tx.is_closed() {
+                        continue;
+                    }
+                    let result = almanac_server::state::load_state_with_scope(&data_dir, &scope);
+                    let _ = result_tx.send(result);
+                }
+            })
+            .context("unable to start catalog reload worker")?;
+        // The worker is intentionally detached: filesystem loading cannot be forcibly stopped,
+        // and joining it during shutdown could exceed the server's bounded drain deadline.
+        drop(worker);
         let mut shutdown_rx = shutdown_rx;
         tokio::spawn(async move {
             use tokio::signal::unix::{SignalKind, signal};
@@ -109,32 +131,35 @@ async fn main() -> Result<()> {
                     data_dir = %data_dir_reload.display(),
                     "SIGHUP received; reloading catalog"
                 );
-                let data_dir_task = data_dir_reload.clone();
-                let scope_task = catalog_scope_reload.clone();
                 let (result_tx, result_rx) = tokio::sync::oneshot::channel();
-                let thread_result = std::thread::Builder::new()
-                    .name("almanac-catalog-reload".into())
-                    .spawn(move || {
-                        let result = almanac_server::state::load_state_with_scope(
-                            &data_dir_task,
-                            &scope_task,
+                match reload_tx.try_send((
+                    data_dir_reload.clone(),
+                    catalog_scope_reload.clone(),
+                    result_tx,
+                )) {
+                    Ok(()) => {}
+                    Err(std::sync::mpsc::TrySendError::Full(_)) => {
+                        tracing::warn!("catalog reload worker busy; ignoring overlapping SIGHUP");
+                        continue;
+                    }
+                    Err(std::sync::mpsc::TrySendError::Disconnected(_)) => {
+                        tracing::error!("catalog reload worker stopped");
+                        break;
+                    }
+                }
+                let reload_result = match tokio::time::timeout(Duration::from_secs(30), result_rx)
+                    .await
+                {
+                    Ok(Ok(result)) => result.map_err(|error| error.to_string()),
+                    Ok(Err(_)) => Err("catalog reload worker exited without a result".into()),
+                    Err(_) => {
+                        #[cfg(feature = "metrics")]
+                        almanac_server::metrics::record_catalog_reload(false);
+                        tracing::error!(
+                            "catalog reload exceeded 30 second deadline; preserving last-known-good snapshot"
                         );
-                        let _ = result_tx.send(result);
-                    });
-                let reload_result = match thread_result {
-                    Ok(_) => match tokio::time::timeout(Duration::from_secs(30), result_rx).await {
-                        Ok(Ok(result)) => result.map_err(|error| error.to_string()),
-                        Ok(Err(_)) => Err("catalog reload thread exited without a result".into()),
-                        Err(_) => {
-                            #[cfg(feature = "metrics")]
-                            almanac_server::metrics::record_catalog_reload(false);
-                            tracing::error!(
-                                "catalog reload exceeded 30 second deadline; preserving last-known-good snapshot"
-                            );
-                            break;
-                        }
-                    },
-                    Err(error) => Err(format!("unable to start catalog reload thread: {error}")),
+                        continue;
+                    }
                 };
                 match reload_result {
                     Ok(new_state) => {
@@ -142,7 +167,8 @@ async fn main() -> Result<()> {
                         let models = new_state.models.len();
                         let aliases = new_state.aliases.len();
                         let etag = new_state.etag.clone();
-                        *shared_reload.write().await = new_state;
+                        let _ = almanac_server::state::publish_snapshot(&shared_reload, new_state)
+                            .await;
                         #[cfg(feature = "metrics")]
                         {
                             almanac_server::metrics::set_catalog_counts(models, providers, aliases);

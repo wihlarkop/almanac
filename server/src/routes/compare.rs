@@ -7,16 +7,15 @@ use crate::{
     error::ApiError,
     request::RequestContext,
     response::ApiResponse,
-    state::AppState,
+    state::CatalogSnapshot,
 };
 use axum::{
     Extension,
-    extract::{Query, State, rejection::QueryRejection},
+    extract::{Query, rejection::QueryRejection},
     response::{IntoResponse, Json},
 };
 use serde::{Deserialize, Serialize};
 use std::{collections::HashSet, sync::Arc};
-use tokio::sync::RwLock;
 
 #[derive(Deserialize, utoipa::IntoParams)]
 pub struct CompareQuery {
@@ -200,7 +199,7 @@ pub struct PricingBreakdownEntry {
     )
 )]
 pub async fn compare(
-    State(state): State<Arc<RwLock<AppState>>>,
+    Extension(state): Extension<Arc<CatalogSnapshot>>,
     Extension(context): Extension<RequestContext>,
     query: Result<Query<CompareQuery>, QueryRejection>,
 ) -> Result<impl IntoResponse, ApiError> {
@@ -226,7 +225,7 @@ pub async fn compare(
         });
     }
 
-    let state = state.read().await;
+    let state = state.state.as_ref();
 
     let mut models = Vec::with_capacity(refs.len());
     for (provider, id) in refs {

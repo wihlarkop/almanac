@@ -1,15 +1,14 @@
 use crate::{
     catalog::Provider, error::ApiError, request::RequestContext, response::ApiResponse,
-    state::AppState,
+    state::CatalogSnapshot,
 };
 use axum::{
     Extension,
-    extract::{Path, Query, State, rejection::QueryRejection},
+    extract::{Path, Query, rejection::QueryRejection},
     response::{IntoResponse, Json},
 };
 use serde::Deserialize;
 use std::sync::Arc;
-use tokio::sync::RwLock;
 
 const DEFAULT_LIMIT: usize = 50;
 const MAX_LIMIT: usize = 100;
@@ -62,7 +61,7 @@ pub struct ProviderFilter {
     )
 )]
 pub async fn list_providers(
-    State(state): State<Arc<RwLock<AppState>>>,
+    Extension(state): Extension<Arc<CatalogSnapshot>>,
     Extension(context): Extension<RequestContext>,
     query: Result<Query<ProviderFilter>, QueryRejection>,
 ) -> impl IntoResponse {
@@ -75,7 +74,7 @@ pub async fn list_providers(
             .into_response();
         }
     };
-    let state = state.read().await;
+    let state = state.state.as_ref();
 
     let total = state.providers.len();
     let offset = filter.offset.unwrap_or(0).min(total);
@@ -151,11 +150,11 @@ pub async fn list_providers(
     )
 )]
 pub async fn get_provider(
-    State(state): State<Arc<RwLock<AppState>>>,
+    Extension(state): Extension<Arc<CatalogSnapshot>>,
     Extension(context): Extension<RequestContext>,
     Path(id): Path<String>,
 ) -> impl IntoResponse {
-    let state = state.read().await;
+    let state = state.state.as_ref();
 
     let provider = state.providers.iter().find(|provider| provider.id == id);
     match provider {

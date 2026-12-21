@@ -1,10 +1,9 @@
 use crate::{
-    catalog::CatalogStats, request::RequestContext, response::ApiResponse, state::AppState,
+    catalog::CatalogStats, request::RequestContext, response::ApiResponse, state::CatalogSnapshot,
 };
+use axum::Extension;
 use axum::response::Json;
-use axum::{Extension, extract::State};
 use std::sync::Arc;
-use tokio::sync::RwLock;
 
 #[utoipa::path(
     get,
@@ -53,9 +52,9 @@ use tokio::sync::RwLock;
     )
 )]
 pub async fn catalog_stats(
-    State(state): State<Arc<RwLock<AppState>>>,
+    Extension(state): Extension<Arc<CatalogSnapshot>>,
     Extension(context): Extension<RequestContext>,
 ) -> Json<ApiResponse<CatalogStats>> {
-    let state = state.read().await;
+    let state = state.state.as_ref();
     Json(ApiResponse::ok_with_context(state.stats.clone(), &context))
 }
