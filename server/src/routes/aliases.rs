@@ -86,7 +86,7 @@ pub async fn list_aliases(
     let mut all_aliases = state
         .aliases
         .iter()
-        .map(|(alias, canonical_id)| alias_mapping(&state, alias, canonical_id))
+        .map(|(alias, canonical_id)| alias_mapping(state, alias, canonical_id))
         .collect::<Vec<_>>();
     all_aliases.sort_by(|left, right| left.alias.cmp(&right.alias));
 
@@ -167,7 +167,7 @@ pub async fn get_alias(
     };
 
     Json(ApiResponse::ok_with_context(
-        alias_mapping(&state, &alias, canonical_id),
+        alias_mapping(state, &alias, canonical_id),
         &context,
     ))
     .into_response()

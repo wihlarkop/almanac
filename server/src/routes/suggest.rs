@@ -102,7 +102,7 @@ pub async fn suggest(
     let limit = params.limit.filter(|limit| *limit > 0).unwrap_or(5).min(20);
 
     // Fetch all candidates first to report total_data, then truncate to limit
-    let mut all_candidates = fuzzy::top_suggestions(&state, &params.q, provider, usize::MAX, 0.7);
+    let mut all_candidates = fuzzy::top_suggestions(state, &params.q, provider, usize::MAX, 0.7);
     all_candidates.retain(|candidate| {
         state
             .models_by_provider_id

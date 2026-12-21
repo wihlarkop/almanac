@@ -208,7 +208,7 @@ pub async fn search(
             .iter()
             .filter(|model| model_matches_filter_with_query(model, &filter, None))
         {
-            let Some(candidate) = fuzzy::best_model_suggestion(&state, model, q, 0.7) else {
+            let Some(candidate) = fuzzy::best_model_suggestion(state, model, q, 0.7) else {
                 continue;
             };
             results.push(SearchCandidate {

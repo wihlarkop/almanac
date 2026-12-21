@@ -158,12 +158,12 @@ pub async fn validate(
     let mut errors: Vec<ValidationIssue> = Vec::new();
     let mut warnings: Vec<ValidationIssue> = Vec::new();
 
-    let (model, lookup_issue) = resolve_model(&state, &req.model, req.provider.as_deref());
+    let (model, lookup_issue) = resolve_model(state, &req.model, req.provider.as_deref());
 
     let canonical_id = match model {
         None => {
             let (code, message, suggestions) = lookup_issue.unwrap_or_else(|| {
-                let suggestions = fuzzy::top_matches(&state, &req.model, 5, 0.7)
+                let suggestions = fuzzy::top_matches(state, &req.model, 5, 0.7)
                     .into_iter()
                     .map(|(id, _)| id)
                     .collect();
