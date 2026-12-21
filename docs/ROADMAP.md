@@ -1,6 +1,6 @@
 # Almanac development roadmap
 
-> Snapshot updated: **2026-12-18**. Wave 4.1 PR #105 is on `main` at `4be32883c776bc601e30c44fb06461c3c98141f3`; Wave 4.2 PR #106 is merged on `main` at `d784f1c7bb5829929492981b8a451c87a8a355d6`. [Canonical GitHub ROADMAP-001 #52](https://github.com/wihlarkop/almanac/issues/52) is the execution/DAG ledger; individual linked issues are the requirement and acceptance contracts. This document is a human-readable repo-local mirror. **Unauthorized future items remain PROPOSED** until the owner authorizes a bounded issue/phase/batch. Check live GitHub state before dispatch.
+> Snapshot updated: **2026-12-21**. Wave 5 PR #108 (`BE-13 #67`) is merged on `main` at `54a89506f8eb350e9ef9deed81f1c2c26c4c3dfa`. Wave 6 (`BE-14 #68` — performance, security & runtime operations) is in progress on `codex/wave6-integrated`; exact-source review passed and consolidated Windows checks passed. Reproducible performance comparison and Redis/Docker/Unix acceptance remain pending. [Canonical GitHub ROADMAP-001 #52](https://github.com/wihlarkop/almanac/issues/52) is the execution/DAG ledger; individual linked issues are the requirement and acceptance contracts. This document is a human-readable repo-local mirror. **Unauthorized future items remain PROPOSED** until the owner authorizes a bounded issue/phase/batch. Check live GitHub state before dispatch.
 
 ## Delivery status snapshot (2026-12-18)
 

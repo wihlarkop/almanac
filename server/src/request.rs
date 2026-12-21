@@ -33,17 +33,6 @@ pub struct RequestContext {
 pub async fn attach_request_context(mut request: Request, next: Next) -> Response {
     let method = request.method().clone();
     let path = request.uri().path().to_string();
-    let query = request
-        .uri()
-        .query()
-        .filter(|q| !q.is_empty())
-        .map(ToOwned::to_owned);
-    let ip = extract_client_ip(&request);
-    let user_agent = request
-        .headers()
-        .get(header::USER_AGENT)
-        .and_then(|v| v.to_str().ok())
-        .map(ToOwned::to_owned);
     let request_id = request_id_from_headers(request.headers());
 
     let started_at = Instant::now();
@@ -61,9 +50,6 @@ pub async fn attach_request_context(mut request: Request, next: Next) -> Respons
             request_id = %request_id,
             method = %method,
             path = %path,
-            query = query.as_deref().unwrap_or(""),
-            ip = %ip,
-            user_agent = user_agent.as_deref().unwrap_or(""),
             status,
             latency_ms,
             "request completed"
@@ -72,9 +58,6 @@ pub async fn attach_request_context(mut request: Request, next: Next) -> Respons
             request_id = %request_id,
             method = %method,
             path = %path,
-            query = query.as_deref().unwrap_or(""),
-            ip = %ip,
-            user_agent = user_agent.as_deref().unwrap_or(""),
             status,
             latency_ms,
             "request completed"
@@ -83,9 +66,6 @@ pub async fn attach_request_context(mut request: Request, next: Next) -> Respons
             request_id = %request_id,
             method = %method,
             path = %path,
-            query = query.as_deref().unwrap_or(""),
-            ip = %ip,
-            user_agent = user_agent.as_deref().unwrap_or(""),
             status,
             latency_ms,
             "request completed"
@@ -122,10 +102,8 @@ pub async fn reject_oversized_payload(request: Request, next: Next) -> Response 
         .and_then(|value| value.parse::<u64>().ok());
 
     if content_length.is_some_and(|length| length > MAX_REQUEST_BODY_BYTES) {
-        let ip = extract_client_ip(&request);
         let path = request.uri().path().to_string();
         tracing::warn!(
-            ip = %ip,
             path = %path,
             content_length = content_length.unwrap_or(0),
             limit = MAX_REQUEST_BODY_BYTES,
@@ -155,7 +133,8 @@ fn new_request_id() -> String {
 
 // --- Rate limiting ---
 
-const CLEANUP_THRESHOLD: usize = 50_000;
+const MAX_TRACKED_IPS: usize = 50_000;
+const REDIS_RATE_LIMIT_TIMEOUT: Duration = Duration::from_millis(300);
 
 struct Window {
     count: u32,
@@ -166,24 +145,48 @@ pub struct MemoryRateLimiter {
     map: Arc<Mutex<HashMap<IpAddr, Window>>>,
     limit: u32,
     window: Duration,
+    max_tracked_ips: usize,
 }
 
 impl MemoryRateLimiter {
     pub fn new(requests_per_second: u32) -> Self {
+        Self::with_window(requests_per_second, Duration::from_secs(1))
+    }
+
+    fn with_window(limit: u32, window: Duration) -> Self {
         Self {
             map: Arc::new(Mutex::new(HashMap::new())),
-            limit: requests_per_second,
-            window: Duration::from_secs(1),
+            limit,
+            window: window.max(Duration::from_secs(1)),
+            max_tracked_ips: MAX_TRACKED_IPS,
         }
     }
 
     pub fn check(&self, ip: IpAddr) -> RateLimitResult {
+        if self.limit == 0 {
+            return RateLimitResult::Limited {
+                retry_after_secs: self.window.as_secs().max(1),
+            };
+        }
+
         let now = Instant::now();
         let mut map = self.map.lock().unwrap_or_else(|e| e.into_inner());
 
-        if map.len() >= CLEANUP_THRESHOLD {
+        if !map.contains_key(&ip) && map.len() >= self.max_tracked_ips {
             let window = self.window;
             map.retain(|_, w| now.duration_since(w.started_at) < window);
+            while map.len() >= self.max_tracked_ips {
+                let oldest_ip = map
+                    .iter()
+                    .min_by_key(|(k, w)| (w.started_at, **k))
+                    .map(|(k, _)| *k);
+                match oldest_ip {
+                    Some(k) => {
+                        map.remove(&k);
+                    }
+                    None => break,
+                }
+            }
         }
 
         let window = map.entry(ip).or_insert(Window {
@@ -195,12 +198,12 @@ impl MemoryRateLimiter {
             window.count = 1;
             window.started_at = now;
             RateLimitResult::Allowed {
-                remaining: self.limit - 1,
+                remaining: self.limit.saturating_sub(1),
             }
         } else if window.count < self.limit {
             window.count += 1;
             RateLimitResult::Allowed {
-                remaining: self.limit - window.count,
+                remaining: self.limit.saturating_sub(window.count),
             }
         } else {
             let retry_after = self
@@ -217,19 +220,28 @@ pub struct RedisRateLimiter {
     conn: redis::aio::ConnectionManager,
     limit: u32,
     window_secs: u64,
+    fallback: MemoryRateLimiter,
 }
 
 impl RedisRateLimiter {
     pub async fn new(client: &redis::Client, limit: u32, window_secs: u64) -> anyhow::Result<Self> {
         let conn = client.get_connection_manager().await?;
+        let window_secs = window_secs.max(1);
         Ok(Self {
             conn,
             limit,
             window_secs,
+            fallback: MemoryRateLimiter::with_window(limit, Duration::from_secs(window_secs)),
         })
     }
 
     pub async fn check(&self, ip: IpAddr) -> RateLimitResult {
+        if self.limit == 0 {
+            return RateLimitResult::Limited {
+                retry_after_secs: self.window_secs.max(1),
+            };
+        }
+
         // Atomic fixed-window counter: INCR sets TTL only on first call in window.
         let script = redis::Script::new(
             r#"
@@ -243,17 +255,20 @@ impl RedisRateLimiter {
         );
         let key = format!("almanac:rl:{ip}");
         let mut conn = self.conn.clone();
-        match script
-            .key(&key)
-            .arg(self.window_secs)
-            .invoke_async::<(i64, i64)>(&mut conn)
-            .await
-        {
-            Ok((count, ttl)) => {
-                let count = count as u32;
-                if count <= self.limit {
+        let result = tokio::time::timeout(
+            REDIS_RATE_LIMIT_TIMEOUT,
+            script
+                .key(&key)
+                .arg(self.window_secs)
+                .invoke_async::<(i64, i64)>(&mut conn),
+        )
+        .await;
+
+        match result {
+            Ok(Ok((count, ttl))) => {
+                if count <= self.limit as i64 {
                     RateLimitResult::Allowed {
-                        remaining: self.limit.saturating_sub(count),
+                        remaining: self.limit.saturating_sub(count.max(0) as u32),
                     }
                 } else {
                     RateLimitResult::Limited {
@@ -261,10 +276,25 @@ impl RedisRateLimiter {
                     }
                 }
             }
-            // Fail open: if Redis is unavailable, allow the request.
-            Err(_) => RateLimitResult::Allowed {
-                remaining: self.limit,
-            },
+            Ok(Err(_)) => {
+                #[cfg(feature = "metrics")]
+                crate::metrics::record_rate_limit_event("fallback");
+                tracing::warn!(
+                    reason = "redis_error",
+                    "redis rate limiter unavailable; using bounded local fallback"
+                );
+                self.fallback.check(ip)
+            }
+            Err(_) => {
+                #[cfg(feature = "metrics")]
+                crate::metrics::record_rate_limit_event("fallback");
+                tracing::warn!(
+                    reason = "redis_timeout",
+                    timeout_ms = REDIS_RATE_LIMIT_TIMEOUT.as_millis() as u64,
+                    "redis rate limiter timed out; using bounded local fallback"
+                );
+                self.fallback.check(ip)
+            }
         }
     }
 }
@@ -283,6 +313,7 @@ impl RateLimiter {
     }
 }
 
+#[derive(Clone, Copy)]
 pub enum RateLimitResult {
     Allowed { remaining: u32 },
     Limited { retry_after_secs: u64 },
@@ -297,7 +328,13 @@ pub async fn enforce_rate_limit(
         return next.run(request).await;
     }
     let ip = extract_client_ip(&request);
-    match limiter.check(ip).await {
+    let result = limiter.check(ip).await;
+    #[cfg(feature = "metrics")]
+    crate::metrics::record_rate_limit_event(match result {
+        RateLimitResult::Allowed { .. } => "allowed",
+        RateLimitResult::Limited { .. } => "limited",
+    });
+    match result {
         RateLimitResult::Allowed { remaining } => {
             let mut response = next.run(request).await;
             if let Ok(value) = HeaderValue::from_str(&remaining.to_string()) {
@@ -312,7 +349,6 @@ pub async fn enforce_rate_limit(
             let request_id = request_id_from_headers(request.headers());
             tracing::warn!(
                 request_id = %request_id,
-                ip = %ip,
                 path = %path,
                 retry_after_secs,
                 "rate limit exceeded"
@@ -349,30 +385,119 @@ pub async fn enforce_rate_limit(
     }
 }
 
+#[derive(Clone, Copy, Debug)]
+enum IpOrCidr {
+    V4 { network: u32, mask: u32 },
+    V6 { network: u128, mask: u128 },
+}
+
+impl IpOrCidr {
+    fn parse(raw: &str) -> Option<Self> {
+        let s = raw.trim();
+        if s.is_empty() {
+            return None;
+        }
+        let (addr_str, prefix_str) = match s.split_once('/') {
+            Some((a, p)) => (a.trim(), Some(p.trim())),
+            None => (s, None),
+        };
+        let ip = addr_str.parse::<IpAddr>().ok()?;
+        match ip {
+            IpAddr::V4(v4) => {
+                let prefix: u8 = match prefix_str {
+                    Some(p) => p.parse::<u8>().ok()?,
+                    None => 32,
+                };
+                if prefix > 32 {
+                    return None;
+                }
+                let mask = if prefix == 0 {
+                    0
+                } else {
+                    u32::MAX << (32 - prefix)
+                };
+                Some(Self::V4 {
+                    network: u32::from(v4) & mask,
+                    mask,
+                })
+            }
+            IpAddr::V6(v6) => {
+                let prefix: u8 = match prefix_str {
+                    Some(p) => p.parse::<u8>().ok()?,
+                    None => 128,
+                };
+                if prefix > 128 {
+                    return None;
+                }
+                let mask = if prefix == 0 {
+                    0
+                } else {
+                    u128::MAX << (128 - prefix)
+                };
+                Some(Self::V6 {
+                    network: u128::from(v6) & mask,
+                    mask,
+                })
+            }
+        }
+    }
+
+    fn contains(&self, ip: IpAddr) -> bool {
+        match (*self, ip) {
+            (Self::V4 { network, mask }, IpAddr::V4(v4)) => (u32::from(v4) & mask) == network,
+            (Self::V6 { network, mask }, IpAddr::V6(v6)) => (u128::from(v6) & mask) == network,
+            _ => false,
+        }
+    }
+}
+
+fn parse_trusted_proxy_ips(raw: &str) -> Vec<IpOrCidr> {
+    raw.split(',').filter_map(IpOrCidr::parse).collect()
+}
+
+fn is_trusted_proxy(peer_ip: Option<IpAddr>) -> bool {
+    if !trust_proxy_headers() {
+        return false;
+    }
+    match std::env::var("TRUSTED_PROXY_IPS") {
+        Ok(raw) if !raw.trim().is_empty() => {
+            let Some(peer) = peer_ip else {
+                return false;
+            };
+            parse_trusted_proxy_ips(&raw)
+                .iter()
+                .any(|entry| entry.contains(peer))
+        }
+        _ => false,
+    }
+}
+
 fn extract_client_ip(request: &Request) -> IpAddr {
-    if trust_proxy_headers()
+    let peer_ip = request
+        .extensions()
+        .get::<ConnectInfo<SocketAddr>>()
+        .map(|ci| ci.0.ip());
+
+    if is_trusted_proxy(peer_ip)
         && let Some(ip) = request
             .headers()
             .get("x-forwarded-for")
             .and_then(|v| v.to_str().ok())
-            .and_then(|s| s.split(',').next())
-            .and_then(|s| s.trim().parse::<IpAddr>().ok())
-            .or_else(|| {
-                request
-                    .headers()
-                    .get("x-real-ip")
-                    .and_then(|v| v.to_str().ok())
-                    .and_then(|s| s.trim().parse::<IpAddr>().ok())
+            .and_then(|s| {
+                let trusted_proxies = std::env::var("TRUSTED_PROXY_IPS")
+                    .ok()
+                    .map(|raw| parse_trusted_proxy_ips(&raw))
+                    .unwrap_or_default();
+                s.split(',')
+                    .rev()
+                    .filter_map(|hop| hop.trim().parse::<IpAddr>().ok())
+                    .find(|hop| !trusted_proxies.iter().any(|proxy| proxy.contains(*hop)))
             })
     {
         return ip;
     }
 
-    request
-        .extensions()
-        .get::<ConnectInfo<SocketAddr>>()
-        .map(|ci| ci.0.ip())
-        .unwrap_or(IpAddr::V4(Ipv4Addr::UNSPECIFIED))
+    peer_ip.unwrap_or(IpAddr::V4(Ipv4Addr::UNSPECIFIED))
 }
 
 fn trust_proxy_headers() -> bool {

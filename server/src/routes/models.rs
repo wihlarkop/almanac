@@ -69,28 +69,6 @@ pub struct ModelFilter {
 }
 
 impl ModelFilter {
-    pub(crate) fn providers(&self) -> Vec<&str> {
-        match non_empty(self.provider.as_deref()) {
-            None => vec![],
-            Some(s) => s
-                .split(',')
-                .map(str::trim)
-                .filter(|s| !s.is_empty())
-                .collect(),
-        }
-    }
-
-    pub(crate) fn statuses(&self) -> Vec<&str> {
-        match non_empty(self.status.as_deref()) {
-            None => vec![],
-            Some(s) => s
-                .split(',')
-                .map(str::trim)
-                .filter(|s| !s.is_empty())
-                .collect(),
-        }
-    }
-
     pub(crate) fn capability(&self) -> Option<&str> {
         non_empty(self.capability.as_deref())
     }
@@ -224,19 +202,24 @@ pub async fn list_models(
     }
     let state = state.read().await;
 
-    let mut models: Vec<Model> = state
+    let query_lower = filter.query().map(str::to_lowercase);
+    let mut models: Vec<&Model> = state
         .models
         .iter()
-        .filter(|model| model_matches_filter(model, &filter))
-        .cloned()
+        .filter(|model| model_matches_filter_with_query(model, &filter, query_lower.as_deref()))
         .collect();
 
-    sort_models(&mut models, filter.sort(), filter.order());
+    sort_model_refs(&mut models, filter.sort(), filter.order());
 
     let total = models.len();
     let offset = filter.offset().unwrap_or(0).min(total);
     let limit = filter.limit().unwrap_or(DEFAULT_LIMIT);
-    let data: Vec<_> = models.into_iter().skip(offset).take(limit).collect();
+    let data: Vec<Model> = models
+        .into_iter()
+        .skip(offset)
+        .take(limit)
+        .cloned()
+        .collect();
 
     Json(ApiResponse::paginated_with_context(
         data, limit, offset, total, &context,
@@ -387,13 +370,31 @@ pub(crate) fn validate_model_filter(filter: &ModelFilter) -> Result<(), String> 
     Ok(())
 }
 
+#[cfg(test)]
 pub(crate) fn model_matches_filter(model: &Model, filter: &ModelFilter) -> bool {
-    let providers = filter.providers();
-    if !providers.is_empty() && !providers.contains(&model.provider.as_str()) {
+    let query_lower = filter.query().map(str::to_lowercase);
+    model_matches_filter_with_query(model, filter, query_lower.as_deref())
+}
+
+pub(crate) fn model_matches_filter_with_query(
+    model: &Model,
+    filter: &ModelFilter,
+    query_lower: Option<&str>,
+) -> bool {
+    if let Some(providers) = non_empty(filter.provider.as_deref())
+        && !providers
+            .split(',')
+            .map(str::trim)
+            .any(|p| !p.is_empty() && p == model.provider)
+    {
         return false;
     }
-    let statuses = filter.statuses();
-    if !statuses.is_empty() && !statuses.contains(&model.status.as_str()) {
+    if let Some(statuses) = non_empty(filter.status.as_deref())
+        && !statuses
+            .split(',')
+            .map(str::trim)
+            .any(|s| !s.is_empty() && s == model.status.as_str())
+    {
         return false;
     }
     if let Some(caps) = filter.capability() {
@@ -493,10 +494,9 @@ pub(crate) fn model_matches_filter(model: &Model, filter: &ModelFilter) -> bool 
     {
         return false;
     }
-    if let Some(q) = filter.query() {
-        let q = q.to_lowercase();
-        let name_match = model.display_name.to_lowercase().contains(&q);
-        let id_match = model.id.to_lowercase().contains(&q);
+    if let Some(q) = query_lower {
+        let name_match = model.display_name.to_lowercase().contains(q);
+        let id_match = model.id.to_lowercase().contains(q);
         if !name_match && !id_match {
             return false;
         }
@@ -504,57 +504,65 @@ pub(crate) fn model_matches_filter(model: &Model, filter: &ModelFilter) -> bool 
     true
 }
 
+pub(crate) fn sort_model_refs(models: &mut [&Model], sort: Option<&str>, order: Option<&str>) {
+    let sort = sort.unwrap_or("provider");
+    let descending = order == Some("desc");
+    models.sort_by(|a, b| compare_models(a, b, sort, descending));
+}
+
+#[cfg(test)]
 pub(crate) fn sort_models(models: &mut [Model], sort: Option<&str>, order: Option<&str>) {
     let sort = sort.unwrap_or("provider");
     let descending = order == Some("desc");
+    models.sort_by(|a, b| compare_models(a, b, sort, descending));
+}
 
-    models.sort_by(|a, b| {
-        use std::cmp::Ordering;
+fn compare_models(a: &Model, b: &Model, sort: &str, descending: bool) -> std::cmp::Ordering {
+    use std::cmp::Ordering;
 
-        if matches!(sort, "input_price" | "output_price") {
-            let a_price = token_price_for_sort(a, sort);
-            let b_price = token_price_for_sort(b, sort);
-            let price_ordering = match (a_price, b_price) {
-                (Some((a_currency, a_value)), Some((b_currency, b_value))) => {
-                    match a_currency.cmp(b_currency) {
-                        Ordering::Equal if descending => {
-                            b_value.partial_cmp(&a_value).unwrap_or(Ordering::Equal)
-                        }
-                        Ordering::Equal => a_value.partial_cmp(&b_value).unwrap_or(Ordering::Equal),
-                        currency_order => currency_order,
+    if matches!(sort, "input_price" | "output_price") {
+        let a_price = token_price_for_sort(a, sort);
+        let b_price = token_price_for_sort(b, sort);
+        let price_ordering = match (a_price, b_price) {
+            (Some((a_currency, a_value)), Some((b_currency, b_value))) => {
+                match a_currency.cmp(b_currency) {
+                    Ordering::Equal if descending => {
+                        b_value.partial_cmp(&a_value).unwrap_or(Ordering::Equal)
                     }
+                    Ordering::Equal => a_value.partial_cmp(&b_value).unwrap_or(Ordering::Equal),
+                    currency_order => currency_order,
                 }
-                (Some(_), None) => Ordering::Less,
-                (None, Some(_)) => Ordering::Greater,
-                (None, None) => a.provider.cmp(&b.provider).then(a.id.cmp(&b.id)),
-            };
-            return if price_ordering == Ordering::Equal {
-                a.provider.cmp(&b.provider).then(a.id.cmp(&b.id))
-            } else {
-                price_ordering
-            };
-        }
-
-        let ordering = match sort {
-            "context_window" => a.context_window.cmp(&b.context_window),
-            "max_output_tokens" => a.max_output_tokens.cmp(&b.max_output_tokens),
-            "status" => a.status.as_str().cmp(b.status.as_str()),
-            "id" => a.id.cmp(&b.id),
-            "provider" => a.provider.cmp(&b.provider),
-            _ => Ordering::Equal,
+            }
+            (Some(_), None) => Ordering::Less,
+            (None, Some(_)) => Ordering::Greater,
+            (None, None) => a.provider.cmp(&b.provider).then(a.id.cmp(&b.id)),
         };
-
-        let primary_ordering = if descending {
-            ordering.reverse()
-        } else {
-            ordering
-        };
-        if primary_ordering == Ordering::Equal {
+        return if price_ordering == Ordering::Equal {
             a.provider.cmp(&b.provider).then(a.id.cmp(&b.id))
         } else {
-            primary_ordering
-        }
-    });
+            price_ordering
+        };
+    }
+
+    let ordering = match sort {
+        "context_window" => a.context_window.cmp(&b.context_window),
+        "max_output_tokens" => a.max_output_tokens.cmp(&b.max_output_tokens),
+        "status" => a.status.as_str().cmp(b.status.as_str()),
+        "id" => a.id.cmp(&b.id),
+        "provider" => a.provider.cmp(&b.provider),
+        _ => Ordering::Equal,
+    };
+
+    let primary_ordering = if descending {
+        ordering.reverse()
+    } else {
+        ordering
+    };
+    if primary_ordering == Ordering::Equal {
+        a.provider.cmp(&b.provider).then(a.id.cmp(&b.id))
+    } else {
+        primary_ordering
+    }
 }
 
 fn token_price_for_sort<'a>(model: &'a Model, sort: &str) -> Option<(&'a str, f64)> {

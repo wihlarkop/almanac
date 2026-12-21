@@ -9,6 +9,10 @@ use std::{net::SocketAddr, sync::Arc, time::Duration};
 use tokio::sync::RwLock;
 use tracing_subscriber::{EnvFilter, layer::SubscriberExt, util::SubscriberInitExt};
 
+const SHUTDOWN_TIMEOUT: Duration = Duration::from_secs(30);
+#[cfg(unix)]
+const RELOAD_SHUTDOWN_TIMEOUT: Duration = Duration::from_secs(2);
+
 #[tokio::main]
 async fn main() -> Result<()> {
     rustls::crypto::aws_lc_rs::default_provider()
@@ -46,6 +50,8 @@ async fn main() -> Result<()> {
         app_state.providers.len(),
         app_state.aliases.len(),
     );
+    #[cfg(feature = "metrics")]
+    almanac_server::metrics::record_catalog_reload(true);
     let shared = Arc::new(RwLock::new(app_state));
 
     // Build optional Redis client shared by both rate limiter and cache.
@@ -70,10 +76,13 @@ async fn main() -> Result<()> {
     let rate_limiter = build_rate_limiter(&config, redis_client.as_ref()).await;
 
     #[cfg(unix)]
-    {
+    let (shutdown_tx, shutdown_rx) = tokio::sync::watch::channel(false);
+    #[cfg(unix)]
+    let reload_handle = {
         let shared_reload = Arc::clone(&shared);
         let data_dir_reload = data_dir.clone();
         let catalog_scope_reload = catalog_scope.clone();
+        let mut shutdown_rx = shutdown_rx;
         tokio::spawn(async move {
             use tokio::signal::unix::{SignalKind, signal};
             let mut stream = match signal(SignalKind::hangup()) {
@@ -84,15 +93,50 @@ async fn main() -> Result<()> {
                 }
             };
             loop {
-                stream.recv().await;
+                tokio::select! {
+                    biased;
+                    _ = shutdown_rx.changed() => {
+                        tracing::info!("stopping SIGHUP reload handler");
+                        break;
+                    }
+                    signal = stream.recv() => {
+                        if signal.is_none() {
+                            break;
+                        }
+                    }
+                }
                 tracing::info!(
                     data_dir = %data_dir_reload.display(),
                     "SIGHUP received; reloading catalog"
                 );
-                match almanac_server::state::load_state_with_scope(
-                    &data_dir_reload,
-                    &catalog_scope_reload,
-                ) {
+                let data_dir_task = data_dir_reload.clone();
+                let scope_task = catalog_scope_reload.clone();
+                let (result_tx, result_rx) = tokio::sync::oneshot::channel();
+                let thread_result = std::thread::Builder::new()
+                    .name("almanac-catalog-reload".into())
+                    .spawn(move || {
+                        let result = almanac_server::state::load_state_with_scope(
+                            &data_dir_task,
+                            &scope_task,
+                        );
+                        let _ = result_tx.send(result);
+                    });
+                let reload_result = match thread_result {
+                    Ok(_) => match tokio::time::timeout(Duration::from_secs(30), result_rx).await {
+                        Ok(Ok(result)) => result.map_err(|error| error.to_string()),
+                        Ok(Err(_)) => Err("catalog reload thread exited without a result".into()),
+                        Err(_) => {
+                            #[cfg(feature = "metrics")]
+                            almanac_server::metrics::record_catalog_reload(false);
+                            tracing::error!(
+                                "catalog reload exceeded 30 second deadline; preserving last-known-good snapshot"
+                            );
+                            break;
+                        }
+                    },
+                    Err(error) => Err(format!("unable to start catalog reload thread: {error}")),
+                };
+                match reload_result {
                     Ok(new_state) => {
                         let providers = new_state.providers.len();
                         let models = new_state.models.len();
@@ -100,7 +144,10 @@ async fn main() -> Result<()> {
                         let etag = new_state.etag.clone();
                         *shared_reload.write().await = new_state;
                         #[cfg(feature = "metrics")]
-                        almanac_server::metrics::set_catalog_counts(models, providers, aliases);
+                        {
+                            almanac_server::metrics::set_catalog_counts(models, providers, aliases);
+                            almanac_server::metrics::record_catalog_reload(true);
+                        }
                         tracing::info!(
                             providers,
                             models,
@@ -109,11 +156,15 @@ async fn main() -> Result<()> {
                             "catalog reloaded"
                         );
                     }
-                    Err(error) => tracing::error!(%error, "catalog reload failed"),
+                    Err(error) => {
+                        #[cfg(feature = "metrics")]
+                        almanac_server::metrics::record_catalog_reload(false);
+                        tracing::error!(%error, "catalog reload failed; preserving last-known-good snapshot");
+                    }
                 }
             }
-        });
-    }
+        })
+    };
 
     let app = almanac_server::routes::router(Arc::clone(&shared), cache);
     let app = match rate_limiter {
@@ -134,12 +185,47 @@ async fn main() -> Result<()> {
         .await
         .with_context(|| format!("binding listener on {}", bind_addr))?;
     tracing::info!(bind_addr = %bind_addr, "server listening");
-    axum::serve(
-        listener,
-        app.into_make_service_with_connect_info::<SocketAddr>(),
-    )
-    .with_graceful_shutdown(shutdown_signal())
-    .await?;
+    let (http_shutdown_tx, http_shutdown_rx) = tokio::sync::oneshot::channel();
+    let server = async move {
+        axum::serve(
+            listener,
+            app.into_make_service_with_connect_info::<SocketAddr>(),
+        )
+        .with_graceful_shutdown(async move {
+            let _ = http_shutdown_rx.await;
+        })
+        .await
+    };
+    tokio::pin!(server);
+    let server_result = tokio::select! {
+        result = &mut server => result,
+        _ = shutdown_signal() => {
+            let _ = http_shutdown_tx.send(());
+            match tokio::time::timeout(SHUTDOWN_TIMEOUT, &mut server).await {
+                Ok(result) => result,
+                Err(_) => {
+                    tracing::warn!(timeout_secs = SHUTDOWN_TIMEOUT.as_secs(), "graceful HTTP drain timed out; stopping server");
+                    Ok(())
+                }
+            }
+        }
+    };
+    server_result?;
+    #[cfg(unix)]
+    {
+        let _ = shutdown_tx.send(true);
+        let reload_abort = reload_handle.abort_handle();
+        if tokio::time::timeout(RELOAD_SHUTDOWN_TIMEOUT, reload_handle)
+            .await
+            .is_err()
+        {
+            reload_abort.abort();
+            tracing::warn!(
+                timeout_secs = RELOAD_SHUTDOWN_TIMEOUT.as_secs(),
+                "catalog reload handler did not stop before deadline"
+            );
+        }
+    }
     tracing::info!("server stopped");
 
     Ok(())

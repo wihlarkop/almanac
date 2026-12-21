@@ -37,7 +37,7 @@ pub fn top_suggestions(
     }
 
     let query_normalized = query.to_ascii_lowercase();
-    let mut best_by_id: HashMap<String, Candidate> = HashMap::new();
+    let mut best_by_id: HashMap<(&str, &str), Candidate> = HashMap::new();
 
     for model in &state.models {
         if provider.is_some_and(|provider| model.provider != provider) {
@@ -125,10 +125,10 @@ pub fn best_model_suggestion(
     }
 
     let query_normalized = query.to_ascii_lowercase();
-    let mut best_by_id: HashMap<String, Candidate> = HashMap::new();
+    let mut best: Option<Candidate> = None;
 
-    add_candidate(
-        &mut best_by_id,
+    update_best_candidate(
+        &mut best,
         model,
         model.id.as_str(),
         MatchType::Id,
@@ -136,8 +136,8 @@ pub fn best_model_suggestion(
         &query_normalized,
         threshold,
     );
-    add_candidate(
-        &mut best_by_id,
+    update_best_candidate(
+        &mut best,
         model,
         model.display_name.as_str(),
         MatchType::DisplayName,
@@ -150,8 +150,8 @@ pub fn best_model_suggestion(
         if resolve_alias_target(state, canonical_id)
             .is_some_and(|target| target.provider == model.provider && target.id == model.id)
         {
-            add_candidate(
-                &mut best_by_id,
+            update_best_candidate(
+                &mut best,
                 model,
                 alias.as_str(),
                 MatchType::Alias,
@@ -162,13 +162,11 @@ pub fn best_model_suggestion(
         }
     }
 
-    best_by_id
-        .remove(&format!("{}/{}", model.provider, model.id))
-        .map(|candidate| candidate.suggestion)
+    best.map(|candidate| candidate.suggestion)
 }
 
-fn add_candidate(
-    best_by_id: &mut HashMap<String, Candidate>,
+fn update_best_candidate(
+    best: &mut Option<Candidate>,
     model: &Model,
     matched: &str,
     match_type: MatchType,
@@ -187,7 +185,21 @@ fn add_candidate(
         return;
     }
 
-    let candidate = Candidate {
+    let candidate_rank = rank(match_type, exact);
+    if let Some(existing) = best.as_ref()
+        && compare_candidate_key(
+            candidate_rank,
+            score,
+            model.provider.as_str(),
+            model.id.as_str(),
+            matched,
+            existing,
+        ) != Ordering::Less
+    {
+        return;
+    }
+
+    *best = Some(Candidate {
         suggestion: SuggestionMatch {
             canonical_id: model.id.clone(),
             provider: model.provider.clone(),
@@ -195,16 +207,79 @@ fn add_candidate(
             match_type,
             score,
         },
-        rank: rank(match_type, exact),
+        rank: candidate_rank,
+    });
+}
+
+fn add_candidate<'a>(
+    best_by_id: &mut HashMap<(&'a str, &'a str), Candidate>,
+    model: &'a Model,
+    matched: &str,
+    match_type: MatchType,
+    query: &str,
+    query_normalized: &str,
+    threshold: f64,
+) {
+    let exact = matched.eq_ignore_ascii_case(query);
+    let score = if exact {
+        1.0
+    } else {
+        jaro_winkler(query_normalized, &matched.to_ascii_lowercase())
     };
 
-    let identity = format!("{}/{}", model.provider, model.id);
-    match best_by_id.get(&identity) {
-        Some(existing) if compare_candidates(&candidate, existing) != Ordering::Less => {}
-        _ => {
-            best_by_id.insert(identity, candidate);
-        }
+    if score < threshold {
+        return;
     }
+
+    let candidate_rank = rank(match_type, exact);
+    let identity = (model.provider.as_str(), model.id.as_str());
+    if let Some(existing) = best_by_id.get(&identity)
+        && compare_candidate_key(
+            candidate_rank,
+            score,
+            model.provider.as_str(),
+            model.id.as_str(),
+            matched,
+            existing,
+        ) != Ordering::Less
+    {
+        return;
+    }
+
+    best_by_id.insert(
+        identity,
+        Candidate {
+            suggestion: SuggestionMatch {
+                canonical_id: model.id.clone(),
+                provider: model.provider.clone(),
+                matched: matched.to_string(),
+                match_type,
+                score,
+            },
+            rank: candidate_rank,
+        },
+    );
+}
+
+fn compare_candidate_key(
+    rank: u8,
+    score: f64,
+    provider: &str,
+    canonical_id: &str,
+    matched: &str,
+    existing: &Candidate,
+) -> Ordering {
+    rank.cmp(&existing.rank)
+        .then_with(|| {
+            existing
+                .suggestion
+                .score
+                .partial_cmp(&score)
+                .unwrap_or(Ordering::Equal)
+        })
+        .then_with(|| provider.cmp(&existing.suggestion.provider))
+        .then_with(|| canonical_id.cmp(&existing.suggestion.canonical_id))
+        .then_with(|| matched.cmp(&existing.suggestion.matched))
 }
 
 fn resolve_alias_target<'a>(state: &'a AppState, target: &str) -> Option<&'a Model> {
