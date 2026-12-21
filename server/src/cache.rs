@@ -1,7 +1,7 @@
 use crate::state::CatalogSnapshot;
 use axum::{
     body::{Body, HttpBody},
-    extract::{Extension, Request},
+    extract::Request,
     http::{HeaderName, HeaderValue, Method, StatusCode},
     middleware::Next,
     response::{IntoResponse, Response},
