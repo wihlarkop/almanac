@@ -114,12 +114,12 @@ The tables above classify the base commit. This section records what the integra
 
 Remaining gaps, not covered by Wave 7:
 
-1. BE-24 #88: no limit on in-flight requests. The Redis limiter key prefix is fixed, not per deployment. `RATE_LIMIT_RPS=0` rejects every request and is undocumented. Unknown backend values warn and keep the default instead of failing startup.
+1. BE-24 #88: no limit on in-flight requests. The Redis limiter key prefix is fixed, not per deployment. `RATE_LIMIT_RPS=0` rejects every counted request, which the API contract documents but the deployment guide does not. Unknown backend values warn and keep the default instead of failing startup.
 2. BE-25 #89: the server does not enforce every validator rule. JSON Schema, official source requirements for `confidence: official`, and detailed offer rules stay in the validator and CI. The shared rules exist twice, in `server/src/state.rs` and `scraper/src/catalog_validate.rs`.
 3. BE-25 #89: complete snapshot integrity is not claimed. Double reads and the Git lock check detect most concurrent updates, but an in-place update that pauses without a Git lock can still pass as a consistent mixture. Only switching `DATA_DIR` between complete release directories excludes that. See the [rollback guide](../operations/catalog-rollback.md).
 4. BE-25 #89: the server accepts the same model id under different providers, while the validator enforces globally unique ids. An unqualified alias target or replacement to such an id is rejected.
 5. BE-26 #90: `scripts/smoke-production.ps1` has no negative or pagination cases. The documented examples have not been executed.
-6. The scraper's own comparison loader (`scraper/src/catalog.rs`) still skips links and misplaced YAML files, so a dry run could report an existing model as new. Staged candidates are not affected, because the validator checks the combined tree.
+6. The scraper's own comparison loader (`scraper/src/catalog.rs`) still skips `.yml` and upper-case YAML files and nested provider files, so a dry run could report an existing model as new. Staged candidates are not affected, because the validator checks the combined tree.
 7. `AGENTS.md` section 1 still quotes 62 providers and 817 models. Owner decision.
 
 ## Stale roadmap references corrected
