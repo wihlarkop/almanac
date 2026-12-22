@@ -17,7 +17,7 @@ const MAX_LIMIT: usize = 200;
 
 #[derive(Deserialize, utoipa::IntoParams)]
 pub struct AliasFilter {
-    /// Maximum number of results to return
+    /// Page size; default 100, values above 200 are capped, zero uses the default
     #[param(example = 100)]
     pub limit: Option<usize>,
     /// Number of results to skip for pagination
@@ -28,7 +28,9 @@ pub struct AliasFilter {
 #[derive(Clone, Serialize, utoipa::ToSchema)]
 pub struct AliasMapping {
     alias: String,
+    /// Target as recorded in the catalog, usually an unqualified model id; combine with provider
     canonical_id: String,
+    /// Creator of the target model, or null when it cannot be resolved to one model
     provider: Option<String>,
 }
 
@@ -38,7 +40,7 @@ pub struct AliasMapping {
     tag = "Catalog",
     operation_id = "list_aliases",
     summary = "List aliases",
-    description = "Paginated list of model alias mappings with ETag support.",
+    description = "Paginated list of model alias mappings, sorted by alias, with ETag support.",
     params(AliasFilter),
     responses(
         crate::response::SharedTransportErrorResponses,
@@ -65,6 +67,7 @@ pub struct AliasMapping {
                 ))
             )
         ),
+        (status = 400, description = "Invalid query parameters", body = ApiResponse<crate::response::EmptyData>),
         (status = 304, description = "This alias-list representation matches the supplied ETag")
     )
 )]
@@ -111,7 +114,7 @@ pub async fn list_aliases(
     tag = "Catalog",
     operation_id = "get_alias",
     summary = "Get alias",
-    description = "Resolves a single alias to its canonical model id.",
+    description = "Resolves a single alias to its canonical model id and creator. Percent-encode aliases that contain a slash.",
     params(("alias" = String, Path, description = "Alias string", example = "claude-opus-4")),
     responses(
         crate::response::SharedTransportErrorResponses,

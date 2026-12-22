@@ -19,7 +19,7 @@ use std::{collections::HashSet, sync::Arc};
 
 #[derive(Deserialize, utoipa::IntoParams)]
 pub struct CompareQuery {
-    /// Comma-separated provider/id pairs (2–5 models, e.g. openai/gpt-4o,anthropic/claude-opus-4-7)
+    /// Comma-separated canonical provider/id pairs, 2 to 5 distinct models, at most 1024 bytes (e.g. openai/gpt-4o,anthropic/claude-opus-4-7); aliases and unqualified ids are rejected or not found
     #[param(example = "openai/gpt-4o,anthropic/claude-opus-4-7")]
     models: String,
 }
@@ -32,13 +32,18 @@ pub struct CompareResponse {
 
 #[derive(Serialize, utoipa::ToSchema)]
 pub struct CompareSummary {
+    /// Largest known context window; models with unknown values are ignored
     max_context_window: Option<u64>,
+    /// Largest known output limit; models with unknown values are ignored
     max_output_tokens: Option<u64>,
+    /// Null unless every compared model has comparable token pricing
     cheapest_input: Option<CheapestModel>,
+    /// Null unless every compared model has comparable token pricing
     cheapest_output: Option<CheapestOutputModel>,
     pricing_breakdown: Vec<PricingBreakdownEntry>,
     #[serde(skip_serializing_if = "Option::is_none")]
     #[schema(nullable = false)]
+    /// Present only when token prices cannot be ranked
     comparability_note: Option<String>,
 }
 
@@ -76,6 +81,7 @@ pub struct PricingBreakdownEntry {
     per_minute: Option<f64>,
     per_million_chars: Option<f64>,
     per_page: Option<f64>,
+    /// Always null; no cross-unit cost estimate is computed
     comparable_cost: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     #[schema(nullable = false)]
@@ -94,7 +100,7 @@ pub struct PricingBreakdownEntry {
     tag = "Catalog",
     operation_id = "compare_models",
     summary = "Compare models",
-    description = "Side-by-side comparison of 2–5 models with pricing breakdown.",
+    description = "Side-by-side comparison of 2 to 5 distinct provider-qualified models with pricing breakdown. Token prices are ranked only when currency, billing basis and units are comparable; otherwise cheapest_input and cheapest_output are null and comparability_note explains why. Null price fields mean not available, not free.",
     params(CompareQuery),
     responses(
         crate::response::SharedTransportErrorResponses,

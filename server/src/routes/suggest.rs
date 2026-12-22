@@ -11,7 +11,7 @@ use std::sync::Arc;
 
 #[derive(Deserialize, utoipa::IntoParams)]
 pub struct SuggestQuery {
-    /// Fuzzy search query matched against model id, display name, and aliases
+    /// Required fuzzy query matched against model id, display name, and aliases; at most 256 characters
     #[param(example = "claude-opus-4")]
     pub q: String,
     /// Restrict suggestions to a specific provider
@@ -37,7 +37,7 @@ pub struct SuggestResult {
     tag = "Discovery",
     operation_id = "suggest_models",
     summary = "Suggest models",
-    description = "Returns ranked fuzzy suggestions for a query string.",
+    description = "Returns ranked fuzzy suggestions for a query string. There is no offset; meta.total_data counts all matches and limit caps the returned items.",
     params(SuggestQuery),
     responses(
         crate::response::SharedTransportErrorResponses,
@@ -60,7 +60,7 @@ pub struct SuggestResult {
                                 "match_type": "alias"
                             }
                         ],
-                        "meta": { "timestamp": "2026-05-03T00:00:00Z" },
+                        "meta": { "limit": 5, "offset": 0, "total_data": 1, "timestamp": "2026-05-03T00:00:00Z" },
                         "error": null
                     })
                 ))
