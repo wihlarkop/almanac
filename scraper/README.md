@@ -4,22 +4,27 @@ Discovers AI model metadata from official provider sources, collects typed per-f
 
 **Important:** `almanac-scraper` never writes directly to `models/`, `providers/`, or `aliases.yaml`, never auto-publishes commits or PRs, and never treats scrape timestamps or HTTP errors as verification or retirement evidence.
 
+For the step by step maintainer workflow (running, reading receipts, reviewing candidates, and turning them into a normal pull request), see the [manual scraper guide](../docs/operations/manual-scraper.md).
+
 For the full Wave 2 architecture, issue traceability, and PR #49 / `almanac-web` PR #34 contract reconciliation, see [Wave 2 Scraper v2 Architecture & Contract](../docs/contracts/wave2-scraper-v2.md).
 
 ## Quick Start
 
 ```bash
+# Write outputs outside the repository. Untracked files inside it make the Git tree dirty,
+# which invalidates the pinned base of a staging run.
+
 # 1. Dry-run discovery across all registered providers (default; writes nothing to catalog)
-cargo run -p almanac-scraper -- --provider all --root . --report-json scraper-report.json
+cargo run -p almanac-scraper -- --provider all --root . --report-json ../almanac-reports/scraper-report.json
 
 # 2. Dry-run discovery for a single provider with review queue and conditional HTTP cache
 cargo run -p almanac-scraper -- \
   --provider anthropic \
   --root . \
-  --cache-dir .cache/almanac-scraper \
-  --report-json scraper-report.json \
-  --review-json review-queue.json \
-  --review-summary review-summary.md
+  --cache-dir ../almanac-scraper-cache \
+  --report-json ../almanac-reports/scraper-report.json \
+  --review-json ../almanac-reports/review-queue.json \
+  --review-summary ../almanac-reports/review-summary.md
 
 # 3. Isolated review-only candidate staging outside the catalog repo root
 cargo run -p almanac-scraper -- \
@@ -40,7 +45,7 @@ cargo run -p almanac-validator
 - `--concurrency <N>` (default: `6`, clamped `1..=16`) — Maximum number of concurrent provider scrapes when running `--provider all`, coordinated with per-origin throttling (`SharedOriginLimiter`).
 - `-r, --root <ROOT>` (default: `.`) — Path to the Almanac catalog repository root. Never modified by the scraper.
 - `-w, --write` — **Disabled (fail-closed).** Direct writes into `models/` are rejected immediately with exit code `2` before catalog or network access. Use `--stage-dir <PATH>` for isolated review-only candidate staging.
-- `--report-json <PATH>` — Write a machine-readable `Report` JSON file (`schema_version: 1`, `source_coverage: "unverified"`, per-provider `disposition`, `registration`, legacy `receipt`, plus optional v2 fields `run_id`, `run_status`, `readiness`, `staging_run_dir`, `multi_source_receipt`, and `adapter_availability`).
+- `--report-json <PATH>` — Write a machine-readable `Report` JSON file (`schema_version: 1`, `source_coverage: "unverified"`, per-provider `disposition`, `registration`, legacy `receipt`, plus optional v2 fields `run_id`, `run_status`, `readiness`, `review_counts_by_category`, `staging_run_dir`, `staged_candidates`, `multi_source_receipt`, and `adapter_availability`).
 - `--stage-dir <PATH>` — Enable isolated review-only candidate staging under `<PATH>/run-<run_id>` (must reside outside `--root`). Stages only `CreateNewModel` candidates, writes `candidate-manifest.json`, runs `validate_staged_candidate_tree` and `validate_staged_manifest`, and writes auxiliary `scraper-report.json`, `review-queue.json`, and `review-summary.md` under `<PATH>/.reports/<run_id>/`. Never modifies `--root`.
 - `--cache-dir <PATH>` — Optional bounded on-disk conditional HTTP cache directory (`BoundedDiskConditionalCache`), storing only ETag/Last-Modified validators, response bodies, SHA-256 digests, and timestamps (never request headers or credentials).
 - `--review-json <PATH>` — Write a deterministic `ReviewQueueReport` JSON artifact (`schema_version: 1`), even when discovery is partial or fails.
@@ -66,7 +71,7 @@ The following flags operate offline on existing staging directories and are **mu
 
 ## Provider Coverage & Proof-Adapter Status
 
-Catalog counts in `providers/` and `models/` stand at **90 provider YAMLs** and **1,104 model YAMLs** (`scraper/providers.json`; see [Wave 4 Provider Coverage & Ownership Audit](../docs/audits/w4-provider-coverage-and-ownership.md)). Coverage registrations do **not** imply live extraction success, API availability, or current freshness:
+Catalog counts in `providers/` and `models/` stand at **90 provider YAMLs** and **1,232 model YAMLs** (`scraper/providers.json`; see [Wave 4 Provider Coverage & Ownership Audit](../docs/audits/w4-provider-coverage-and-ownership.md)). Coverage registrations do **not** imply live extraction success, API availability, or current freshness:
 
 | Tier | Count | Details | Live Status |
 |---|---|---|---|
@@ -82,11 +87,11 @@ Catalog counts in `providers/` and `models/` stand at **90 provider YAMLs** and 
 3. **Deterministic conflict & review queue (BE-19):** `reconcile_observations` protects verified catalog fields from unverified overwrites, treats `403`/`429`/network errors/empty pages as source health issues (`SourceStale` / `Unverified`) rather than model retirements, and emits `ReviewQueueReport` entries across 10 categories (`new_provider`, `new_model`, `new_alias`, `model_changed`, `pricing_drift`, `lifecycle_changed`, `source_stale`, `unverified`, `unsupported`, `conflict`). `quality_metrics` (`precision`, `recall`, `freshness`) is explicitly marked `Unavailable` unless backed by an independently verified benchmark.
 4. **Canonical pricing contract (BE-10):** `scraper/src/pricing_contract.rs` models exact decimal rates (`ExactDecimal`), billing meters, directions, modalities, ISO-4217 / credit denominations, and seller-scoped `PricingOffer`s. Incompatible units, currencies, credits, or ambiguous tiers are never coerced or cross-compared.
 
-## Disabled / Deferred Automation
+## Manual-Only Operation
 
 - **Direct catalog writes (`--write`):** Disabled fail-closed.
-- **Automatic Git commits, pushes, or Draft PR publication:** Disabled. `staging_orchestrator` stops at `PublicationReadinessDecision::ReadyForHumanReview`.
-- **Scheduled scraping (`BE-12 #66`):** Deferred. [`.github/workflows/scraper.yml`](../.github/workflows/scraper.yml) is manual `workflow_dispatch` only with `permissions: contents: read`, runs dry-run discovery (`--report-json`, `--review-json`, `--review-summary`), and uploads review artifacts without modifying the catalog.
+- **Git commits, pushes, and pull requests:** Never created by the scraper. `staging_orchestrator` stops at `PublicationReadinessDecision::ReadyForHumanReview`, and a maintainer opens a normal pull request.
+- **Workflow:** [`.github/workflows/scraper.yml`](../.github/workflows/scraper.yml) is manual `workflow_dispatch` only with `permissions: contents: read`, runs dry-run discovery (`--report-json`, `--review-json`, `--review-summary`), and uploads review artifacts without modifying the catalog.
 - **Browser / Kumo automation:** Disabled and deferred pending a separate transport and security contract decision. No headless browser dependency or stealth bypass is enabled in `scraper/Cargo.toml`.
 
 ## Output & Review Checklist
