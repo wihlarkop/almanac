@@ -174,18 +174,18 @@ From a source checkout, with appropriate permission to access the public sources
 cargo run --locked -p almanac-scraper -- \
   --root . \
   --provider openai \
-  --report-json scraper-report.json \
-  --review-json review-queue.json \
-  --review-summary review-summary.md
+  --report-json ../almanac-reports/scraper-report.json \
+  --review-json ../almanac-reports/review-queue.json \
+  --review-summary ../almanac-reports/review-summary.md
 ```
 
-Use `--provider all` for a sequential run across registered providers. To create isolated review-only candidates, use `--stage-dir` with a directory outside the catalog tree. Inspect staged runs with `--inspect-staging` and revalidate a specific run with `--validate-staging`.
+Use `--provider all` to run every registered provider with bounded concurrency (`--concurrency`, default 6, maximum 16). To draft YAML for new models, add `--stage-dir` with a directory outside the repository. Inspect staged runs with `--inspect-staging` and revalidate one with `--validate-staging`.
 
 See the [manual scraper guide](docs/operations/manual-scraper.md) for the operator workflow.
 
 Direct catalog writes using `--write` are disabled. Candidate changes need review and validation before incorporation into the trusted catalog. Missing or unsuccessful fetches must not replace trusted values with guesses.
 
-The [Scraper workflow](https://github.com/wihlarkop/almanac/actions/workflows/scraper.yml) can be run manually and uploads run receipts and review reports. Scraping is manual: there is no scheduled scraping or automatic catalog publication.
+The [Scraper workflow](https://github.com/wihlarkop/almanac/actions/workflows/scraper.yml) runs only when a maintainer starts it. It performs a dry run and uploads run receipts and review reports. It does not change the catalog, and there is no scheduled scraping.
 
 See the [provider coverage matrix](docs/audits/w3-provider-coverage-matrix.md) for individual adapter status and limitations.
 
