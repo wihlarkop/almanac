@@ -150,7 +150,8 @@ async fn main() -> Result<()> {
                 let reload_result = match tokio::time::timeout(Duration::from_secs(30), result_rx)
                     .await
                 {
-                    Ok(Ok(result)) => result.map_err(|error| error.to_string()),
+                    // Keep the whole cause chain: the outer context alone omits the parse error.
+                    Ok(Ok(result)) => result.map_err(|error| format!("{error:#}")),
                     Ok(Err(_)) => Err("catalog reload worker exited without a result".into()),
                     Err(_) => {
                         #[cfg(feature = "metrics")]
@@ -320,8 +321,9 @@ async fn build_rate_limiter(
 }
 
 fn init_tracing() {
+    // Startup and reload events come from this binary, whose log target is `server`.
     let filter = EnvFilter::try_from_default_env()
-        .unwrap_or_else(|_| EnvFilter::new("almanac_server=info,tower_http=warn"));
+        .unwrap_or_else(|_| EnvFilter::new("almanac_server=info,server=info,tower_http=warn"));
 
     let json = std::env::var("LOG_FORMAT").as_deref() == Ok("json");
 

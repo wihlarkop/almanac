@@ -1,18 +1,22 @@
 use crate::{
-    catalog::{CatalogStats, Model, ModelPriceStat, Provider},
+    catalog::{CatalogStats, Model, ModelPriceStat, Provider, model_reference_exists},
     scope::CatalogScope,
 };
 use anyhow::{Context, Result, bail};
 use sha2::{Digest, Sha256};
 use std::{
     collections::{HashMap, HashSet},
+    ffi::OsStr,
     ops::Deref,
-    path::Path,
+    path::{Path, PathBuf},
     sync::Arc,
 };
 use time::OffsetDateTime;
 use tokio::sync::RwLock;
 use walkdir::WalkDir;
+
+/// Upper bound on integrity problems listed in one load error.
+const MAX_REPORTED_PROBLEMS: usize = 20;
 
 pub struct AppState {
     pub providers: Vec<Provider>,
@@ -89,12 +93,22 @@ pub fn load_state_with_scope(data_dir: &Path, scope: &CatalogScope) -> Result<Ap
     ensure_dir(&models_dir)?;
     ensure_file(&aliases_path)?;
 
-    let providers: Vec<Provider> = load_yaml_dir(&providers_dir)?;
-    let mut models: Vec<Model> = load_yaml_recursive(&models_dir)?;
-    for model in &mut models {
-        fill_legacy_metadata_states(model);
-    }
+    let providers: Vec<(PathBuf, Provider)> = load_yaml_files(&providers_dir, 1)?;
+    let models: Vec<(PathBuf, Model)> = load_yaml_files(&models_dir, usize::MAX)?;
     let aliases = load_aliases(&aliases_path)?;
+    validate_catalog_integrity(&providers, &models, &aliases_path, &aliases)?;
+
+    let providers = providers
+        .into_iter()
+        .map(|(_, provider)| provider)
+        .collect();
+    let models = models
+        .into_iter()
+        .map(|(_, mut model)| {
+            fill_legacy_metadata_states(&mut model);
+            model
+        })
+        .collect();
     let scoped = scope.apply(providers, models, aliases)?;
 
     build_state(scoped.providers, scoped.models, scoped.aliases)
@@ -410,71 +424,170 @@ fn ensure_file(path: &Path) -> Result<()> {
     Ok(())
 }
 
-fn load_yaml_dir<T>(dir: &Path) -> Result<Vec<T>>
+/// Loads every `*.yaml` file below `dir`, down to `max_depth`, in path order. Any traversal, read or
+/// parse failure aborts the load, so a snapshot can never silently miss a record.
+fn load_yaml_files<T>(dir: &Path, max_depth: usize) -> Result<Vec<(PathBuf, T)>>
 where
     T: serde::de::DeserializeOwned,
 {
-    if !dir.exists() {
-        return Ok(vec![]);
+    let mut paths = Vec::new();
+    for entry in WalkDir::new(dir).min_depth(1).max_depth(max_depth) {
+        let entry = entry.with_context(|| format!("listing {}", dir.display()))?;
+        if entry.path().extension().is_some_and(|x| x == "yaml") {
+            paths.push(entry.into_path());
+        }
     }
-    let mut paths: Vec<_> = std::fs::read_dir(dir)?
-        .filter_map(|e| e.ok())
-        .map(|e| e.path())
-        .filter(|p| p.extension().is_some_and(|x| x == "yaml"))
-        .collect();
+    if paths.is_empty() {
+        bail!(
+            "required catalog directory '{}' contains no .yaml files",
+            dir.display()
+        );
+    }
     paths.sort();
     paths
         .into_iter()
         .map(|path| {
             let raw = std::fs::read_to_string(&path)
                 .with_context(|| format!("reading {}", path.display()))?;
-            serde_saphyr::from_str(&raw).with_context(|| format!("parsing {}", path.display()))
+            let record = serde_saphyr::from_str(&raw)
+                .with_context(|| format!("parsing {}", path.display()))?;
+            Ok((path, record))
         })
         .collect()
 }
 
-fn load_yaml_recursive<T>(dir: &Path) -> Result<Vec<T>>
-where
-    T: serde::de::DeserializeOwned,
-{
-    if !dir.exists() {
-        return Ok(vec![]);
-    }
-    let mut paths: Vec<_> = WalkDir::new(dir)
-        .into_iter()
-        .filter_map(|e| e.ok())
-        .filter(|e| e.path().extension().is_some_and(|x| x == "yaml"))
-        .map(|e| e.path().to_path_buf())
-        .collect();
-    paths.sort();
-    paths
-        .into_iter()
-        .map(|path| {
-            let raw = std::fs::read_to_string(&path)
-                .with_context(|| format!("reading {}", path.display()))?;
-            serde_saphyr::from_str(&raw).with_context(|| format!("parsing {}", path.display()))
-        })
-        .collect()
-}
-
+/// Loads the alias map. Duplicate alias keys are rejected by the YAML parser itself.
 fn load_aliases(path: &Path) -> Result<HashMap<String, String>> {
-    if !path.exists() {
-        return Ok(HashMap::new());
-    }
     let raw =
         std::fs::read_to_string(path).with_context(|| format!("reading {}", path.display()))?;
     let val: serde_json::Value =
         serde_saphyr::from_str_with_options(&raw, serde_saphyr::options! { strict_booleans: true })
             .with_context(|| format!("parsing {}", path.display()))?;
-    let mut aliases = HashMap::new();
-    if let Some(map) = val["aliases"].as_object() {
-        for (k, v) in map {
-            if let Some(s) = v.as_str() {
-                aliases.insert(k.clone(), s.to_string());
-            }
+    let entries = match val.as_object().and_then(|root| root.get("aliases")) {
+        Some(serde_json::Value::Object(entries)) => entries,
+        // `aliases:` with every entry removed or commented out is an explicit empty map.
+        Some(serde_json::Value::Null) => return Ok(HashMap::new()),
+        Some(_) => bail!("{}: 'aliases' must be a mapping", path.display()),
+        None => bail!(
+            "{}: missing required top-level 'aliases' mapping",
+            path.display()
+        ),
+    };
+    entries
+        .iter()
+        .map(|(alias, target)| {
+            let target = target.as_str().with_context(|| {
+                format!(
+                    "{}: alias '{alias}' must map to a model id string",
+                    path.display()
+                )
+            })?;
+            Ok((alias.clone(), target.to_string()))
+        })
+        .collect()
+}
+
+/// Rejects catalogs whose identities or references are inconsistent.
+///
+/// This runs on the complete catalog, before scoping. A scope may legitimately hide the target of a
+/// replacement or alias, so checking afterwards would reject valid scoped deployments.
+///
+/// The same unqualified model id under different providers is allowed.
+fn validate_catalog_integrity(
+    providers: &[(PathBuf, Provider)],
+    models: &[(PathBuf, Model)],
+    aliases_path: &Path,
+    aliases: &HashMap<String, String>,
+) -> Result<()> {
+    let mut problems = Vec::new();
+
+    let mut provider_paths: HashMap<&str, &Path> = HashMap::new();
+    for (path, provider) in providers {
+        let id = provider.id.as_str();
+        let file = path.display();
+        if path_name(path.file_stem()) != id {
+            problems.push(format!(
+                "{file}: provider id '{id}' must match the filename"
+            ));
+        }
+        if let Some(previous) = provider_paths.insert(id, path) {
+            problems.push(format!(
+                "{file}: duplicate provider id '{id}', already defined in {}",
+                previous.display()
+            ));
         }
     }
-    Ok(aliases)
+
+    let mut model_paths: HashMap<(&str, &str), &Path> = HashMap::new();
+    for (path, model) in models {
+        let (provider, id) = (model.provider.as_str(), model.id.as_str());
+        let file = path.display();
+        if path_name(path.file_stem()) != id {
+            problems.push(format!("{file}: model id '{id}' must match the filename"));
+        }
+        if path_name(path.parent().and_then(Path::file_name)) != provider {
+            problems.push(format!(
+                "{file}: provider '{provider}' must match the parent directory"
+            ));
+        }
+        if !provider_paths.contains_key(provider) {
+            problems.push(format!(
+                "{file}: model '{id}' references unknown provider '{provider}'"
+            ));
+        }
+        if let Some(previous) = model_paths.insert((provider, id), path) {
+            problems.push(format!(
+                "{file}: duplicate model '{provider}/{id}', already defined in {}",
+                previous.display()
+            ));
+        }
+    }
+
+    let identities: HashSet<(&str, &str)> = model_paths.keys().copied().collect();
+    let model_ids: HashSet<&str> = identities.iter().map(|(_, id)| *id).collect();
+    for (path, model) in models {
+        if let Some(replacement) = model.replacement.as_deref().filter(|id| !id.is_empty())
+            && !model_reference_exists(replacement, &model_ids, &identities)
+        {
+            problems.push(format!(
+                "{}: replacement '{replacement}' of model '{}/{}' does not match any model",
+                path.display(),
+                model.provider,
+                model.id
+            ));
+        }
+    }
+
+    let aliases_file = aliases_path.display();
+    let mut sorted_aliases: Vec<_> = aliases.iter().collect();
+    sorted_aliases.sort();
+    for (alias, target) in sorted_aliases {
+        if model_ids.contains(alias.as_str()) {
+            problems.push(format!(
+                "{aliases_file}: alias '{alias}' must not shadow a model id"
+            ));
+        }
+        if !model_reference_exists(target, &model_ids, &identities) {
+            problems.push(format!(
+                "{aliases_file}: alias '{alias}' target '{target}' does not match any model"
+            ));
+        }
+    }
+
+    if problems.is_empty() {
+        return Ok(());
+    }
+    let total = problems.len();
+    problems.truncate(MAX_REPORTED_PROBLEMS);
+    bail!(
+        "catalog integrity check failed with {total} problem(s), showing {}: {}",
+        problems.len(),
+        problems.join("; ")
+    )
+}
+
+fn path_name(name: Option<&OsStr>) -> &str {
+    name.and_then(OsStr::to_str).unwrap_or_default()
 }
 
 #[cfg(test)]
