@@ -48,7 +48,7 @@ use tokio_util::sync::CancellationToken;
     about = "Scrape AI provider docs pages and reconcile against the model catalog"
 )]
 struct Args {
-    /// Provider name to scrape, or "all" to run every provider sequentially.
+    /// Provider name to scrape, or "all" to run every registered provider with bounded concurrency.
     /// Examples: anthropic, openai, google, mistral, all
     #[arg(short, long, default_value = "all")]
     provider: String,
@@ -134,8 +134,13 @@ struct Report {
     run_status: Option<RunOutcomeKind>,
     #[serde(skip_serializing_if = "Option::is_none")]
     readiness: Option<PublicationReadinessDecision>,
+    /// Review queue entry counts, so a `partial` run still shows whether it found candidates.
+    review_counts_by_category: BTreeMap<String, usize>,
     #[serde(skip_serializing_if = "Option::is_none")]
     staging_run_dir: Option<String>,
+    /// Staged candidate files relative to `staging_run_dir` (`models/<provider>/<id>.yaml`).
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    staged_candidates: Vec<String>,
 }
 
 #[derive(Deserialize)]
@@ -158,6 +163,7 @@ struct ValidateStagingOutput {
 struct StagingOutcomeSummary {
     run_dir: PathBuf,
     isolated_dir_created: bool,
+    staged_candidates: Vec<String>,
     outcome: Option<CandidateValidationOutcome>,
     staging_failed: bool,
     error_message: Option<String>,
@@ -440,6 +446,14 @@ async fn main() -> ExitCode {
         (Some(status), None, None)
     };
 
+    if let Some(status) = run_status {
+        println!("Run status: {status}.");
+    }
+    let staged_candidates = staging_summary
+        .as_ref()
+        .map(|staged| staged.staged_candidates.clone())
+        .unwrap_or_default();
+
     let report_payload = Report {
         schema_version: 1,
         source_coverage: "unverified",
@@ -449,7 +463,9 @@ async fn main() -> ExitCode {
         run_id: Some(run_id.clone()),
         run_status,
         readiness,
+        review_counts_by_category: review_report.counts_by_category.clone(),
         staging_run_dir,
+        staged_candidates,
     };
 
     let mut report_write_error = false;
@@ -659,6 +675,7 @@ fn run_staging_stage(
             return StagingOutcomeSummary {
                 run_dir: stage_dir.join(format!("run-{run_id}")),
                 isolated_dir_created: false,
+                staged_candidates: Vec::new(),
                 outcome: None,
                 staging_failed: true,
                 error_message: Some(format!("failed to create isolated staging root: {err:#}")),
@@ -674,6 +691,7 @@ fn run_staging_stage(
         return StagingOutcomeSummary {
             run_dir,
             isolated_dir_created: true,
+            staged_candidates: Vec::new(),
             outcome: None,
             staging_failed: true,
             error_message: Some(format!("failed to write incomplete manifest: {err:#}")),
@@ -808,10 +826,17 @@ fn run_staging_stage(
         }
     }
 
+    let staged_candidates: Vec<String> = manifest
+        .candidates
+        .iter()
+        .map(|entry| entry.relative_path.clone())
+        .collect();
+
     if let Err(err) = manifest.finalize_atomic(&staging_root) {
         return StagingOutcomeSummary {
             run_dir,
             isolated_dir_created: true,
+            staged_candidates,
             outcome: None,
             staging_failed: true,
             error_message: Some(format!("failed to finalize candidate manifest: {err:#}")),
@@ -819,7 +844,14 @@ fn run_staging_stage(
     }
 
     match validate_staged_manifest(&manifest, &staging_root, catalog_root, all_source_receipts) {
-        Ok((_reconcile_report, outcome)) => {
+        Ok((_reconcile_report, mut outcome)) => {
+            // Tree validation only sees staged files. Drift on existing catalog models is never
+            // staged, so it must not be reported as `no_change`.
+            if outcome.run_status == RunOutcomeKind::NoChange
+                && has_candidate_findings(reconciliation)
+            {
+                outcome.run_status = RunOutcomeKind::Candidates;
+            }
             let staging_failed = !staging_errors.is_empty();
             let error_message = if !staging_errors.is_empty() {
                 Some(staging_errors.join("; "))
@@ -837,9 +869,16 @@ fn run_staging_stage(
                 outcome.run_status,
                 outcome.readiness
             );
+            if !staged_candidates.is_empty() {
+                println!(
+                    "After human review, copy accepted files from {} into models/ on a normal branch (see docs/operations/manual-scraper.md).",
+                    run_dir.join("models").display()
+                );
+            }
             StagingOutcomeSummary {
                 run_dir,
                 isolated_dir_created: true,
+                staged_candidates,
                 outcome: Some(outcome),
                 staging_failed,
                 error_message,
@@ -848,6 +887,7 @@ fn run_staging_stage(
         Err(err) => StagingOutcomeSummary {
             run_dir,
             isolated_dir_created: true,
+            staged_candidates,
             outcome: None,
             staging_failed: true,
             error_message: Some(format!("manifest validation failed: {err:#}")),
@@ -1221,6 +1261,7 @@ fn classify_dry_run_status(
     let any_no_discovery = receipts
         .iter()
         .any(|r| r.outcome == SourceOutcome::NoDiscovery);
+    let any_partial = receipts.iter().any(|r| r.outcome == SourceOutcome::Partial);
     let any_non_clean = receipts.iter().any(|r| {
         matches!(
             r.outcome,
@@ -1240,12 +1281,25 @@ fn classify_dry_run_status(
     } else if all_blocked {
         RunOutcomeKind::Blocked
     } else if any_non_clean {
-        if any_complete || any_no_discovery || !reconciliation.candidates.is_empty() {
+        if any_complete || any_partial || any_no_discovery || !reconciliation.candidates.is_empty()
+        {
             RunOutcomeKind::Partial
         } else {
             RunOutcomeKind::Failed
         }
-    } else if reconciliation.findings.iter().any(|f| {
+    } else if has_candidate_findings(reconciliation) {
+        RunOutcomeKind::Candidates
+    } else if any_complete {
+        RunOutcomeKind::NoChange
+    } else {
+        RunOutcomeKind::NoDiscovery
+    }
+}
+
+/// Whether reconciliation found anything about catalog content that needs review, as opposed to
+/// source health issues only.
+fn has_candidate_findings(reconciliation: &ReconciliationResult) -> bool {
+    reconciliation.findings.iter().any(|f| {
         matches!(
             f.kind,
             DriftKind::NewProvider
@@ -1256,13 +1310,7 @@ fn classify_dry_run_status(
                 | DriftKind::LifecycleChanged
                 | DriftKind::Conflict
         )
-    }) {
-        RunOutcomeKind::Candidates
-    } else if any_complete {
-        RunOutcomeKind::NoChange
-    } else {
-        RunOutcomeKind::NoDiscovery
-    }
+    })
 }
 
 fn print_reconciliation_summary(
@@ -1450,7 +1498,12 @@ async fn run_all_providers_v2(
         let Some(outcome) = item else {
             let msg = "cancelled before dispatch".to_string();
             failures.insert(name.to_string(), msg.clone());
-            receipts.push(failed_multi_receipt(name, generated_at, msg));
+            receipts.push(dispatch_multi_receipt(
+                name,
+                generated_at,
+                SourceOutcome::NotRun,
+                msg,
+            ));
             continue;
         };
         durations.insert(name.to_string(), outcome.elapsed_ms);
@@ -1462,7 +1515,12 @@ async fn run_all_providers_v2(
             Err(error) => {
                 let msg = error.to_string();
                 failures.insert(name.to_string(), msg.clone());
-                receipts.push(failed_multi_receipt(name, generated_at, msg));
+                receipts.push(dispatch_multi_receipt(
+                    name,
+                    generated_at,
+                    SourceOutcome::Failed,
+                    msg,
+                ));
             }
         }
     }
@@ -1470,9 +1528,11 @@ async fn run_all_providers_v2(
     Ok((receipts, bundles, failures, durations, dispatched_count))
 }
 
-fn failed_multi_receipt(
+/// Synthetic receipt for a provider whose adapter returned no receipt of its own.
+fn dispatch_multi_receipt(
     provider: &str,
     retrieved_at: &str,
+    outcome: SourceOutcome,
     error: String,
 ) -> ProviderMultiSourceReceipt {
     ProviderMultiSourceReceipt::from_sources(
@@ -1484,7 +1544,7 @@ fn failed_multi_receipt(
             source_kind: SourceKind::LegacySpider,
             parser_id: format!("dispatch:{provider}"),
             parser_version: "1".to_string(),
-            outcome: SourceOutcome::Failed,
+            outcome,
             coverage_claim: SourceCoverageClaim::Unverified,
             retrieved_at: retrieved_at.to_string(),
             fetches: Vec::new(),

@@ -1,9 +1,6 @@
 name: Scraper
 
 on:
-  # Review-only scheduled execution template (intentionally disabled; do not enable without owner authorization):
-  # schedule:
-  #   - cron: "0 6 * * 1"
   workflow_dispatch:
     inputs:
       concurrency:
