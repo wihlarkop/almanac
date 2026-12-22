@@ -7,6 +7,8 @@ use anyhow::{Context, Result};
 use serde::Serialize;
 use walkdir::WalkDir;
 
+use crate::staging_fs::reject_symlink_or_reparse_meta;
+
 const EMBEDDED_PROVIDER_SCHEMA: &str = include_str!("../../schema/provider.schema.json");
 const EMBEDDED_MODEL_SCHEMA: &str = include_str!("../../schema/model.schema.json");
 
@@ -113,33 +115,105 @@ pub fn load_yaml(path: &Path) -> Result<serde_json::Value> {
     parse_yaml_str(&raw, &path.display().to_string())
 }
 
-fn yaml_files_in(dir: &Path) -> Vec<PathBuf> {
-    if !dir.exists() {
-        return vec![];
+/// Lists the records of one catalog directory in path order.
+///
+/// Anything that could hide a record is reported as an error instead of being skipped: a missing or
+/// empty directory, traversal failures, links, special files, and YAML files outside `layout`. The
+/// server applies the same rules when it loads a catalog (`server/src/state.rs`).
+fn catalog_yaml_files(
+    root: &Path,
+    name: &str,
+    layout: &str,
+    record_depth: usize,
+    errors: &mut Vec<String>,
+    events: &mut Vec<ValidationEvent>,
+) -> Vec<PathBuf> {
+    let dir = root.join(name);
+    match inspect_catalog_path(&dir) {
+        Ok(Some(meta)) if meta.is_dir() => {}
+        Ok(Some(_)) => {
+            push_error(errors, events, format!("{name}: must be a directory"));
+            return vec![];
+        }
+        Ok(None) => {
+            push_error(
+                errors,
+                events,
+                format!("{name}: required catalog directory does not exist"),
+            );
+            return vec![];
+        }
+        Err(e) => {
+            push_error(errors, events, format!("{name}: {e:#}"));
+            return vec![];
+        }
     }
-    let mut paths: Vec<_> = WalkDir::new(dir)
-        .max_depth(1)
-        .into_iter()
-        .filter_map(|e| e.ok())
-        .filter(|e| e.file_type().is_file() && e.path().extension().is_some_and(|x| x == "yaml"))
-        .map(|e| e.path().to_path_buf())
-        .collect();
+
+    let mut paths = Vec::new();
+    for entry in WalkDir::new(&dir).min_depth(1) {
+        let entry = match entry {
+            Ok(entry) => entry,
+            Err(e) => {
+                push_error(errors, events, format!("{name}: listing failed: {e}"));
+                continue;
+            }
+        };
+        let path = entry.path();
+        let rel = rel_path(root, path);
+        let meta = match inspect_catalog_path(path) {
+            Ok(Some(meta)) => meta,
+            Ok(None) => {
+                push_error(errors, events, format!("{rel}: disappeared while listing"));
+                continue;
+            }
+            Err(e) => {
+                push_error(errors, events, format!("{rel}: {e:#}"));
+                continue;
+            }
+        };
+        // Includes `.yml` and upper-case variants, which would otherwise be skipped without notice.
+        let file_name = entry.file_name().to_string_lossy().to_ascii_lowercase();
+        if !file_name.ends_with(".yaml") && !file_name.ends_with(".yml") {
+            continue;
+        }
+        if !meta.is_file()
+            || entry.depth() != record_depth
+            || path.extension().is_none_or(|x| x != "yaml")
+        {
+            push_error(
+                errors,
+                events,
+                format!("{rel}: misplaced catalog record, expected a file at {layout}"),
+            );
+            continue;
+        }
+        paths.push(path.to_path_buf());
+    }
+    if paths.is_empty() {
+        push_error(
+            errors,
+            events,
+            format!("{name}: required catalog directory contains no .yaml files"),
+        );
+    }
     paths.sort();
     paths
 }
 
-fn yaml_files_recursive(dir: &Path) -> Vec<PathBuf> {
-    if !dir.exists() {
-        return vec![];
-    }
-    let mut paths: Vec<_> = WalkDir::new(dir)
-        .into_iter()
-        .filter_map(|e| e.ok())
-        .filter(|e| e.file_type().is_file() && e.path().extension().is_some_and(|x| x == "yaml"))
-        .map(|e| e.path().to_path_buf())
-        .collect();
-    paths.sort();
-    paths
+/// Metadata of a catalog path without following links, or `None` when it does not exist. Links,
+/// Windows reparse points and special files are errors.
+fn inspect_catalog_path(path: &Path) -> Result<Option<std::fs::Metadata>> {
+    let meta = match std::fs::symlink_metadata(path) {
+        Ok(meta) => meta,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
+        Err(e) => return Err(e).with_context(|| format!("inspecting {}", path.display())),
+    };
+    reject_symlink_or_reparse_meta(path, &meta)?;
+    anyhow::ensure!(
+        meta.is_dir() || meta.is_file(),
+        "not a regular file or directory"
+    );
+    Ok(Some(meta))
 }
 
 fn stem(path: &Path) -> &str {
@@ -978,7 +1052,8 @@ pub fn load_and_validate_providers(
 ) -> LoadedProviders {
     let mut loaded = LoadedProviders::default();
 
-    for path in yaml_files_in(&root.join("providers")) {
+    let paths = catalog_yaml_files(root, "providers", "providers/<id>.yaml", 1, errors, events);
+    for path in paths {
         let rel = rel_path(root, &path);
         match load_yaml(&path) {
             Err(e) => {
@@ -1074,7 +1149,15 @@ pub fn validate_catalog_tree_detailed(
     let mut replacement_absences: HashMap<String, ReplacementAbsenceMeta> = HashMap::new();
     let mut alias_count = 0usize;
 
-    for path in yaml_files_recursive(&root.join("models")) {
+    let model_paths = catalog_yaml_files(
+        root,
+        "models",
+        "models/<provider>/<id>.yaml",
+        2,
+        &mut errors,
+        &mut model_events,
+    );
+    for path in model_paths {
         let rel = rel_path(root, &path);
         match load_yaml(&path) {
             Err(e) => {
@@ -1271,8 +1354,20 @@ pub fn validate_catalog_tree_detailed(
     }
 
     let aliases_path = root.join("aliases.yaml");
-    let aliases_exists = aliases_path.exists();
-    if aliases_exists {
+    let aliases_problem = match inspect_catalog_path(&aliases_path) {
+        Ok(Some(meta)) if meta.is_file() => None,
+        Ok(Some(_)) => Some("must be a regular file".to_string()),
+        Ok(None) => Some("required catalog file does not exist".to_string()),
+        Err(e) => Some(format!("{e:#}")),
+    };
+    let aliases_exists = aliases_problem.is_none();
+    if let Some(problem) = aliases_problem {
+        push_error(
+            &mut errors,
+            &mut alias_events,
+            format!("aliases.yaml: {problem}"),
+        );
+    } else {
         let known_ids: HashSet<String> = model_meta.keys().cloned().collect();
         let raw_aliases = std::fs::read_to_string(&aliases_path)
             .with_context(|| format!("reading {}", aliases_path.display()))?;
@@ -1290,6 +1385,17 @@ pub fn validate_catalog_tree_detailed(
                 push_error(&mut errors, &mut alias_events, format!("aliases.yaml: {e}"));
             }
             Ok(data) => {
+                // `aliases:` without entries is an explicit empty map. Anything else that is not a
+                // mapping would drop every alias without notice.
+                let declared = data.as_object().and_then(|top| top.get("aliases"));
+                if !declared.is_some_and(|value| value.is_object() || value.is_null()) {
+                    push_error(
+                        &mut errors,
+                        &mut alias_events,
+                        "aliases.yaml: missing or malformed top-level 'aliases' mapping"
+                            .to_string(),
+                    );
+                }
                 if let Some(aliases) = data["aliases"].as_object() {
                     alias_count = aliases.len();
                     let mut entries: Vec<_> = aliases.iter().collect();

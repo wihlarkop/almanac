@@ -7,12 +7,20 @@ The catalog has no database and no snapshot store. Git holds every revision, the
 Startup and `SIGHUP` reload use the same loader. The load fails as a whole when any of these is true:
 
 - `providers/`, `models/` or `aliases.yaml` is missing, or either directory has no `.yaml` files
+- `providers/`, `models/`, `aliases.yaml` or anything below them is a symlink, a Windows junction or other reparse point, or a special file such as a FIFO. Only `DATA_DIR` itself may be a symlink
+- a YAML file is in the wrong place or has the wrong extension. Records are accepted only at `providers/<id>.yaml` and `models/<provider>/<id>.yaml`, so `.yml`, `.YAML` and other depths fail. Files that are not YAML are ignored
 - a directory or file cannot be listed, read or parsed, including duplicate YAML keys
+- catalog files changed while they were being read, or Git holds `index.lock` for the working tree that contains `DATA_DIR`. The server tries three times, half a second apart, before it gives up
 - `aliases.yaml` has no top-level `aliases` key, its value is not a mapping, or an alias target is not a string
 - a provider id does not match its filename, or a model does not match `models/<provider>/<id>.yaml`
 - a provider id, or a provider and model id pair, is defined twice
 - a model references an unknown provider, or its `replacement` does not match exactly one model
 - an alias target does not match exactly one model, or an alias has the same name as a model id
+- an alias points to a retired model, or a `-latest` alias points to a model that is not active
+- a deprecating, deprecated or retired model has neither `replacement` nor `replacement_absence`, or `replacement_absence` contradicts the lifecycle status
+- lifecycle dates are out of order, or a parameter is in two conflicting lists
+- the `decisions` endpoint family and `decision_api.native` disagree, or `pricing_state` contradicts the recorded prices
+- a provider or source URL is not an http(s) URL
 
 An `aliases:` key with no value is accepted and means zero aliases, so check `total_aliases` after a reload.
 
@@ -22,7 +30,15 @@ An alias target or replacement must be an unqualified model id that belongs to e
 
 These checks run on the complete catalog under `DATA_DIR`, before catalog scoping. A scope that hides the target of an alias or replacement is therefore valid. A broken record fails the load even if the scope would have hidden it.
 
-These checks cover identity and references only. The validator (`cargo run -p almanac-validator`) also enforces JSON Schema, source, date, lifecycle and pricing rules. Run it before deploying catalog files that did not pass repository CI.
+The validator (`cargo run -p almanac-validator`) applies the same path rules and additionally enforces rules that the server does not check:
+
+- JSON Schema, including unknown or misspelled fields, missing nullable fields, id, date and currency patterns, allowed modality and primitive values, and numeric minimums
+- an official source for every model with `confidence: official`
+- detailed `pricing_offers` rules, such as rates, meters, qualifiers, tier overlap and the scope of free offers
+
+Run it before deploying catalog files that did not pass repository CI. The detection of concurrent changes exists only in the server.
+
+Kubernetes ConfigMap and Secret volumes expose files as symlinks, so they cannot be used as `DATA_DIR`. Copy the files into a regular directory or volume first.
 
 | Situation | Result |
 |---|---|
@@ -33,18 +49,70 @@ These checks cover identity and references only. The validator (`cargo run -p al
 
 ## Before every catalog change
 
-Record the identity that is currently serving, together with the Git commit under `DATA_DIR`:
+Record the identity that is currently serving:
 
 ```bash
 curl -s http://localhost:8080/api/v1/catalog/version
-git -C "$DATA_DIR" rev-parse HEAD
 ```
 
-Keep `data.catalog_revision` and the commit. They are what you compare against after a rollback.
+Keep `data.catalog_revision` together with the Git commit that the catalog files came from. They are what you compare against after a rollback.
 
-## Roll back a Git checkout
+## Recommended: switch between release directories
 
-Use this when `DATA_DIR` is a clone of the repository, for example on a VPS or mounted into the container.
+Keep each catalog revision in its own directory and make `DATA_DIR` a symlink to the active one. The server resolves the link once per load and reads everything from that directory, so a load sees one complete revision even if the link is switched at the same moment.
+
+```text
+/srv/almanac/
+  current -> releases/<commit>
+  releases/<commit>/providers/  models/  aliases.yaml
+```
+
+Start the server with `DATA_DIR=/srv/almanac/current`. Keep the releases outside any Git working tree, and never edit a release directory after it has been activated.
+
+1. Export the wanted commit under a temporary name, then rename it. An interrupted export never gets the final name.
+
+   ```bash
+   set -euo pipefail
+   cd /srv/almanac
+   mkdir -p releases/<commit>.tmp
+   git -C <clone> archive <commit> providers models aliases.yaml | tar -x -C releases/<commit>.tmp
+   mv -T releases/<commit>.tmp releases/<commit>
+   ```
+
+2. Switch the link with a rename and reload.
+
+   ```bash
+   ln -s releases/<commit> current.tmp
+   mv -T current.tmp current
+   kill -HUP <almanac-pid>
+   ```
+
+   `mv -T` (GNU coreutils) replaces the link in one step. `ln -sfn` does not, because it removes the old link first.
+
+3. [Confirm the result](#confirm-the-result) before you delete older releases.
+
+To roll back, repeat steps 2 and 3 with the previous release directory. If the reload fails, the server keeps the previous snapshot in memory, but a restart would read the new target. Point `current` back to the last good release in that case.
+
+### Docker
+
+A bind mount is resolved when the container starts. With `-v /srv/almanac/current:/data`, the container stays on the release that was active at that time, and switching the link on the host has no effect until the container is started again.
+
+Mount the parent directory instead, so that the link is resolved inside the container on every load:
+
+```bash
+docker run -d --name almanac -p 8080:8080 \
+  -v /srv/almanac:/srv/almanac:ro \
+  -e DATA_DIR=/srv/almanac/current \
+  ghcr.io/wihlarkop/almanac:vX.Y.Z
+
+docker kill --signal=HUP almanac
+```
+
+The link must be relative, as in step 2, or its absolute target must exist at the same path inside the container.
+
+## Alternative: update a Git checkout in place
+
+Use this only when `DATA_DIR` is itself a clone of the repository. Files are replaced one by one, so this method depends on the detection described in step 4.
 
 1. Find the known-good commit.
 
@@ -77,7 +145,12 @@ Use this when `DATA_DIR` is a clone of the repository, for example on a VPS or m
    docker kill --signal=HUP almanac
    ```
 
-   A reload that runs while files are still being replaced can read a mixture of old and new files. Broken references in such a mixture are rejected, but a mixture that is internally consistent cannot be detected. If a reload may have overlapped a file update, send `SIGHUP` again after the update has finished.
+   The server reads all files twice and checks for `index.lock` between the two reads. It rejects the load if a file differs or Git is still working. This does not cover every case:
+
+   - An update without a Git lock, for example with `rsync` or an editor, that pauses between two files while the server reads can still be loaded as an internally consistent mixture. The same applies between the separate steps of a multi-step Git operation such as a rebase.
+   - If only the working tree is mounted into a container and `.git` points to a path that does not exist there, the lock cannot be seen.
+
+   Only the switch between release directories excludes these cases. If a reload may have overlapped a file update, send `SIGHUP` again after the update has finished. A crashed Git process can leave `index.lock` behind, which blocks every load until you remove it. The error message names the file.
 
 `SIGHUP` is available on Unix only. On Windows, restart the server.
 
