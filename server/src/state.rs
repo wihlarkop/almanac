@@ -5,7 +5,7 @@ use crate::{
     },
     scope::CatalogScope,
 };
-use anyhow::{Context, Result, bail};
+use anyhow::{Context, Result, anyhow, bail};
 use sha2::{Digest, Sha256};
 use std::{
     collections::{BTreeMap, HashMap, HashSet},
@@ -409,45 +409,61 @@ fn compute_stats(
     }
 }
 
-/// Reads the whole catalog into memory and returns it only if it did not change meanwhile.
+/// Reads the whole catalog into memory. Every failure is retried, because an update that is still
+/// running can also show up as a missing or locked file.
+fn read_stable_catalog_files(data_dir: &Path) -> Result<CatalogFiles> {
+    let mut attempt = 1;
+    loop {
+        match read_unchanged_catalog_files(data_dir) {
+            Err(_) if attempt < READ_ATTEMPTS => {
+                attempt += 1;
+                std::thread::sleep(READ_RETRY_DELAY);
+            }
+            result => return result,
+        }
+    }
+}
+
+/// Reads all catalog files and fails if they changed meanwhile.
 ///
 /// The files are read twice, with the Git lock checked in between. If no lock is held at that moment
 /// and both reads are identical, every file had the returned content at that moment. An in-place
 /// update by another tool that pauses there is not detectable. Switching `DATA_DIR` as a symlink
 /// between complete release directories avoids that case.
-fn read_stable_catalog_files(data_dir: &Path) -> Result<CatalogFiles> {
-    let mut attempt = 1;
-    loop {
-        // DATA_DIR itself may be a symlink. Resolving it once keeps every read of this attempt in
-        // the same release directory, even if the link is switched in the meantime.
-        let root = data_dir
-            .canonicalize()
-            .with_context(|| format!("resolving catalog directory '{}'", data_dir.display()))?;
-        let files = read_catalog_files(&root)?;
-        let Some(reason) = detect_concurrent_update(&root, &files)? else {
-            return Ok(files);
-        };
-        if attempt == READ_ATTEMPTS {
-            bail!(
-                "catalog in '{}' is being updated: {reason}; load it again after the update has finished",
-                root.display()
-            );
-        }
-        attempt += 1;
-        std::thread::sleep(READ_RETRY_DELAY);
-    }
-}
+fn read_unchanged_catalog_files(data_dir: &Path) -> Result<CatalogFiles> {
+    // DATA_DIR itself may be a symlink. Resolving it once keeps every read of this attempt in the
+    // same release directory, even if the link is switched in the meantime.
+    let root = data_dir
+        .canonicalize()
+        .with_context(|| format!("resolving catalog directory '{}'", data_dir.display()))?;
+    let updating = |reason: String| {
+        format!(
+            "catalog in '{}' is being updated: {reason}; load it again after the update has finished",
+            root.display()
+        )
+    };
 
-fn detect_concurrent_update(root: &Path, files: &CatalogFiles) -> Result<Option<String>> {
-    if let Some(lock) = held_git_index_lock(root)? {
-        return Ok(Some(format!("Git lock file '{}' exists", lock.display())));
+    let first_read = read_catalog_files(&root);
+    if let Some(lock) = held_git_index_lock(&root)? {
+        let message = updating(format!("Git lock file '{}' exists", lock.display()));
+        return Err(match first_read {
+            Ok(_) => anyhow!(message),
+            Err(error) => error.context(message),
+        });
     }
-    let current = read_catalog_files(root)?;
-    Ok(files
+    let files = first_read?;
+    let current = read_catalog_files(&root)?;
+    let changed = files
         .keys()
         .chain(current.keys())
-        .find(|path| files.get(*path) != current.get(*path))
-        .map(|path| format!("{} changed while it was being read", path.display())))
+        .find(|path| files.get(*path) != current.get(*path));
+    if let Some(path) = changed {
+        bail!(updating(format!(
+            "{} changed while it was being read",
+            path.display()
+        )));
+    }
+    Ok(files)
 }
 
 /// Path of the Git index lock when one is held for the working tree that contains `root`. Git holds
@@ -643,9 +659,10 @@ fn parse_aliases(files: &CatalogFiles) -> Result<HashMap<String, String>> {
 /// This runs on the complete catalog, before scoping. A scope may legitimately hide the target of a
 /// replacement or alias, so checking afterwards would reject valid scoped deployments.
 ///
-/// The rules mirror `scraper/src/catalog_validate.rs`, with one deliberate difference: the same
+/// The rules mirror `scraper/src/catalog_validate.rs`, with one difference in identity rules: the same
 /// unqualified model id under different providers is allowed, because the API reports such ids as
-/// ambiguous. An unqualified alias target or replacement must still match exactly one model.
+/// ambiguous. An unqualified alias target or replacement must still match exactly one model. Schema,
+/// official source and detailed offer rules are enforced by the validator only.
 fn validate_catalog_integrity(
     providers: &[(PathBuf, Provider)],
     models: &[(PathBuf, Model)],

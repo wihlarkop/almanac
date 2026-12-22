@@ -28,7 +28,7 @@ pub struct AliasFilter {
 #[derive(Clone, Serialize, utoipa::ToSchema)]
 pub struct AliasMapping {
     alias: String,
-    /// Target as recorded in the catalog, usually an unqualified model id; combine with provider
+    /// Unqualified id of the target model; combine with provider
     canonical_id: String,
     /// Creator of the target model, or null when it cannot be resolved to one model
     provider: Option<String>,

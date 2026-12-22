@@ -167,7 +167,8 @@ enum FileKind {
     Aliases,
 }
 
-/// Mirrors what the server loads: `providers/*.yaml`, `models/**/*.yaml`, `aliases.yaml`.
+/// Selects `providers/*.yaml`, `models/**/*.yaml` and `aliases.yaml`. The server accepts model files at
+/// `models/<provider>/<id>.yaml` only.
 fn file_kind(path: &str) -> Option<FileKind> {
     if path == "aliases.yaml" {
         return Some(FileKind::Aliases);

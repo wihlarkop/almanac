@@ -145,6 +145,8 @@ struct Report {
 
 #[derive(Deserialize)]
 struct StoredReportReceipts {
+    #[serde(default)]
+    run_status: Option<RunOutcomeKind>,
     providers: Vec<StoredProviderReceipt>,
 }
 
@@ -418,13 +420,15 @@ async fn main() -> ExitCode {
     };
     let (run_status, readiness, staging_run_dir) = match &staging_summary {
         Some(staged) => {
-            println!(
-                "Staged {} candidate(s) in {} (status: {}, readiness: {:?}).",
-                staged.staged_candidates.len(),
-                staged.run_dir.display(),
-                staged.run_status,
-                staged.readiness
-            );
+            if staged.isolated_dir_created {
+                println!(
+                    "Staged {} candidate(s) in {} (status: {}, readiness: {:?}).",
+                    staged.staged_candidates.len(),
+                    staged.run_dir.display(),
+                    staged.run_status,
+                    staged.readiness
+                );
+            }
             if staged.readiness == PublicationReadinessDecision::ReadyForHumanReview {
                 println!(
                     "After human review, copy accepted files from {} into models/ on a normal branch (see docs/operations/manual-scraper.md).",
@@ -957,6 +961,11 @@ fn load_sibling_source_receipts(
                     .with_context(|| format!("reading {}", candidate.display()))?;
                 let parsed: StoredReportReceipts = serde_json::from_slice(&bytes)
                     .with_context(|| format!("parsing {}", candidate.display()))?;
+                anyhow::ensure!(
+                    parsed.run_status != Some(RunOutcomeKind::Cancelled),
+                    "{} records a cancelled run, which is never eligible",
+                    candidate.display()
+                );
                 let mut receipts = Vec::new();
                 for provider in parsed.providers {
                     if let Some(msr) = provider.multi_source_receipt {

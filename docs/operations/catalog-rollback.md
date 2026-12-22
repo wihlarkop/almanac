@@ -10,7 +10,7 @@ Startup and `SIGHUP` reload use the same loader. The load fails as a whole when 
 - `providers/`, `models/`, `aliases.yaml` or anything below them is a symlink, a Windows junction or other reparse point, or a special file such as a FIFO. Only `DATA_DIR` itself may be a symlink
 - a YAML file is in the wrong place or has the wrong extension. Records are accepted only at `providers/<id>.yaml` and `models/<provider>/<id>.yaml`, so `.yml`, `.YAML` and other depths fail. Files that are not YAML are ignored
 - a directory or file cannot be listed, read or parsed, including duplicate YAML keys
-- catalog files changed while they were being read, or Git holds `index.lock` for the working tree that contains `DATA_DIR`. The server tries three times, half a second apart, before it gives up
+- catalog files changed while they were being read, or Git holds `index.lock` for the working tree that contains `DATA_DIR`
 - `aliases.yaml` has no top-level `aliases` key, its value is not a mapping, or an alias target is not a string
 - a provider id does not match its filename, or a model does not match `models/<provider>/<id>.yaml`
 - a provider id, or a provider and model id pair, is defined twice
@@ -22,9 +22,11 @@ Startup and `SIGHUP` reload use the same loader. The load fails as a whole when 
 - the `decisions` endpoint family and `decision_api.native` disagree, or `pricing_state` contradicts the recorded prices
 - a provider or source URL is not an http(s) URL
 
+The server reads the files up to three times, half a second apart, before it reports a missing, unreadable, misplaced or changing file. YAML and catalog rule errors are reported without a retry.
+
 An `aliases:` key with no value is accepted and means zero aliases, so check `total_aliases` after a reload.
 
-The same model id under two different providers is accepted, and the API reports such an id as ambiguous. This is the one place where the server is deliberately more permissive than the repository validator, which requires globally unique model ids.
+The same model id under two different providers is accepted, and the API reports such an id as ambiguous. The repository validator is stricter here and requires globally unique model ids.
 
 An alias target or replacement must be an unqualified model id that belongs to exactly one provider in the complete catalog. An id shared by several providers is rejected, and the error lists the candidates. A `provider/model-id` target is rejected by the server and by the validator.
 
