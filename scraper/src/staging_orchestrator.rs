@@ -6,12 +6,13 @@
 //! - Reuses `crate::catalog_validate::validate_catalog_tree_detailed` as the single catalog validator.
 //! - Fails closed on incomplete manifests, stale base catalog digests, candidate collisions/digest
 //!   mismatches, symlinks / Windows reparse points, non-clean source receipts, or validation errors.
-//! - Publication (git commit/push/PR creation) remains disabled; readiness stops at
-//!   `PublicationReadinessDecision::ReadyForHumanReview`.
+//! - Never publishes: readiness stops at `PublicationReadinessDecision::ReadyForHumanReview`, and a
+//!   maintainer copies reviewed files into a normal branch by hand.
 
 use crate::catalog_validate::{
     CatalogValidationOptions, CatalogValidationReport, validate_catalog_tree_detailed,
 };
+use crate::engine::FetchOutcome;
 use crate::manifest::{
     BaseReconciliationReport, CANDIDATE_MANIFEST_FILENAME, CANDIDATE_MANIFEST_SCHEMA_VERSION,
     CandidateManifest, CandidateOperationType, reconcile_manifest_against_base,
@@ -101,8 +102,9 @@ pub struct CandidateTreeValidationInput {
 
 /// Publication-readiness decision produced after full assembled catalog validation.
 ///
-/// Publication itself remains disabled; `ReadyForHumanReview` only gates whether a run's staged
-/// candidate artifacts are eligible for human review.
+/// `ReadyForHumanReview` only gates whether a run's staged candidate artifacts are eligible for
+/// human review; nothing is published. `NoChanges` means no files were staged, which can still
+/// accompany review queue entries for drift on existing catalog models.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum PublicationReadinessDecision {
@@ -1257,12 +1259,18 @@ fn classify_run_outcome(
         || any_not_run
         || any_unverified;
     if has_non_clean {
+        // `NotRun` alone is not cancellation: a source also ends that way when a budget runs out.
         if any_not_run
             && !any_failed
             && !any_blocked
             && !any_unsupported
             && !any_unverified
             && !any_partial
+            && receipts.iter().any(|r| {
+                r.fetches
+                    .iter()
+                    .any(|f| f.outcome == FetchOutcome::Cancelled)
+            })
         {
             return RunOutcomeKind::Cancelled;
         }

@@ -1,5 +1,9 @@
 name: Release
 
+# Runs only when a maintainer manually pushes a `v*` tag, which needs owner approval.
+# A run publishes a GitHub Release, pushes the Docker image and triggers a deploy.
+# Preparation steps are in docs/operations/catalog-releases.md.
+
 on:
   push:
     tags:

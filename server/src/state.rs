@@ -1,18 +1,40 @@
 use crate::{
-    catalog::{CatalogStats, Model, ModelPriceStat, Provider},
+    catalog::{
+        CatalogStats, EndpointFamily, Model, ModelPriceStat, ModelStatus, PricingState, Provider,
+        ReplacementAbsenceReason,
+    },
     scope::CatalogScope,
 };
-use anyhow::{Context, Result, bail};
+use anyhow::{Context, Result, anyhow, bail};
 use sha2::{Digest, Sha256};
 use std::{
-    collections::{HashMap, HashSet},
+    collections::{BTreeMap, HashMap, HashSet},
+    ffi::OsStr,
+    io::ErrorKind,
     ops::Deref,
-    path::Path,
+    path::{Path, PathBuf},
     sync::Arc,
+    time::Duration,
 };
 use time::OffsetDateTime;
 use tokio::sync::RwLock;
 use walkdir::WalkDir;
+
+/// Upper bound on integrity problems listed in one load error.
+const MAX_REPORTED_PROBLEMS: usize = 20;
+/// Catalog directories, the only accepted record layout in each, and the depth of that layout.
+const CATALOG_DIRS: [(&str, &str, usize); 2] = [
+    ("providers", "providers/<id>.yaml", 1),
+    ("models", "models/<provider>/<id>.yaml", 2),
+];
+const ALIASES_FILE: &str = "aliases.yaml";
+/// Attempts to observe a catalog that is not being updated. Commands such as `git status` hold the
+/// Git index lock for a moment, so one observation alone would fail loads for no good reason.
+const READ_ATTEMPTS: usize = 3;
+const READ_RETRY_DELAY: Duration = Duration::from_millis(500);
+
+/// Contents of every catalog file, keyed by path relative to the resolved `DATA_DIR`.
+type CatalogFiles = BTreeMap<PathBuf, Vec<u8>>;
 
 pub struct AppState {
     pub providers: Vec<Provider>,
@@ -81,27 +103,30 @@ pub fn load_state(data_dir: &Path) -> Result<AppState> {
 }
 
 pub fn load_state_with_scope(data_dir: &Path, scope: &CatalogScope) -> Result<AppState> {
-    let providers_dir = data_dir.join("providers");
-    let models_dir = data_dir.join("models");
-    let aliases_path = data_dir.join("aliases.yaml");
+    let files = read_stable_catalog_files(data_dir)?;
+    let providers: Vec<(PathBuf, Provider)> = parse_records(&files, "providers")?;
+    let models: Vec<(PathBuf, Model)> = parse_records(&files, "models")?;
+    let aliases = parse_aliases(&files)?;
+    validate_catalog_integrity(&providers, &models, &aliases)?;
 
-    ensure_dir(&providers_dir)?;
-    ensure_dir(&models_dir)?;
-    ensure_file(&aliases_path)?;
-
-    let providers: Vec<Provider> = load_yaml_dir(&providers_dir)?;
-    let mut models: Vec<Model> = load_yaml_recursive(&models_dir)?;
-    for model in &mut models {
-        fill_legacy_metadata_states(model);
-    }
-    let aliases = load_aliases(&aliases_path)?;
+    let providers = providers
+        .into_iter()
+        .map(|(_, provider)| provider)
+        .collect();
+    let models = models
+        .into_iter()
+        .map(|(_, mut model)| {
+            fill_legacy_metadata_states(&mut model);
+            model
+        })
+        .collect();
     let scoped = scope.apply(providers, models, aliases)?;
 
     build_state(scoped.providers, scoped.models, scoped.aliases)
 }
 
 fn fill_legacy_metadata_states(model: &mut Model) {
-    use crate::catalog::{MetadataState, PricingState};
+    use crate::catalog::MetadataState;
 
     if model.context_window_state.is_none() {
         model.context_window_state = Some(if model.context_window.is_some() {
@@ -384,97 +409,566 @@ fn compute_stats(
     }
 }
 
-fn ensure_dir(path: &Path) -> Result<()> {
-    if !path.exists() {
+/// Reads the whole catalog into memory. Every failure is retried, because an update that is still
+/// running can also show up as a missing or locked file.
+fn read_stable_catalog_files(data_dir: &Path) -> Result<CatalogFiles> {
+    let mut attempt = 1;
+    loop {
+        match read_unchanged_catalog_files(data_dir) {
+            Err(_) if attempt < READ_ATTEMPTS => {
+                attempt += 1;
+                std::thread::sleep(READ_RETRY_DELAY);
+            }
+            result => return result,
+        }
+    }
+}
+
+/// Reads all catalog files and fails if they changed meanwhile.
+///
+/// The files are read twice, with the Git lock checked in between. If no lock is held at that moment
+/// and both reads are identical, every file had the returned content at that moment. An in-place
+/// update by another tool that pauses there is not detectable. Switching `DATA_DIR` as a symlink
+/// between complete release directories avoids that case.
+fn read_unchanged_catalog_files(data_dir: &Path) -> Result<CatalogFiles> {
+    // DATA_DIR itself may be a symlink. Resolving it once keeps every read of this attempt in the
+    // same release directory, even if the link is switched in the meantime.
+    let root = data_dir
+        .canonicalize()
+        .with_context(|| format!("resolving catalog directory '{}'", data_dir.display()))?;
+    let updating = |reason: String| {
+        format!(
+            "catalog in '{}' is being updated: {reason}; load it again after the update has finished",
+            root.display()
+        )
+    };
+
+    let first_read = read_catalog_files(&root);
+    if let Some(lock) = held_git_index_lock(&root)? {
+        let message = updating(format!("Git lock file '{}' exists", lock.display()));
+        return Err(match first_read {
+            Ok(_) => anyhow!(message),
+            Err(error) => error.context(message),
+        });
+    }
+    let files = first_read?;
+    let current = read_catalog_files(&root)?;
+    let changed = files
+        .keys()
+        .chain(current.keys())
+        .find(|path| files.get(*path) != current.get(*path));
+    if let Some(path) = changed {
+        bail!(updating(format!(
+            "{} changed while it was being read",
+            path.display()
+        )));
+    }
+    Ok(files)
+}
+
+/// Path of the Git index lock when one is held for the working tree that contains `root`. Git holds
+/// it while it rewrites working tree files.
+fn held_git_index_lock(root: &Path) -> Result<Option<PathBuf>> {
+    for dir in root.ancestors() {
+        let dot_git = dir.join(".git");
+        let git_dir = match std::fs::metadata(&dot_git) {
+            Ok(metadata) if metadata.is_dir() => dot_git,
+            // Linked worktrees and submodules have a `.git` file that points to the real directory.
+            Ok(_) => {
+                let raw = std::fs::read_to_string(&dot_git)
+                    .with_context(|| format!("reading {}", dot_git.display()))?;
+                let target = raw
+                    .trim()
+                    .strip_prefix("gitdir:")
+                    .with_context(|| format!("{} is not a Git link file", dot_git.display()))?;
+                dir.join(target.trim())
+            }
+            Err(error) if error.kind() == ErrorKind::NotFound => continue,
+            Err(error) => {
+                return Err(error).with_context(|| format!("inspecting {}", dot_git.display()));
+            }
+        };
+        let lock = git_dir.join("index.lock");
+        return match std::fs::symlink_metadata(&lock) {
+            Ok(_) => Ok(Some(lock)),
+            Err(error) if error.kind() == ErrorKind::NotFound => Ok(None),
+            Err(error) => Err(error).with_context(|| format!("inspecting {}", lock.display())),
+        };
+    }
+    Ok(None)
+}
+
+/// Reads every catalog record below `root`. Links, special files and YAML files outside the accepted
+/// layout abort the load, so a snapshot can never silently miss a record.
+fn read_catalog_files(root: &Path) -> Result<CatalogFiles> {
+    let mut files = CatalogFiles::new();
+    for (name, layout, record_depth) in CATALOG_DIRS {
+        let dir = root.join(name);
+        if !inspect_required(&dir, "directory")?.is_dir() {
+            bail!(
+                "required catalog path '{}' is not a directory",
+                dir.display()
+            );
+        }
+        let mut has_records = false;
+        for entry in WalkDir::new(&dir).min_depth(1) {
+            let entry = entry.with_context(|| format!("listing {}", dir.display()))?;
+            let path = entry.path();
+            let metadata = std::fs::symlink_metadata(path)
+                .with_context(|| format!("inspecting {}", path.display()))?;
+            reject_link_or_special(path, &metadata)?;
+            if !looks_like_yaml(entry.file_name()) {
+                continue;
+            }
+            if !metadata.is_file()
+                || entry.depth() != record_depth
+                || path.extension().is_none_or(|extension| extension != "yaml")
+            {
+                bail!(
+                    "{}: misplaced catalog record, expected a file at {layout}",
+                    path.display()
+                );
+            }
+            has_records = true;
+            files.insert(
+                path.strip_prefix(root)?.to_path_buf(),
+                std::fs::read(path).with_context(|| format!("reading {}", path.display()))?,
+            );
+        }
+        if !has_records {
+            bail!(
+                "required catalog directory '{}' contains no .yaml files",
+                dir.display()
+            );
+        }
+    }
+
+    let aliases = root.join(ALIASES_FILE);
+    if !inspect_required(&aliases, "file")?.is_file() {
         bail!(
-            "required catalog directory '{}' does not exist",
+            "required catalog path '{}' is not a file",
+            aliases.display()
+        );
+    }
+    let bytes =
+        std::fs::read(&aliases).with_context(|| format!("reading {}", aliases.display()))?;
+    files.insert(PathBuf::from(ALIASES_FILE), bytes);
+    Ok(files)
+}
+
+fn inspect_required(path: &Path, kind: &str) -> Result<std::fs::Metadata> {
+    let metadata = match std::fs::symlink_metadata(path) {
+        Ok(metadata) => metadata,
+        Err(error) if error.kind() == ErrorKind::NotFound => {
+            bail!(
+                "required catalog {kind} '{}' does not exist",
+                path.display()
+            )
+        }
+        Err(error) => {
+            return Err(error).with_context(|| format!("inspecting {}", path.display()));
+        }
+    };
+    reject_link_or_special(path, &metadata)?;
+    Ok(metadata)
+}
+
+fn reject_link_or_special(path: &Path, metadata: &std::fs::Metadata) -> Result<()> {
+    if metadata.file_type().is_symlink() || is_reparse_point(metadata) {
+        bail!(
+            "{}: links are not allowed inside the catalog, only DATA_DIR itself may be a symlink",
             path.display()
         );
     }
-    if !path.is_dir() {
-        bail!(
-            "required catalog path '{}' is not a directory",
-            path.display()
-        );
+    if !metadata.is_dir() && !metadata.is_file() {
+        bail!("{}: not a regular file or directory", path.display());
     }
     Ok(())
 }
 
-fn ensure_file(path: &Path) -> Result<()> {
-    if !path.exists() {
-        bail!("required catalog file '{}' does not exist", path.display());
-    }
-    if !path.is_file() {
-        bail!("required catalog path '{}' is not a file", path.display());
-    }
-    Ok(())
+#[cfg(windows)]
+fn is_reparse_point(metadata: &std::fs::Metadata) -> bool {
+    use std::os::windows::fs::MetadataExt;
+    const FILE_ATTRIBUTE_REPARSE_POINT: u32 = 0x0400;
+    metadata.file_attributes() & FILE_ATTRIBUTE_REPARSE_POINT != 0
 }
 
-fn load_yaml_dir<T>(dir: &Path) -> Result<Vec<T>>
+#[cfg(not(windows))]
+fn is_reparse_point(_metadata: &std::fs::Metadata) -> bool {
+    false
+}
+
+/// Matches `.yml` and upper-case variants too, because those are records that would otherwise be
+/// skipped without notice.
+fn looks_like_yaml(name: &OsStr) -> bool {
+    let name = name.to_string_lossy().to_ascii_lowercase();
+    name.ends_with(".yaml") || name.ends_with(".yml")
+}
+
+fn utf8<'a>(path: &Path, bytes: &'a [u8]) -> Result<&'a str> {
+    std::str::from_utf8(bytes).with_context(|| format!("reading {}", path.display()))
+}
+
+/// Parses the records of one catalog directory in path order.
+fn parse_records<T>(files: &CatalogFiles, dir: &str) -> Result<Vec<(PathBuf, T)>>
 where
     T: serde::de::DeserializeOwned,
 {
-    if !dir.exists() {
-        return Ok(vec![]);
-    }
-    let mut paths: Vec<_> = std::fs::read_dir(dir)?
-        .filter_map(|e| e.ok())
-        .map(|e| e.path())
-        .filter(|p| p.extension().is_some_and(|x| x == "yaml"))
-        .collect();
-    paths.sort();
-    paths
-        .into_iter()
-        .map(|path| {
-            let raw = std::fs::read_to_string(&path)
-                .with_context(|| format!("reading {}", path.display()))?;
-            serde_saphyr::from_str(&raw).with_context(|| format!("parsing {}", path.display()))
+    files
+        .iter()
+        .filter(|(path, _)| path.starts_with(dir))
+        .map(|(path, bytes)| {
+            let record = serde_saphyr::from_str(utf8(path, bytes)?)
+                .with_context(|| format!("parsing {}", path.display()))?;
+            Ok((path.clone(), record))
         })
         .collect()
 }
 
-fn load_yaml_recursive<T>(dir: &Path) -> Result<Vec<T>>
-where
-    T: serde::de::DeserializeOwned,
-{
-    if !dir.exists() {
-        return Ok(vec![]);
-    }
-    let mut paths: Vec<_> = WalkDir::new(dir)
-        .into_iter()
-        .filter_map(|e| e.ok())
-        .filter(|e| e.path().extension().is_some_and(|x| x == "yaml"))
-        .map(|e| e.path().to_path_buf())
-        .collect();
-    paths.sort();
-    paths
-        .into_iter()
-        .map(|path| {
-            let raw = std::fs::read_to_string(&path)
-                .with_context(|| format!("reading {}", path.display()))?;
-            serde_saphyr::from_str(&raw).with_context(|| format!("parsing {}", path.display()))
+/// Parses the alias map. Duplicate alias keys are rejected by the YAML parser itself.
+fn parse_aliases(files: &CatalogFiles) -> Result<HashMap<String, String>> {
+    let path = Path::new(ALIASES_FILE);
+    let bytes = files
+        .get(path)
+        .with_context(|| format!("required catalog file '{ALIASES_FILE}' was not read"))?;
+    let val: serde_json::Value = serde_saphyr::from_str_with_options(
+        utf8(path, bytes)?,
+        serde_saphyr::options! { strict_booleans: true },
+    )
+    .with_context(|| format!("parsing {ALIASES_FILE}"))?;
+    let entries = match val.as_object().and_then(|root| root.get("aliases")) {
+        Some(serde_json::Value::Object(entries)) => entries,
+        // `aliases:` with every entry removed or commented out is an explicit empty map.
+        Some(serde_json::Value::Null) => return Ok(HashMap::new()),
+        Some(_) => bail!("{ALIASES_FILE}: 'aliases' must be a mapping"),
+        None => bail!("{ALIASES_FILE}: missing required top-level 'aliases' mapping"),
+    };
+    entries
+        .iter()
+        .map(|(alias, target)| {
+            let target = target.as_str().with_context(|| {
+                format!("{ALIASES_FILE}: alias '{alias}' must map to a model id string")
+            })?;
+            Ok((alias.clone(), target.to_string()))
         })
         .collect()
 }
 
-fn load_aliases(path: &Path) -> Result<HashMap<String, String>> {
-    if !path.exists() {
-        return Ok(HashMap::new());
-    }
-    let raw =
-        std::fs::read_to_string(path).with_context(|| format!("reading {}", path.display()))?;
-    let val: serde_json::Value =
-        serde_saphyr::from_str_with_options(&raw, serde_saphyr::options! { strict_booleans: true })
-            .with_context(|| format!("parsing {}", path.display()))?;
-    let mut aliases = HashMap::new();
-    if let Some(map) = val["aliases"].as_object() {
-        for (k, v) in map {
-            if let Some(s) = v.as_str() {
-                aliases.insert(k.clone(), s.to_string());
+/// Rejects catalogs whose identities, references or lifecycle facts are inconsistent.
+///
+/// This runs on the complete catalog, before scoping. A scope may legitimately hide the target of a
+/// replacement or alias, so checking afterwards would reject valid scoped deployments.
+///
+/// The rules mirror `scraper/src/catalog_validate.rs`, with one difference in identity rules: the same
+/// unqualified model id under different providers is allowed, because the API reports such ids as
+/// ambiguous. An unqualified alias target or replacement must still match exactly one model. Schema,
+/// official source and detailed offer rules are enforced by the validator only.
+fn validate_catalog_integrity(
+    providers: &[(PathBuf, Provider)],
+    models: &[(PathBuf, Model)],
+    aliases: &HashMap<String, String>,
+) -> Result<()> {
+    let mut problems = Vec::new();
+
+    let mut provider_paths: HashMap<&str, &Path> = HashMap::new();
+    for (path, provider) in providers {
+        let id = provider.id.as_str();
+        let file = path.display();
+        if path_name(path.file_stem()) != id {
+            problems.push(format!(
+                "{file}: provider id '{id}' must match the filename"
+            ));
+        }
+        if let Some(previous) = provider_paths.insert(id, path) {
+            problems.push(format!(
+                "{file}: duplicate provider id '{id}', already defined in {}",
+                previous.display()
+            ));
+        }
+        for url in [Some(&provider.website), provider.api_docs.as_ref()]
+            .into_iter()
+            .flatten()
+        {
+            if !is_http_url(url) {
+                problems.push(format!("{file}: '{url}' must be an http(s) URL"));
             }
         }
     }
-    Ok(aliases)
+
+    let mut model_paths: HashMap<(&str, &str), &Path> = HashMap::new();
+    let mut models_by_id: HashMap<&str, Vec<&Model>> = HashMap::new();
+    let mut live_providers: HashSet<&str> = HashSet::new();
+    for (path, model) in models {
+        let (provider, id) = (model.provider.as_str(), model.id.as_str());
+        let file = path.display();
+        if path_name(path.file_stem()) != id {
+            problems.push(format!("{file}: model id '{id}' must match the filename"));
+        }
+        if path_name(path.parent().and_then(Path::file_name)) != provider {
+            problems.push(format!(
+                "{file}: provider '{provider}' must match the parent directory"
+            ));
+        }
+        if !provider_paths.contains_key(provider) {
+            problems.push(format!(
+                "{file}: model '{id}' references unknown provider '{provider}'"
+            ));
+        }
+        if let Some(previous) = model_paths.insert((provider, id), path) {
+            problems.push(format!(
+                "{file}: duplicate model '{provider}/{id}', already defined in {}",
+                previous.display()
+            ));
+        }
+        models_by_id.entry(id).or_default().push(model);
+        if matches!(model.status, ModelStatus::Active | ModelStatus::Deprecating) {
+            live_providers.insert(provider);
+        }
+    }
+
+    for (path, model) in models {
+        let mut model_problems = Vec::new();
+        check_lifecycle(model, &models_by_id, &live_providers, &mut model_problems);
+        check_model_facts(model, &mut model_problems);
+        check_pricing_state(model, &mut model_problems);
+        problems.extend(
+            model_problems
+                .into_iter()
+                .map(|problem| format!("{}: {problem}", path.display())),
+        );
+    }
+
+    let mut sorted_aliases: Vec<_> = aliases.iter().collect();
+    sorted_aliases.sort();
+    for (alias, target) in sorted_aliases {
+        if models_by_id.contains_key(alias.as_str()) {
+            problems.push(format!(
+                "{ALIASES_FILE}: alias '{alias}' must not shadow a model id"
+            ));
+        }
+        match resolve_unique_model(&models_by_id, target) {
+            Err(reason) => problems.push(format!(
+                "{ALIASES_FILE}: alias '{alias}' target '{target}' {reason}"
+            )),
+            Ok(model) if model.status == ModelStatus::Retired => problems.push(format!(
+                "{ALIASES_FILE}: alias '{alias}' target '{target}' is a retired model"
+            )),
+            Ok(model) if alias.ends_with("-latest") && model.status != ModelStatus::Active => {
+                problems.push(format!(
+                    "{ALIASES_FILE}: latest alias '{alias}' must point to an active model, '{target}' is {}",
+                    model.status.as_str()
+                ));
+            }
+            Ok(_) => {}
+        }
+    }
+
+    if problems.is_empty() {
+        return Ok(());
+    }
+    let total = problems.len();
+    problems.truncate(MAX_REPORTED_PROBLEMS);
+    bail!(
+        "catalog integrity check failed with {total} problem(s), showing {}: {}",
+        problems.len(),
+        problems.join("; ")
+    )
+}
+
+/// Resolves an alias target or replacement. Only unqualified ids are accepted, as in the validator
+/// and the model schema, and the id must belong to exactly one provider.
+fn resolve_unique_model<'a>(
+    models_by_id: &HashMap<&str, Vec<&'a Model>>,
+    reference: &str,
+) -> std::result::Result<&'a Model, String> {
+    match models_by_id.get(reference).map(Vec::as_slice) {
+        Some([model]) => Ok(*model),
+        Some(candidates) => Err(format!(
+            "is ambiguous, it matches {}",
+            candidates
+                .iter()
+                .map(|model| format!("{}/{}", model.provider, model.id))
+                .collect::<Vec<_>>()
+                .join(", ")
+        )),
+        None if reference.contains('/') => {
+            Err("must be an unqualified model id, without a provider prefix".to_string())
+        }
+        None => Err("does not match any model".to_string()),
+    }
+}
+
+fn check_lifecycle(
+    model: &Model,
+    models_by_id: &HashMap<&str, Vec<&Model>>,
+    live_providers: &HashSet<&str>,
+    problems: &mut Vec<String>,
+) {
+    let status = model.status.as_str();
+    let inactive = matches!(
+        model.status,
+        ModelStatus::Deprecating | ModelStatus::Deprecated | ModelStatus::Retired
+    );
+    let replacement = non_empty(&model.replacement);
+    if let Some(replacement) = replacement
+        && let Err(reason) = resolve_unique_model(models_by_id, replacement)
+    {
+        problems.push(format!("replacement '{replacement}' {reason}"));
+    }
+    match &model.replacement_absence {
+        Some(_) if !inactive || replacement.is_some() => problems.push(
+            "replacement_absence is only allowed on deprecating, deprecated or retired models without a replacement"
+                .to_string(),
+        ),
+        Some(absence) => {
+            let discontinued = absence.reason_code == ReplacementAbsenceReason::ProviderDiscontinued;
+            if (discontinued
+                || absence.reason_code == ReplacementAbsenceReason::NoDirectSuccessor)
+                && model.status != ModelStatus::Retired
+            {
+                problems.push(format!(
+                    "this replacement_absence reason is only valid for retired models, status is {status}"
+                ));
+            }
+            if discontinued && live_providers.contains(model.provider.as_str()) {
+                problems.push(format!(
+                    "replacement_absence says the provider is discontinued, but '{}' still has active or deprecating models",
+                    model.provider
+                ));
+            }
+        }
+        None if inactive && replacement.is_none() => problems.push(format!(
+            "{status} model must define a replacement or replacement_absence"
+        )),
+        None => {}
+    }
+
+    let release = ("release_date", non_empty(&model.release_date));
+    let deprecation = ("deprecation_date", non_empty(&model.deprecation_date));
+    let sunset = ("sunset_date", non_empty(&model.sunset_date));
+    for ((left_name, left), (right_name, right)) in [
+        (release, deprecation),
+        (deprecation, sunset),
+        (release, sunset),
+    ] {
+        if let (Some(left), Some(right)) = (left, right)
+            && left > right
+        {
+            problems.push(format!(
+                "{left_name} '{left}' must be on or before {right_name} '{right}'"
+            ));
+        }
+    }
+}
+
+fn check_model_facts(model: &Model, problems: &mut Vec<String>) {
+    let parameters = &model.parameters;
+    for (left_name, left, right_name, right) in [
+        (
+            "supported",
+            &parameters.supported,
+            "rejected",
+            &parameters.rejected,
+        ),
+        (
+            "supported",
+            &parameters.supported,
+            "deprecated_for_this_model",
+            &parameters.deprecated_for_this_model,
+        ),
+        (
+            "rejected",
+            &parameters.rejected,
+            "deprecated_for_this_model",
+            &parameters.deprecated_for_this_model,
+        ),
+    ] {
+        for parameter in left.iter().filter(|parameter| right.contains(parameter)) {
+            problems.push(format!(
+                "parameter '{parameter}' cannot be both {left_name} and {right_name}"
+            ));
+        }
+    }
+
+    let decisions = model.supports_endpoint_family(EndpointFamily::Decisions.as_str());
+    let native = model.decision_api.as_ref().is_some_and(|api| api.native);
+    if native != decisions {
+        problems.push(
+            "the 'decisions' endpoint family and decision_api.native must be declared together"
+                .to_string(),
+        );
+    }
+
+    let decision_sources = model
+        .decision_api
+        .as_ref()
+        .and_then(|api| api.sources.as_deref());
+    let absence_sources = model
+        .replacement_absence
+        .as_ref()
+        .map(|absence| absence.sources.as_slice());
+    for source in model
+        .sources
+        .iter()
+        .chain(decision_sources.unwrap_or_default())
+        .chain(absence_sources.unwrap_or_default())
+    {
+        if !is_http_url(&source.url) {
+            problems.push(format!("source '{}' must be an http(s) URL", source.url));
+        }
+    }
+}
+
+/// Contradictions between `pricing_state` and the recorded prices. Detailed offer rules, such as
+/// tier overlap and free-offer scope, are enforced by the validator only.
+fn check_pricing_state(model: &Model, problems: &mut Vec<String>) {
+    let Some(state) = &model.pricing_state else {
+        return;
+    };
+    if *state == PricingState::Free && model.pricing.as_ref().is_some_and(|p| !p.is_free()) {
+        problems.push("pricing_state is 'free' but pricing has a non-zero rate".to_string());
+    }
+    if *state == PricingState::Published
+        && model.pricing.is_none()
+        && !model.has_published_offer_component()
+    {
+        problems
+            .push("pricing_state is 'published' but no published price is recorded".to_string());
+    }
+    let contradicts = |component: &PricingState| match state {
+        PricingState::Free => {
+            !matches!(component, PricingState::Free | PricingState::NotApplicable)
+        }
+        PricingState::NotApplicable => {
+            matches!(component, PricingState::Published | PricingState::Free)
+        }
+        PricingState::Unknown | PricingState::NotPublished => *component == PricingState::Published,
+        PricingState::Published => false,
+    };
+    if model
+        .pricing_offers
+        .iter()
+        .flatten()
+        .flat_map(|offer| &offer.components)
+        .any(|component| contradicts(&component.state))
+    {
+        problems.push("a pricing_offers component state contradicts pricing_state".to_string());
+    }
+}
+
+fn non_empty(value: &Option<String>) -> Option<&str> {
+    value.as_deref().filter(|value| !value.is_empty())
+}
+
+fn is_http_url(value: &str) -> bool {
+    value
+        .strip_prefix("https://")
+        .or_else(|| value.strip_prefix("http://"))
+        .is_some_and(|rest| rest.contains('.') && !rest.contains(char::is_whitespace))
+}
+
+fn path_name(name: Option<&OsStr>) -> &str {
+    name.and_then(OsStr::to_str).unwrap_or_default()
 }
 
 #[cfg(test)]

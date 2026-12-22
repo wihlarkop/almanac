@@ -1,3 +1,5 @@
+mod catalog_diff;
+
 use std::{
     collections::{BTreeMap, BTreeSet, HashSet},
     path::{Path, PathBuf},
@@ -5,6 +7,7 @@ use std::{
 };
 
 use almanac_scraper::{
+    catalog::{CatalogEntry, PricingState},
     catalog_validate::{
         CatalogValidationOptions, RegistryProviderInput, ValidationEvent, days_between,
         load_and_validate_providers, load_schema, load_yaml, parse_yaml_str, today_date_string,
@@ -141,6 +144,28 @@ fn run_url_checks(index: &BTreeMap<String, Vec<String>>) {
     );
 }
 
+/// Mirrors the API's `pricing_is_missing` for catalogs that pass validation, which rejects
+/// `published` or `free` records without the pricing data to back them.
+fn pricing_is_missing(model: &serde_json::Value) -> bool {
+    let entry = CatalogEntry {
+        pricing: serde_json::from_value(model["pricing"].clone()).unwrap_or_default(),
+        pricing_state: serde_json::from_value(model["pricing_state"].clone()).unwrap_or_default(),
+        ..Default::default()
+    };
+    let has_published_offer = model["pricing_offers"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|offer| offer["components"].as_array())
+        .flatten()
+        .any(|component| component["state"] == "published");
+
+    matches!(
+        entry.effective_pricing_state(),
+        PricingState::Unknown | PricingState::NotPublished
+    ) && !has_published_offer
+}
+
 fn print_catalog_summary(
     models: &[serde_json::Value],
     provider_count: usize,
@@ -167,10 +192,7 @@ fn print_catalog_summary(
     }
 
     // coverage
-    let with_pricing = models
-        .iter()
-        .filter(|m| m["pricing"].as_object().is_some())
-        .count();
+    let missing_pricing = models.iter().filter(|m| pricing_is_missing(m)).count();
     let with_context = models
         .iter()
         .filter(|m| m["context_window"].as_u64().is_some())
@@ -221,9 +243,9 @@ fn print_catalog_summary(
     println!("\n  Coverage");
     println!(
         "    {:<24}: {:>4} / {total}  ({:>3}%)",
-        "with pricing",
-        with_pricing,
-        pct(with_pricing)
+        "missing pricing",
+        missing_pricing,
+        pct(missing_pricing)
     );
     println!(
         "    {:<24}: {:>4} / {total}  ({:>3}%)",
@@ -730,6 +752,12 @@ fn validate_and_sync_registry(
 }
 
 fn main() -> Result<()> {
+    // Read-only subcommand; with no subcommand the catalog validation below is unchanged.
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    if args.first().is_some_and(|arg| arg == "catalog-diff") {
+        return catalog_diff::run(&repo_root(), &args[1..]);
+    }
+
     let opts = parse_cli_options()?;
     let registry_only = opts.check_registry || opts.write_registry || opts.write_workflow;
 

@@ -11,7 +11,7 @@ use std::sync::Arc;
     tag = "Catalog",
     operation_id = "catalog_stats",
     summary = "Catalog statistics",
-    description = "Returns pre-computed statistics about the loaded model catalog.",
+    description = "Returns pre-computed statistics about the loaded model catalog. last_updated is when the running server loaded the catalog, not when records were verified. Price extremes are null when comparable prices span more than one currency.",
     responses(
         crate::response::SharedTransportErrorResponses,
         (

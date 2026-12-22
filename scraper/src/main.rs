@@ -48,7 +48,7 @@ use tokio_util::sync::CancellationToken;
     about = "Scrape AI provider docs pages and reconcile against the model catalog"
 )]
 struct Args {
-    /// Provider name to scrape, or "all" to run every provider sequentially.
+    /// Provider name to scrape, or "all" to run every registered provider with bounded concurrency.
     /// Examples: anthropic, openai, google, mistral, all
     #[arg(short, long, default_value = "all")]
     provider: String,
@@ -134,12 +134,23 @@ struct Report {
     run_status: Option<RunOutcomeKind>,
     #[serde(skip_serializing_if = "Option::is_none")]
     readiness: Option<PublicationReadinessDecision>,
+    /// Review queue entry counts, so a `partial` run still shows whether it found candidates.
+    review_counts_by_category: BTreeMap<String, usize>,
     #[serde(skip_serializing_if = "Option::is_none")]
     staging_run_dir: Option<String>,
+    /// Staged candidate files relative to `staging_run_dir` (`models/<provider>/<id>.yaml`).
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    staged_candidates: Vec<String>,
 }
 
 #[derive(Deserialize)]
 struct StoredReportReceipts {
+    #[serde(default)]
+    run_id: Option<String>,
+    #[serde(default)]
+    run_status: Option<RunOutcomeKind>,
+    #[serde(default)]
+    staged_candidates: Vec<String>,
     providers: Vec<StoredProviderReceipt>,
 }
 
@@ -158,10 +169,19 @@ struct ValidateStagingOutput {
 struct StagingOutcomeSummary {
     run_dir: PathBuf,
     isolated_dir_created: bool,
-    outcome: Option<CandidateValidationOutcome>,
-    staging_failed: bool,
-    error_message: Option<String>,
+    staged_candidates: Vec<String>,
+    /// Final cancellation sample. Everything reported after staging uses this value.
+    cancelled: bool,
+    run_status: RunOutcomeKind,
+    readiness: PublicationReadinessDecision,
 }
+
+/// Recorded in the manifest failure reasons and readiness reasons of an interrupted staging run.
+const CANCELLED_REASON: &str = "run was cancelled before it finished";
+
+/// Report folders below the staging parent. Only the first is written, the second is a legacy
+/// location that is still read.
+const REPORT_FOLDERS: [&str; 2] = [".reports", "reports"];
 
 #[cfg(windows)]
 const FILE_ATTRIBUTE_REPARSE_POINT: u32 = 0x0400;
@@ -221,6 +241,13 @@ async fn main() -> ExitCode {
         Some(id) => id.to_string(),
         None => default_run_id(&generated_at),
     };
+    // Checked before any request is made. `reserve_report_dir` enforces it during staging.
+    if let Some(ref stage_dir) = args.stage_dir
+        && let Err(err) = ensure_run_id_has_no_reports(stage_dir, &run_id)
+    {
+        eprintln!("Error: {err:#}");
+        return ExitCode::from(2);
+    }
 
     let catalog_snapshot = match load_catalog_snapshot(&args.root) {
         Ok(snapshot) => snapshot,
@@ -394,51 +421,60 @@ async fn main() -> ExitCode {
             &all_source_receipts,
             &review_report,
             has_discovery_failure,
+            &cancellation,
         ))
     } else {
         None
     };
 
-    let (run_status, readiness, staging_run_dir) = if let Some(ref staged) = staging_summary {
-        let (status, ready) = if let Some(ref outcome) = staged.outcome {
-            (outcome.run_status, Some(outcome.readiness.clone()))
-        } else if staged.staging_failed {
-            let reason = staged
-                .error_message
-                .clone()
-                .unwrap_or_else(|| "staging failed".to_string());
-            (
-                RunOutcomeKind::Failed,
-                Some(PublicationReadinessDecision::NotEligible {
-                    reasons: vec![reason],
-                }),
-            )
-        } else {
-            (
-                classify_dry_run_status(
-                    cancellation.is_cancelled(),
-                    dispatched_count,
-                    &all_source_receipts,
-                    &reconciliation,
-                ),
-                None,
-            )
-        };
-        let run_dir_str = if staged.isolated_dir_created {
-            Some(staged.run_dir.display().to_string())
-        } else {
-            None
-        };
-        (Some(status), ready, run_dir_str)
-    } else {
-        let status = classify_dry_run_status(
-            cancellation.is_cancelled(),
-            dispatched_count,
-            &all_source_receipts,
-            &reconciliation,
-        );
-        (Some(status), None, None)
+    // A staging run already took its last cancellation sample; a dry run takes it here. Status,
+    // reports and exit code below all use this one value, so a later signal cannot split them.
+    let cancelled = match &staging_summary {
+        Some(staged) => staged.cancelled,
+        None => run_was_cancelled(cancellation.is_cancelled(), &all_source_receipts),
     };
+    let (run_status, readiness, staging_run_dir) = match &staging_summary {
+        Some(staged) => {
+            if staged.isolated_dir_created {
+                println!(
+                    "Staged {} candidate(s) in {} (status: {}, readiness: {:?}).",
+                    staged.staged_candidates.len(),
+                    staged.run_dir.display(),
+                    staged.run_status,
+                    staged.readiness
+                );
+            }
+            if staged.readiness == PublicationReadinessDecision::ReadyForHumanReview {
+                println!(
+                    "After human review, copy accepted files from {} into models/ on a normal branch (see docs/operations/manual-scraper.md).",
+                    staged.run_dir.join("models").display()
+                );
+            }
+            (
+                staged.run_status,
+                Some(staged.readiness.clone()),
+                staged
+                    .isolated_dir_created
+                    .then(|| staged.run_dir.display().to_string()),
+            )
+        }
+        None => (
+            classify_dry_run_status(
+                cancelled,
+                dispatched_count,
+                &all_source_receipts,
+                &reconciliation,
+            ),
+            None,
+            None,
+        ),
+    };
+
+    println!("Run status: {run_status}.");
+    let staged_candidates = staging_summary
+        .as_ref()
+        .map(|staged| staged.staged_candidates.clone())
+        .unwrap_or_default();
 
     let report_payload = Report {
         schema_version: 1,
@@ -447,9 +483,11 @@ async fn main() -> ExitCode {
         total_duration_ms: Some(total_duration_ms),
         providers: provider_reports,
         run_id: Some(run_id.clone()),
-        run_status,
+        run_status: Some(run_status),
         readiness,
+        review_counts_by_category: review_report.counts_by_category.clone(),
         staging_run_dir,
+        staged_candidates,
     };
 
     let mut report_write_error = false;
@@ -515,22 +553,15 @@ async fn main() -> ExitCode {
         }
     }
 
-    if has_discovery_failure {
+    if cancelled || has_discovery_failure {
         return ExitCode::from(3);
     }
 
-    if let Some(staged) = staging_summary {
-        if let Some(ref err) = staged.error_message {
-            eprintln!("Error during staging/validation: {err}");
-        }
-        let not_eligible = staged.staging_failed
-            || matches!(
-                staged.outcome.as_ref().map(|o| &o.readiness),
-                Some(PublicationReadinessDecision::NotEligible { .. }) | None
-            );
-        if not_eligible {
-            return ExitCode::from(4);
-        }
+    if let Some(staged) = staging_summary
+        && let PublicationReadinessDecision::NotEligible { reasons } = staged.readiness
+    {
+        eprintln!("Error during staging/validation: {}", reasons.join("; "));
+        return ExitCode::from(4);
     }
 
     if report_write_error {
@@ -577,7 +608,7 @@ fn run_validate_staging(run_dir: &Path, catalog_root: &Path) -> ExitCode {
             }
         };
 
-    let source_receipts = match load_sibling_source_receipts(&staging_root, &manifest.run_id) {
+    let source_receipts = match load_sibling_source_receipts(&staging_root, &manifest) {
         Ok(receipts) => receipts,
         Err(err) => {
             eprintln!("Error loading sibling source receipts: {err:#}");
@@ -652,32 +683,61 @@ fn run_staging_stage(
     all_source_receipts: &[SourceRunReceipt],
     review_report: &ReviewQueueReport,
     has_discovery_failure: bool,
+    cancellation: &CancellationToken,
 ) -> StagingOutcomeSummary {
+    // Staging blocks this thread, but the Ctrl+C task runs on a runtime worker thread, so the
+    // token can still change at any point below. Once cancelled it stays cancelled.
+    let is_cancelled = || run_was_cancelled(cancellation.is_cancelled(), all_source_receipts);
+    let failed_before_staging = |run_dir: PathBuf, isolated_dir_created: bool, message: String| {
+        let cancelled = is_cancelled();
+        let mut reasons = vec![message];
+        if cancelled {
+            reasons.insert(0, CANCELLED_REASON.to_string());
+        }
+        StagingOutcomeSummary {
+            run_dir,
+            isolated_dir_created,
+            staged_candidates: Vec::new(),
+            cancelled,
+            run_status: if cancelled {
+                RunOutcomeKind::Cancelled
+            } else {
+                RunOutcomeKind::Failed
+            },
+            readiness: PublicationReadinessDecision::NotEligible { reasons },
+        }
+    };
+
     let mut staging_root = match StagingRoot::create_isolated(stage_dir, catalog_root, run_id) {
         Ok(root) => root,
         Err(err) => {
-            return StagingOutcomeSummary {
-                run_dir: stage_dir.join(format!("run-{run_id}")),
-                isolated_dir_created: false,
-                outcome: None,
-                staging_failed: true,
-                error_message: Some(format!("failed to create isolated staging root: {err:#}")),
-            };
+            return failed_before_staging(
+                stage_dir.join(format!("run-{run_id}")),
+                false,
+                format!("failed to create isolated staging root: {err:#}"),
+            );
         }
     };
     let run_dir = staging_root.root().to_path_buf();
+    // Must come before any manifest is written, so that a report found next to a manifest can only
+    // have been written by the same run, even if this process is killed.
+    if let Err(err) = reserve_report_dir(stage_dir, run_id) {
+        return failed_before_staging(
+            run_dir,
+            false,
+            format!("failed to reserve the report directory: {err:#}"),
+        );
+    }
     let models_dir = catalog_root.join("models");
 
     let mut manifest =
         CandidateManifest::new_incomplete(run_id, base_identity.clone(), effective_scope.to_vec());
     if let Err(err) = manifest.write_incomplete(&staging_root) {
-        return StagingOutcomeSummary {
+        return failed_before_staging(
             run_dir,
-            isolated_dir_created: true,
-            outcome: None,
-            staging_failed: true,
-            error_message: Some(format!("failed to write incomplete manifest: {err:#}")),
-        };
+            true,
+            format!("failed to write incomplete manifest: {err:#}"),
+        );
     }
 
     if all_source_receipts.is_empty() {
@@ -709,8 +769,13 @@ fn run_staging_stage(
         }
     }
 
-    let mut staging_errors = Vec::new();
+    // Drafts found by an already cancelled discovery are still written for inspection. A signal that
+    // arrives while they are being written stops the loop.
+    let cancelled_before_staging = is_cancelled();
     for candidate in &reconciliation.candidates {
+        if !cancelled_before_staging && is_cancelled() {
+            break;
+        }
         if candidate.catalog_exists || !candidate.conflicts.is_empty() {
             continue;
         }
@@ -756,116 +821,187 @@ fn run_staging_stage(
                     "failed to stage candidate {}/{}: {err:#}",
                     candidate.provider, candidate.model_id
                 );
-                staging_errors.push(msg.clone());
                 manifest.failure_reasons.push(msg);
             }
         }
     }
 
-    let tree_candidates: Vec<StagedCandidateInput> = manifest
-        .candidates
-        .iter()
-        .map(|entry| StagedCandidateInput {
-            relative_path: PathBuf::from(&entry.relative_path),
-            sha256: entry.sha256.clone(),
-            byte_len: entry.byte_len,
-            is_new_model: entry.operation_type == CandidateOperationType::CreateNewModel,
-        })
-        .collect();
+    if !is_cancelled() {
+        let tree_candidates: Vec<StagedCandidateInput> = manifest
+            .candidates
+            .iter()
+            .map(|entry| StagedCandidateInput {
+                relative_path: PathBuf::from(&entry.relative_path),
+                sha256: entry.sha256.clone(),
+                byte_len: entry.byte_len,
+                is_new_model: entry.operation_type == CandidateOperationType::CreateNewModel,
+            })
+            .collect();
 
-    let pre_validation = validate_staged_candidate_tree(&CandidateTreeValidationInput {
-        run_id: run_id.to_string(),
-        catalog_root: catalog_root.to_path_buf(),
-        staging_run_dir: run_dir.clone(),
-        expected_base_digest: base_identity.snapshot_digest.sha256.clone(),
-        candidates: tree_candidates,
-        source_receipts: all_source_receipts.to_vec(),
-        manifest_complete: true,
-    });
+        let pre_validation = validate_staged_candidate_tree(&CandidateTreeValidationInput {
+            run_id: run_id.to_string(),
+            catalog_root: catalog_root.to_path_buf(),
+            staging_run_dir: run_dir.clone(),
+            expected_base_digest: base_identity.snapshot_digest.sha256.clone(),
+            candidates: tree_candidates,
+            source_receipts: all_source_receipts.to_vec(),
+            manifest_complete: true,
+        });
 
-    match pre_validation {
-        Ok(pre_outcome) => {
-            let validation_ok = pre_outcome.validation_report.valid
-                && pre_outcome.validation_report.errors.is_empty();
-            manifest.validation_passed = Some(validation_ok);
-            manifest.validation_errors = pre_outcome.validation_report.errors;
-            for reason in pre_outcome.blocking_reasons {
-                let is_validation_msg = !validation_ok
-                    && (reason == "catalog validation reported invalid tree"
-                        || reason.starts_with("catalog validation failed with ")
-                        || reason.starts_with("validation error: ")
-                        || reason.starts_with("... and "));
-                if !is_validation_msg && !manifest.failure_reasons.contains(&reason) {
-                    manifest.failure_reasons.push(reason);
+        match pre_validation {
+            Ok(pre_outcome) => {
+                let validation_ok = pre_outcome.validation_report.valid
+                    && pre_outcome.validation_report.errors.is_empty();
+                manifest.validation_passed = Some(validation_ok);
+                manifest.validation_errors = pre_outcome.validation_report.errors;
+                for reason in pre_outcome.blocking_reasons {
+                    let is_validation_msg = !validation_ok
+                        && (reason == "catalog validation reported invalid tree"
+                            || reason.starts_with("catalog validation failed with ")
+                            || reason.starts_with("validation error: ")
+                            || reason.starts_with("... and "));
+                    if !is_validation_msg && !manifest.failure_reasons.contains(&reason) {
+                        manifest.failure_reasons.push(reason);
+                    }
                 }
             }
-        }
-        Err(err) => {
-            manifest.validation_passed = Some(false);
-            let msg = format!("assembled tree pre-validation failed: {err:#}");
-            manifest.validation_errors.push(msg.clone());
-            staging_errors.push(msg);
-        }
-    }
-
-    if let Err(err) = manifest.finalize_atomic(&staging_root) {
-        return StagingOutcomeSummary {
-            run_dir,
-            isolated_dir_created: true,
-            outcome: None,
-            staging_failed: true,
-            error_message: Some(format!("failed to finalize candidate manifest: {err:#}")),
-        };
-    }
-
-    match validate_staged_manifest(&manifest, &staging_root, catalog_root, all_source_receipts) {
-        Ok((_reconcile_report, outcome)) => {
-            let staging_failed = !staging_errors.is_empty();
-            let error_message = if !staging_errors.is_empty() {
-                Some(staging_errors.join("; "))
-            } else if let PublicationReadinessDecision::NotEligible { ref reasons } =
-                outcome.readiness
-            {
-                Some(reasons.join("; "))
-            } else {
-                None
-            };
-            println!(
-                "Staged {} candidate(s) in {} (status: {}, readiness: {:?}).",
-                manifest.candidates.len(),
-                run_dir.display(),
-                outcome.run_status,
-                outcome.readiness
-            );
-            StagingOutcomeSummary {
-                run_dir,
-                isolated_dir_created: true,
-                outcome: Some(outcome),
-                staging_failed,
-                error_message,
+            Err(err) => {
+                manifest.validation_passed = Some(false);
+                let msg = format!("assembled tree pre-validation failed: {err:#}");
+                manifest.validation_errors.push(msg);
             }
         }
-        Err(err) => StagingOutcomeSummary {
-            run_dir,
-            isolated_dir_created: true,
-            outcome: None,
-            staging_failed: true,
-            error_message: Some(format!("manifest validation failed: {err:#}")),
-        },
+    }
+
+    let staged_candidates: Vec<String> = manifest
+        .candidates
+        .iter()
+        .map(|entry| entry.relative_path.clone())
+        .collect();
+
+    // `None` means a cancelled run was never finalized.
+    let validated = if is_cancelled() {
+        None
+    } else {
+        Some(
+            manifest
+                .finalize_atomic(&staging_root)
+                .context("failed to finalize candidate manifest")
+                .and_then(|_| {
+                    validate_staged_manifest(
+                        &manifest,
+                        &staging_root,
+                        catalog_root,
+                        all_source_receipts,
+                    )
+                    .context("manifest validation failed")
+                }),
+        )
+    };
+
+    // Last cancellation sample of a staging run. The manifest on disk, the returned status and
+    // readiness, and everything main reports afterwards use this value. A signal after this line
+    // arrives when the run is already decided, and is ignored.
+    let cancelled = is_cancelled();
+
+    let (mut run_status, mut reasons, mut readiness) = match validated {
+        Some(Ok((_reconcile_report, outcome))) => (
+            outcome.run_status,
+            outcome.blocking_reasons,
+            Some(outcome.readiness),
+        ),
+        Some(Err(err)) => {
+            let msg = format!("{err:#}");
+            manifest.failure_reasons.push(msg.clone());
+            (RunOutcomeKind::Failed, vec![msg], None)
+        }
+        None => (
+            RunOutcomeKind::Cancelled,
+            manifest.failure_reasons.clone(),
+            None,
+        ),
+    };
+    if cancelled {
+        run_status = RunOutcomeKind::Cancelled;
+        readiness = None;
+        reasons.insert(0, CANCELLED_REASON.to_string());
+        manifest
+            .failure_reasons
+            .insert(0, CANCELLED_REASON.to_string());
+    } else if run_status == RunOutcomeKind::NoChange && has_candidate_findings(reconciliation) {
+        // Tree validation only sees staged files. Drift on existing catalog models is never staged,
+        // so it must not be reported as `no_change`.
+        run_status = RunOutcomeKind::Candidates;
+    }
+
+    // Without a validation decision to keep, leave an incomplete manifest that lists the staged
+    // files and the reasons. This also replaces a manifest finalized just before the signal.
+    let readiness = readiness.unwrap_or_else(|| {
+        if let Err(err) = manifest.write_incomplete(&staging_root) {
+            // A run without a manifest is not eligible either, unlike a leftover finalized one.
+            let removed = fs::remove_file(run_dir.join(CANDIDATE_MANIFEST_FILENAME));
+            reasons.push(format!(
+                "failed to mark candidate manifest incomplete: {err:#} (manifest removed: {})",
+                removed.is_ok()
+            ));
+        }
+        PublicationReadinessDecision::NotEligible { reasons }
+    });
+
+    StagingOutcomeSummary {
+        run_dir,
+        isolated_dir_created: true,
+        staged_candidates,
+        cancelled,
+        run_status,
+        readiness,
     }
 }
 
+/// Refuses a run ID that already has a report directory, so that evidence from an earlier run is
+/// neither overwritten nor used for a new one.
+fn ensure_run_id_has_no_reports(stage_dir: &Path, run_id: &str) -> Result<()> {
+    for reports_folder in REPORT_FOLDERS {
+        let reports = stage_dir.join(reports_folder).join(run_id);
+        match fs::symlink_metadata(&reports) {
+            Ok(_) => anyhow::bail!(
+                "run ID '{run_id}' was already used, its reports are in {}; choose a new --run-id",
+                reports.display()
+            ),
+            Err(err) if err.kind() == std::io::ErrorKind::NotFound => {}
+            Err(err) => {
+                return Err(err).with_context(|| format!("inspecting {}", reports.display()));
+            }
+        }
+    }
+    Ok(())
+}
+
+/// Claims `.reports/<run_id>` for this run. `create_dir` fails if the directory already exists.
+fn reserve_report_dir(stage_dir: &Path, run_id: &str) -> Result<()> {
+    ensure_run_id_has_no_reports(stage_dir, run_id)?;
+    let folder = Path::new(REPORT_FOLDERS[0]);
+    reject_symlinks_and_reparse_points(stage_dir, folder)?;
+    let reports_root = stage_dir.join(folder);
+    ensure_safe_subdir_step(&reports_root)?;
+    let run_reports_dir = reports_root.join(run_id);
+    fs::create_dir(&run_reports_dir)
+        .with_context(|| format!("creating {}", run_reports_dir.display()))
+}
+
+/// Loads the source receipts from the report that belongs to `manifest`. A missing report, or one
+/// that describes another run, is an error.
 fn load_sibling_source_receipts(
     staging_root: &StagingRoot,
-    run_id: &str,
+    manifest: &CandidateManifest,
 ) -> Result<Vec<SourceRunReceipt>> {
-    if validate_run_id_arg(run_id).is_err() {
-        return Ok(Vec::new());
-    }
-    let Some(stage_parent) = staging_root.root().parent() else {
-        return Ok(Vec::new());
-    };
-    for reports_folder in [".reports", "reports"] {
+    let run_id = manifest.run_id.as_str();
+    validate_run_id_arg(run_id)?;
+    let stage_parent = staging_root
+        .root()
+        .parent()
+        .context("staging run directory has no parent")?;
+    for reports_folder in REPORT_FOLDERS {
         let rel = Path::new(reports_folder)
             .join(run_id)
             .join("scraper-report.json");
@@ -882,6 +1018,29 @@ fn load_sibling_source_receipts(
                     .with_context(|| format!("reading {}", candidate.display()))?;
                 let parsed: StoredReportReceipts = serde_json::from_slice(&bytes)
                     .with_context(|| format!("parsing {}", candidate.display()))?;
+                anyhow::ensure!(
+                    parsed.run_id.as_deref() == Some(run_id),
+                    "{} does not belong to run '{run_id}'",
+                    candidate.display()
+                );
+                let mut reported = parsed.staged_candidates;
+                reported.sort();
+                let mut staged: Vec<String> = manifest
+                    .candidates
+                    .iter()
+                    .map(|entry| entry.relative_path.clone())
+                    .collect();
+                staged.sort();
+                anyhow::ensure!(
+                    reported == staged,
+                    "{} lists other staged candidates than the manifest",
+                    candidate.display()
+                );
+                anyhow::ensure!(
+                    parsed.run_status != Some(RunOutcomeKind::Cancelled),
+                    "{} records a cancelled run, which is never eligible",
+                    candidate.display()
+                );
                 let mut receipts = Vec::new();
                 for provider in parsed.providers {
                     if let Some(msr) = provider.multi_source_receipt {
@@ -896,7 +1055,7 @@ fn load_sibling_source_receipts(
             }
         }
     }
-    Ok(Vec::new())
+    anyhow::bail!("no scraper-report.json found for run '{run_id}', the run did not finish")
 }
 
 fn merge_bundles_for_staging(
@@ -1191,19 +1350,23 @@ fn is_discovery_failure_outcome(outcome: SourceOutcome) -> bool {
     )
 }
 
+/// Whether the run was interrupted, by the cancellation signal or by any recorded request.
+fn run_was_cancelled(cancelled: bool, receipts: &[SourceRunReceipt]) -> bool {
+    cancelled
+        || receipts.iter().any(|r| {
+            r.fetches
+                .iter()
+                .any(|f| f.outcome == FetchOutcome::Cancelled)
+        })
+}
+
 fn classify_dry_run_status(
     cancelled: bool,
     dispatched_count: usize,
     receipts: &[SourceRunReceipt],
     reconciliation: &ReconciliationResult,
 ) -> RunOutcomeKind {
-    if cancelled
-        || receipts.iter().any(|r| {
-            r.fetches
-                .iter()
-                .any(|f| f.outcome == FetchOutcome::Cancelled)
-        })
-    {
+    if run_was_cancelled(cancelled, receipts) {
         return RunOutcomeKind::Cancelled;
     }
     if dispatched_count == 0 || receipts.is_empty() {
@@ -1221,6 +1384,7 @@ fn classify_dry_run_status(
     let any_no_discovery = receipts
         .iter()
         .any(|r| r.outcome == SourceOutcome::NoDiscovery);
+    let any_partial = receipts.iter().any(|r| r.outcome == SourceOutcome::Partial);
     let any_non_clean = receipts.iter().any(|r| {
         matches!(
             r.outcome,
@@ -1240,12 +1404,26 @@ fn classify_dry_run_status(
     } else if all_blocked {
         RunOutcomeKind::Blocked
     } else if any_non_clean {
-        if any_complete || any_no_discovery || !reconciliation.candidates.is_empty() {
+        if any_complete || any_partial || any_no_discovery || !reconciliation.candidates.is_empty()
+        {
             RunOutcomeKind::Partial
         } else {
             RunOutcomeKind::Failed
         }
-    } else if reconciliation.findings.iter().any(|f| {
+    } else if has_candidate_findings(reconciliation) {
+        RunOutcomeKind::Candidates
+    } else if any_complete {
+        RunOutcomeKind::NoChange
+    } else {
+        RunOutcomeKind::NoDiscovery
+    }
+}
+
+/// Whether reconciliation found anything about catalog content that needs review, as opposed to
+/// source health issues only. `Unverified` covers both: it concerns content when it names a model,
+/// for example a published price for a model whose catalog pricing is unknown.
+fn has_candidate_findings(reconciliation: &ReconciliationResult) -> bool {
+    reconciliation.findings.iter().any(|f| {
         matches!(
             f.kind,
             DriftKind::NewProvider
@@ -1255,14 +1433,8 @@ fn classify_dry_run_status(
                 | DriftKind::PricingDrift
                 | DriftKind::LifecycleChanged
                 | DriftKind::Conflict
-        )
-    }) {
-        RunOutcomeKind::Candidates
-    } else if any_complete {
-        RunOutcomeKind::NoChange
-    } else {
-        RunOutcomeKind::NoDiscovery
-    }
+        ) || (f.kind == DriftKind::Unverified && f.model_id.is_some() && f.requires_human_review)
+    })
 }
 
 fn print_reconciliation_summary(
@@ -1450,7 +1622,12 @@ async fn run_all_providers_v2(
         let Some(outcome) = item else {
             let msg = "cancelled before dispatch".to_string();
             failures.insert(name.to_string(), msg.clone());
-            receipts.push(failed_multi_receipt(name, generated_at, msg));
+            receipts.push(dispatch_multi_receipt(
+                name,
+                generated_at,
+                SourceOutcome::NotRun,
+                msg,
+            ));
             continue;
         };
         durations.insert(name.to_string(), outcome.elapsed_ms);
@@ -1462,7 +1639,12 @@ async fn run_all_providers_v2(
             Err(error) => {
                 let msg = error.to_string();
                 failures.insert(name.to_string(), msg.clone());
-                receipts.push(failed_multi_receipt(name, generated_at, msg));
+                receipts.push(dispatch_multi_receipt(
+                    name,
+                    generated_at,
+                    SourceOutcome::Failed,
+                    msg,
+                ));
             }
         }
     }
@@ -1470,9 +1652,11 @@ async fn run_all_providers_v2(
     Ok((receipts, bundles, failures, durations, dispatched_count))
 }
 
-fn failed_multi_receipt(
+/// Synthetic receipt for a provider whose adapter returned no receipt of its own.
+fn dispatch_multi_receipt(
     provider: &str,
     retrieved_at: &str,
+    outcome: SourceOutcome,
     error: String,
 ) -> ProviderMultiSourceReceipt {
     ProviderMultiSourceReceipt::from_sources(
@@ -1484,7 +1668,7 @@ fn failed_multi_receipt(
             source_kind: SourceKind::LegacySpider,
             parser_id: format!("dispatch:{provider}"),
             parser_version: "1".to_string(),
-            outcome: SourceOutcome::Failed,
+            outcome,
             coverage_claim: SourceCoverageClaim::Unverified,
             retrieved_at: retrieved_at.to_string(),
             fetches: Vec::new(),

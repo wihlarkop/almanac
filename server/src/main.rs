@@ -10,6 +10,9 @@ use tokio::sync::RwLock;
 use tracing_subscriber::{EnvFilter, layer::SubscriberExt, util::SubscriberInitExt};
 
 const SHUTDOWN_TIMEOUT: Duration = Duration::from_secs(30);
+/// Deadline for the initial Redis connections. It covers all connection retries, so an unavailable
+/// Redis cannot hold up startup. Reconnection after a successful start is not affected.
+const REDIS_STARTUP_TIMEOUT: Duration = Duration::from_secs(5);
 #[cfg(unix)]
 const RELOAD_SHUTDOWN_TIMEOUT: Duration = Duration::from_secs(2);
 
@@ -74,8 +77,12 @@ async fn main() -> Result<()> {
         }
     };
 
-    let cache = Arc::new(build_cache(&config, redis_client.as_ref()).await);
-    let rate_limiter = build_rate_limiter(&config, redis_client.as_ref()).await;
+    // Connect concurrently so both backends together stay within one REDIS_STARTUP_TIMEOUT.
+    let (cache, rate_limiter) = tokio::join!(
+        build_cache(&config, redis_client.as_ref()),
+        build_rate_limiter(&config, redis_client.as_ref()),
+    );
+    let cache = Arc::new(cache);
 
     #[cfg(unix)]
     let (shutdown_tx, shutdown_rx) = tokio::sync::watch::channel(false);
@@ -150,7 +157,8 @@ async fn main() -> Result<()> {
                 let reload_result = match tokio::time::timeout(Duration::from_secs(30), result_rx)
                     .await
                 {
-                    Ok(Ok(result)) => result.map_err(|error| error.to_string()),
+                    // Keep the whole cause chain: the outer context alone omits the parse error.
+                    Ok(Ok(result)) => result.map_err(|error| format!("{error:#}")),
                     Ok(Err(_)) => Err("catalog reload worker exited without a result".into()),
                     Err(_) => {
                         #[cfg(feature = "metrics")]
@@ -261,16 +269,27 @@ async fn build_cache(config: &ServerConfig, redis_client: Option<&redis::Client>
     let ttl = Duration::from_secs(config.cache_ttl_secs);
     match config.cache_backend {
         CacheBackendKind::Redis => match redis_client {
-            Some(client) => match client.get_connection_manager().await {
-                Ok(conn) => {
-                    tracing::info!(ttl_secs = config.cache_ttl_secs, "redis cache enabled");
-                    Cache::redis(conn, ttl)
+            Some(client) => {
+                match tokio::time::timeout(REDIS_STARTUP_TIMEOUT, client.get_connection_manager())
+                    .await
+                {
+                    Ok(Ok(conn)) => {
+                        tracing::info!(ttl_secs = config.cache_ttl_secs, "redis cache enabled");
+                        Cache::redis(conn, ttl)
+                    }
+                    Ok(Err(err)) => {
+                        tracing::warn!(%err, "redis cache connection failed; caching disabled");
+                        Cache::noop()
+                    }
+                    Err(_) => {
+                        tracing::warn!(
+                            timeout_secs = REDIS_STARTUP_TIMEOUT.as_secs(),
+                            "redis cache connection timed out during startup; caching disabled"
+                        );
+                        Cache::noop()
+                    }
                 }
-                Err(err) => {
-                    tracing::warn!(%err, "redis cache connection failed; caching disabled");
-                    Cache::noop()
-                }
-            },
+            }
             None => {
                 tracing::warn!("CACHE_BACKEND=redis but REDIS_URL is not set; caching disabled");
                 Cache::noop()
@@ -294,13 +313,26 @@ async fn build_rate_limiter(
     let rps = config.rate_limit_rps?;
     match config.rate_limit_backend {
         RateLimitBackend::Redis => match redis_client {
-            Some(client) => match RedisRateLimiter::new(client, rps, 1).await {
-                Ok(limiter) => {
+            Some(client) => match tokio::time::timeout(
+                REDIS_STARTUP_TIMEOUT,
+                RedisRateLimiter::new(client, rps, 1),
+            )
+            .await
+            {
+                Ok(Ok(limiter)) => {
                     tracing::info!(rps, "redis rate limiting enabled");
                     Some(RateLimiter::Redis(limiter))
                 }
-                Err(err) => {
+                Ok(Err(err)) => {
                     tracing::warn!(%err, rps, "redis rate limiter failed; falling back to memory");
+                    Some(RateLimiter::Memory(MemoryRateLimiter::new(rps)))
+                }
+                Err(_) => {
+                    tracing::warn!(
+                        rps,
+                        timeout_secs = REDIS_STARTUP_TIMEOUT.as_secs(),
+                        "redis rate limiter connection timed out during startup; falling back to memory"
+                    );
                     Some(RateLimiter::Memory(MemoryRateLimiter::new(rps)))
                 }
             },
@@ -320,8 +352,9 @@ async fn build_rate_limiter(
 }
 
 fn init_tracing() {
+    // Startup and reload events come from this binary, whose log target is `server`.
     let filter = EnvFilter::try_from_default_env()
-        .unwrap_or_else(|_| EnvFilter::new("almanac_server=info,tower_http=warn"));
+        .unwrap_or_else(|_| EnvFilter::new("almanac_server=info,server=info,tower_http=warn"));
 
     let json = std::env::var("LOG_FORMAT").as_deref() == Ok("json");
 

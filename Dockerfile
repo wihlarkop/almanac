@@ -34,7 +34,7 @@ COPY schema /data/schema
 
 ENV DATA_DIR=/data
 ENV PORT=8080
-ENV RUST_LOG=almanac_server=info,tower_http=info
+ENV RUST_LOG=almanac_server=info,server=info,tower_http=info
 
 USER 10001:10001
 EXPOSE 8080

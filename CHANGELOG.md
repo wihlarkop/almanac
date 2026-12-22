@@ -4,6 +4,43 @@ All notable changes to this project are documented here.
 
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+Changes that are merged but not part of a tagged release are listed under `Unreleased`. Catalog data changes go in a `### Catalog` subsection. See [catalog changes and releases](docs/operations/catalog-releases.md) for how to prepare a release. Releases after 0.1.0 are tagged in Git but are not yet summarized in this file.
+
+---
+
+## [Unreleased]
+
+Wave 7, not released.
+
+### Added
+
+- `GET /api/v1/catalog/version` for catalog identity, an `X-Catalog-Revision` response header, and a `catalog_revision` field on `GET /api/v1/catalog/health`
+- `catalog-diff` validator subcommand that reports catalog changes between two Git revisions as Markdown or JSON
+- `api_version` field on `GET /` and `GET /api/v1/health`
+- `review_counts_by_category` and `staged_candidates` in the scraper run report
+- Documentation for manual-first maintenance, covering contributions, manual scraper runs, catalog releases, rollback and API consumers
+
+### Changed
+
+- The server refuses to load a catalog with no records, duplicate identities, dangling references, or ids that do not match their file path. A failed reload keeps the previous catalog
+- The server also refuses links and misplaced YAML files inside the catalog, contradictory lifecycle, parameter, source URL or pricing state records, and files that change while they are being read. `DATA_DIR` itself may still be a symlink
+- Alias targets and replacements must be unqualified model ids that match exactly one model. Ambiguous references are rejected instead of resolving to an arbitrary model
+- The validator reports links, special files, misplaced YAML files, and missing or empty catalog directories as errors instead of skipping them
+- Initial Redis connections are limited to 5 seconds before the existing fallback applies
+- Unrecognized `CACHE_BACKEND` and `RATE_LIMIT_BACKEND` values log a warning and keep the default
+- The default log filter, including the published image, shows startup and reload events
+- The validator summary reports missing pricing with the same rule as the API
+
+### Fixed
+
+- Scraper runs no longer report drift on existing models as `no_change`, partial runs as `failed`, or undispatched providers as `failed`
+- A cancelled scraper staging run is never eligible for review. The cancellation is recorded in the run report and in the candidate manifest, which stays incomplete
+- A staging run ID that already has reports is refused, and `--validate-staging` rejects a run whose report is missing or does not match its manifest. Earlier reports are never overwritten or reused
+
+### Removed
+
+- The disabled schedule template in the scraper workflow
+
 ---
 
 ## [0.1.0] - 2026-05-12

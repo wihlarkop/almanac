@@ -1,5 +1,8 @@
 use crate::{
-    catalog::Model, request::RequestContext, response::ApiResponse, state::CatalogSnapshot,
+    catalog::Model,
+    request::RequestContext,
+    response::{API_CONTRACT_VERSION, ApiResponse, SERVER_VERSION, catalog_revision},
+    state::CatalogSnapshot,
 };
 use axum::{
     Extension,
@@ -7,7 +10,7 @@ use axum::{
 };
 use serde::Serialize;
 use std::{collections::BTreeMap, sync::Arc};
-use time::{Date, Month, OffsetDateTime};
+use time::{Date, Month, OffsetDateTime, format_description::well_known::Rfc3339};
 
 const STALE_AFTER_DAYS: i64 = 90;
 
@@ -21,7 +24,98 @@ pub struct CatalogHealth {
     pub stale_verification_count: usize,
     pub oldest_last_verified: Option<String>,
     pub newest_last_verified: Option<String>,
+    /// Quoted form of `catalog_revision`. This is not the HTTP `ETag` of the response.
     pub etag: String,
+    /// Deterministic catalog content revision: SHA-256 hex over the canonical providers, models
+    /// and aliases loaded by the server. Restarts and reloads of identical content keep the value.
+    #[schema(example = "3f5a0c2d9e8b7a6f5e4d3c2b1a0f9e8d7c6b5a4f3e2d1c0b9a8f7e6d5c4b3a2f")]
+    pub catalog_revision: String,
+}
+
+/// Identity of the catalog snapshot and server that produced a response.
+#[derive(Serialize, utoipa::ToSchema)]
+pub struct CatalogVersion {
+    /// Server build version (`almanac-server` crate version).
+    #[schema(example = "0.27.0")]
+    pub server_version: &'static str,
+    /// REST contract version for the `/api/v1` surface.
+    #[schema(example = "v1")]
+    pub api_version: &'static str,
+    /// Deterministic catalog content revision: SHA-256 hex over the canonical providers, models
+    /// and aliases loaded by the server. Restarts and reloads of identical content keep the value.
+    /// Matches the `X-Catalog-Revision` response header.
+    #[schema(example = "3f5a0c2d9e8b7a6f5e4d3c2b1a0f9e8d7c6b5a4f3e2d1c0b9a8f7e6d5c4b3a2f")]
+    pub catalog_revision: String,
+    /// Opaque, process-local snapshot publication counter as a decimal string. It changes on every
+    /// restart and every successful reload, even when catalog content is identical. Compare it
+    /// only for equality within one server process; use `catalog_revision` for content identity.
+    #[schema(example = "340282366920938463463374607431768211")]
+    pub generation: String,
+    /// RFC 3339 time at which this server process loaded the snapshot.
+    #[schema(example = "2026-05-03T00:00:00Z")]
+    pub loaded_at: String,
+    pub total_providers: usize,
+    pub total_models: usize,
+    pub total_aliases: usize,
+}
+
+#[utoipa::path(
+    get,
+    path = "/api/v1/catalog/version",
+    tag = "Observability",
+    operation_id = "catalog_version",
+    summary = "Catalog version",
+    description = "Identity of the loaded catalog snapshot: server version, REST contract version, deterministic catalog content revision, process-local generation, load time and counts. The catalog_revision value matches the X-Catalog-Revision response header on /api/v1 responses.",
+    responses(
+        crate::response::SharedTransportErrorResponses,
+        (
+            status = 200,
+            description = "Catalog snapshot identity",
+            body = ApiResponse<CatalogVersion>,
+            examples(
+                ("version" = (
+                    summary = "Catalog version",
+                    value = json!({
+                        "success": true,
+                        "message": "OK",
+                        "data": {
+                            "server_version": "0.27.0",
+                            "api_version": "v1",
+                            "catalog_revision": "3f5a0c2d9e8b7a6f5e4d3c2b1a0f9e8d7c6b5a4f3e2d1c0b9a8f7e6d5c4b3a2f",
+                            "generation": "340282366920938463463374607431768211",
+                            "loaded_at": "2026-05-03T00:00:00Z",
+                            "total_providers": 62,
+                            "total_models": 817,
+                            "total_aliases": 120
+                        },
+                        "meta": { "timestamp": "2026-05-03T00:00:01Z" },
+                        "error": null
+                    })
+                ))
+            )
+        ),
+        (status = 304, description = "This catalog-version representation matches the supplied ETag")
+    )
+)]
+pub async fn version(
+    Extension(snapshot): Extension<Arc<CatalogSnapshot>>,
+    Extension(context): Extension<RequestContext>,
+) -> impl IntoResponse {
+    let state = snapshot.state.as_ref();
+    Json(ApiResponse::ok_with_context(
+        CatalogVersion {
+            server_version: SERVER_VERSION,
+            api_version: API_CONTRACT_VERSION,
+            catalog_revision: catalog_revision(state).to_string(),
+            generation: snapshot.generation.to_string(),
+            loaded_at: state.loaded_at.format(&Rfc3339).unwrap_or_default(),
+            total_providers: state.providers.len(),
+            total_models: state.models.len(),
+            total_aliases: state.aliases.len(),
+        },
+        &context,
+    ))
+    .into_response()
 }
 
 #[derive(Serialize, utoipa::ToSchema)]
@@ -73,7 +167,8 @@ pub struct ModelIssue {
                             "stale_verification_count": 3,
                             "oldest_last_verified": "2026-02-01",
                             "newest_last_verified": "2026-05-02",
-                            "etag": "\"catalog-example\""
+                            "etag": "\"3f5a0c2d9e8b7a6f5e4d3c2b1a0f9e8d7c6b5a4f3e2d1c0b9a8f7e6d5c4b3a2f\"",
+                            "catalog_revision": "3f5a0c2d9e8b7a6f5e4d3c2b1a0f9e8d7c6b5a4f3e2d1c0b9a8f7e6d5c4b3a2f"
                         },
                         "meta": { "timestamp": "2026-05-03T00:00:00Z" },
                         "error": null
@@ -135,6 +230,7 @@ pub async fn health(
             oldest_last_verified: oldest_last_verified.map(|date| date.to_string()),
             newest_last_verified: newest_last_verified.map(|date| date.to_string()),
             etag: state.etag.clone(),
+            catalog_revision: catalog_revision(state).to_string(),
         },
         &context,
     ))
