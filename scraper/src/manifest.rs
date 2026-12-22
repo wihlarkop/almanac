@@ -307,8 +307,9 @@ impl CandidateManifest {
         validate_manifest_header(&manifest)?;
         ensure!(
             manifest.manifest_complete,
-            "candidate manifest {} is incomplete (manifest_complete == false)",
-            manifest_path.display()
+            "candidate manifest {} is incomplete (manifest_complete == false); recorded reasons: [{}]",
+            manifest_path.display(),
+            manifest.failure_reasons.join("; ")
         );
 
         let disk_errors = verify_manifest_against_staging_collect(
