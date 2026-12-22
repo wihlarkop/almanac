@@ -27,7 +27,7 @@ Almanac ships as a single static Rust binary and a `scratch`-based Docker image.
 | Variable | Default | Description |
 |---|---|---|
 | `PORT` | `8080` | TCP port the server listens on |
-| `DATA_DIR` | `.` | Directory containing `models/`, `providers/`, `aliases.yaml` |
+| `DATA_DIR` | `.` | Directory containing `models/`, `providers/`, `aliases.yaml`. May itself be a symlink to a release directory, but nothing inside the catalog may be a link |
 | `RUST_LOG` | `almanac_server=info,server=info,tower_http=warn` | Log level filter (`tracing` syntax). Startup, Redis and reload events use the target `server`, so include `server=info` when overriding. The published image sets `almanac_server=info,server=info,tower_http=info` |
 | `LOG_FORMAT` | _(unset)_ | Set to `json` for structured JSON logs (recommended in production) |
 | `RATE_LIMIT_RPS` | _(unset)_ | Max requests per second per client IP. Unset = rate limiting disabled |
@@ -64,7 +64,7 @@ Almanac ships as a single static Rust binary and a `scratch`-based Docker image.
   - `GET /api/v1/catalog/version` returns the identity of the loaded catalog snapshot (`Cache-Control: no-store`).
   - These three endpoints are excluded from response caching.
 - **Prometheus metrics (optional):** Build with `--features metrics` to expose `GET /metrics`. Route labels use matched Axum templates only (`unmatched` for unknown paths) to keep cardinality bounded. Includes request totals/durations, cache outcomes, rate-limit outcomes, and catalog reload counters.
-- **Catalog reload (`SIGHUP` on Unix):** Sending `SIGHUP` reloads the catalog on a single dedicated worker with one bounded pending slot. Startup and reload apply the same integrity checks: unreadable or malformed files, empty catalog directories, duplicate identities and dangling provider, replacement or alias references fail the whole load. A failed or 30 second timed-out reload preserves the last-known-good snapshot and logs the error without downtime; after a slow worker completes, later reloads can proceed. Timed-out results cannot publish. Cache keys include a process-local snapshot generation and the catalog revision hash (`etag`), so content that returns to an earlier hash or unchanged content with refreshed metadata cannot reuse a previous snapshot's response.
+- **Catalog reload (`SIGHUP` on Unix):** Sending `SIGHUP` reloads the catalog on a single dedicated worker with one bounded pending slot. Startup and reload apply the same integrity checks: links or misplaced YAML files, unreadable or malformed files, empty catalog directories, duplicate identities, dangling or ambiguous references, contradictory lifecycle or pricing state, and files that change while they are read fail the whole load. To update a live catalog, switch `DATA_DIR` as a symlink between complete release directories. An in-place update that pauses during the load, without a Git lock, can go undetected. See [Catalog Reload and Rollback](operations/catalog-rollback.md) for the rules, the procedure and the Docker mount it needs. A failed or 30 second timed-out reload preserves the last-known-good snapshot and logs the error without downtime; after a slow worker completes, later reloads can proceed. Timed-out results cannot publish. Cache keys include a process-local snapshot generation and the catalog revision hash (`etag`), so content that returns to an earlier hash or unchanged content with refreshed metadata cannot reuse a previous snapshot's response.
 - **Graceful shutdown:** Handles `SIGINT` (`Ctrl+C`) and `SIGTERM` (Unix). HTTP draining is limited to 30 seconds and the SIGHUP handler gets a 2 second stop deadline; requests exceeding the drain deadline may be terminated.
 - **Windows development:** Supported for local development and testing; Unix-only signals (`SIGHUP`, `SIGTERM`) are compiled only on `#[cfg(unix)]`.
 
@@ -190,12 +190,13 @@ Expected response shape, without the `meta` and `error` fields (exact counts dep
 
 ## Rollback & Troubleshooting
 
-- **Catalog rollback:** Restore `providers/`, `models/` and `aliases.yaml` to a known-good Git revision, then send `SIGHUP` or restart, and confirm `catalog_revision` at `GET /api/v1/catalog/version`. See [Catalog Reload and Rollback](operations/catalog-rollback.md).
+- **Catalog rollback:** Switch `DATA_DIR` back to the last good release directory, or restore `providers/`, `models/` and `aliases.yaml` to a known-good Git revision, then send `SIGHUP` or restart, and confirm `catalog_revision` at `GET /api/v1/catalog/version`. See [Catalog Reload and Rollback](operations/catalog-rollback.md).
 - **Image rollback:** Pin and redeploy the previous release tag (e.g. `ghcr.io/wihlarkop/almanac:vX.Y.Z`) instead of `:latest`.
 - **Failed `SIGHUP` reload:** Check the logs for `catalog reload failed`, which includes the file and cause. The server continues serving the previous valid snapshot. Fix the YAML under `DATA_DIR`, validate with `almanac-validator`, and send `SIGHUP` again.
 - **Unexpected `429 RATE_LIMIT_EXCEEDED`:** Confirm `TRUST_PROXY_HEADERS` and `TRUSTED_PROXY_IPS` match your proxy topology so all clients are not collapsed into a single proxy IP.
 - **Redis unreachable:** Check that `REDIS_URL` uses the correct scheme (`redis://` or `rediss://`). Almanac degrades safely to `noop` cache / bounded local rate limiting and keeps serving catalog requests.
 - **Startup fails with missing catalog path:** Verify `DATA_DIR` contains `providers/`, `models/`, and `aliases.yaml` readable by UID `10001`.
+- **Startup or reload fails with `is being updated`:** Files changed during the load, or Git holds the `index.lock` named in the message. Load again after the update has finished. If no Git process is running, the lock is stale and can be removed.
 - **Startup or reload fails with `catalog integrity check failed`:** The message lists up to 20 problems with file and identity. The checks cover the complete catalog under `DATA_DIR`, before catalog scoping.
 
 ---
