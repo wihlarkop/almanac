@@ -1,10 +1,10 @@
 # Almanac development roadmap
 
-> Snapshot updated: **2026-12-22**. Wave 5 (PR #108, `BE-13 #67`) and Wave 6 (PR #109, `BE-14 #68`, merge `7ff95198cdab226eeee13af6115faa61a95277d9`) are merged on `main`. Wave 7 is in progress on `codex/wave7-integrated` with **SOURCE REVIEW PENDING**. Maintenance is now **manual-first** (owner decision, see [Wave 7](#wave-7-manual-first-maintenance-in-progress)). [Canonical GitHub ROADMAP-001 #52](https://github.com/wihlarkop/almanac/issues/52) is the execution/DAG ledger; individual linked issues are the requirement and acceptance contracts, except where a later owner decision supersedes them. This document is a human-readable repo-local mirror. Unauthorized future items remain PROPOSED until the owner authorizes a bounded issue, phase or batch. Check live GitHub state before dispatch. Per-issue classification: [Wave 7 reconciliation](audits/w7-roadmap-reconciliation.md).
+> Snapshot updated: **2026-12-22**. Wave 5 (PR #108, `BE-13 #67`) and Wave 6 (PR #109, `BE-14 #68`, merge `7ff95198cdab226eeee13af6115faa61a95277d9`) are merged on `main`. Wave 7 (PR #110) is **MERGED** on `main` at `e4451e8091a39247c1f57b9541ffa7315419e27f`. Maintenance is now **manual-first** (owner decision, see [Wave 7](#wave-7-manual-first-maintenance-merged)). [Canonical GitHub ROADMAP-001 #52](https://github.com/wihlarkop/almanac/issues/52) is the execution/DAG ledger; individual linked issues are the requirement and acceptance contracts, except where a later owner decision supersedes them. This document is a human-readable repo-local mirror. Unauthorized future items remain PROPOSED until the owner authorizes a bounded issue, phase or batch. Check live GitHub state before dispatch. Per-issue classification: [Wave 7 reconciliation](audits/w7-roadmap-reconciliation.md).
 
-## Wave 7: manual-first maintenance (in progress)
+## Wave 7: manual-first maintenance (merged)
 
-Branch `codex/wave7-integrated`, base `7ff95198cdab226eeee13af6115faa61a95277d9`. **SOURCE REVIEW PENDING**; build, tests, validator and live checks are `NOT RUN`.
+Branch `codex/wave7-integrated`, base `7ff95198cdab226eeee13af6115faa61a95277d9`. **SOURCE GO and consolidated verification PASS; merged.** Live provider staging and owner QA remain deferred.
 
 Almanac is maintained like a normal open-source catalog repository: GitHub PR contributions, a maintainer-run scraper CLI, GitHub Actions `workflow_dispatch` only, candidate and evidence reports for human review, deterministic validation, and the existing REST API, OpenAPI and CI.
 
@@ -18,7 +18,16 @@ Almanac is maintained like a normal open-source catalog repository: GitHub PR co
 | W7-06 | Snapshot integrity and rollback, Redis startup deadline, unknown backend warnings | #89 (partial), #88 (partial) |
 | W7-07 | Consumer documentation | #90 (partial) |
 
-All seven lanes are integrated. Results and remaining gaps are in the [Wave 7 outcome](audits/w7-roadmap-reconciliation.md#wave-7-outcome).
+All seven lanes are integrated. Historical source-stage outcome and remaining gaps are in the [Wave 7 outcome](audits/w7-roadmap-reconciliation.md#wave-7-outcome).
+
+## Wave 7 merge receipt — 2026-12-22
+
+- PR #110 merged by ChatGPT after owner instruction to merge without waiting. Base `7ff95198cdab226eeee13af6115faa61a95277d9`; reviewed and verified HEAD `dc34edb80a445c813f8eccba3f5114921a59f23f`; merge `e4451e8091a39247c1f57b9541ffa7315419e27f`. Main tree matched candidate at merge.
+- Independent exact-HEAD SOURCE GO; R01/R03/R04 accepted, R02 partially accepted. Owner-reported consolidated receipt: fmt, strict Clippy, 178/178 tests, server metrics on/off, validator (1,323 files, 50 warnings), cargo audit (333 dependencies), Docker smoke, API/OpenAPI and documented consumer examples, snapshot restart/reload/rollback including Git lock, Redis fallback (5 s), catalog-diff, offline cancellation and stale-receipt checks PASS. GitHub Validate and Docker workflow success observed independently. Catalog: 90 providers, 1,232 models, 331 aliases, 32 Decision API models. No P0–P2 reported; 3 P3 documentation/CLI nuances remain.
+- Verification: reported parent claude-opus-5-6, no subagents; clean `.worktrees/w7-integrated`. No new tests, catalog or dependency changes. Live staging with genuine provider data and successful in-flight real scraping cancellation NOT RUN / DEFERRED; no live freshness claim. Owner QA #54 DEFERRED until integrated frontend acceptance; no owner endpoint tested. No deployment, tag, publication, schedule or live scrape authorized.
+- Completed closures: #56, #57, #58, #66, #73, #85, #87, #94, #101. Keep #68 (uncached search performance regression), #72 (authenticated API evidence deferred), #86 (successful live staging still pending), #64, #69, #74, #75, #88–#90, #59–#65 where not already closed, and ledgers #52–#54 open. Manual-first policy supersedes automated draft publication and scheduled scraping.
+- Next eligible phase: Wave 8.0 read-only frontend technical research in `wihlarkop/almanac-web` (separate owner authorization for production implementation). Reported frontend gaps: unknown lifecycle, provider pagination, unknown pricing rendered as free, PR #34 conflicts. Backend contract readiness reported PASS; frontend not accepted.
+
 
 **Out of scope or superseded by owner decision:** scheduled or cron scraping, continuous discovery, automated PR creation, auto publication, auto-merge, official SDKs. Older text in this document or in linked issues that asks for these is kept as history only.
 
