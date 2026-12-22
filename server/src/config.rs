@@ -65,8 +65,18 @@ impl ServerConfig {
             catalog_scope_file: env_opt("CATALOG_SCOPE_FILE")?,
             redis_url: env_opt("REDIS_URL")?,
             rate_limit_rps: env_opt_parse("RATE_LIMIT_RPS")?,
-            rate_limit_backend: env_parse_or("RATE_LIMIT_BACKEND", RateLimitBackend::Memory)?,
-            cache_backend: env_parse_or("CACHE_BACKEND", CacheBackendKind::None)?,
+            rate_limit_backend: env_backend(
+                "RATE_LIMIT_BACKEND",
+                &["memory", "redis"],
+                "memory",
+                RateLimitBackend::Memory,
+            )?,
+            cache_backend: env_backend(
+                "CACHE_BACKEND",
+                &["none", "memory", "redis"],
+                "none",
+                CacheBackendKind::None,
+            )?,
             cache_ttl_secs: env_parse_or("CACHE_TTL_SECS", 300)?,
         })
     }
@@ -117,6 +127,24 @@ where
     T::Err: std::error::Error + Send + Sync + 'static,
 {
     Ok(env_opt_parse(key)?.unwrap_or(default))
+}
+
+/// Reads a backend selector. Unrecognized values keep the default, with a warning. The value itself
+/// is not logged, because a misplaced `REDIS_URL` would expose credentials.
+fn env_backend<T>(key: &str, accepted: &[&str], default_name: &str, default: T) -> Result<T>
+where
+    T: FromStr<Err = std::convert::Infallible>,
+{
+    if let Some(value) = env_opt(key)?
+        && !value.trim().is_empty()
+        && !accepted.contains(&value.as_str())
+    {
+        tracing::warn!(
+            "unrecognized {key} value; accepted values are {} (lowercase); using default '{default_name}'",
+            accepted.join(", ")
+        );
+    }
+    env_parse_or(key, default)
 }
 
 #[cfg(test)]

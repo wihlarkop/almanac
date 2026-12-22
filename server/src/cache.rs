@@ -437,11 +437,13 @@ pub async fn cache_request(cache: Arc<Cache>, request: Request, next: Next) -> R
     };
     let is_get = request.method() == Method::GET;
     let path = request.uri().path().to_string();
-    // Health and catalog-health include liveness/freshness signals and must not be cached.
+    // Health and catalog-health include liveness/freshness signals, and catalog-version reports the
+    // live snapshot identity. They are served with `no-store` and must not be cached.
     let is_cacheable = is_get
         && path.starts_with("/api/v1/")
         && path != "/api/v1/health"
-        && path != "/api/v1/catalog/health";
+        && path != "/api/v1/catalog/health"
+        && path != "/api/v1/catalog/version";
 
     if !is_cacheable {
         return next.run(request).await;

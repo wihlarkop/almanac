@@ -1,4 +1,4 @@
-use crate::catalog::{Model, Provider};
+use crate::catalog::{Model, Provider, model_reference_exists};
 use anyhow::{Context, Result, bail};
 use serde::Deserialize;
 use std::{
@@ -137,9 +137,13 @@ impl CatalogScope {
             bail!("catalog scope produced zero visible models");
         }
 
-        let visible_model_ids: HashSet<String> = visible_models
+        let visible_model_ids: HashSet<&str> = visible_models
             .iter()
-            .map(|model| model.id.clone())
+            .map(|model| model.id.as_str())
+            .collect();
+        let visible_identities: HashSet<(&str, &str)> = visible_models
+            .iter()
+            .map(|model| (model.provider.as_str(), model.id.as_str()))
             .collect();
         let visible_provider_ids: HashSet<String> = visible_models
             .iter()
@@ -153,7 +157,9 @@ impl CatalogScope {
 
         let visible_aliases = aliases
             .into_iter()
-            .filter(|(_, target)| visible_model_ids.contains(target))
+            .filter(|(_, target)| {
+                model_reference_exists(target, &visible_model_ids, &visible_identities)
+            })
             .collect();
 
         Ok(ScopedCatalog {

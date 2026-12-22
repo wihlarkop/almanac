@@ -1,5 +1,18 @@
 use serde::{Deserialize, Serialize};
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
+
+/// Whether an alias target or replacement names an existing model, either by unqualified id or as
+/// `provider/id`.
+pub(crate) fn model_reference_exists(
+    reference: &str,
+    model_ids: &HashSet<&str>,
+    identities: &HashSet<(&str, &str)>,
+) -> bool {
+    model_ids.contains(reference)
+        || reference
+            .split_once('/')
+            .is_some_and(|identity| identities.contains(&identity))
+}
 
 #[derive(Clone, Debug, Deserialize, Serialize, utoipa::ToSchema)]
 pub struct Provider {
