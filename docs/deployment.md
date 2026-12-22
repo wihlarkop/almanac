@@ -17,6 +17,7 @@ Almanac ships as a single static Rust binary and a `scratch`-based Docker image.
 - **Standalone (default, no Redis):** Set `CACHE_BACKEND=memory` (or `none`) and `RATE_LIMIT_BACKEND=memory`. Zero external services are required.
 - **With optional Redis:** Set `REDIS_URL` along with `CACHE_BACKEND=redis` and/or `RATE_LIMIT_BACKEND=redis`.
   - If `REDIS_URL` is unset or Redis fails during startup, Almanac logs a warning without leaking the URL and falls back to `noop` cache or bounded in-memory rate limiting.
+  - The initial Redis connections have a 5 second deadline that covers all retries. When it expires, the same fallback applies and the server starts. The fallback chosen at startup stays in place until the next restart. A connection that was established at startup still reconnects automatically after a later outage.
   - At runtime, Redis cache operations use bounded timeouts and treat incompatible/corrupted entries as cache misses. Redis rate-limit failures degrade to a bounded local in-memory rate limiter instead of unconditionally failing open.
 
 ---
@@ -30,11 +31,11 @@ Almanac ships as a single static Rust binary and a `scratch`-based Docker image.
 | `RUST_LOG` | `almanac_server=info,server=info,tower_http=warn` | Log level filter (`tracing` syntax). Startup, Redis and reload events use the target `server`, so include `server=info` when overriding. The published image sets `almanac_server=info,tower_http=info`, which hides them |
 | `LOG_FORMAT` | _(unset)_ | Set to `json` for structured JSON logs (recommended in production) |
 | `RATE_LIMIT_RPS` | _(unset)_ | Max requests per second per client IP. Unset = rate limiting disabled |
-| `RATE_LIMIT_BACKEND` | `memory` | `memory` or `redis`. Degrades to bounded local `memory` limiter if Redis is unavailable |
+| `RATE_LIMIT_BACKEND` | `memory` | `memory` or `redis`. Degrades to bounded local `memory` limiter if Redis is unavailable. An unrecognized value logs a warning and uses `memory` |
 | `REDIS_URL` | _(unset)_ | Optional Redis connection string (`redis://` or `rediss://`) for caching and rate limiting |
 | `TRUST_PROXY_HEADERS` | _(unset)_ | Set to `true` only behind a reverse proxy/load balancer you control |
 | `TRUSTED_PROXY_IPS` | _(unset)_ | Required with `TRUST_PROXY_HEADERS=true`: comma-separated IPs or CIDRs (IPv4/IPv6) for immediate trusted peers. `X-Forwarded-For` is ignored if this list is absent or empty; `X-Real-IP` is not used |
-| `CACHE_BACKEND` | `none` | `none`, `memory`, or `redis` |
+| `CACHE_BACKEND` | `none` | `none`, `memory`, or `redis` (lowercase). An unrecognized value logs a warning and uses `none` |
 | `CACHE_TTL_SECS` | `300` | Cache time-to-live in seconds (`0` disables caching and emits `X-Cache: MISS`) |
 | `CATALOG_INCLUDE_PROVIDERS` | _(unset)_ | Comma-separated provider IDs to include (e.g. `openai,anthropic`) |
 | `CATALOG_EXCLUDE_PROVIDERS` | _(unset)_ | Comma-separated provider IDs to exclude |
