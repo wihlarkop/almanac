@@ -15,7 +15,7 @@ const MAX_LIMIT: usize = 100;
 
 #[derive(Deserialize, utoipa::IntoParams)]
 pub struct ProviderFilter {
-    /// Maximum number of results to return
+    /// Page size; default 50, values above 100 are capped, zero uses the default
     #[param(example = 50)]
     pub limit: Option<usize>,
     /// Number of results to skip for pagination
@@ -29,7 +29,7 @@ pub struct ProviderFilter {
     tag = "Catalog",
     operation_id = "list_providers",
     summary = "List providers",
-    description = "Paginated provider list with ETag support.",
+    description = "Paginated list of model creators (default page size 50, maximum 100) with ETag support. Follow meta.total_data to read every page.",
     params(ProviderFilter),
     responses(
         crate::response::SharedTransportErrorResponses,
@@ -57,6 +57,7 @@ pub struct ProviderFilter {
                 ))
             )
         ),
+        (status = 400, description = "Invalid query parameters", body = ApiResponse<crate::response::EmptyData>),
         (status = 304, description = "This provider-list representation matches the supplied ETag")
     )
 )]

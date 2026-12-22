@@ -19,10 +19,10 @@ const DEFAULT_LIMIT: usize = 20;
 
 #[derive(Deserialize, utoipa::IntoParams)]
 pub struct SearchQuery {
-    /// Fuzzy search query matched against model id, display name, and aliases
+    /// Fuzzy search query matched against model id, display name, and aliases; at most 256 characters; blank or absent returns the filtered list without scores
     #[param(example = "gpt")]
     q: Option<String>,
-    /// Filter by provider id (comma-separated for multiple)
+    /// Filter by provider id; comma-separated values match any of them
     #[param(example = "openai")]
     provider: Option<String>,
     /// Filter by lifecycle status: active, deprecating, deprecated, retired, unknown
@@ -31,10 +31,10 @@ pub struct SearchQuery {
     /// Filter by capability key (comma-separated, e.g. vision,tools)
     #[param(example = "vision")]
     capability: Option<String>,
-    /// Maximum number of results to return; zero uses the default
+    /// Page size; default 20, values above 100 are capped, zero uses the default
     #[param(example = 5)]
     limit: Option<usize>,
-    /// Number of results to skip for pagination
+    /// Number of results to skip; values above 100000 are rejected
     #[param(example = 0)]
     offset: Option<usize>,
     /// Sort field when q is absent: provider, id, status, context_window, max_output_tokens, input_price, output_price; unknown fields fall back to provider/ID ordering
@@ -110,7 +110,7 @@ pub struct SearchResult {
     tag = "Discovery",
     operation_id = "search_models",
     summary = "Search models",
-    description = "Fuzzy + filter search returning ranked results with match metadata.",
+    description = "Fuzzy and filter search returning ranked results with match metadata. Accepts the same filters as the model list; relevance order takes precedence over sort and order when q is set.",
     params(SearchQuery),
     responses(
         crate::response::SharedTransportErrorResponses,

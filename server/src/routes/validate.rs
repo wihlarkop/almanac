@@ -17,7 +17,9 @@ use std::{collections::HashMap, sync::Arc};
 
 #[derive(Deserialize, utoipa::ToSchema)]
 pub struct ValidateRequest {
+    /// Canonical id, provider-qualified id (provider/model-id) or alias
     pub model: String,
+    /// Expected model creator; required to disambiguate an id shared by several creators
     pub provider: Option<String>,
     #[schema(value_type = Object)]
     pub parameters: Option<HashMap<String, serde_json::Value>>,
@@ -32,7 +34,9 @@ pub struct ValidateModalities {
 
 #[derive(Serialize, utoipa::ToSchema)]
 pub struct ValidateResponse {
+    /// True when there are no errors; warnings do not affect validity
     pub valid: bool,
+    /// Unqualified canonical model id, or null when no single model was resolved
     pub canonical_id: Option<String>,
     pub errors: Vec<ValidationIssue>,
     pub warnings: Vec<ValidationIssue>,
@@ -57,13 +61,13 @@ pub struct ValidationIssue {
     tag = "Validation",
     operation_id = "validate_model",
     summary = "Validate model",
-    description = "Validates a model id, provider, parameters, and modalities.",
+    description = "Checks a model id or alias, provider, parameters and modalities against catalog metadata. No inference request is made. A completed negative result is HTTP 422 with success=true and data.valid=false; malformed requests are HTTP 400. Unknown metadata produces warnings, not confirmed compatibility.",
     request_body = ValidateRequest,
     responses(
         crate::response::SharedTransportErrorResponses,
         (
             status = 200,
-            description = "Validation passed",
+            description = "Validation passed (data.valid=true); data.warnings may be non-empty",
             body = ApiResponse<ValidateResponse>,
             examples(
                 ("valid" = (
@@ -102,7 +106,7 @@ pub struct ValidationIssue {
         ),
         (
             status = 422,
-            description = "Validation failed",
+            description = "Request processed but data.valid=false; a business result using a success envelope (success=true, error=null)",
             body = ApiResponse<ValidateResponse>,
             examples(
                 ("invalid" = (

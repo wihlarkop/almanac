@@ -17,43 +17,43 @@ const MAX_FILTER_VALUES: usize = 32;
 
 #[derive(Deserialize, utoipa::IntoParams)]
 pub struct ModelFilter {
-    /// Filter by provider id (comma-separated for multiple)
+    /// Filter by provider id; comma-separated values match any of them
     #[param(example = "openai")]
     pub(crate) provider: Option<String>,
-    /// Filter by lifecycle status: active, deprecating, deprecated, retired, unknown; blank values are ignored
+    /// Filter by lifecycle status: active, deprecating, deprecated, retired, unknown; comma-separated values match any of them; blank values are ignored
     #[param(example = "active")]
     pub(crate) status: Option<String>,
-    /// Filter by capability key (comma-separated, e.g. vision,tools)
+    /// Filter by capability key (comma-separated, e.g. vision,tools); every key must be known true
     #[param(example = "vision")]
     pub(crate) capability: Option<String>,
-    /// Maximum number of results to return; zero uses the default
+    /// Page size; default 20, values above 100 are capped, zero uses the default
     #[param(example = 20)]
     pub(crate) limit: Option<usize>,
-    /// Number of results to skip for pagination
+    /// Number of results to skip; values past the end return an empty page
     #[param(example = 0)]
     pub(crate) offset: Option<usize>,
-    /// Sort field: provider, id, status, context_window, max_output_tokens, input_price, output_price; unknown fields fall back to provider/ID ordering
+    /// Sort field: provider, id, status, context_window, max_output_tokens, input_price, output_price; unknown fields fall back to provider/ID ordering. Models without comparable token pricing sort last by price; unknown limits sort first in ascending order
     #[param(example = "context_window")]
     pub(crate) sort: Option<String>,
     /// Sort direction; unrecognized values use ascending order
     #[param(example = "desc")]
     pub(crate) order: Option<String>,
-    /// Filter by required input modality (e.g. image, audio)
+    /// Filter by required input modality (e.g. image, audio); every comma-separated value must be in the model's known modalities
     #[param(example = "image")]
     pub(crate) modality_input: Option<String>,
-    /// Filter by required output modality
+    /// Filter by required output modality; every comma-separated value must be in the model's known modalities
     #[param(example = "text")]
     pub(crate) modality_output: Option<String>,
-    /// Minimum context window size in tokens
+    /// Minimum context window size in tokens; models with unknown context are excluded
     #[param(example = 100000)]
     pub(crate) min_context: Option<u64>,
-    /// Maximum input price per million tokens in USD
+    /// Maximum input price per million tokens in USD; models without comparable token pricing are excluded
     #[param(example = 1.0)]
     pub(crate) max_input_price: Option<f64>,
-    /// Maximum output price per million tokens in USD
+    /// Maximum output price per million tokens in USD; models without comparable token pricing are excluded
     #[param(example = 5.0)]
     pub(crate) max_output_price: Option<f64>,
-    /// Filter by pricing availability: available, unavailable, free, paid
+    /// Filter by pricing: available, unavailable (missing or unverified), free (verified free), paid; other values are ignored
     #[param(example = "paid")]
     pub(crate) pricing: Option<String>,
     /// Filter by endpoint family (e.g. chat_completions, responses, decisions)
@@ -62,7 +62,7 @@ pub struct ModelFilter {
     /// Filter to native Decision API / System One models (true) or non-decision models (false)
     #[param(example = true)]
     pub(crate) decision: Option<bool>,
-    /// Substring match on model id or display name
+    /// Case-insensitive substring match on model id or display name (aliases are not searched)
     #[param(example = "gpt")]
     pub(crate) query: Option<String>,
 }
@@ -119,7 +119,7 @@ pub(crate) fn clamp_limit(limit: usize) -> usize {
     tag = "Catalog",
     operation_id = "list_models",
     summary = "List models",
-    description = "Paginated, filterable model list. Conditional requests validate this exact filtered and paginated representation.",
+    description = "Paginated, filterable model list (default page size 20, maximum 100). Unknown metadata is reported through the *_state fields and omitted optional fields; check pricing_state before treating any numeric price as meaningful or free. Conditional requests validate this exact filtered and paginated representation.",
     params(ModelFilter),
     responses(
         crate::response::SharedTransportErrorResponses,
@@ -232,7 +232,7 @@ pub async fn list_models(
     tag = "Catalog",
     operation_id = "get_model",
     summary = "Get model",
-    description = "Returns metadata for a single model by provider and id.",
+    description = "Returns metadata for a single model by exact provider and canonical id. Aliases are not resolved here; use /api/v1/aliases/{alias} first.",
     params(
         ("provider" = String, Path, description = "Provider id", example = "openai"),
         ("id" = String, Path, description = "Model id", example = "gpt-4o")
