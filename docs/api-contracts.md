@@ -219,7 +219,7 @@ Pass a 1–128 character `X-Request-Id` using only ASCII letters, digits, `.`, `
 
 ## Filtering and sorting
 
-`GET /models` and `/search` share these filters. Blank filters are ignored.
+`GET /models` and `/search` share these filters. Blank text filters are ignored. Omit numeric and boolean parameters instead of sending them empty, because an empty value returns 400.
 
 | Parameter | Behavior |
 |---|---|

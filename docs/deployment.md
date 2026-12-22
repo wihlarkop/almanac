@@ -159,7 +159,7 @@ cargo build --release --locked -p almanac-server
 ./target/release/server
 ```
 
-The binary expects `models/`, `providers/`, `aliases.yaml`, and `schema/` in `DATA_DIR` (defaults to `.`).
+The binary expects `models/`, `providers/` and `aliases.yaml` in `DATA_DIR` (defaults to `.`).
 
 ---
 
@@ -169,7 +169,7 @@ The binary expects `models/`, `providers/`, `aliases.yaml`, and `schema/` in `DA
 curl -sf http://localhost:8080/api/v1/health
 ```
 
-Expected response shape (exact counts depend on the loaded catalog snapshot):
+Expected response shape, without the `meta` and `error` fields (exact counts depend on the loaded catalog snapshot):
 
 ```json
 {
@@ -178,6 +178,7 @@ Expected response shape (exact counts depend on the loaded catalog snapshot):
   "data": {
     "status": "ok",
     "version": "0.27.0",
+    "api_version": "v1",
     "total_models": 1232,
     "total_providers": 90,
     "total_aliases": 331
