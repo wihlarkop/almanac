@@ -29,7 +29,7 @@ cargo run --locked -p almanac-scraper -- --provider all --concurrency 6 --root .
 - Each provider run is also bounded: at most 80 requests, 48 pages, link depth 3, 8 MiB per response, 15 seconds per request, 3 attempts per page and 120 seconds in total. Reaching a limit produces a `partial` or `not_run` outcome, not a silent success.
 - Without the three report flags, results go to the terminal only. Existing report files at those paths are replaced.
 - `--cache-dir ../almanac-scraper-cache` optionally keeps a bounded HTTP cache, so unchanged pages can be answered with a 304.
-- Ctrl+C cancels the run. Reports are still written, with status `cancelled`.
+- Ctrl+C cancels the run. Reports are still written, with status `cancelled` and exit code 3.
 - `--write` is rejected with exit code 2.
 
 ## Stage candidate files
@@ -55,6 +55,8 @@ Staging only ever creates files for new models:
 - A model that already exists in the catalog is never staged. Differences appear in the review queue, next to the protected catalog value.
 - Candidates with conflicting sources, or from a provider that has no file in `providers/`, are not staged. They also appear only in the review queue.
 - Unknown facts stay unknown. `last_verified` is `null`, because scraping is not verification.
+
+A cancelled staging run is never eligible, even when Ctrl+C arrives after the drafts were validated. Its readiness is `not_eligible`, and `candidate-manifest.json` stays incomplete (`manifest_complete: false`) with the cancellation first in `failure_reasons`. Drafts written before the signal stay on disk and stay listed in the manifest. Validation that had not started is skipped. Once the final status has been decided, Ctrl+C no longer changes the result and the scraper only finishes writing its reports. To get eligible drafts, run staging again with a new run ID.
 
 ## Read the receipt
 
@@ -84,7 +86,7 @@ Staging runs also have a `readiness` value. `ready_for_human_review` means the d
 | --- | --- |
 | 0 | Clean run |
 | 2 | Invalid arguments |
-| 3 | At least one provider was partial, failed, blocked, unsupported, unverified, not run or cancelled. Requested reports are still written |
+| 3 | The run was cancelled at any point, or at least one provider was partial, failed, blocked, unsupported, unverified or not run. Requested reports are still written |
 | 4 | Catalog loading, staging, validation or report writing failed |
 
 ## What 403, 429 and empty results mean
@@ -109,6 +111,8 @@ cargo run --locked -p almanac-scraper -- --root . --validate-staging ../almanac-
 ```
 
 `--inspect-staging` lists the runs. `--validate-staging` prints JSON and exits with 4 if the run is not eligible. That includes edited or missing staged files, a missing `.reports/<run_id>/scraper-report.json`, a source that did not finish cleanly, a catalog that already has the model, or any change since the run to the commit, the catalog content, or a checkout that was clean and no longer is. For a stale run, stage again on the current checkout.
+
+A cancelled run has an incomplete manifest. `--inspect-staging` lists it with `incomplete: true`. `--validate-staging` stops before the JSON output, prints the recorded reasons including the cancellation, and exits with 4.
 
 This command checks staged files only. Its `run_status` can be `no_change` when the original report says `candidates`, because differences on existing models are never staged.
 

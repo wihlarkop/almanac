@@ -66,7 +66,7 @@ The following flags operate offline on existing staging directories and are **mu
 |---|---|
 | `0` | Success: dry-run or staged discovery completed cleanly (`no_change` / `candidates` ready for human review), dry-run provider is `unregistered` (without `--stage-dir`), or offline `--inspect-staging` / `--validate-staging` / `--discard-staging` succeeded. |
 | `2` | Invalid CLI arguments, `--write` rejected, mutually exclusive staging flags combined, unknown `--provider`, invalid `--run-id`, or `--cache-dir` initialization failure. |
-| `3` | Provider discovery ended `failed`, `blocked`, `partial`, `cancelled`, `unsupported`, `unverified`, or `not_run`. Requested `--report-json`, `--review-json`, and `--review-summary` outputs are still flushed before exiting. |
+| `3` | Provider discovery ended `failed`, `blocked`, `partial`, `cancelled`, `unsupported`, `unverified`, or `not_run`. Cancellation (Ctrl+C) also exits with `3` when it arrives during staging, and always leaves the staged manifest incomplete and `not_eligible`. Requested `--report-json`, `--review-json`, and `--review-summary` outputs are still flushed before exiting. |
 | `4` | Catalog snapshot loading failed, staging/manifest reconciliation failed, or assembled candidate catalog validation returned `NotEligible` (including `--stage-dir` with an `unregistered` provider, which fails closed due to empty source receipts). Partial staging artifacts and reports are preserved for review. |
 
 ## Provider Coverage & Proof-Adapter Status
