@@ -12,6 +12,7 @@
 use crate::catalog_validate::{
     CatalogValidationOptions, CatalogValidationReport, validate_catalog_tree_detailed,
 };
+use crate::engine::FetchOutcome;
 use crate::manifest::{
     BaseReconciliationReport, CANDIDATE_MANIFEST_FILENAME, CANDIDATE_MANIFEST_SCHEMA_VERSION,
     CandidateManifest, CandidateOperationType, reconcile_manifest_against_base,
@@ -1258,12 +1259,18 @@ fn classify_run_outcome(
         || any_not_run
         || any_unverified;
     if has_non_clean {
+        // `NotRun` alone is not cancellation: a source also ends that way when a budget runs out.
         if any_not_run
             && !any_failed
             && !any_blocked
             && !any_unsupported
             && !any_unverified
             && !any_partial
+            && receipts.iter().any(|r| {
+                r.fetches
+                    .iter()
+                    .any(|f| f.outcome == FetchOutcome::Cancelled)
+            })
         {
             return RunOutcomeKind::Cancelled;
         }

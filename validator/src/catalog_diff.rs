@@ -10,7 +10,7 @@ use std::{
     fmt::Write as _,
     io::Write as _,
     path::Path,
-    process::Command,
+    process::{Command, Stdio},
 };
 
 use almanac_scraper::catalog_validate::parse_yaml_str;
@@ -93,7 +93,7 @@ fn git(root: &Path, args: &[&str]) -> Result<Vec<u8>> {
 fn resolve_commit(root: &Path, reference: &str) -> Result<String> {
     let safe = !reference.is_empty()
         && reference.len() <= 200
-        && !reference.starts_with('-')
+        && !reference.starts_with(['-', '^'])
         && !reference.contains("..")
         && reference
             .chars()
@@ -245,26 +245,93 @@ fn normalize_numbers(value: Value) -> Value {
     }
 }
 
-fn read_blob(root: &Path, commit: &str, path: &str) -> Result<String> {
-    let spec = format!("{commit}:{path}");
-    String::from_utf8(git(root, &["cat-file", "blob", &spec])?)
-        .with_context(|| format!("{spec} is not UTF-8"))
+/// Read `<commit>:<path>` blobs, in order, through a single `git cat-file --batch` process.
+fn read_blobs(root: &Path, specs: &[String]) -> Result<Vec<String>> {
+    if specs.is_empty() {
+        return Ok(Vec::new());
+    }
+    if let Some(spec) = specs.iter().find(|spec| spec.contains('\n')) {
+        bail!("unsupported line break in catalog path {spec:?}");
+    }
+    let mut child = Command::new("git")
+        .arg("-C")
+        .arg(root)
+        .args(["cat-file", "--batch"])
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .spawn()
+        .context("running git cat-file")?;
+    let mut stdin = child
+        .stdin
+        .take()
+        .context("git cat-file stdin is unavailable")?;
+    let request = specs.join("\n") + "\n";
+    // Write from another thread: Git stops reading requests while its output pipe is full.
+    let writer = std::thread::spawn(move || stdin.write_all(request.as_bytes()));
+    let output = child
+        .wait_with_output()
+        .context("reading git cat-file output")?;
+    let written = writer
+        .join()
+        .map_err(|_| anyhow!("git cat-file writer thread panicked"))?;
+    if !output.status.success() {
+        bail!("git cat-file --batch failed ({})", output.status);
+    }
+    written.context("sending requests to git cat-file")?;
+
+    // Each reply is `<oid> blob <size>\n<content>\n`, or `<spec> missing\n`.
+    let mut rest = output.stdout.as_slice();
+    let mut blobs = Vec::with_capacity(specs.len());
+    for spec in specs {
+        let header_end = rest
+            .iter()
+            .position(|byte| *byte == b'\n')
+            .with_context(|| format!("git returned no data for {spec}"))?;
+        let header = String::from_utf8_lossy(&rest[..header_end]);
+        let mut fields = header.rsplit(' ');
+        let size = fields.next().and_then(|size| size.parse::<usize>().ok());
+        let (Some(size), Some("blob")) = (size, fields.next()) else {
+            bail!("cannot read {spec}: {header}");
+        };
+        let content_end = header_end + 1 + size;
+        let content = rest
+            .get(header_end + 1..content_end)
+            .with_context(|| format!("git returned truncated data for {spec}"))?;
+        blobs.push(
+            String::from_utf8(content.to_vec()).with_context(|| format!("{spec} is not UTF-8"))?,
+        );
+        rest = rest.get(content_end + 1..).unwrap_or_default();
+    }
+    Ok(blobs)
 }
 
 fn load_sides(root: &Path, from: &str, to: Option<&str>) -> Result<(Side, Side)> {
+    let files: Vec<_> = changed_paths(root, from, to)?
+        .into_iter()
+        .filter_map(|(path, sides)| file_kind(&path).map(|kind| (path, kind, sides)))
+        .collect();
+    let mut specs = Vec::new();
+    for (path, _, (in_from, in_to)) in &files {
+        if *in_from {
+            specs.push(format!("{from}:{path}"));
+        }
+        if let Some(commit) = to.filter(|_| *in_to) {
+            specs.push(format!("{commit}:{path}"));
+        }
+    }
+    // Consumed below in the same order as the requests above.
+    let mut blobs = read_blobs(root, &specs)?.into_iter();
+    let mut next_blob = || blobs.next().context("git returned too few blobs");
+
     let mut old = Side::default();
     let mut new = Side::default();
-    for (path, (in_from, in_to)) in changed_paths(root, from, to)? {
-        let Some(kind) = file_kind(&path) else {
-            continue;
-        };
+    for (path, kind, (in_from, in_to)) in files {
         if in_from {
-            let raw = read_blob(root, from, &path)?;
-            old.add(&kind, &format!("{from}:{path}"), &raw)?;
+            old.add(&kind, &format!("{from}:{path}"), &next_blob()?)?;
         }
         if in_to {
             let raw = match to {
-                Some(commit) => read_blob(root, commit, &path)?,
+                Some(_) => next_blob()?,
                 None => std::fs::read_to_string(root.join(&path))
                     .with_context(|| format!("reading {path}"))?,
             };
@@ -475,11 +542,17 @@ fn build_report(from: Revision, to: Revision, old: &Side, new: &Side) -> Report 
 /// Catalog text is always rendered as a code span so it cannot inject Markdown or mentions.
 fn code(text: &str) -> String {
     let text = text.replace(['\r', '\n'], " ");
-    if text.contains('`') {
-        format!("`` {text} ``")
-    } else {
-        format!("`{text}`")
+    // The fence must be longer than any backtick run in the text, or the text could close it.
+    let longest_run = text
+        .split(|c| c != '`')
+        .map(str::len)
+        .max()
+        .unwrap_or_default();
+    if longest_run == 0 {
+        return format!("`{text}`");
     }
+    let fence = "`".repeat(longest_run + 1);
+    format!("{fence} {text} {fence}")
 }
 
 fn value_code(value: Option<&Value>) -> String {

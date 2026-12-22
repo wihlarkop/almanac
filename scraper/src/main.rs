@@ -400,6 +400,7 @@ async fn main() -> ExitCode {
             &all_source_receipts,
             &review_report,
             has_discovery_failure,
+            run_was_cancelled(cancellation.is_cancelled(), &all_source_receipts),
         ))
     } else {
         None
@@ -668,6 +669,7 @@ fn run_staging_stage(
     all_source_receipts: &[SourceRunReceipt],
     review_report: &ReviewQueueReport,
     has_discovery_failure: bool,
+    cancelled: bool,
 ) -> StagingOutcomeSummary {
     let mut staging_root = match StagingRoot::create_isolated(stage_dir, catalog_root, run_id) {
         Ok(root) => root,
@@ -845,9 +847,11 @@ fn run_staging_stage(
 
     match validate_staged_manifest(&manifest, &staging_root, catalog_root, all_source_receipts) {
         Ok((_reconcile_report, mut outcome)) => {
-            // Tree validation only sees staged files. Drift on existing catalog models is never
-            // staged, so it must not be reported as `no_change`.
-            if outcome.run_status == RunOutcomeKind::NoChange
+            // Tree validation sees neither the cancellation signal nor drift on existing catalog
+            // models, which is never staged and must not be reported as `no_change`.
+            if cancelled {
+                outcome.run_status = RunOutcomeKind::Cancelled;
+            } else if outcome.run_status == RunOutcomeKind::NoChange
                 && has_candidate_findings(reconciliation)
             {
                 outcome.run_status = RunOutcomeKind::Candidates;
@@ -1231,19 +1235,23 @@ fn is_discovery_failure_outcome(outcome: SourceOutcome) -> bool {
     )
 }
 
+/// Whether the run was interrupted, by the cancellation signal or by any recorded request.
+fn run_was_cancelled(cancelled: bool, receipts: &[SourceRunReceipt]) -> bool {
+    cancelled
+        || receipts.iter().any(|r| {
+            r.fetches
+                .iter()
+                .any(|f| f.outcome == FetchOutcome::Cancelled)
+        })
+}
+
 fn classify_dry_run_status(
     cancelled: bool,
     dispatched_count: usize,
     receipts: &[SourceRunReceipt],
     reconciliation: &ReconciliationResult,
 ) -> RunOutcomeKind {
-    if cancelled
-        || receipts.iter().any(|r| {
-            r.fetches
-                .iter()
-                .any(|f| f.outcome == FetchOutcome::Cancelled)
-        })
-    {
+    if run_was_cancelled(cancelled, receipts) {
         return RunOutcomeKind::Cancelled;
     }
     if dispatched_count == 0 || receipts.is_empty() {
@@ -1297,7 +1305,8 @@ fn classify_dry_run_status(
 }
 
 /// Whether reconciliation found anything about catalog content that needs review, as opposed to
-/// source health issues only.
+/// source health issues only. `Unverified` covers both: it concerns content when it names a model,
+/// for example a published price for a model whose catalog pricing is unknown.
 fn has_candidate_findings(reconciliation: &ReconciliationResult) -> bool {
     reconciliation.findings.iter().any(|f| {
         matches!(
@@ -1309,7 +1318,7 @@ fn has_candidate_findings(reconciliation: &ReconciliationResult) -> bool {
                 | DriftKind::PricingDrift
                 | DriftKind::LifecycleChanged
                 | DriftKind::Conflict
-        )
+        ) || (f.kind == DriftKind::Unverified && f.model_id.is_some() && f.requires_human_review)
     })
 }
 

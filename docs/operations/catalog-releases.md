@@ -17,7 +17,7 @@ cargo run -q -p almanac-validator -- catalog-diff --from <git-ref> [--to <git-re
 | `--worktree` | Compare against the files on disk, including uncommitted and untracked files. Cannot be combined with `--to`. |
 | `--format` | `markdown` (default) or `json`. |
 
-A ref may be a tag, branch, commit id, `HEAD~N` or `HEAD^`. It must already exist locally, so run `git fetch --tags` first. A shallow clone may not contain the older commit.
+A ref may be a tag, branch, commit id, `HEAD~N` or `HEAD^`. For names with other characters, such as `@`, `+` or `#`, use the commit id. It must already exist locally, so run `git fetch --tags` first. A shallow clone may not contain the older commit.
 
 Examples:
 

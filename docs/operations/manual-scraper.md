@@ -63,7 +63,7 @@ Staging only ever creates files for new models:
 | `run_status` | Meaning |
 | --- | --- |
 | `no_change` | Every source finished cleanly, at least one returned models, and nothing differs from the catalog |
-| `candidates` | Every source finished cleanly and there are new models, changes or conflicts to review |
+| `candidates` | Every source finished cleanly and there are new models, changes, conflicts or prices that could not be compared to review |
 | `partial` | Some coverage was obtained, but at least one source did not finish cleanly |
 | `no_discovery` | Pages loaded, but no models were extracted from any of them |
 | `failed` | Nothing usable was obtained |
@@ -84,7 +84,7 @@ Staging runs also have a `readiness` value. `ready_for_human_review` means the d
 | --- | --- |
 | 0 | Clean run |
 | 2 | Invalid arguments |
-| 3 | At least one provider was partial, failed, blocked, unsupported or cancelled. Requested reports are still written |
+| 3 | At least one provider was partial, failed, blocked, unsupported, unverified, not run or cancelled. Requested reports are still written |
 | 4 | Catalog loading, staging, validation or report writing failed |
 
 ## What 403, 429 and empty results mean

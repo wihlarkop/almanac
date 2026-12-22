@@ -1,6 +1,6 @@
 # Wave 7 roadmap reconciliation
 
-Audit date: 2026-12-22. Base: `main` at `7ff95198cdab226eeee13af6115faa61a95277d9`. Inputs: open and closed issues (with comments), merged PRs, and source inspection. Nothing was built, run or deployed for this audit. Test and check results quoted below come from earlier PR receipts. Wave 7 lane outcomes are not assessed.
+Audit date: 2026-12-22. Base: `main` at `7ff95198cdab226eeee13af6115faa61a95277d9`. Inputs: open and closed issues (with comments), merged PRs, and source inspection. Nothing was built, run or deployed for this audit. Test and check results quoted below come from earlier PR receipts. The tables below do not assess Wave 7 lane outcomes; those are in [Wave 7 outcome](#wave-7-outcome).
 
 Classes: **IMPL** (IMPLEMENTED), **PARTIAL** (PARTIALLY_IMPLEMENTED), **NOT** (NOT_IMPLEMENTED), **SUPER** (SUPERSEDED), **OOS** (OUT_OF_SCOPE), **DEFER** (DEFERRED_OPERATIONAL_ACCEPTANCE), **W7-0x** (IN WAVE 7).
 
