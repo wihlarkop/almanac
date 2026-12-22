@@ -28,7 +28,7 @@ Almanac ships as a single static Rust binary and a `scratch`-based Docker image.
 |---|---|---|
 | `PORT` | `8080` | TCP port the server listens on |
 | `DATA_DIR` | `.` | Directory containing `models/`, `providers/`, `aliases.yaml` |
-| `RUST_LOG` | `almanac_server=info,server=info,tower_http=warn` | Log level filter (`tracing` syntax). Startup, Redis and reload events use the target `server`, so include `server=info` when overriding. The published image sets `almanac_server=info,tower_http=info`, which hides them |
+| `RUST_LOG` | `almanac_server=info,server=info,tower_http=warn` | Log level filter (`tracing` syntax). Startup, Redis and reload events use the target `server`, so include `server=info` when overriding. The published image sets `almanac_server=info,server=info,tower_http=info` |
 | `LOG_FORMAT` | _(unset)_ | Set to `json` for structured JSON logs (recommended in production) |
 | `RATE_LIMIT_RPS` | _(unset)_ | Max requests per second per client IP. Unset = rate limiting disabled |
 | `RATE_LIMIT_BACKEND` | `memory` | `memory` or `redis`. Degrades to bounded local `memory` limiter if Redis is unavailable. An unrecognized value logs a warning and uses `memory` |

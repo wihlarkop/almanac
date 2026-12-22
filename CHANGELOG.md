@@ -16,7 +16,25 @@ Wave 7, not released.
 
 - `GET /api/v1/catalog/version` for catalog identity, an `X-Catalog-Revision` response header, and a `catalog_revision` field on `GET /api/v1/catalog/health`
 - `catalog-diff` validator subcommand that reports catalog changes between two Git revisions as Markdown or JSON
-- Documentation for manual-first maintenance, covering contributions, manual scraper runs and catalog releases
+- `api_version` field on `GET /` and `GET /api/v1/health`
+- `review_counts_by_category` and `staged_candidates` in the scraper run report
+- Documentation for manual-first maintenance, covering contributions, manual scraper runs, catalog releases, rollback and API consumers
+
+### Changed
+
+- The server refuses to load a catalog with no records, duplicate identities, dangling references, or ids that do not match their file path. A failed reload keeps the previous catalog
+- Initial Redis connections are limited to 5 seconds before the existing fallback applies
+- Unrecognized `CACHE_BACKEND` and `RATE_LIMIT_BACKEND` values log a warning and keep the default
+- The default log filter, including the published image, shows startup and reload events
+- The validator summary reports missing pricing with the same rule as the API
+
+### Fixed
+
+- Scraper runs no longer report drift on existing models as `no_change`, partial runs as `failed`, or undispatched providers as `failed`
+
+### Removed
+
+- The disabled schedule template in the scraper workflow
 
 ---
 

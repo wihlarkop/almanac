@@ -15,8 +15,10 @@ Almanac is maintained like a normal open-source catalog repository: GitHub PR co
 | W7-03 | Contributor guide | #75 (manual creator proposals) |
 | W7-04 | Catalog identity and version endpoint | #69 |
 | W7-05 | Catalog changelog tooling and manual release docs | #69 |
-| W7-06 | Snapshot integrity and rollback | #89 |
+| W7-06 | Snapshot integrity and rollback, Redis startup deadline, unknown backend warnings | #89, #88 (partial) |
 | W7-07 | Consumer documentation | #90 |
+
+All seven lanes are integrated. Results and remaining gaps are in the [Wave 7 outcome](audits/w7-roadmap-reconciliation.md#wave-7-outcome).
 
 **Out of scope or superseded by owner decision:** scheduled or cron scraping, continuous discovery, automated PR creation, auto publication, auto-merge, official SDKs. Older text in this document or in linked issues that asks for these is kept as history only.
 

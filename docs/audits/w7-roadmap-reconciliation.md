@@ -99,13 +99,26 @@ Owner decisions applied: manual-first maintenance, so scheduled scraping, contin
 | OPS #53 | open | PARTIAL | Ledger lacks the Wave 6 receipt |
 | QA #54 | open | DEFER | Owner manual acceptance NOT RUN |
 
-## Cross-lane gaps (no Wave 7 lane clearly owns these)
+## Wave 7 outcome
 
-1. BE-24 #88: Redis startup deadline (`server/src/main.rs:264`) and strict parsing of `CACHE_BACKEND` and `RATE_LIMIT_BACKEND` (`server/src/config.rs:11-39`). Both paths belong to W7-06, whose mission is snapshot integrity. In-flight request limit has no owner. Parent decides: assign, or accept as residual.
-2. BE-25 #89: validator pricing coverage still counts `pricing` object presence (`validator/src/main.rs:170`). Path belongs to W7-05.
-3. BE-26 #90: `scripts/smoke-production.ps1` has no owner.
-4. `.github/workflows/scraper.yml:4-6` commented cron template should be removed (W7-02).
-5. `AGENTS.md` section 1 still quotes 62 providers and 817 models. No lane may edit it; owner decision.
+The tables above classify the base commit. This section records what the integrated branch adds. It is source only: build, tests, validator and live checks are `NOT RUN`, SOURCE REVIEW PENDING.
+
+| Lane | Delivered |
+| --- | --- |
+| W7-02 | Run receipts keep `no_change`, `partial`, `failed`, `candidates` and `not_run` distinct and list staged candidates. Disabled cron template removed. [Manual scraper guide](../operations/manual-scraper.md) |
+| W7-03 | [CONTRIBUTING.md](../../CONTRIBUTING.md), `docs/contributing/`, pull request template |
+| W7-04 | `GET /api/v1/catalog/version`, `X-Catalog-Revision` header, `catalog_revision` and `api_version` fields. [Contract](../contracts/w7-catalog-identity.md) |
+| W7-05 | `catalog-diff` validator subcommand, [manual release guide](../operations/catalog-releases.md), validator missing-pricing count aligned with the API |
+| W7-06 | The server rejects empty, unreadable, duplicated or dangling catalogs at startup and reload. [Rollback guide](../operations/catalog-rollback.md). BE-24: 5 s Redis startup deadline, warning for unknown backend values |
+| W7-07 | [Consumer guide](../api-consumers.md), corrected API contract and OpenAPI text |
+
+Remaining gaps, not covered by Wave 7:
+
+1. BE-24 #88: no limit on in-flight requests. Unknown backend values warn and keep the default instead of failing startup.
+2. BE-25 #89: JSON Schema, source, date, lifecycle and pricing rules are enforced by the validator and CI, not by the server. A reload that overlaps a Git update can load a consistent mix of old and new files; the rollback guide covers this.
+3. BE-26 #90: `scripts/smoke-production.ps1` has no negative or pagination cases.
+4. The validator accepts only unqualified alias targets, while the server also accepts `provider/model-id`. No current alias is affected.
+5. `AGENTS.md` section 1 still quotes 62 providers and 817 models. Owner decision.
 
 ## Stale roadmap references corrected
 
@@ -122,7 +135,7 @@ No issue was closed or edited.
 | Close now | #68, #87 | Delivered by #108 and #109. Note the search latency regression; startup delay is tracked in #88 |
 | Close after Wave 7 merge | #66, #86 | Manual operation docs and workflow (W7-02). Record schedule and draft PR parts as superseded |
 | Close after Wave 7 merge | #74, #75 | Rollback and contribution docs. Record benchmarking and continuous discovery as not pursued |
-| Close after Wave 7 merge | #89, #90, #69 | Only if lanes pass review. Resolve gaps 2 and 3 or record them; move web acceptance to almanac-web |
-| Keep open | #88 | Startup deadline, config parsing and in-flight bound remain |
+| Close after Wave 7 merge | #89, #90, #69 | Only if lanes pass review. Remaining gaps 2 and 3 are recorded above; move web acceptance to almanac-web |
+| Keep open | #88 | In-flight bound remains (gap 1) |
 | Keep open | #65, #59, #60, #61, #62, #63 | Stale and unverified records remain; alternatively fold the cohorts into #65 |
 | Keep open | #52, #53, #54 | Ledgers. Post Wave 6 receipt to #52 and #53; #54 stays NOT RUN |
