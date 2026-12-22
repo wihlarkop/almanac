@@ -1,5 +1,5 @@
 use crate::{
-    catalog::{CatalogStats, Model, ModelPriceStat, Provider, model_reference_exists},
+    catalog::{CatalogStats, Model, ModelPriceStat, Provider},
     scope::CatalogScope,
 };
 use anyhow::{Context, Result, bail};
@@ -492,7 +492,8 @@ fn load_aliases(path: &Path) -> Result<HashMap<String, String>> {
 /// This runs on the complete catalog, before scoping. A scope may legitimately hide the target of a
 /// replacement or alias, so checking afterwards would reject valid scoped deployments.
 ///
-/// The same unqualified model id under different providers is allowed.
+/// The same unqualified model id under different providers is allowed, but an alias or replacement
+/// must then not refer to it, because it could not be resolved.
 fn validate_catalog_integrity(
     providers: &[(PathBuf, Provider)],
     models: &[(PathBuf, Model)],
@@ -543,14 +544,19 @@ fn validate_catalog_integrity(
         }
     }
 
-    let identities: HashSet<(&str, &str)> = model_paths.keys().copied().collect();
-    let model_ids: HashSet<&str> = identities.iter().map(|(_, id)| *id).collect();
+    let mut models_by_id: HashMap<&str, Vec<&Model>> = HashMap::new();
+    for (_, model) in models {
+        models_by_id
+            .entry(model.id.as_str())
+            .or_default()
+            .push(model);
+    }
     for (path, model) in models {
         if let Some(replacement) = model.replacement.as_deref().filter(|id| !id.is_empty())
-            && !model_reference_exists(replacement, &model_ids, &identities)
+            && let Err(reason) = resolve_unique_model(&models_by_id, replacement)
         {
             problems.push(format!(
-                "{}: replacement '{replacement}' of model '{}/{}' does not match any model",
+                "{}: replacement '{replacement}' of model '{}/{}' {reason}",
                 path.display(),
                 model.provider,
                 model.id
@@ -562,14 +568,14 @@ fn validate_catalog_integrity(
     let mut sorted_aliases: Vec<_> = aliases.iter().collect();
     sorted_aliases.sort();
     for (alias, target) in sorted_aliases {
-        if model_ids.contains(alias.as_str()) {
+        if models_by_id.contains_key(alias.as_str()) {
             problems.push(format!(
                 "{aliases_file}: alias '{alias}' must not shadow a model id"
             ));
         }
-        if !model_reference_exists(target, &model_ids, &identities) {
+        if let Err(reason) = resolve_unique_model(&models_by_id, target) {
             problems.push(format!(
-                "{aliases_file}: alias '{alias}' target '{target}' does not match any model"
+                "{aliases_file}: alias '{alias}' target '{target}' {reason}"
             ));
         }
     }
@@ -584,6 +590,29 @@ fn validate_catalog_integrity(
         problems.len(),
         problems.join("; ")
     )
+}
+
+/// Resolves an alias target or replacement. Only unqualified ids are accepted, as in the validator
+/// and the model schema, and the id must belong to exactly one provider.
+fn resolve_unique_model<'a>(
+    models_by_id: &HashMap<&str, Vec<&'a Model>>,
+    reference: &str,
+) -> std::result::Result<&'a Model, String> {
+    match models_by_id.get(reference).map(Vec::as_slice) {
+        Some([model]) => Ok(*model),
+        Some(candidates) => Err(format!(
+            "is ambiguous, it matches {}",
+            candidates
+                .iter()
+                .map(|model| format!("{}/{}", model.provider, model.id))
+                .collect::<Vec<_>>()
+                .join(", ")
+        )),
+        None if reference.contains('/') => {
+            Err("must be an unqualified model id, without a provider prefix".to_string())
+        }
+        None => Err("does not match any model".to_string()),
+    }
 }
 
 fn path_name(name: Option<&OsStr>) -> &str {

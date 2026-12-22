@@ -11,12 +11,14 @@ Startup and `SIGHUP` reload use the same loader. The load fails as a whole when 
 - `aliases.yaml` has no top-level `aliases` key, its value is not a mapping, or an alias target is not a string
 - a provider id does not match its filename, or a model does not match `models/<provider>/<id>.yaml`
 - a provider id, or a provider and model id pair, is defined twice
-- a model references an unknown provider, or its `replacement` does not match any model
-- an alias target does not match any model, or an alias has the same name as a model id
+- a model references an unknown provider, or its `replacement` does not match exactly one model
+- an alias target does not match exactly one model, or an alias has the same name as a model id
 
 An `aliases:` key with no value is accepted and means zero aliases, so check `total_aliases` after a reload.
 
-The same model id under two different providers is accepted. The server resolves an alias or replacement by model id or as `provider/id`. The repository validator is stricter: it requires globally unique model ids and unqualified references.
+The same model id under two different providers is accepted, and the API reports such an id as ambiguous. This is the one place where the server is deliberately more permissive than the repository validator, which requires globally unique model ids.
+
+An alias target or replacement must be an unqualified model id that belongs to exactly one provider in the complete catalog. An id shared by several providers is rejected, and the error lists the candidates. A `provider/model-id` target is rejected by the server and by the validator.
 
 These checks run on the complete catalog under `DATA_DIR`, before catalog scoping. A scope that hides the target of an alias or replacement is therefore valid. A broken record fails the load even if the scope would have hidden it.
 
