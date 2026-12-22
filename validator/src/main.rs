@@ -1,3 +1,5 @@
+mod catalog_diff;
+
 use std::{
     collections::{BTreeMap, BTreeSet, HashSet},
     path::{Path, PathBuf},
@@ -730,6 +732,12 @@ fn validate_and_sync_registry(
 }
 
 fn main() -> Result<()> {
+    // Read-only subcommand; with no subcommand the catalog validation below is unchanged.
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    if args.first().is_some_and(|arg| arg == "catalog-diff") {
+        return catalog_diff::run(&repo_root(), &args[1..]);
+    }
+
     let opts = parse_cli_options()?;
     let registry_only = opts.check_registry || opts.write_registry || opts.write_workflow;
 

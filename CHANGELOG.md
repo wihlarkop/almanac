@@ -4,6 +4,20 @@ All notable changes to this project are documented here.
 
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+Changes that are merged but not part of a tagged release are listed under `Unreleased`. Catalog data changes go in a `### Catalog` subsection. See [catalog changes and releases](docs/operations/catalog-releases.md) for how to prepare a release. Releases after 0.1.0 are tagged in Git but are not yet summarized in this file.
+
+---
+
+## [Unreleased]
+
+Wave 7, not released.
+
+### Added
+
+- `GET /api/v1/catalog/version` for catalog identity, an `X-Catalog-Revision` response header, and a `catalog_revision` field on `GET /api/v1/catalog/health`
+- `catalog-diff` validator subcommand that reports catalog changes between two Git revisions as Markdown or JSON
+- Documentation for manual-first maintenance, covering contributions, manual scraper runs and catalog releases
+
 ---
 
 ## [0.1.0] - 2026-05-12
