@@ -1,4 +1,7 @@
-use crate::{request::RequestContext, response::ApiResponse};
+use crate::{
+    request::RequestContext,
+    response::{API_CONTRACT_VERSION, ApiResponse, SERVER_VERSION},
+};
 use axum::{Extension, response::Json};
 use serde::Serialize;
 
@@ -6,6 +9,8 @@ use serde::Serialize;
 pub struct RootData {
     pub name: &'static str,
     pub version: &'static str,
+    /// REST contract version for the `/api/v1` surface.
+    pub api_version: &'static str,
     pub base_path: &'static str,
     pub health: &'static str,
     pub openapi: &'static str,
@@ -33,6 +38,7 @@ pub struct RootData {
                     "data": {
                         "name": "Almanac API",
                         "version": "0.27.0",
+                        "api_version": "v1",
                         "base_path": "/api/v1",
                         "health": "/api/v1/health",
                         "openapi": "/openapi.json",
@@ -54,7 +60,8 @@ pub async fn root(Extension(context): Extension<RequestContext>) -> Json<ApiResp
     Json(ApiResponse::ok_with_context(
         RootData {
             name: "Almanac API",
-            version: env!("CARGO_PKG_VERSION"),
+            version: SERVER_VERSION,
+            api_version: API_CONTRACT_VERSION,
             base_path: "/api/v1",
             health: "/api/v1/health",
             openapi: "/openapi.json",

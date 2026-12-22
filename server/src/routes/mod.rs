@@ -106,6 +106,7 @@ pub fn router(state: SharedCatalogState, cache: Arc<crate::cache::Cache>) -> Rou
                 HeaderName::from_static("x-cache"),
                 HeaderName::from_static("x-ratelimit-remaining"),
                 header::RETRY_AFTER,
+                HeaderName::from_static(crate::response::CATALOG_REVISION_HEADER),
             ]),
     )
     .layer(middleware::from_fn(attach_request_context))
@@ -126,6 +127,7 @@ pub fn api_router() -> OpenApiRouter<SharedCatalogState> {
         .routes(routes!(aliases::get_alias))
         .routes(routes!(catalog::health))
         .routes(routes!(catalog::issues))
+        .routes(routes!(catalog::version))
         .routes(routes!(compare::compare))
         .routes(routes!(providers::list_providers))
         .routes(routes!(providers::get_provider))
@@ -150,22 +152,36 @@ fn docs_router(openapi: OpenApi) -> Router<SharedCatalogState> {
 
 fn document_response_headers(mut openapi: OpenApi) -> OpenApi {
     for (path, item) in &mut openapi.paths.paths {
+        let is_api = path.starts_with("/api/v1/");
         if let Some(operation) = item.get.as_mut() {
-            document_operation_headers(operation, path.starts_with("/api/v1/"));
+            document_operation_headers(operation, is_api, is_api);
         }
         if let Some(operation) = item.post.as_mut() {
-            document_operation_headers(operation, false);
+            document_operation_headers(operation, false, is_api);
         }
     }
     openapi
 }
 
-fn document_operation_headers(operation: &mut utoipa::openapi::path::Operation, is_api_get: bool) {
+fn document_operation_headers(
+    operation: &mut utoipa::openapi::path::Operation,
+    is_api_get: bool,
+    is_api: bool,
+) {
     for (status, response) in &mut operation.responses.responses {
         let RefOr::T(response) = response else {
             continue;
         };
         insert_response_header(response, "X-Request-Id", "Request correlation identifier");
+        // Transport rejections (405, 408, 413, 429) and some 500 responses are produced or rebuilt
+        // outside the point where the revision header is set, so it is not promised there.
+        if is_api && !matches!(status.as_str(), "405" | "408" | "413" | "429" | "500") {
+            insert_response_header(
+                response,
+                "X-Catalog-Revision",
+                "Deterministic catalog content revision (SHA-256 hex over canonical providers, models and aliases) of the snapshot that served this response; equals catalog_revision from /api/v1/catalog/version",
+            );
+        }
         if status.as_str() != "429" {
             insert_response_header(
                 response,

@@ -1,6 +1,23 @@
-use crate::request::RequestContext;
+use crate::{request::RequestContext, state::AppState};
 use serde::Serialize;
 use time::{OffsetDateTime, format_description::well_known::Rfc3339};
+
+/// Server build version (the `almanac-server` crate version).
+pub const SERVER_VERSION: &str = env!("CARGO_PKG_VERSION");
+
+/// REST contract version served under `/api/v1`. Changes here are additive only; a breaking
+/// contract change would ship under a new path prefix and a new value.
+pub const API_CONTRACT_VERSION: &str = "v1";
+
+/// Response header carrying the catalog content revision of the snapshot that served a response.
+pub const CATALOG_REVISION_HEADER: &str = "x-catalog-revision";
+
+/// Deterministic catalog content revision: the canonical SHA-256 snapshot hash held in
+/// `AppState.etag`, without its surrounding quotes (64 lowercase hex characters). It is stable
+/// across restarts for identical providers, models and aliases.
+pub fn catalog_revision(state: &AppState) -> &str {
+    state.etag.trim_matches('"')
+}
 
 #[derive(Serialize, utoipa::ToSchema)]
 pub struct EmptyData {}
