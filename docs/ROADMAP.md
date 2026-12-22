@@ -1,8 +1,31 @@
 # Almanac development roadmap
 
-> Snapshot updated: **2026-12-21**. Wave 5 PR #108 (`BE-13 #67`) is merged on `main` at `54a89506f8eb350e9ef9deed81f1c2c26c4c3dfa`. Wave 6 (`BE-14 #68` — performance, security & runtime operations) is in progress on `codex/wave6-integrated`; exact-source review passed and consolidated Windows checks passed. Reproducible performance comparison and Redis/Docker/Unix acceptance remain pending. [Canonical GitHub ROADMAP-001 #52](https://github.com/wihlarkop/almanac/issues/52) is the execution/DAG ledger; individual linked issues are the requirement and acceptance contracts. This document is a human-readable repo-local mirror. **Unauthorized future items remain PROPOSED** until the owner authorizes a bounded issue/phase/batch. Check live GitHub state before dispatch.
+> Snapshot updated: **2026-12-22**. Wave 5 (PR #108, `BE-13 #67`) and Wave 6 (PR #109, `BE-14 #68`, merge `7ff95198cdab226eeee13af6115faa61a95277d9`) are merged on `main`. Wave 7 is in progress on `codex/wave7-integrated` with **SOURCE REVIEW PENDING**. Maintenance is now **manual-first** (owner decision, see [Wave 7](#wave-7-manual-first-maintenance-in-progress)). [Canonical GitHub ROADMAP-001 #52](https://github.com/wihlarkop/almanac/issues/52) is the execution/DAG ledger; individual linked issues are the requirement and acceptance contracts, except where a later owner decision supersedes them. This document is a human-readable repo-local mirror. Unauthorized future items remain PROPOSED until the owner authorizes a bounded issue, phase or batch. Check live GitHub state before dispatch. Per-issue classification: [Wave 7 reconciliation](audits/w7-roadmap-reconciliation.md).
 
-## Delivery status snapshot (2026-12-18)
+## Wave 7: manual-first maintenance (in progress)
+
+Branch `codex/wave7-integrated`, base `7ff95198cdab226eeee13af6115faa61a95277d9`. **SOURCE REVIEW PENDING**; build, tests, validator and live checks are `NOT RUN`.
+
+Almanac is maintained like a normal open-source catalog repository: GitHub PR contributions, a maintainer-run scraper CLI, GitHub Actions `workflow_dispatch` only, candidate and evidence reports for human review, deterministic validation, and the existing REST API, OpenAPI and CI.
+
+| Lane | Scope | Issues |
+| --- | --- | --- |
+| W7-01 | Roadmap reconciliation | #52 |
+| W7-02 | Manual scraper operation docs and workflow | #66, #86 |
+| W7-03 | Contributor guide | #75 (manual creator proposals) |
+| W7-04 | Catalog identity and version endpoint | #69 |
+| W7-05 | Catalog changelog tooling and manual release docs | #69 |
+| W7-06 | Snapshot integrity and rollback | #89 |
+| W7-07 | Consumer documentation | #90 |
+
+**Out of scope or superseded by owner decision:** scheduled or cron scraping, continuous discovery, automated PR creation, auto publication, auto-merge, official SDKs. Older text in this document or in linked issues that asks for these is kept as history only.
+
+## Delivery status snapshot (2026-12-22)
+
+- **Wave 5 (MERGED, PR #108, `54a89506f8eb350e9ef9deed81f1c2c26c4c3dfa`):** BE-13 #67 REST API contract, identity, filters, validation, compare, error, ETag and cache semantics. Issue closed.
+- **Wave 6 (MERGED, PR #109, `7ff95198cdab226eeee13af6115faa61a95277d9`):** BE-14 #68 runtime operations, covering most of BE-23 #87 and BE-24 #88. The PR #109 receipt on exact HEAD `2a8b2fa1a7d8e5f763030a7f8fc5e4c11f05ebb2` reports fmt, strict Clippy, 178 tests, validator, build and audit PASS, plus Linux Redis, SIGHUP and SIGTERM acceptance. It also records an uncached search latency regression and about 35 s startup when Redis is unavailable. Catalog: 90 providers, 1,232 models, 331 aliases. Owner QA #54 and production deployment are NOT RUN.
+
+### Earlier waves (historical)
 
 - **Wave 1 & Wave 2 (MERGED on `main`):** PR #100 (`72b555c999d1d6e097698f1d64391a5d0e2ca3fe`) landed BE-01/BE-02/BE-03/BE-10/BE-18/BE-19 foundations (`Observation`, `PricingContract`, conditional HTTP cache/SSRF guards, `TypeSafePublicApiAdapter` scaffold, proof adapters, and transactional staging). Prior backend PR #49 is closed (`mergedAt: null`); BE-16 creator-eligibility policy (#71) is closed/complete.
 - **Wave 3 (MERGED on `main` at `8d708c42d1ab3be1626f1b60e1f14a3684531af0`):** Landed native Decision API contracts (#101, BE-17 #72), cohort updates (BE-05..09 #59–#63), and 28 new first-party creators (90 providers, 1,107 model YAMLs, 353 aliases).
@@ -17,7 +40,9 @@
 
 Almanac is the **developer-facing** source of truth and public Rust/Axum REST API for **model-creator (developer/owner)** metadata, API identifiers and aliases, lifecycle, modalities, capability/parameter compatibility, pricing, source provenance, freshness and discovery. **Provider means first-party model developer, never merely the host/router/reseller.** New verified model creators are added beyond the historical 62-provider baseline; companies with both first-party models and third-party hosting appear only for models they authored. The website [almanac-web](https://github.com/wihlarkop/almanac-web) presents this API to users; it does not own another catalog. Preserve existing schema/validator and an easily deployable self-hosted API; no inference gateway, paid provider proxy, or unapproved credentials feature.
 
-## Verified baseline and current risks (main, 2026-11-17)
+## Historical baseline and risks (main, 2026-11-17)
+
+> Superseded. Kept as the planning-time record. The writer fallback, transport and coverage risks below were addressed by PR #84, #97, #100 and the Wave 4 series.
 
 - Repository `main` commit at planning time: `acad1dad586aa4389a1c4463ac0fb6a96f49d066`. Catalog files: **817 `models/<provider>/*.yaml` + 62 `providers/*.yaml`**; README says 292 aliases (not re-counted here). Do not confuse count with freshness or correctness.
 - Scraper dispatch: **24 custom + 30 generic = 54 registrations**. Eight provider catalog entries have **no scraper registration**: `haiper`, `hidream`, `kling`, `pika`, `reve`, `suno`, `synthesia`, `udio`. A registration is not evidence of successful extraction.
@@ -26,7 +51,9 @@ Almanac is the **developer-facing** source of truth and public Rust/Axum REST AP
 - Existing backend [PR #49](https://github.com/wihlarkop/almanac/pull/49) is **closed unmerged**; it is not a merged dependency. Related Almanac Web [PR #34](https://github.com/wihlarkop/almanac-web/pull/34) remains open and depends on backend compatibility.
 - Preserve existing CI/checks, but do not add automated tests without explicit owner request. For authorized changes, follow `AGENTS.md` Section 0C: exact-HEAD source review precedes builds and existing verification.
 
-## Proposed implementation issues and dependencies
+## Implementation issues and dependencies (original plan)
+
+Current status per issue is in the [Wave 7 reconciliation](audits/w7-roadmap-reconciliation.md).
 
 | Phase | Issue / deliverable | Strict implementation dependencies | Parallel eligibility |
 | --- | --- | --- | --- |
@@ -41,10 +68,10 @@ Almanac is the **developer-facing** source of truth and public Rust/Axum REST AP
 | P1 visual/3D | [BE-09 #63](https://github.com/wihlarkop/almanac/issues/63) — 20 image/video/3D providers | BE-02, BE-03, BE-04, **BE-16 creator eligibility**, plus BE-10 if new pricing units are needed | disjoint provider paths |
 | P1 pricing contract | [BE-10 #64](https://github.com/wihlarkop/almanac/issues/64) — modality pricing/provenance semantics | BE-02; review PR #49 overlap | schema/API owner; parallel read-only research |
 | P1 catalog audit | [BE-11 #65](https://github.com/wihlarkop/almanac/issues/65) — lifecycle, source verification and alias freshness for 817 entries | BE-02, BE-04; review relevant cohort outputs and BE-10 | shard source research, serialize alias/schema integration |
-| P1 safe automation | [BE-12 #66](https://github.com/wihlarkop/almanac/issues/66) — review-only discovery runs and optional schedule | BE-03, BE-04 and at least one verified provider flow | workflow owner; **schedule requires owner authorization** |
+| P1 manual discovery | [BE-12 #66](https://github.com/wihlarkop/almanac/issues/66): manual, review-only discovery runs via `workflow_dispatch` (~~optional schedule~~ superseded) | BE-03, BE-04 and at least one verified provider flow | workflow owner |
 | P2 API developer experience | [BE-13 #67](https://github.com/wihlarkop/almanac/issues/67) — OpenAPI interoperability, filters/compare/validation (official SDKs removed from Wave 5 and all planned later waves; community SDKs welcome independently) | BE-01, BE-02, BE-10 for changed contracts | route owners if disjoint |
 | P2 runtime operations | [BE-14 #68](https://github.com/wihlarkop/almanac/issues/68) — benchmarks/cache/metrics/rate limits/deploy docs | BE-01; BE-13 for public API behavior changes only | independently after baseline |
-| P2 release integration | [BE-15 #69](https://github.com/wihlarkop/almanac/issues/69) — data versioning, consumer contracts, rollback/acceptance | BE-10, BE-11, BE-13 + matching web changes | integrated final owner |
+| P2 release integration | [BE-15 #69](https://github.com/wihlarkop/almanac/issues/69): catalog revision, changelog, consumer contracts, rollback and acceptance (IN WAVE 7) | BE-10, BE-11, BE-13 plus matching web changes | integrated final owner |
 
 **DAG is dependency-based, not a forced global wave barrier.** For example, BE-14 can proceed after BE-01 without waiting for a separate long-tail provider cohort. Read-only provider gap research can start while schema work is still blocked. Implement shared-contract-dependent provider writers only against an authorized verified integrated prerequisite, not a speculative stub. Work within one explicitly authorized multi-feature batch may use traceable staged integration/stacked PRs, but cannot bypass security/data truth or cross-repo compatibility gates.
 
@@ -72,7 +99,7 @@ Provider **availability and scraper feasibility must be verified**. Some offerin
 ## API and web handoff
 
 - Backend changes to `Model`, `Pricing`, catalog stats, statuses, aliases or validation must include compatibility notes and corresponding [frontend issues](https://github.com/wihlarkop/almanac-web/issues/35).
-- Fix/review existing [backend PR #49](https://github.com/wihlarkop/almanac/pull/49) and [web PR #34](https://github.com/wihlarkop/almanac-web/pull/34) **in place** where overlapping. Do not assume either merged; verify exact SHA and deploy API first when the web requires new fields.
+- [Backend PR #49](https://github.com/wihlarkop/almanac/pull/49) is closed unmerged (historical). [Web PR #34](https://github.com/wihlarkop/almanac-web/pull/34) remains open; reconcile it in the web repository against the merged backend contract before merging.
 - Keep `/api/v1` backward compatibility unless explicitly approved; schema/OpenAPI type changes, caching and pricing unit changes must be audited as contracts.
 - **P2 developer experience / SDK scope ([BE-13 #67](https://github.com/wihlarkop/almanac/issues/67), [ROADMAP-001 #52](https://github.com/wihlarkop/almanac/issues/52)):** Official SDK development is removed from Wave 5 and all planned later waves (no official client generation, SDK packaging, release, or maintenance). Preserve public REST API and OpenAPI interoperability; community-maintained SDKs remain welcome independently.
 
@@ -101,7 +128,9 @@ This policy supersedes treating an inference seller/host as a `provider` solely 
 - The **proposed canonical provider slug is `typesafe`**, not `jev`. Jev is a **System One model** for typed probabilistic judgments; do not fake chat, image generation, token output, streaming or model ID. Verify actual API ID, lifecycle, parameters, context and capabilities via primary source before creating YAML.
 - **Planning issue:** [BE-17 #72](https://github.com/wihlarkop/almanac/issues/72). No new model entry is published by this documentation-only planning change.
 
-## Expansion: stronger scraper v2 + continuously discovering eligible model developers
+## Expansion: scraper v2 and manual discovery of eligible model developers
+
+The scraper is a maintainer tool run manually. Its output is candidates and evidence for human review. ~~Continuous discovery~~ is superseded by owner decision.
 
 | Issue | Purpose | Strict dependencies | Safe parallelism |
 | --- | --- | --- | --- |
@@ -109,7 +138,7 @@ This policy supersedes treating an inference seller/host as a `provider` solely 
 | [BE-17 #72](https://github.com/wihlarkop/almanac/issues/72) | Add TypeSafe/Jev after identity, ID/parameter/pricing/unit/source review; new non-chat endpoint taxonomy | BE-16, BE-02, BE-03; BE-10 for price/schema; BE-18 adapters if needed | official-doc research can start before implementation; provider-owned paths |
 | [BE-18 #73](https://github.com/wihlarkop/almanac/issues/73) | Reusable provider-specific sources/adapters: public API/OpenAPI, RSS, sitemap, structured docs, optional permitted browser | BE-02, BE-03 core transport | adapter design / provider research independent, shared engine owned by one integrator |
 | [BE-19 #74](https://github.com/wihlarkop/almanac/issues/74) | Typed per-field provenance, conflicting-source detection, semantic diff and review queue | BE-18, BE-02, BE-10 | evidence/diff owner; central schema single-writer |
-| [BE-20 #75](https://github.com/wihlarkop/almanac/issues/75) | Discover **new model creators** using official evidence; exclude hosts-only; candidate onboarding | BE-16, BE-18, BE-19; BE-12 for any future schedule | independent read-only creator discovery immediately, publication after contracts |
+| [BE-20 #75](https://github.com/wihlarkop/almanac/issues/75) | Propose **new model creators** manually using official evidence; exclude hosts-only | BE-16, BE-18, BE-19 | independent read-only research; publication only through a reviewed PR |
 
 **Scraper v2 conceptual flow**
 
@@ -121,22 +150,22 @@ Candidate company or known creator
   → Provider-specific structured extraction → typed observations + field-level sources
   → Normalize model IDs, types, lifecycle, pricing units (never invent unknown values)
   → Diff against last-known-good catalog → confidence + conflict/partial failure report
-  → Human review & validator → Draft catalog PR, with final independent review
+  → Human review & validator → Maintainer opens a catalog PR by hand, with final independent review
 ```
 
 **Higher-powered does not mean uncontrolled crawling.** Prefer precise official APIs over brittle `<code>` scanning, review JS sites only via lawful official access, use per-provider concurrency/time/byte/page budgets, respect robots/ToS, never bypass anti-bot restrictions or use unauthorized private/paid API calls. `403`, `429`, empty JS output and network failures are **source health events**, not model retirements.
 
-**Source coverage and freshness output:** per-provider success/partial/blocked/fail; per-field evidence/time/parser source; model candidate precision, known verified IDs and unverified suggestions, missing vs free vs intentional-unpriced, first-party vs host price, lifecycle/alias drift, actionable review queue. Never auto-merge or auto-publish. Schedule source checks only after separate explicit owner authorization ([BE-12 #66](https://github.com/wihlarkop/almanac/issues/66)).
+**Source coverage and freshness output:** per-provider success/partial/blocked/fail; per-field evidence/time/parser source; model candidate precision, known verified IDs and unverified suggestions, missing vs free vs intentional-unpriced, first-party vs host price, lifecycle/alias drift, actionable review queue. Never auto-merge or auto-publish. Source checks run only when a maintainer starts them, locally or through `workflow_dispatch`. There is no schedule ([BE-12 #66](https://github.com/wihlarkop/almanac/issues/66), schedule superseded).
 
 **Existing coverage cohorts BE-05..09 remain valid for the 62 **currently cataloged** organizations, subject to creator-eligibility checks.** Future verified creator onboarding is an expandable backlog, not shoehorned into old cohort totals. Cross-repo frontend [FE-12 #50](https://github.com/wihlarkop/almanac-web/issues/50) represents non-chat creator-owned models. Actual implementation uses authorized feature batches, independent provider paths/worktrees, and one final source review + owner manual acceptance at batch end.
 
 ## Operation and acceptance
 
-[AGENTS.md](../AGENTS.md) and [parallel playbook](operations/parallel-execution.md) apply. [OPS #53](https://github.com/wihlarkop/almanac/issues/53) tracks one consolidated batch handoff, [QA #54](https://github.com/wihlarkop/almanac/issues/54) tracks one owner-run end-of-batch API/catalog acceptance. Backend tests/validation run during implementation, not on demand per owner QA. No automatic schedule, paid requests, data/public release or deploy without separate owner approval.
+[AGENTS.md](../AGENTS.md) and [parallel playbook](operations/parallel-execution.md) apply. [OPS #53](https://github.com/wihlarkop/almanac/issues/53) tracks one consolidated batch handoff, [QA #54](https://github.com/wihlarkop/almanac/issues/54) tracks one owner-run end-of-batch API/catalog acceptance. Builds, existing tests and validation run once after exact-HEAD SOURCE GO (`AGENTS.md` Section 0C). No automatic schedule, paid requests, data/public release or deploy without separate owner approval.
 
 **Possible first bounded batch (proposal, not authorization):** BE-01 CI + BE-04 coverage inventory + BE-14 source-only performance discovery; review existing PR #49 for overlap. Follow-on: safe writer/transport/price contracts, then independently owned provider cohorts, then freshness/integration.
 
 
-## Wave 5 status (2026-12-18)
+## Wave 5 status (2026-12-18, historical, superseded by the PR #108 merge)
 
 - **BE-13 #67 — IN_PROGRESS:** REST API contract and developer-experience repair is authorized on codex/wave5-integrated, based on 3df04eb4054183efa908b0119280b65d12cef4f2. Official SDK generation/packaging remains out of scope. No independent ChatGPT exact-HEAD SOURCE REVIEW/GO, local build/test/API acceptance, or owner QA has occurred for Wave 5; preserve the §0C SOURCE GO gate.
