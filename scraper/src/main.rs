@@ -146,7 +146,11 @@ struct Report {
 #[derive(Deserialize)]
 struct StoredReportReceipts {
     #[serde(default)]
+    run_id: Option<String>,
+    #[serde(default)]
     run_status: Option<RunOutcomeKind>,
+    #[serde(default)]
+    staged_candidates: Vec<String>,
     providers: Vec<StoredProviderReceipt>,
 }
 
@@ -174,6 +178,10 @@ struct StagingOutcomeSummary {
 
 /// Recorded in the manifest failure reasons and readiness reasons of an interrupted staging run.
 const CANCELLED_REASON: &str = "run was cancelled before it finished";
+
+/// Report folders below the staging parent. Only the first is written, the second is a legacy
+/// location that is still read.
+const REPORT_FOLDERS: [&str; 2] = [".reports", "reports"];
 
 #[cfg(windows)]
 const FILE_ATTRIBUTE_REPARSE_POINT: u32 = 0x0400;
@@ -233,6 +241,13 @@ async fn main() -> ExitCode {
         Some(id) => id.to_string(),
         None => default_run_id(&generated_at),
     };
+    // Checked before any request is made. `reserve_report_dir` enforces it during staging.
+    if let Some(ref stage_dir) = args.stage_dir
+        && let Err(err) = ensure_run_id_has_no_reports(stage_dir, &run_id)
+    {
+        eprintln!("Error: {err:#}");
+        return ExitCode::from(2);
+    }
 
     let catalog_snapshot = match load_catalog_snapshot(&args.root) {
         Ok(snapshot) => snapshot,
@@ -593,7 +608,7 @@ fn run_validate_staging(run_dir: &Path, catalog_root: &Path) -> ExitCode {
             }
         };
 
-    let source_receipts = match load_sibling_source_receipts(&staging_root, &manifest.run_id) {
+    let source_receipts = match load_sibling_source_receipts(&staging_root, &manifest) {
         Ok(receipts) => receipts,
         Err(err) => {
             eprintln!("Error loading sibling source receipts: {err:#}");
@@ -704,6 +719,15 @@ fn run_staging_stage(
         }
     };
     let run_dir = staging_root.root().to_path_buf();
+    // Must come before any manifest is written, so that a report found next to a manifest can only
+    // have been written by the same run, even if this process is killed.
+    if let Err(err) = reserve_report_dir(stage_dir, run_id) {
+        return failed_before_staging(
+            run_dir,
+            false,
+            format!("failed to reserve the report directory: {err:#}"),
+        );
+    }
     let models_dir = catalog_root.join("models");
 
     let mut manifest =
@@ -934,17 +958,50 @@ fn run_staging_stage(
     }
 }
 
+/// Refuses a run ID that already has a report directory, so that evidence from an earlier run is
+/// neither overwritten nor used for a new one.
+fn ensure_run_id_has_no_reports(stage_dir: &Path, run_id: &str) -> Result<()> {
+    for reports_folder in REPORT_FOLDERS {
+        let reports = stage_dir.join(reports_folder).join(run_id);
+        match fs::symlink_metadata(&reports) {
+            Ok(_) => anyhow::bail!(
+                "run ID '{run_id}' was already used, its reports are in {}; choose a new --run-id",
+                reports.display()
+            ),
+            Err(err) if err.kind() == std::io::ErrorKind::NotFound => {}
+            Err(err) => {
+                return Err(err).with_context(|| format!("inspecting {}", reports.display()));
+            }
+        }
+    }
+    Ok(())
+}
+
+/// Claims `.reports/<run_id>` for this run. `create_dir` fails if the directory already exists.
+fn reserve_report_dir(stage_dir: &Path, run_id: &str) -> Result<()> {
+    ensure_run_id_has_no_reports(stage_dir, run_id)?;
+    let folder = Path::new(REPORT_FOLDERS[0]);
+    reject_symlinks_and_reparse_points(stage_dir, folder)?;
+    let reports_root = stage_dir.join(folder);
+    ensure_safe_subdir_step(&reports_root)?;
+    let run_reports_dir = reports_root.join(run_id);
+    fs::create_dir(&run_reports_dir)
+        .with_context(|| format!("creating {}", run_reports_dir.display()))
+}
+
+/// Loads the source receipts from the report that belongs to `manifest`. A missing report, or one
+/// that describes another run, is an error.
 fn load_sibling_source_receipts(
     staging_root: &StagingRoot,
-    run_id: &str,
+    manifest: &CandidateManifest,
 ) -> Result<Vec<SourceRunReceipt>> {
-    if validate_run_id_arg(run_id).is_err() {
-        return Ok(Vec::new());
-    }
-    let Some(stage_parent) = staging_root.root().parent() else {
-        return Ok(Vec::new());
-    };
-    for reports_folder in [".reports", "reports"] {
+    let run_id = manifest.run_id.as_str();
+    validate_run_id_arg(run_id)?;
+    let stage_parent = staging_root
+        .root()
+        .parent()
+        .context("staging run directory has no parent")?;
+    for reports_folder in REPORT_FOLDERS {
         let rel = Path::new(reports_folder)
             .join(run_id)
             .join("scraper-report.json");
@@ -961,6 +1018,24 @@ fn load_sibling_source_receipts(
                     .with_context(|| format!("reading {}", candidate.display()))?;
                 let parsed: StoredReportReceipts = serde_json::from_slice(&bytes)
                     .with_context(|| format!("parsing {}", candidate.display()))?;
+                anyhow::ensure!(
+                    parsed.run_id.as_deref() == Some(run_id),
+                    "{} does not belong to run '{run_id}'",
+                    candidate.display()
+                );
+                let mut reported = parsed.staged_candidates;
+                reported.sort();
+                let mut staged: Vec<String> = manifest
+                    .candidates
+                    .iter()
+                    .map(|entry| entry.relative_path.clone())
+                    .collect();
+                staged.sort();
+                anyhow::ensure!(
+                    reported == staged,
+                    "{} lists other staged candidates than the manifest",
+                    candidate.display()
+                );
                 anyhow::ensure!(
                     parsed.run_status != Some(RunOutcomeKind::Cancelled),
                     "{} records a cancelled run, which is never eligible",
@@ -980,7 +1055,7 @@ fn load_sibling_source_receipts(
             }
         }
     }
-    Ok(Vec::new())
+    anyhow::bail!("no scraper-report.json found for run '{run_id}', the run did not finish")
 }
 
 fn merge_bundles_for_staging(

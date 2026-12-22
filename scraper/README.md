@@ -50,7 +50,7 @@ cargo run -p almanac-validator
 - `--cache-dir <PATH>` — Optional bounded on-disk conditional HTTP cache directory (`BoundedDiskConditionalCache`), storing only ETag/Last-Modified validators, response bodies, SHA-256 digests, and timestamps (never request headers or credentials).
 - `--review-json <PATH>` — Write a deterministic `ReviewQueueReport` JSON artifact (`schema_version: 1`), even when discovery is partial or fails.
 - `--review-summary <PATH>` — Write a deterministic human-readable Markdown summary (`ReviewQueueReport::render_human_summary()`), even when discovery is partial or fails.
-- `--run-id <ID>` — Optional explicit run identifier for staging and review artifacts (default: sanitized UTC timestamp + process ID).
+- `--run-id <ID>` — Optional explicit run identifier for staging and review artifacts (default: sanitized UTC timestamp + process ID). With `--stage-dir`, an ID that already has a report directory is refused with exit code `2`, even after the run was discarded.
 
 ### Offline Staging Inspection, Validation, and Cleanup
 

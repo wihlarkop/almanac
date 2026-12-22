@@ -40,7 +40,7 @@ Add `--stage-dir` when you want draft YAML for models the catalog does not have:
 cargo run --locked -p almanac-scraper -- --provider anthropic --root . --stage-dir ../almanac-staging --run-id anthropic-review-01
 ```
 
-`--run-id` is optional. The default is a UTC timestamp plus the process ID. A run ID cannot be reused while its run directory exists.
+`--run-id` is optional. The default is a UTC timestamp plus the process ID. A run ID cannot be used twice. The scraper refuses it, before any request, with exit code 2 if `.reports/<run_id>` exists, even after the run was discarded. It never overwrites reports from an earlier run.
 
 | Path | Content |
 | --- | --- |
@@ -110,9 +110,11 @@ cargo run --locked -p almanac-scraper -- --root . --inspect-staging ../almanac-s
 cargo run --locked -p almanac-scraper -- --root . --validate-staging ../almanac-staging/run-anthropic-review-01
 ```
 
-`--inspect-staging` lists the runs. `--validate-staging` prints JSON and exits with 4 if the run is not eligible. That includes edited or missing staged files, a missing `.reports/<run_id>/scraper-report.json`, a source that did not finish cleanly, a catalog that already has the model, or any change since the run to the commit, the catalog content, or a checkout that was clean and no longer is. For a stale run, stage again on the current checkout.
+`--inspect-staging` lists the runs. `--validate-staging` prints JSON and exits with 4 if the run is not eligible. That includes edited or missing staged files, a missing `.reports/<run_id>/scraper-report.json`, a report whose run ID or staged files differ from the manifest, a source that did not finish cleanly, a catalog that already has the model, or any change since the run to the commit, the catalog content, or a checkout that was clean and no longer is. For a stale run, stage again on the current checkout.
 
 A cancelled run has an incomplete manifest. `--inspect-staging` lists it with `incomplete: true`. `--validate-staging` stops before the JSON output, prints the recorded reasons including the cancellation, and exits with 4.
+
+A run that was killed before it wrote its report has no evidence and is never eligible. Its report directory stays empty and its run ID stays used. Runs staged by a scraper version that did not record `staged_candidates` in the report must be staged again.
 
 This command checks staged files only. Its `run_status` can be `no_change` when the original report says `candidates`, because differences on existing models are never staged.
 
@@ -151,7 +153,7 @@ Drafts from a run that is not eligible are still on disk. Treat them as research
    cargo run --locked -p almanac-scraper -- --root . --discard-staging ../almanac-staging/run-anthropic-review-01
    ```
 
-   This removes the run directory only. Delete `.reports/<run_id>` yourself if you do not want to keep the receipts.
+   This removes the run directory only. The reports in `.reports/<run_id>` are kept, and the run ID stays used.
 
 ## Run it from GitHub Actions
 

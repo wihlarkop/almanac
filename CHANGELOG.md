@@ -35,6 +35,7 @@ Wave 7, not released.
 
 - Scraper runs no longer report drift on existing models as `no_change`, partial runs as `failed`, or undispatched providers as `failed`
 - A cancelled scraper staging run is never eligible for review. The cancellation is recorded in the run report and in the candidate manifest, which stays incomplete
+- A staging run ID that already has reports is refused, and `--validate-staging` rejects a run whose report is missing or does not match its manifest. Earlier reports are never overwritten or reused
 
 ### Removed
 
