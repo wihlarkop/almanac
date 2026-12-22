@@ -1,4 +1,8 @@
-use crate::{request::RequestContext, response::ApiResponse, state::CatalogSnapshot};
+use crate::{
+    request::RequestContext,
+    response::{API_CONTRACT_VERSION, ApiResponse, SERVER_VERSION},
+    state::CatalogSnapshot,
+};
 use axum::Extension;
 use axum::response::Json;
 use serde::Serialize;
@@ -8,6 +12,8 @@ use std::sync::Arc;
 pub struct HealthData {
     pub status: &'static str,
     pub version: &'static str,
+    /// REST contract version for the `/api/v1` surface.
+    pub api_version: &'static str,
     pub total_models: usize,
     pub total_providers: usize,
     pub total_aliases: usize,
@@ -35,6 +41,7 @@ pub struct HealthData {
                         "data": {
                             "status": "ok",
                             "version": "0.27.0",
+                            "api_version": "v1",
                             "total_models": 120,
                             "total_providers": 12,
                             "total_aliases": 40
@@ -56,7 +63,8 @@ pub async fn health(
     Json(ApiResponse::ok_with_context(
         HealthData {
             status: "ok",
-            version: env!("CARGO_PKG_VERSION"),
+            version: SERVER_VERSION,
+            api_version: API_CONTRACT_VERSION,
             total_models: state.models.len(),
             total_providers: state.providers.len(),
             total_aliases: state.aliases.len(),

@@ -374,7 +374,7 @@ pub async fn enforce_rate_limit(
                 response.headers_mut().insert(
                     HeaderName::from_static("access-control-expose-headers"),
                     HeaderValue::from_static(
-                        "etag, x-request-id, x-cache, x-ratelimit-remaining, retry-after",
+                        "etag, x-request-id, x-cache, x-ratelimit-remaining, retry-after, x-catalog-revision",
                     ),
                 );
             }
@@ -550,7 +550,18 @@ pub async fn inject_cache_headers(
         .filter_map(|value| value.to_str().ok().map(ToOwned::to_owned))
         .collect();
     let context = request.extensions().get::<RequestContext>().cloned();
-    let response = next.run(request).await;
+    let mut response = next.run(request).await;
+
+    // Identify the exact catalog snapshot used for this request. The handler received the same
+    // `snapshot` through the request extension, so the header always matches the body.
+    if path.starts_with("/api/v1/")
+        && let Ok(value) = HeaderValue::from_str(crate::response::catalog_revision(&snapshot))
+    {
+        response.headers_mut().insert(
+            HeaderName::from_static(crate::response::CATALOG_REVISION_HEADER),
+            value,
+        );
+    }
 
     if !is_api_get || response.status() != StatusCode::OK {
         return response;
@@ -591,6 +602,7 @@ pub async fn inject_cache_headers(
     let cache_control = if !path.starts_with("/api/v1/")
         || path == "/api/v1/health"
         || path == "/api/v1/catalog/health"
+        || path == "/api/v1/catalog/version"
     {
         "no-store"
     } else {
