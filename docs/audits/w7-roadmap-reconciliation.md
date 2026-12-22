@@ -105,20 +105,22 @@ The tables above classify the base commit. This section records what the integra
 
 | Lane | Delivered |
 | --- | --- |
-| W7-02 | Run receipts keep `no_change`, `partial`, `failed`, `candidates` and `not_run` distinct and list staged candidates. Disabled cron template removed. [Manual scraper guide](../operations/manual-scraper.md) |
+| W7-02 | Run receipts keep `no_change`, `partial`, `failed`, `candidates` and `not_run` distinct and list staged candidates. A cancelled staging run is never eligible, and its manifest stays incomplete with the cancellation recorded. Disabled cron template removed. [Manual scraper guide](../operations/manual-scraper.md) |
 | W7-03 | [CONTRIBUTING.md](../../CONTRIBUTING.md), `docs/contributing/`, pull request template |
 | W7-04 | `GET /api/v1/catalog/version`, `X-Catalog-Revision` header, `catalog_revision` and `api_version` fields. [Contract](../contracts/w7-catalog-identity.md) |
 | W7-05 | `catalog-diff` validator subcommand, [manual release guide](../operations/catalog-releases.md), validator missing-pricing count aligned with the API |
-| W7-06 | The server rejects empty, unreadable, duplicated or dangling catalogs at startup and reload. [Rollback guide](../operations/catalog-rollback.md). BE-24: 5 s Redis startup deadline, warning for unknown backend values |
+| W7-06 | The server rejects empty, unreadable, duplicated or dangling catalogs, links and misplaced files, ambiguous unqualified references, contradictory lifecycle and pricing states, and detected concurrent updates, at startup and reload. The validator applies the same path rules. [Rollback guide](../operations/catalog-rollback.md). BE-24: 5 s Redis startup deadline, warning for unknown backend values |
 | W7-07 | [Consumer guide](../api-consumers.md), corrected API contract and OpenAPI text |
 
 Remaining gaps, not covered by Wave 7:
 
-1. BE-24 #88: no limit on in-flight requests. Unknown backend values warn and keep the default instead of failing startup.
-2. BE-25 #89: JSON Schema, source, date, lifecycle and pricing rules are enforced by the validator and CI, not by the server. A reload that overlaps a Git update can load a consistent mix of old and new files; the rollback guide covers this.
-3. BE-26 #90: `scripts/smoke-production.ps1` has no negative or pagination cases.
-4. The validator accepts only unqualified alias targets, while the server also accepts `provider/model-id`. No current alias is affected.
-5. `AGENTS.md` section 1 still quotes 62 providers and 817 models. Owner decision.
+1. BE-24 #88: no limit on in-flight requests. The Redis limiter key prefix is fixed, not per deployment. `RATE_LIMIT_RPS=0` rejects every request and is undocumented. Unknown backend values warn and keep the default instead of failing startup.
+2. BE-25 #89: the server does not enforce every validator rule. JSON Schema, official source requirements for `confidence: official`, and detailed offer rules stay in the validator and CI. The shared rules exist twice, in `server/src/state.rs` and `scraper/src/catalog_validate.rs`.
+3. BE-25 #89: complete snapshot integrity is not claimed. Double reads and the Git lock check detect most concurrent updates, but an in-place update that pauses without a Git lock can still pass as a consistent mixture. Only switching `DATA_DIR` between complete release directories excludes that. See the [rollback guide](../operations/catalog-rollback.md).
+4. BE-25 #89: the server accepts the same model id under different providers, while the validator enforces globally unique ids. An unqualified alias target or replacement to such an id is rejected.
+5. BE-26 #90: `scripts/smoke-production.ps1` has no negative or pagination cases. The documented examples have not been executed.
+6. The scraper's own comparison loader (`scraper/src/catalog.rs`) still skips links and misplaced YAML files, so a dry run could report an existing model as new. Staged candidates are not affected, because the validator checks the combined tree.
+7. `AGENTS.md` section 1 still quotes 62 providers and 817 models. Owner decision.
 
 ## Stale roadmap references corrected
 
@@ -126,16 +128,35 @@ In `docs/ROADMAP.md`: Wave 6 "in progress" and Wave 5 "IN_PROGRESS" status; 2026
 
 ## Issue closeout recommendations for ChatGPT
 
-No issue was closed or edited.
+No issue was closed or edited. An issue is listed for closure only when its remaining acceptance text is met, is a deferred live check, or is superseded by the manual-first policy.
 
-| Recommendation | Issues | Reason |
-| --- | --- | --- |
-| Close now | #56, #57, #58, #72, #73, #85, #94, #101 | Merged and verified. Note live and web checks as DEFER in the closing comment |
-| Close now | #64 | Backend complete. Confirm web rendering is tracked in almanac-web first |
-| Close now | #68, #87 | Delivered by #108 and #109. Note the search latency regression; startup delay is tracked in #88 |
-| Close after Wave 7 merge | #66, #86 | Manual operation docs and workflow (W7-02). Record schedule and draft PR parts as superseded |
-| Close after Wave 7 merge | #74, #75 | Rollback and contribution docs. Record benchmarking and continuous discovery as not pursued |
-| Close after Wave 7 merge | #89, #90, #69 | Only if lanes pass review. Remaining gaps 2 and 3 are recorded above; move web acceptance to almanac-web |
-| Keep open | #88 | In-flight bound remains (gap 1) |
-| Keep open | #65, #59, #60, #61, #62, #63 | Stale and unverified records remain; alternatively fold the cohorts into #65 |
-| Keep open | #52, #53, #54 | Ledgers. Post Wave 6 receipt to #52 and #53; #54 stays NOT RUN |
+**Close now**
+
+| Issues | Note for the closing comment |
+| --- | --- |
+| #56, #57, #58, #73, #85, #87, #94, #101 | Merged. Live and web checks stay DEFER |
+| #68 | Uncached search is slower than the baseline: p95 50.6 to 65.6 ms, 23.4 to 21.0 requests per second. Live performance is DEFER |
+| #72 | The authenticated API check is DEFER |
+
+**Close after the Wave 7 merge, if the review accepts the cancellation repair**
+
+| Issue | Superseded by manual-first maintenance |
+| --- | --- |
+| #66 | Scheduled cadence, automated draft PRs |
+| #86 | Automated draft PR creation and publication after rebase |
+
+**Keep open**
+
+| Issue | Unmet acceptance |
+| --- | --- |
+| #64 | Web rendering is not aligned. Tracked in almanac-web #40 and #42; can close if the owner moves that scope there |
+| #69 | Cross-repo web verification and compatibility matrix. The SDK part is superseded |
+| #74 | Per-provider quality score reports `Unavailable`; web presentation. Draft PR proposals are superseded |
+| #75 | Candidate queue has no retrieval date or creator proof. Continuous discovery is superseded |
+| #88 | Gap 1. The offline tests it lists were not added |
+| #89 | Gaps 2 to 4. The tests and the local and Docker reproduction it lists were not done |
+| #90 | Gap 5. Expanded smoke suite, response contract validation, typed client smoke and live smoke |
+| #65, #59, #60, #61, #62, #63 | Stale and unverified records remain |
+| #52, #53, #54 | Ledgers. #52 and #53 lack a Wave 6 receipt; #54 stays NOT RUN |
+
+Test authoring listed in #88, #89 and #90 is not authorized under `AGENTS.md` 0A. The owner can drop it from the acceptance text, which narrows these issues but does not complete them.

@@ -23,6 +23,9 @@ Wave 7, not released.
 ### Changed
 
 - The server refuses to load a catalog with no records, duplicate identities, dangling references, or ids that do not match their file path. A failed reload keeps the previous catalog
+- The server also refuses links and misplaced YAML files inside the catalog, contradictory lifecycle, parameter, source URL or pricing state records, and files that change while they are being read. `DATA_DIR` itself may still be a symlink
+- Alias targets and replacements must be unqualified model ids that match exactly one model. Ambiguous references are rejected instead of resolving to an arbitrary model
+- The validator reports links, special files, misplaced YAML files, and missing or empty catalog directories as errors instead of skipping them
 - Initial Redis connections are limited to 5 seconds before the existing fallback applies
 - Unrecognized `CACHE_BACKEND` and `RATE_LIMIT_BACKEND` values log a warning and keep the default
 - The default log filter, including the published image, shows startup and reload events
@@ -31,6 +34,7 @@ Wave 7, not released.
 ### Fixed
 
 - Scraper runs no longer report drift on existing models as `no_change`, partial runs as `failed`, or undispatched providers as `failed`
+- A cancelled scraper staging run is never eligible for review. The cancellation is recorded in the run report and in the candidate manifest, which stays incomplete
 
 ### Removed
 

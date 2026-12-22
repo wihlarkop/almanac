@@ -13,10 +13,10 @@ Almanac is maintained like a normal open-source catalog repository: GitHub PR co
 | W7-01 | Roadmap reconciliation | #52 |
 | W7-02 | Manual scraper operation docs and workflow | #66, #86 |
 | W7-03 | Contributor guide | #75 (manual creator proposals) |
-| W7-04 | Catalog identity and version endpoint | #69 |
-| W7-05 | Catalog changelog tooling and manual release docs | #69 |
-| W7-06 | Snapshot integrity and rollback, Redis startup deadline, unknown backend warnings | #89, #88 (partial) |
-| W7-07 | Consumer documentation | #90 |
+| W7-04 | Catalog identity and version endpoint | #69 (partial) |
+| W7-05 | Catalog changelog tooling and manual release docs | #69 (partial) |
+| W7-06 | Snapshot integrity and rollback, Redis startup deadline, unknown backend warnings | #89 (partial), #88 (partial) |
+| W7-07 | Consumer documentation | #90 (partial) |
 
 All seven lanes are integrated. Results and remaining gaps are in the [Wave 7 outcome](audits/w7-roadmap-reconciliation.md#wave-7-outcome).
 

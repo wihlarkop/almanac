@@ -214,7 +214,7 @@ Pass a 1–128 character `X-Request-Id` using only ASCII letters, digits, `.`, `
 - The canonical reference is `provider/model-id`. `GET /models/{provider}/{id}` and `/compare` require it exactly and do not resolve aliases.
 - `POST /validate` accepts a canonical id, a qualified reference or an alias. An unqualified id is accepted only when a single creator owns it; otherwise the result is `AMBIGUOUS_MODEL_ID` rather than an arbitrary choice.
 - `validate` returns `canonical_id` as the unqualified model id. Pass `provider` in the request, or resolve the provider with `/models` or `/aliases`, when you need the qualified reference.
-- `GET /aliases/{alias}` returns `alias`, `canonical_id` (the target as recorded in the catalog, usually unqualified) and `provider` (nullable). Percent-encode aliases that contain `/`.
+- `GET /aliases/{alias}` returns `alias`, `canonical_id` (the unqualified id of the target model) and `provider` (nullable). Percent-encode aliases that contain `/`.
 - `/suggest` returns `id` and `provider` as separate fields.
 
 ## Filtering and sorting
